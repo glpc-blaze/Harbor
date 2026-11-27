@@ -3294,6 +3294,7 @@ function DetailContent({
                 stremioWatched={stremioWatched}
                 resumeSeason={lastPlay?.season}
                 resumeEpisode={lastPlay?.episode}
+                scrollRef={scrollRef}
               />
             </FadeInUp>
           )}

@@ -84,6 +84,8 @@ function harness(layout: "list" | "grid" | "strip", videos: NonNullable<Meta["vi
     "./use-season-explorer": {
       useSeasonExplorerView: (options: any) => ({ items: options.items }),
     },
+    "./season-stepper": { SeasonStepper: "SeasonStepper" },
+    "./use-episode-auto-scroll": { useEpisodeAutoScroll: () => () => {} },
     "@/lib/providers/tvdb": { tvdbLangFromIso1: () => "eng" },
     "@/lib/providers/tmdb/tmdb-client": {
       tmdbLanguageIso: () => "en",

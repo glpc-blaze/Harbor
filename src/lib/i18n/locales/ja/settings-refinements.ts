@@ -795,6 +795,11 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "設定のサイドバーには、Abiyyu が描いたものとは別のアイコンセットを使用しています。",
   "Controller button glyphs:": "コントローラーのボタンアイコン：",
+  "Previous season": "前のシーズン",
+  "Next season": "次のシーズン",
+  "Jump to the next unwatched episode": "次の未視聴エピソードへ移動",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "番組を開いたときやシーズンを切り替えたときに、最初の未視聴エピソードまでスクロールします。",
 };
 
 export default settingsRefinements;

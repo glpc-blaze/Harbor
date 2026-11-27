@@ -274,6 +274,7 @@ export type Settings = {
   showEpisodeJumper: boolean;
   episodeCardScale: number;
   episodeSort: "oldest" | "newest";
+  episodeAutoScroll: boolean;
   showEpisodeRating: boolean;
   showEpisodeDescription: boolean;
   episodeHiding: boolean;

@@ -79,6 +79,8 @@ test("Cinemeta episode grids restore the saved season after recreation", () => {
       },
     },
     "./use-episode-imdb-ratings": { useEpisodeImdbRatings: () => new Map([["3:1", 8.3]]) },
+    "./season-stepper": { SeasonStepper: () => null },
+    "./use-episode-auto-scroll": { useEpisodeAutoScroll: () => () => {} },
   });
   setViewedSeason("tt5071412", 3);
   const tree = CinemetaEpisodes({
@@ -204,6 +206,8 @@ test("TMDB season picker restores and persists selections across detail recreati
     },
     "./series-episodes/use-mark-season": { useMarkSeason: () => () => {} },
     "./series-episodes/season-arc-picker": { SeasonArcPicker },
+    "./season-stepper": { SeasonStepper: () => null, pickerStepKeys: () => [] },
+    "./use-episode-auto-scroll": { useEpisodeAutoScroll: () => () => {} },
     "./helpers": { isNewSeason: () => false },
     "./episode-groups": {},
   };

@@ -191,6 +191,8 @@ test("Cinemeta episode grids receive genuine episode IMDb badges", () => {
     "./episode-grid": { EpisodeGrid },
     "./use-episode-imdb-ratings": { useEpisodeImdbRatings: () => new Map([["3:1", 8.3]]) },
     "./season-explorer": { SeasonExplorer: () => null },
+    "./season-stepper": { SeasonStepper: () => null },
+    "./use-episode-auto-scroll": { useEpisodeAutoScroll: () => () => {} },
     "./use-season-explorer": { useSeasonExplorerView: (options) => ({ items: options.items }) },
     "@/lib/providers/tvdb": { tvdbLangFromIso1: () => "eng" },
     "@/lib/providers/tmdb/tmdb-client": {
