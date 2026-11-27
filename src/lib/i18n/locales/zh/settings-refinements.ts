@@ -742,6 +742,9 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "设置侧边栏使用独立的图标集，并非由 Abiyyu 绘制。",
   "Controller button glyphs:": "控制器按钮图标：",
+  "Scroll over the speed button to change speed": "在速度按钮上滚动以调整速度",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "向上滚动加快播放，向下滚动减慢播放，每次按上方的速度步长调整。",
 };
 
 export default settingsRefinements;

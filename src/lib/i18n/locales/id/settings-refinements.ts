@@ -794,6 +794,10 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Bilah samping pengaturan menggunakan set ikon terpisah yang tidak digambar oleh Abiyyu.",
   "Controller button glyphs:": "Simbol tombol pengontrol:",
+  "Scroll over the speed button to change speed":
+    "Gulir di atas tombol kecepatan untuk mengubah kecepatan",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Gulir ke atas mempercepat dan gulir ke bawah memperlambat pemutaran, sesuai langkah kecepatan di atas.",
 };
 
 export default settingsRefinements;

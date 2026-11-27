@@ -797,6 +797,9 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "В боковой панели настроек используется отдельный набор значков, нарисованный не Abiyyu.",
   "Controller button glyphs:": "Символы кнопок контроллера:",
+  "Scroll over the speed button to change speed": "Прокрутка над кнопкой скорости меняет скорость",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Колёсико вверх ускоряет, вниз замедляет воспроизведение, на шаг скорости, заданный выше.",
 };
 
 export default settingsRefinements;

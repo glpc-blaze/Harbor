@@ -175,6 +175,7 @@ export const DEFAULT: Settings = {
   contentAdvisoryShowIgnore: true,
   playerVolumeHud: true,
   playerVolumeHudPosition: "top",
+  playerSpeedWheel: true,
   customPlaybackSpeeds: [],
   customSleepMinutes: [],
   defaultPlaybackSpeed: 1,

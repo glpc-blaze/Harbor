@@ -768,6 +768,9 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "सेटिंग्स के साइडबार में एक अलग आइकन सेट इस्तेमाल होता है, जिसे Abiyyu ने नहीं बनाया है।",
   "Controller button glyphs:": "कंट्रोलर के बटन चिह्न:",
+  "Scroll over the speed button to change speed": "स्पीड बदलने के लिए स्पीड बटन पर स्क्रॉल करें",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "व्हील ऊपर करने से प्लेबैक तेज़ और नीचे करने से धीमा होता है, ऊपर दिए स्पीड स्टेप के अनुसार।",
 };
 
 export default settingsRefinements;

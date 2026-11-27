@@ -808,6 +808,10 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "La barre latérale des paramètres utilise un jeu d'icônes distinct, qui n'a pas été dessiné par Abiyyu.",
   "Controller button glyphs:": "Symboles des boutons de manette :",
+  "Scroll over the speed button to change speed":
+    "Faire défiler sur le bouton de vitesse pour changer la vitesse",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Molette vers le haut pour accélérer, vers le bas pour ralentir, selon le pas de vitesse ci-dessus.",
 };
 
 export default settingsRefinements;

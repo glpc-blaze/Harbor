@@ -789,6 +789,9 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Thanh bên cài đặt sử dụng một bộ biểu tượng riêng, không do Abiyyu vẽ.",
   "Controller button glyphs:": "Ký hiệu nút tay cầm:",
+  "Scroll over the speed button to change speed": "Cuộn trên nút tốc độ để đổi tốc độ",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Lăn lên để tăng tốc, lăn xuống để giảm tốc, theo bước tốc độ ở trên.",
 };
 
 export default settingsRefinements;
