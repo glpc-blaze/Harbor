@@ -810,6 +810,11 @@ const settingsRefinements: Record<string, string> = {
   "Poster cards": "بطاقات الملصقات",
   "Show a laurel tab on award-winning titles. Choose its position below.":
     "أظهر تبويب الغار في العناوين الحائزة على جوائز. اختر موضعه أدناه.",
+  "Speed pop-up": "نافذة السرعة",
+  "Speed pop-up while watching": "نافذة السرعة المنبثقة أثناء المشاهدة",
+  "Speed pop-up position": "موضع نافذة السرعة",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "اعرض سرعة التشغيل عند تغييرها باختصار أو من قائمة السرعة.",
 };
 
 export default settingsRefinements;

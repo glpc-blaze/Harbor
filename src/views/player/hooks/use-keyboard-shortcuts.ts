@@ -64,6 +64,7 @@ export function useKeyboardShortcuts(params: {
   onReloadSource?: () => void;
   onRestartServer?: () => void;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  onSpeedFeedback?: (rate: number) => void;
 }) {
   const {
     bridgeRef,
@@ -109,6 +110,7 @@ export function useKeyboardShortcuts(params: {
     onReloadSource,
     onRestartServer,
     onVolumeFeedback,
+    onSpeedFeedback,
   } = params;
   const { settings, update } = useSettings();
   const overrides = settings.hotkeys ?? {};
@@ -468,6 +470,7 @@ export function useKeyboardShortcuts(params: {
         const r = stepPlaybackRate(snap.rate, -speedDownStep);
         bridgeRef.current?.setRate(r);
         writePlayerPrefs(metaId, { rate: r });
+        onSpeedFeedback?.(r);
         return;
       }
       if (match("playerSpeedUp")) {
@@ -475,6 +478,7 @@ export function useKeyboardShortcuts(params: {
         const r = stepPlaybackRate(snap.rate, speedUpStep);
         bridgeRef.current?.setRate(r);
         writePlayerPrefs(metaId, { rate: r });
+        onSpeedFeedback?.(r);
         return;
       }
       if (match("playerHalfSpeed")) {
@@ -483,6 +487,7 @@ export function useKeyboardShortcuts(params: {
         const r = slowSpeedToggleRate(snap.rate, halfSpeedRate);
         bridgeRef.current?.setRate(r);
         writePlayerPrefs(metaId, { rate: r });
+        onSpeedFeedback?.(r);
         return;
       }
       if (match("playerSubDelayDown")) {
@@ -656,6 +661,7 @@ export function useKeyboardShortcuts(params: {
     onRestartServer,
     onFrameStep,
     onVolumeFeedback,
+    onSpeedFeedback,
     settings.playerEscExitsFullscreen,
     settings.playerConfirmLeave,
     settings.playerVolumeSfx,

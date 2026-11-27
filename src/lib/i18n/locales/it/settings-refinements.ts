@@ -800,6 +800,11 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "La barra laterale delle impostazioni usa un set di icone separato, non disegnato da Abiyyu.",
   "Controller button glyphs:": "Simboli dei pulsanti del controller:",
+  "Speed pop-up": "Indicatore della velocità",
+  "Speed pop-up while watching": "Indicatore della velocità durante la visione",
+  "Speed pop-up position": "Posizione dell'indicatore della velocità",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Mostra la velocità di riproduzione quando la cambi con una scorciatoia o il menu della velocità.",
 };
 
 export default settingsRefinements;
