@@ -967,6 +967,7 @@ async fn spawn_shadow(
         format!("--input-ipc-server={}", pipe),
         format!("--user-agent={}", user_agent),
         "--no-config".into(),
+        "--media-controls=no".into(),
         "--no-audio".into(),
         "--no-sub".into(),
         "--vo=null".into(),
