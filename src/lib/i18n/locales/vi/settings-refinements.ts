@@ -789,6 +789,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Thanh bên cài đặt sử dụng một bộ biểu tượng riêng, không do Abiyyu vẽ.",
   "Controller button glyphs:": "Ký hiệu nút tay cầm:",
+  "Loading releases…": "Đang tải lịch phát hành…",
+  "Checking {done} of {total} titles": "Đang kiểm tra {done}/{total} tựa",
 };
 
 export default settingsRefinements;

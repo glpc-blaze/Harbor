@@ -768,6 +768,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "सेटिंग्स के साइडबार में एक अलग आइकन सेट इस्तेमाल होता है, जिसे Abiyyu ने नहीं बनाया है।",
   "Controller button glyphs:": "कंट्रोलर के बटन चिह्न:",
+  "Loading releases…": "रिलीज़ लोड हो रही हैं…",
+  "Checking {done} of {total} titles": "{total} में से {done} टाइटल जाँचे गए",
 };
 
 export default settingsRefinements;

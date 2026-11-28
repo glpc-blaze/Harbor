@@ -795,6 +795,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "設定のサイドバーには、Abiyyu が描いたものとは別のアイコンセットを使用しています。",
   "Controller button glyphs:": "コントローラーのボタンアイコン：",
+  "Loading releases…": "リリースを読み込み中…",
+  "Checking {done} of {total} titles": "{total} 作品中 {done} 作品を確認中",
 };
 
 export default settingsRefinements;

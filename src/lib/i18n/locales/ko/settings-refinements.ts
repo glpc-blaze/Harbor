@@ -784,6 +784,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "설정 사이드바는 Abiyyu가 그린 것이 아닌 별도의 아이콘 세트를 사용합니다.",
   "Controller button glyphs:": "컨트롤러 버튼 기호:",
+  "Loading releases…": "출시 정보를 불러오는 중…",
+  "Checking {done} of {total} titles": "{total}개 중 {done}개 작품 확인 중",
 };
 
 export default settingsRefinements;

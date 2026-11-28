@@ -742,6 +742,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "设置侧边栏使用独立的图标集，并非由 Abiyyu 绘制。",
   "Controller button glyphs:": "控制器按钮图标：",
+  "Loading releases…": "正在加载发布信息…",
+  "Checking {done} of {total} titles": "已检查 {done}/{total} 部作品",
 };
 
 export default settingsRefinements;

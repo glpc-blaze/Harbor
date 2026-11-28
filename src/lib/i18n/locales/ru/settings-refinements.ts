@@ -797,6 +797,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "В боковой панели настроек используется отдельный набор значков, нарисованный не Abiyyu.",
   "Controller button glyphs:": "Символы кнопок контроллера:",
+  "Loading releases…": "Загрузка релизов…",
+  "Checking {done} of {total} titles": "Проверено {done} из {total} тайтлов",
 };
 
 export default settingsRefinements;

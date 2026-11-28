@@ -800,6 +800,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "A barra lateral das configurações usa um conjunto separado de ícones, que não foi desenhado por Abiyyu.",
   "Controller button glyphs:": "Símbolos dos botões dos controles:",
+  "Loading releases…": "Carregando lançamentos…",
+  "Checking {done} of {total} titles": "Verificando {done} de {total} títulos",
 };
 
 export default settingsRefinements;

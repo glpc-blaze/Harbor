@@ -810,6 +810,8 @@ const settingsRefinements: Record<string, string> = {
   "Poster cards": "بطاقات الملصقات",
   "Show a laurel tab on award-winning titles. Choose its position below.":
     "أظهر تبويب الغار في العناوين الحائزة على جوائز. اختر موضعه أدناه.",
+  "Loading releases…": "جارٍ تحميل الإصدارات…",
+  "Checking {done} of {total} titles": "جارٍ فحص {done} من {total} عنوانًا",
 };
 
 export default settingsRefinements;
