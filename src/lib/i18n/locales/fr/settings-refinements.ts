@@ -808,6 +808,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "La barre latérale des paramètres utilise un jeu d'icônes distinct, qui n'a pas été dessiné par Abiyyu.",
   "Controller button glyphs:": "Symboles des boutons de manette :",
+  "Undo skip": "Annuler le saut",
+  "Hide Undo skip": "Masquer « Annuler le saut »",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Revenir là où vous étiez avant le dernier saut, tant qu’« Annuler le saut » est affiché.",
+  "Skip intro / credits": "Passer l’intro / le générique",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Passer l’introduction, le récapitulatif, le générique ou la publicité en cours.",
+  "Auto-skip": "Passage automatique",
+  Recaps: "Récapitulatifs",
+  Credits: "Génériques de fin",
+  "Injected ads": "Publicités insérées",
 };
 
 export default settingsRefinements;

@@ -742,6 +742,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "设置侧边栏使用独立的图标集，并非由 Abiyyu 绘制。",
   "Controller button glyphs:": "控制器按钮图标：",
+  "Undo skip": "撤销跳过",
+  "Hide Undo skip": "隐藏“撤销跳过”",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "在显示“撤销跳过”时，回到上一次跳过之前的位置。",
+  "Skip intro / credits": "跳过片头 / 片尾",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "跳过正在播放的片头、回顾、片尾或广告。",
+  "Auto-skip": "自动跳过",
+  Recaps: "回顾",
+  Credits: "片尾",
+  "Injected ads": "插入的广告",
 };
 
 export default settingsRefinements;

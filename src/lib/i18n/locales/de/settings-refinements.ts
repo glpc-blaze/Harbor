@@ -811,6 +811,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Die Seitenleiste der Einstellungen verwendet einen separaten Symbolsatz, der nicht von Abiyyu gezeichnet wurde.",
   "Controller button glyphs:": "Controller-Tastensymbole:",
+  "Undo skip": "Überspringen rückgängig machen",
+  "Hide Undo skip": "„Überspringen rückgängig machen“ ausblenden",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Zurück zur Stelle vor dem letzten Überspringen, solange „Überspringen rückgängig machen“ angezeigt wird.",
+  "Skip intro / credits": "Intro / Abspann überspringen",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Das gerade laufende Intro, die Rückblende, den Abspann oder die Werbung überspringen.",
+  "Auto-skip": "Automatisch überspringen",
+  Recaps: "Rückblicke",
+  Credits: "Abspann",
+  "Injected ads": "Eingefügte Werbung",
 };
 
 export default settingsRefinements;

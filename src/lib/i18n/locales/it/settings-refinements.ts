@@ -800,6 +800,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "La barra laterale delle impostazioni usa un set di icone separato, non disegnato da Abiyyu.",
   "Controller button glyphs:": "Simboli dei pulsanti del controller:",
+  "Undo skip": "Annulla salto",
+  "Hide Undo skip": "Nascondi Annulla salto",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Torna al punto in cui eri prima dell’ultimo salto, finché è visibile Annulla salto.",
+  "Skip intro / credits": "Salta sigla / titoli di coda",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Salta la sigla, il riassunto, i titoli di coda o la pubblicità in riproduzione.",
+  "Auto-skip": "Salto automatico",
+  Recaps: "Riassunti",
+  Credits: "Titoli di coda",
+  "Injected ads": "Pubblicità inserite",
 };
 
 export default settingsRefinements;

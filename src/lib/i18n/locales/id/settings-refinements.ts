@@ -794,6 +794,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Bilah samping pengaturan menggunakan set ikon terpisah yang tidak digambar oleh Abiyyu.",
   "Controller button glyphs:": "Simbol tombol pengontrol:",
+  "Undo skip": "Batalkan lewati",
+  "Hide Undo skip": "Sembunyikan Batalkan lewati",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Kembali ke posisi sebelum lewati terakhir, selama Batalkan lewati masih tampil.",
+  "Skip intro / credits": "Lewati intro / kredit",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Lewati intro, rekap, kredit, atau iklan yang sedang diputar.",
+  "Auto-skip": "Lewati otomatis",
+  Recaps: "Rekap",
+  Credits: "Kredit",
+  "Injected ads": "Iklan sisipan",
 };
 
 export default settingsRefinements;
