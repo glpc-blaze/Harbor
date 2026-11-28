@@ -96,6 +96,50 @@ test("MAL automatic completion validates state and exchanges the matching verifi
   );
 });
 
+function refreshFixture(reply: () => Promise<{ ok: boolean; status: number }>) {
+  const compiled = ts.transpileModule(
+    readFileSync(new URL("../src/lib/mal/auth.ts", import.meta.url), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText;
+  let session: unknown = { refreshToken: "fixture-refresh", userName: "Fixture" };
+  const api: Record<string, any> = {};
+  new Function("require", "exports", "sessionStorage", "window", "fetch", compiled)(
+    (name: string) =>
+      ({
+        "./config": { MAL_CLIENT_ID: "fixture", MAL_TOKEN_PROXY: "https://proxy.example/token" },
+        "./session": {
+          getSession: () => session,
+          setSession: (value: unknown) => {
+            session = value;
+          },
+        },
+        "@/lib/active-profile-id": { activeProfileId: () => "default" },
+      })[name],
+    api,
+    { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    {},
+    async () => ({ ...(await reply()), json: async () => ({}) }),
+  );
+  return { refresh: () => api.refreshAccessToken(), session: () => session };
+}
+
+test("MAL keeps the session through transient refresh failures and ends it on rejection", async () => {
+  for (const reply of [
+    async () => ({ ok: false, status: 429 }),
+    async () => ({ ok: false, status: 503 }),
+    async () => Promise.reject(new TypeError("network")),
+  ]) {
+    const f = refreshFixture(reply);
+    assert.equal(await f.refresh(), null);
+    assert.ok(f.session(), "a transient failure keeps the session");
+  }
+  for (const status of [400, 401]) {
+    const f = refreshFixture(async () => ({ ok: false, status }));
+    assert.equal(await f.refresh(), null);
+    assert.equal(f.session(), null, `HTTP ${status} ends the session`);
+  }
+});
+
 test("cancelled attempts and changed profiles cannot complete a MAL login", async () => {
   const f = authFixture();
   f.api.buildAuthorizeUrl();
