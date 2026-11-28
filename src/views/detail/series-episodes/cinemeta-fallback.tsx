@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { Meta } from "@/lib/cinemeta";
+import { absoluteNumberFor } from "@/lib/episode-absolute";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { episodeSpoilerMasks } from "@/lib/spoilers";
@@ -11,12 +12,14 @@ export function CinemetaFallback({
   videos,
   season,
   imdbRatings,
+  offsets,
   watchedFor,
 }: {
   meta: Meta;
   videos: NonNullable<Meta["videos"]> | undefined;
   season: number;
   imdbRatings?: Map<string, number>;
+  offsets?: ReadonlyMap<number, number>;
   watchedFor: (ep: CinemetaVideo) => boolean;
 }) {
   const t = useT();
@@ -44,6 +47,7 @@ export function CinemetaFallback({
           watched={watchedFor(ep)}
           spoiler={masks.get(ep)!}
           imdbRating={imdbRatings?.get(`${season}:${ep.episode ?? ep.number}`)}
+          absoluteNumber={offsets ? absoluteNumberFor(offsets, season, ep.episode ?? 0) : undefined}
         />
       ))}
     </div>

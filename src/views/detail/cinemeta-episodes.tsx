@@ -28,6 +28,7 @@ import { useT } from "@/lib/i18n";
 import { EpisodeDownloadButton } from "./episode-download-button";
 import { EpisodeReviewsButton } from "./episode-reviews-dialog";
 import { resumeDefaultSeason } from "@/lib/episode-progress";
+import { absoluteNumberFor, distinctAbsolute, seasonOffsets } from "@/lib/episode-absolute";
 import { DragStrip } from "@/components/drag-strip";
 import { EpisodeGrid } from "./episode-grid";
 import { EpisodeGridCard } from "./episode-grid-card";
@@ -157,6 +158,10 @@ export function CinemetaEpisodes({
       })),
     [grouped],
   );
+  const offsets = useMemo(
+    () => seasonOffsets(seasonStats.map((s) => [s.seasonNumber, s.episodeCount] as const)),
+    [seasonStats],
+  );
 
   const allEpisodesOrdered = useMemo(
     () =>
@@ -259,6 +264,7 @@ export function CinemetaEpisodes({
           stills,
           runtime,
           airDate,
+          absoluteNumber: absoluteNumberFor(offsets, season, number),
           overview,
           upcoming: isUpcomingDate(airDate),
           rating: imdbRatings.get(`${season}:${number}`),
@@ -292,6 +298,7 @@ export function CinemetaEpisodes({
       playLocalAware,
       settings.instantPlay,
       settings.seasonSourceLock,
+      offsets,
     ],
   );
 
@@ -406,6 +413,7 @@ export function CinemetaEpisodes({
                   meta={meta}
                   ep={ep}
                   imdbRating={imdbRatings.get(`${season}:${epNumber}`)}
+                  absoluteNumber={absoluteNumberFor(offsets, season, epNumber)}
                   reviewsImdbId={reviewsImdbId}
                   flatIndex={ep.season == null ? i + 1 : undefined}
                   watched={watchedAt(season, epNumber)}
@@ -441,6 +449,7 @@ export function CinemetaEpisodeRow({
   ep,
   flatIndex,
   imdbRating,
+  absoluteNumber,
   reviewsImdbId,
   watched = false,
   spoiler,
@@ -450,6 +459,7 @@ export function CinemetaEpisodeRow({
   ep: CinemetaVideo;
   flatIndex?: number;
   imdbRating?: number;
+  absoluteNumber?: number;
   reviewsImdbId?: string | null;
   watched?: boolean;
   spoiler: SpoilerMask;
@@ -462,6 +472,7 @@ export function CinemetaEpisodeRow({
   const epNumber = ep.episode ?? ep.number ?? flatIndex ?? 1;
   const season = ep.season ?? 0;
   const runtime = ep.runtime ?? null;
+  const absolute = distinctAbsolute(absoluteNumber, epNumber);
   const playEpisode = {
     season: ep.season ?? 0,
     episode: epNumber,
@@ -527,6 +538,7 @@ export function CinemetaEpisodeRow({
           <p className="text-[12px] text-ink-subtle">
             {[
               ep.season != null ? `S${ep.season} E${epNumber}` : null,
+              absolute != null ? t("Abs E{n}", { n: absolute }) : null,
               runtime ? t("{n} min", { n: runtime }) : null,
               formatAired(aired),
             ]

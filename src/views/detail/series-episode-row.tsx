@@ -7,6 +7,7 @@ import { EpisodeRatingBadge } from "./episode-rating-badge";
 import { Poster } from "@/components/poster";
 import type { Meta } from "@/lib/cinemeta";
 import { formatAirDate } from "@/lib/dates";
+import { distinctAbsolute } from "@/lib/episode-absolute";
 import { formatRelativeWatched } from "@/lib/episode-progress";
 import type { Episode } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
@@ -69,6 +70,7 @@ export function EpisodeRow({
   }, [ep.id, candidatesKey]);
   const still = candidates[Math.min(imgIdx, Math.max(0, candidates.length - 1))];
   const watchedAgo = progress.startedAt > 0 ? formatRelativeWatched(progress.startedAt) : "";
+  const absolute = distinctAbsolute(ep.absoluteNumber, ep.orderNumber ?? ep.episodeNumber);
   const resolvedImdbId = useMemo(() => {
     const v = cinemetaVideos?.find(
       (x) => x.season === ep.seasonNumber && x.episode === ep.episodeNumber,
@@ -158,6 +160,7 @@ export function EpisodeRow({
             <span>
               {[
                 `S${ep.orderSeason ?? ep.seasonNumber} E${ep.orderNumber ?? ep.episodeNumber}`,
+                absolute != null ? t("Abs E{n}", { n: absolute }) : null,
                 ep.runtime ? t("{n} min", { n: ep.runtime }) : null,
                 formatAirDate(ep.airDate) || null,
               ]
