@@ -2264,6 +2264,7 @@ fn resume_event_loop_phase(code: u8) -> &'static str {
 }
 
 const MPV_EVENT_MAX_CONSECUTIVE_ERRORS: u32 = 12;
+const MPV_TIMEPOS_EMIT_INTERVAL: Duration = Duration::from_millis(200);
 
 #[derive(Default)]
 struct EventErrorBackoff {
@@ -2381,7 +2382,15 @@ fn spawn_event_loop(
         let mut error_backoff = EventErrorBackoff::default();
         #[cfg(windows)]
         let mut last_hdr_status: Option<String> = None;
+        // A throttled time-pos is held, not dropped; a paused seek or frame step sends no later update to replace it.
+        let mut pending_timepos: Option<Value> = None;
         loop {
+            if let Some(p) = pending_timepos.take_if(|_| {
+                last_timepos.is_none_or(|t| t.elapsed() >= MPV_TIMEPOS_EMIT_INTERVAL)
+            }) {
+                last_timepos = Some(std::time::Instant::now());
+                let _ = app.emit("mpv://event", p);
+            }
             #[cfg(windows)]
             phase.store(1, std::sync::atomic::Ordering::Relaxed);
             #[cfg(windows)]
@@ -2523,6 +2532,11 @@ fn spawn_event_loop(
             });
             #[cfg(windows)]
             phase.store(4, std::sync::atomic::Ordering::Relaxed);
+            let timeout = if pending_timepos.is_some() {
+                f64::min(timeout, MPV_TIMEPOS_EMIT_INTERVAL.as_secs_f64())
+            } else {
+                timeout
+            };
             let res = ctx.wait_event(preload.poll_timeout(timeout));
             #[cfg(windows)]
             phase.store(5, std::sync::atomic::Ordering::Relaxed);
@@ -2665,6 +2679,9 @@ fn spawn_event_loop(
                     }
                     if let Event::EndFile(reason) = &event {
                         eprintln!("[harbor::mpv] end-file reason={:?}", reason);
+                        if let Some(p) = pending_timepos.take() {
+                            let _ = app.emit("mpv://event", p);
+                        }
                     }
                     #[cfg(windows)]
                     {
@@ -2762,12 +2779,12 @@ fn spawn_event_loop(
                     if let Event::PropertyChange { name, .. } = &event {
                         if *name == "time-pos" {
                             let now = std::time::Instant::now();
-                            if let Some(prev) = last_timepos {
-                                if now.duration_since(prev).as_millis() < 200 {
-                                    continue;
-                                }
+                            if last_timepos.is_some_and(|prev| now - prev < MPV_TIMEPOS_EMIT_INTERVAL) {
+                                pending_timepos = event_to_payload(event);
+                                continue;
                             }
                             last_timepos = Some(now);
+                            pending_timepos = None;
                         }
                     }
                     #[cfg(target_os = "linux")]
