@@ -24,7 +24,7 @@ const POS: Record<VolumeHudPosition, string> = {
   "top-right": "right-6 top-9",
 };
 
-const JAKARTA = '"Plus Jakarta Sans", "Inter", system-ui, sans-serif';
+export const JAKARTA = '"Plus Jakarta Sans", "Inter", system-ui, sans-serif';
 
 export function VolumeIndicator({
   state,

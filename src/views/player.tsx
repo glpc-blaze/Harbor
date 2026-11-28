@@ -97,6 +97,8 @@ import { usePlaybackPresence } from "./player/hooks/use-playback-presence";
 import { usePlayerExit } from "./player/hooks/use-player-exit";
 import { usePendingSeekApply } from "./player/hooks/use-pending-seek-apply";
 import { usePlayerHotkeys } from "./player/hooks/use-player-hotkeys";
+import { usePlayerOsd } from "./player/hooks/use-player-osd";
+import type { ActionFeedback } from "@/components/player/action-indicator";
 import { clearMediaControls, updateMediaControls } from "@/lib/media-session";
 import { usePlayerMedia } from "./player/hooks/use-player-media";
 import { useTrickplay } from "./player/hooks/use-trickplay";
@@ -928,6 +930,9 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     volume: snap.volume,
     muted: snap.muted,
   });
+  const osd = usePlayerOsd();
+  const hideOsd = osd.hide;
+  const osdFlash = osd.flash;
   const volumeHudEnabled = settings.playerVolumeHud;
   const showVolumeFeedback = useCallback(
     (volume: number, muted: boolean) => {
@@ -935,13 +940,14 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       if (volumeIndicatorTimerRef.current != null) {
         window.clearTimeout(volumeIndicatorTimerRef.current);
       }
+      hideOsd();
       setVolumeIndicator({ visible: true, volume, muted });
       volumeIndicatorTimerRef.current = window.setTimeout(() => {
         setVolumeIndicator((current) => ({ ...current, visible: false }));
         volumeIndicatorTimerRef.current = null;
       }, 1200);
     },
-    [volumeHudEnabled],
+    [volumeHudEnabled, hideOsd],
   );
   useEffect(() => {
     return () => {
@@ -950,6 +956,19 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       }
     };
   }, []);
+
+  const showActionFeedback = useCallback(
+    (feedback: ActionFeedback) => {
+      // One card at a time in the shared slot: an action replaces a volume card still on screen.
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+        volumeIndicatorTimerRef.current = null;
+      }
+      setVolumeIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      osdFlash(feedback);
+    },
+    [osdFlash],
+  );
 
   const videoFill = useVideoFill(bridgeRef, src.url, playing);
   useLivePictureEq(bridgeRef, src.url);
@@ -1116,6 +1135,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     clip,
     videoFill,
     onVolumeFeedback: showVolumeFeedback,
+    onOsd: showActionFeedback,
   });
 
   useEffect(() => {
@@ -1468,6 +1488,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     volumeIndicator,
     volumeHudPosition: settings.playerVolumeHudPosition,
     videoFillPill: videoFill.pill,
+    actionIndicator: osd.state,
     cropMode: videoFill.mode,
     onCropMode: videoFill.setMode,
     anime4kMode: anime4k.mode,

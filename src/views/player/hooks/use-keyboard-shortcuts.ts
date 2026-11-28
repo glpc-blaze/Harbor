@@ -18,6 +18,9 @@ import { round2 } from "../player-utils";
 import { slowSpeedToggleRate, stepPlaybackRate } from "@/lib/seek-step";
 import { SFX } from "@/lib/sfx";
 import { dismissChatHistory } from "@/lib/together/chat-history-dismiss";
+import type { ActionFeedback } from "@/components/player/action-indicator";
+import { fmtTime } from "@/components/player/transport/transport-utils";
+import { useT } from "@/lib/i18n";
 
 export function useKeyboardShortcuts(params: {
   bridgeRef: RefObject<PlayerBridge | null>;
@@ -64,6 +67,7 @@ export function useKeyboardShortcuts(params: {
   onReloadSource?: () => void;
   onRestartServer?: () => void;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  onOsd?: (feedback: ActionFeedback) => void;
 }) {
   const {
     bridgeRef,
@@ -109,7 +113,9 @@ export function useKeyboardShortcuts(params: {
     onReloadSource,
     onRestartServer,
     onVolumeFeedback,
+    onOsd,
   } = params;
+  const t = useT();
   const { settings, update } = useSettings();
   const overrides = settings.hotkeys ?? {};
   const seekBackStepSec = settings.seekBackStepSec;
@@ -141,6 +147,18 @@ export function useKeyboardShortcuts(params: {
     },
     [],
   );
+
+  // Pause and resume from a key or media button name the state they reached.
+  const togglePlayRef = useRef(() => {});
+  togglePlayRef.current = () => {
+    const pausing = mediaRef.current.status === "playing";
+    playPauseToggle();
+    onOsd?.({
+      icon: pausing ? "pause" : "play",
+      title: t("Playback"),
+      value: pausing ? t("Paused") : t("Resumed"),
+    });
+  };
 
   const holdRef = useRef<{
     key: string | null;
@@ -180,22 +198,34 @@ export function useKeyboardShortcuts(params: {
       if (isTypingTarget(e)) return;
 
       const match = createHotkeyMatcher(e, overrides, "Player");
+      const seekBy = (delta: number) => {
+        seekStep(delta);
+        onOsd?.({
+          icon: delta < 0 ? "rewind" : "forward",
+          title: t("Seek"),
+          value: `${delta < 0 ? "−" : "+"}${Math.abs(delta)}s`,
+        });
+      };
+      const jumpTo = (sec: number, icon: "start" | "end") => {
+        seekTo(sec);
+        onOsd?.({ icon, title: t("Position"), value: fmtTime(sec) });
+      };
 
       if (e.key.startsWith("Media")) tracePlayback(`media-key-dom ${e.key}`);
 
       if (e.key === "MediaPlayPause") {
         e.preventDefault();
-        if (mediaKeyGate()) playPauseToggle();
+        if (mediaKeyGate()) togglePlayRef.current();
         return;
       }
       if (e.key === "MediaPlay") {
         e.preventDefault();
-        if (mediaRef.current.status !== "playing" && mediaKeyGate()) playPauseToggle();
+        if (mediaRef.current.status !== "playing" && mediaKeyGate()) togglePlayRef.current();
         return;
       }
       if (e.key === "MediaPause" || e.key === "MediaStop") {
         e.preventDefault();
-        if (mediaRef.current.status === "playing" && mediaKeyGate()) playPauseToggle();
+        if (mediaRef.current.status === "playing" && mediaKeyGate()) togglePlayRef.current();
         return;
       }
       if (e.key === "MediaTrackNext" && hasNextEp && onNextEp) {
@@ -277,32 +307,32 @@ export function useKeyboardShortcuts(params: {
       }
       if (match("playerSeekBack10")) {
         e.preventDefault();
-        seekStep(-seekBackStepSec);
+        seekBy(-seekBackStepSec);
         return;
       }
       if (match("playerSeekForward10")) {
         e.preventDefault();
-        seekStep(seekForwardStepSec);
+        seekBy(seekForwardStepSec);
         return;
       }
       if (match("playerSeekBackShort")) {
         e.preventDefault();
-        seekStep(-seekBackStepShortSec);
+        seekBy(-seekBackStepShortSec);
         return;
       }
       if (match("playerSeekForwardShort")) {
         e.preventDefault();
-        seekStep(seekForwardStepShortSec);
+        seekBy(seekForwardStepShortSec);
         return;
       }
       if (match("playerSeekBack30")) {
         e.preventDefault();
-        seekStep(-seekBackStepLongSec);
+        seekBy(-seekBackStepLongSec);
         return;
       }
       if (match("playerSeekForward30")) {
         e.preventDefault();
-        seekStep(seekForwardStepLongSec);
+        seekBy(seekForwardStepLongSec);
         return;
       }
       if (match("playerFrameForward") && onFrameStep) {
@@ -427,12 +457,12 @@ export function useKeyboardShortcuts(params: {
       }
       if (match("playerStart")) {
         e.preventDefault();
-        seekTo(0);
+        jumpTo(0, "start");
         return;
       }
       if (match("playerEnd")) {
         e.preventDefault();
-        if (snap.durationSec > 0) seekTo(snap.durationSec - 0.5);
+        if (snap.durationSec > 0) jumpTo(snap.durationSec - 0.5, "end");
         return;
       }
       if (match("playerStats")) {
@@ -597,7 +627,7 @@ export function useKeyboardShortcuts(params: {
         return;
       }
       if (h.key == null || e.key !== h.key) return;
-      if (releaseHold() === "tap") playPauseToggle();
+      if (releaseHold() === "tap") togglePlayRef.current();
     };
     const onBlur = () => {
       if (holdRef.current.key != null) releaseHold();
@@ -656,6 +686,8 @@ export function useKeyboardShortcuts(params: {
     onRestartServer,
     onFrameStep,
     onVolumeFeedback,
+    onOsd,
+    t,
     settings.playerEscExitsFullscreen,
     settings.playerConfirmLeave,
     settings.playerVolumeSfx,
@@ -678,14 +710,14 @@ export function useKeyboardShortcuts(params: {
         tracePlayback(`media-key ${e.payload} status=${m.status}`);
         switch (e.payload) {
           case "playpause":
-            if (mediaKeyGate()) m.playPauseToggle();
+            if (mediaKeyGate()) togglePlayRef.current();
             break;
           case "play":
-            if (!playing && mediaKeyGate()) m.playPauseToggle();
+            if (!playing && mediaKeyGate()) togglePlayRef.current();
             break;
           case "pause":
           case "stop":
-            if (playing && mediaKeyGate()) m.playPauseToggle();
+            if (playing && mediaKeyGate()) togglePlayRef.current();
             break;
           case "next":
             if (m.hasNextEp && m.onNextEp && mediaKeyGate()) m.onNextEp();

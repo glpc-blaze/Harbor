@@ -1,4 +1,14 @@
-import { useCallback, useState, type Dispatch, type RefObject, type SetStateAction } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from "react";
+import type { ActionFeedback } from "@/components/player/action-indicator";
+import { useT } from "@/lib/i18n";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import { useClipRecorder } from "./use-clip-recorder";
 import { useFrameGrab } from "./use-frame-grab";
@@ -47,6 +57,7 @@ export function usePlayerHotkeys(params: {
   onReloadSource?: () => void;
   onRestartServer?: () => void;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  onOsd?: (feedback: ActionFeedback) => void;
 }) {
   const {
     bridgeRef,
@@ -87,9 +98,22 @@ export function usePlayerHotkeys(params: {
     onReloadSource,
     onRestartServer,
     onVolumeFeedback,
+    onOsd,
   } = params;
 
-  const [showStats, setShowStats] = useState(false);
+  const t = useT();
+  const [showStats, setShowStatsState] = useState(false);
+  // Only a toggle from the keyboard confirms on screen, not the initial state.
+  const statsToggled = useRef(false);
+  const setShowStats = useCallback((updater: (prev: boolean) => boolean) => {
+    statsToggled.current = true;
+    setShowStatsState(updater);
+  }, []);
+  useEffect(() => {
+    if (!statsToggled.current) return;
+    statsToggled.current = false;
+    onOsd?.({ icon: "stats", title: t("Stats"), value: showStats ? t("On") : t("Off") });
+  }, [showStats, onOsd, t]);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const closeShortcuts = useCallback(() => setShowShortcuts(false), []);
   const { holdSpeedActive, subtitleOffsetSec } = useKeyboardShortcuts({
@@ -142,6 +166,7 @@ export function usePlayerHotkeys(params: {
     onRestartServer,
     onFrameStep: (dir) => bridgeRef.current?.frameStep?.(dir),
     onVolumeFeedback,
+    onOsd,
   });
 
   return {
