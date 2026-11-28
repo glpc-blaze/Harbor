@@ -63,14 +63,20 @@ test("a truncated end reloaded in place still scrobbles the real end", async () 
       buildBody: () => ({}),
     },
     "./scrobble-body": { animeIdentity: () => null },
-    "./pending-sync": { recordPendingWatch: () => writes.push("queued") },
+    "./pending-sync": {
+      recordPendingWatch: () => writes.push("queued"),
+      clearPendingWatch: () => {},
+    },
     "./record-watched": {
       recordWatchedFallback: () => {
         writes.push("watched");
         return Promise.resolve(true);
       },
     },
-    "@/lib/player/playback-clock": { getPlaybackPosition: () => position },
+    "@/lib/player/playback-clock": {
+      getPlaybackPosition: () => position,
+      subscribePlaybackClock: () => () => {},
+    },
     "@/lib/settings": { useSettings: () => ({ settings: { simklScrobbleEnabled: true } }) },
     "./config": {
       SIMKL_API_BASE: "https://simkl.example",
