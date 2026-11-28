@@ -45,6 +45,7 @@ import { playLocalAware } from "@/lib/local-library/playback";
 import { localPlayerSrc } from "@/lib/local-library/player-src";
 import { useT } from "@/lib/i18n";
 import { EpisodeRow } from "./episode-row";
+import { SeasonStepper } from "@/views/detail/season-stepper";
 import { SeasonPicker } from "./season-picker";
 import { EntryPicker } from "./entry-picker";
 import { StreamsView } from "./streams-view";
@@ -683,7 +684,13 @@ export function EpisodePanel({
                       }
                     />
                   ) : seasons.length > 1 ? (
-                    <SeasonPicker seasons={seasons} active={season} onChange={setSeason} />
+                    <SeasonStepper
+                      keys={seasons.filter((n) => n !== 0).map(String)}
+                      activeKey={String(season)}
+                      onSelect={(key) => setSeason(Number(key))}
+                    >
+                      <SeasonPicker seasons={seasons} active={season} onChange={setSeason} />
+                    </SeasonStepper>
                   ) : null}
                 </div>
                 <div ref={listRef} className="flex-1 overflow-y-auto px-4 pb-8 pt-2">
