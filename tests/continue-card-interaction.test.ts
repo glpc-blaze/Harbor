@@ -84,6 +84,7 @@ function harness(
       },
     },
     "@/lib/streams/anime-identity-core": {
+      aniZipEntryEpisode: () => undefined,
       isForeignSplitSeason: () => false,
       splitFranchiseDisplaySeason: () => undefined,
     },
