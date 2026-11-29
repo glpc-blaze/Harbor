@@ -800,6 +800,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "A barra lateral das configurações usa um conjunto separado de ícones, que não foi desenhado por Abiyyu.",
   "Controller button glyphs:": "Símbolos dos botões dos controles:",
+  "Undo skip": "Desfazer pulo",
+  "Hide Undo skip": "Ocultar Desfazer pulo",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Volta para onde você estava antes do último pulo, enquanto Desfazer pulo estiver visível.",
+  "Skip intro / credits": "Pular abertura / créditos",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Pula a abertura, o resumo, os créditos ou o anúncio que está passando agora.",
+  "Auto-skip": "Pular automaticamente",
+  Recaps: "Resumos",
+  Credits: "Créditos",
+  "Injected ads": "Anúncios inseridos",
   "Scroll over the speed button to change speed": "Role sobre o botão de velocidade para alterá-la",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Rolar para cima acelera e para baixo desacelera a reprodução, pelo passo de velocidade acima.",

@@ -784,6 +784,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "설정 사이드바는 Abiyyu가 그린 것이 아닌 별도의 아이콘 세트를 사용합니다.",
   "Controller button glyphs:": "컨트롤러 버튼 기호:",
+  "Undo skip": "건너뛰기 취소",
+  "Hide Undo skip": "건너뛰기 취소 숨기기",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "건너뛰기 취소가 표시되는 동안 마지막으로 건너뛰기 전 위치로 돌아갑니다.",
+  "Skip intro / credits": "오프닝 / 엔딩 건너뛰기",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "지금 재생 중인 오프닝, 요약, 엔딩 크레딧 또는 광고를 건너뜁니다.",
+  "Auto-skip": "자동 건너뛰기",
+  Recaps: "요약",
+  Credits: "엔딩 크레딧",
+  "Injected ads": "삽입된 광고",
   "Scroll over the speed button to change speed": "속도 버튼 위에서 스크롤하여 속도 변경",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "휠을 위로 올리면 빨라지고 아래로 내리면 느려집니다(위의 속도 단계 단위).",

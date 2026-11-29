@@ -798,6 +798,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Panel boczny ustawień korzysta z osobnego zestawu ikon, których nie narysował Abiyyu.",
   "Controller button glyphs:": "Symbole przycisków kontrolera:",
+  "Undo skip": "Cofnij pominięcie",
+  "Hide Undo skip": "Ukryj Cofnij pominięcie",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Wróć do miejsca sprzed ostatniego pominięcia, dopóki widać przycisk Cofnij pominięcie.",
+  "Skip intro / credits": "Pomiń czołówkę / napisy końcowe",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Pomiń odtwarzaną teraz czołówkę, streszczenie, napisy końcowe lub reklamę.",
+  "Auto-skip": "Automatyczne pomijanie",
+  Recaps: "Streszczenia",
+  Credits: "Napisy końcowe",
+  "Injected ads": "Wstawione reklamy",
   "Scroll over the speed button to change speed":
     "Przewijaj nad przyciskiem prędkości, aby ją zmienić",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":

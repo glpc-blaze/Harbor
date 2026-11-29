@@ -795,6 +795,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "設定のサイドバーには、Abiyyu が描いたものとは別のアイコンセットを使用しています。",
   "Controller button glyphs:": "コントローラーのボタンアイコン：",
+  "Undo skip": "スキップを取り消す",
+  "Hide Undo skip": "「スキップを取り消す」を非表示",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "「スキップを取り消す」が表示されている間、直前のスキップの前の位置に戻ります。",
+  "Skip intro / credits": "イントロ / クレジットをスキップ",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "再生中のイントロ、あらすじ、クレジット、広告をスキップします。",
+  "Auto-skip": "自動スキップ",
+  Recaps: "あらすじ",
+  Credits: "クレジット",
+  "Injected ads": "挿入された広告",
   "Scroll over the speed button to change speed": "速度ボタン上でスクロールして速度を変更",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "ホイールを上で速く、下で遅くします（上の速度ステップ刻み）。",

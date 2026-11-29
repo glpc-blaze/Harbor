@@ -796,6 +796,16 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "The settings sidebar uses a separate icon set, not drawn by Abiyyu.",
   "Controller button glyphs:": "Controller button glyphs:",
+  "Undo skip": "Undo skip",
+  "Hide Undo skip": "Hide Undo skip",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Jump back to where you were before the last skip, while Undo skip is showing.",
+  "Skip intro / credits": "Skip intro / credits",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Skip the intro, recap, credits or ad that is playing now.",
+  "Auto-skip": "Auto-skip",
+  Recaps: "Recaps",
+  "Injected ads": "Injected ads",
   "Scroll over the speed button to change speed": "Scroll over the speed button to change speed",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Wheel up speeds playback up and wheel down slows it down, by the speed step above.",

@@ -797,6 +797,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "В боковой панели настроек используется отдельный набор значков, нарисованный не Abiyyu.",
   "Controller button glyphs:": "Символы кнопок контроллера:",
+  "Undo skip": "Отменить пропуск",
+  "Hide Undo skip": "Скрыть «Отменить пропуск»",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Вернуться к месту до последнего пропуска, пока видна кнопка «Отменить пропуск».",
+  "Skip intro / credits": "Пропустить заставку / титры",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Пропустить идущую сейчас заставку, пересказ, титры или рекламу.",
+  "Auto-skip": "Автопропуск",
+  Recaps: "Пересказы",
+  Credits: "Титры",
+  "Injected ads": "Вставленная реклама",
   "Scroll over the speed button to change speed": "Прокрутка над кнопкой скорости меняет скорость",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Колёсико вверх ускоряет, вниз замедляет воспроизведение, на шаг скорости, заданный выше.",

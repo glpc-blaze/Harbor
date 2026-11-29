@@ -798,6 +798,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Ayarlar kenar çubuğu, Abiyyu tarafından çizilmemiş ayrı bir simge seti kullanır.",
   "Controller button glyphs:": "Kontrolcü düğme simgeleri:",
+  "Undo skip": "Atlamayı geri al",
+  "Hide Undo skip": "Atlamayı geri al düğmesini gizle",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Atlamayı geri al görünürken, son atlamadan önceki yere geri dön.",
+  "Skip intro / credits": "Girişi / jeneriği atla",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Şu anda oynatılan girişi, özeti, jeneriği veya reklamı atla.",
+  "Auto-skip": "Otomatik atlama",
+  Recaps: "Özetler",
+  Credits: "Jenerik",
+  "Injected ads": "Eklenmiş reklamlar",
   "Scroll over the speed button to change speed":
     "Hızı değiştirmek için hız düğmesi üzerinde kaydırın",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":

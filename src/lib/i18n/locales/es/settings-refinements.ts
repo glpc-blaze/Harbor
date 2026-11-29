@@ -804,6 +804,17 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "La barra lateral de ajustes utiliza un conjunto de iconos independiente que no fue dibujado por Abiyyu.",
   "Controller button glyphs:": "Símbolos de los botones del mando:",
+  "Undo skip": "Deshacer omisión",
+  "Hide Undo skip": "Ocultar Deshacer omisión",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Vuelve a donde estabas antes de la última omisión, mientras se muestra Deshacer omisión.",
+  "Skip intro / credits": "Omitir introducción / créditos",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Omite la introducción, el resumen, los créditos o el anuncio que se está reproduciendo.",
+  "Auto-skip": "Omitir automáticamente",
+  Recaps: "Resúmenes",
+  Credits: "Créditos",
+  "Injected ads": "Anuncios insertados",
   "Scroll over the speed button to change speed":
     "Desplázate sobre el botón de velocidad para cambiarla",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
