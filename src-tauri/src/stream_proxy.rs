@@ -994,7 +994,8 @@ async fn serve_cast_ts(
     head: bool,
 ) -> Response {
     let mut headers = HeaderMap::new();
-    headers.insert("content-type", HeaderValue::from_static("video/mp2t"));
+    // Only DLNA renderers get this stream, and MPEG-TS is video/mpeg to them.
+    headers.insert("content-type", HeaderValue::from_static("video/mpeg"));
     headers.insert("cache-control", HeaderValue::from_static("no-cache"));
     headers.insert("transferMode.dlna.org", HeaderValue::from_static("Streaming"));
     headers.insert(
