@@ -764,7 +764,7 @@ async fn file_response(path: &std::path::Path, content_type: &'static str, range
 }
 
 /// Drains FFmpeg's stderr into the session statistics and the log.
-pub(crate) fn watch_stderr(stderr: tokio::process::ChildStderr, stats: SharedStats, tag: &'static str) {
+pub(crate) fn watch_stderr(stderr: crate::child_pipe::Reader, stats: SharedStats, tag: &'static str) {
     tokio::spawn(async move {
         use tokio::io::AsyncBufReadExt;
         let mut reader = tokio::io::BufReader::new(stderr).lines();
@@ -829,7 +829,7 @@ async fn spawn_continuous_ffmpeg(job: &CastJob, temp_dir: &std::path::Path) -> R
         "[cast-hls] ffmpeg spawned for seek={:.1} video={} audio={}",
         job.seek_sec, job.plan.summary.video, job.plan.summary.audio
     );
-    if let Some(stderr) = child.stderr.take() {
+    if let Some(stderr) = crate::child_pipe::take_stderr(&mut child) {
         watch_stderr(stderr, job.stats.clone(), "cast-hls");
     }
     Ok(child)

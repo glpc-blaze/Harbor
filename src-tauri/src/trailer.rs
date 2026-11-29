@@ -335,7 +335,7 @@ pub(crate) async fn run_yt_dlp(
             let system_failure = {
                 let mut command = tokio::process::Command::new("yt-dlp");
                 command.args(&args).kill_on_drop(true);
-                match command.output().await {
+                match crate::child_pipe::output(&mut command).await {
                     Ok(output) => {
                         let output = YtDlpOutput {
                             success: output.status.success(),
@@ -997,7 +997,8 @@ async fn trailer_audio_envelope(input: &str, remote: bool) -> Vec<f64> {
     command.args([
         "-i", input, "-vn", "-t", "35", "-ac", "1", "-ar", "4000", "-f", "s16le", "pipe:1",
     ]);
-    let Ok(Ok(output)) = tokio::time::timeout(Duration::from_secs(12), command.output()).await
+    let Ok(Ok(output)) =
+        tokio::time::timeout(Duration::from_secs(12), crate::child_pipe::output(&mut command)).await
     else {
         return Vec::new();
     };

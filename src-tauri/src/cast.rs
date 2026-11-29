@@ -2359,7 +2359,7 @@ mod live_tv_tests {
                 client.get(&seg_url).send().await.expect("segment").bytes().await.expect("segment body").to_vec()
             } else {
                 let mut response = client.get(&registered.url).send().await.expect("stream");
-                assert_eq!(response.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("video/mp2t"));
+                assert_eq!(response.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("video/mpeg"));
                 let mut bytes = Vec::new();
                 while bytes.len() < 6 * 1024 * 1024 {
                     match tokio::time::timeout(Duration::from_secs(30), response.chunk()).await {
