@@ -543,7 +543,11 @@ pub(crate) fn lan_ip() -> Option<String> {
 /// not the Tailscale/VPN interface that `lan_ip()` might pick up.
 pub(crate) fn reachable_ip_for(target_host: &str) -> Option<String> {
     let socket = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
-    socket.connect((target_host, 1u16)).ok()?;
+    // DLNA passes the renderer as "ip:port"; read as a host name it fails to resolve and the VPN address wins.
+    match target_host.parse::<std::net::SocketAddr>() {
+        Ok(addr) => socket.connect(addr).ok()?,
+        Err(_) => socket.connect((target_host, 1u16)).ok()?,
+    }
     let addr = socket.local_addr().ok()?;
     let ip = addr.ip();
     if ip.is_unspecified() || ip.is_loopback() {
@@ -1384,6 +1388,23 @@ pub async fn proxy_gc_idle(state: tauri::State<'_, ProxyState>) -> Result<usize,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_renderer_given_as_ip_and_port_still_picks_the_route_to_it() {
+        let Some(lan) = if_addrs::get_if_addrs()
+            .unwrap_or_default()
+            .into_iter()
+            .find_map(|iface| match iface.ip() {
+                std::net::IpAddr::V4(v4) if v4.is_private() => Some(v4.to_string()),
+                _ => None,
+            })
+        else {
+            return;
+        };
+        assert_eq!(reachable_ip_for(&format!("{lan}:7676")).as_deref(), Some(lan.as_str()));
+        assert_eq!(reachable_ip_for(&lan).as_deref(), Some(lan.as_str()));
+        assert_eq!(reachable_ip_for("not a host:7676"), None);
+    }
 
     fn session_at(last_used: Instant, cast: Option<Arc<CastJob>>) -> Session {
         Session {

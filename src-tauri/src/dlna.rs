@@ -237,6 +237,8 @@ fn ssdp_search(timeout_ms: u64) -> Vec<(String, String)> {
             Ok(s) => {
                 let _ = s.set_read_timeout(Some(Duration::from_millis(200)));
                 let _ = s.set_multicast_ttl_v4(4);
+                // Binding alone does not choose the multicast interface; Linux would send via the VPN default route.
+                let _ = socket2::SockRef::from(&s).set_multicast_if_v4(&iface);
                 sockets.push(s);
             }
             Err(e) => eprintln!("[harbor::dlna] bind {iface} failed: {e}"),
@@ -361,6 +363,14 @@ fn local_ipv4_interfaces() -> Vec<Ipv4Addr> {
                         }
                     }
                 }
+            }
+        }
+    }
+    // A full-tunnel VPN takes every probe route above, so the LAN address only shows up here.
+    for iface in if_addrs::get_if_addrs().unwrap_or_default() {
+        if let IpAddr::V4(v4) = iface.ip() {
+            if !v4.is_loopback() && !v4.is_unspecified() && !out.contains(&v4) {
+                out.push(v4);
             }
         }
     }
@@ -1053,8 +1063,20 @@ mod music_metadata_tests {
 
 #[cfg(test)]
 mod rediscovery_tests {
-    use super::matching_location;
+    use super::{local_ipv4_interfaces, matching_location};
     use std::net::IpAddr;
+
+    #[test]
+    fn every_interface_address_is_searched_even_off_the_default_route() {
+        let listed = local_ipv4_interfaces();
+        for iface in if_addrs::get_if_addrs().unwrap() {
+            if let IpAddr::V4(v4) = iface.ip() {
+                if !v4.is_loopback() {
+                    assert!(listed.contains(&v4), "{v4} missing from {listed:?}");
+                }
+            }
+        }
+    }
 
     fn reply(usn: &str, location: &str) -> String {
         format!("HTTP/1.1 200 OK\r\nST: urn:schemas-upnp-org:service:AVTransport:1\r\nUSN: {usn}\r\nLOCATION: {location}\r\n\r\n")
