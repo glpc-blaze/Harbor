@@ -1406,9 +1406,25 @@ pub struct CastJob {
     pub fast_seek: bool,
     pub plan: CastPlan,
     pub stats: SharedStats,
+    /// The title's length when known; a DLNA renderer may then time-seek the MPEG-TS stream.
+    pub duration_sec: Option<f64>,
 }
 
 impl CastJob {
+    /// The same conversion started `offset` seconds later, with a burned subtitle kept on the clock it was shifted for.
+    pub fn starting_later(&self, offset: f64) -> CastJob {
+        let mut job = self.clone();
+        job.seek_sec += offset;
+        if offset > 0.0 {
+            if let Some(i) = job.plan.output.iter().position(|arg| arg == "-vf") {
+                if let Some(vf) = job.plan.output.get_mut(i + 1).filter(|vf| vf.contains("subtitles=")) {
+                    *vf = format!("setpts=PTS+{}/TB,{vf},setpts=PTS-STARTPTS", ffmpeg_number(offset));
+                }
+            }
+        }
+        job
+    }
+
     /// FFmpeg arguments up to and including the input.
     pub fn input_args(&self, throttle: bool, caps: &FfmpegCaps) -> Vec<String> {
         let mut args: Vec<String> = ["-hide_banner", "-nostdin", "-loglevel", "warning", "-progress", "pipe:2", "-stats_period", "1"]
@@ -1699,6 +1715,7 @@ mod tests {
             fast_seek: true,
             plan: plan(None, &CastOptions::default(), &FfmpegCaps::default()),
             stats: SharedStats::default(),
+            duration_sec: None,
         };
         let args = job.input_args(true, &FfmpegCaps::default()).join(" ");
         assert!(!args.contains("-user_agent") && !args.contains("-reconnect"), "{args}");

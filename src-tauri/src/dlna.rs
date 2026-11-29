@@ -616,11 +616,12 @@ pub async fn load(
     start_sec: Option<f64>,
     content_type: Option<String>,
     is_live: bool,
+    seekable_sec: Option<f64>,
 ) -> Result<(), String> {
     let display_title = title.unwrap_or_else(|| "Harbor".into());
     let vendor = recall_vendor(&control_url);
     let mime = content_type.unwrap_or_else(|| pick_vendor_mime(vendor, is_live));
-    let metadata = build_didl(&url, &display_title, &mime, is_live, vendor);
+    let metadata = build_didl(&url, &display_title, &mime, is_live, vendor, seekable_sec);
     if matches!(vendor, DlnaVendor::SonyBravia) {
         let pre_stop = soap_envelope("Stop", "<InstanceID>0</InstanceID>".into());
         let _ = soap_action(&control_url, "Stop", &pre_stop).await;
@@ -769,7 +770,7 @@ pub(crate) async fn wait_audio_state(control_url: &str, session_id: &str, paused
 }
 
 pub(crate) async fn load_audio_route(control_url: &str, url: String, session_id: &str, title: Option<String>, mime: String, paused: bool) -> Result<(), String> {
-    load(control_url.to_string(), url, title, None, Some(mime), true).await?;
+    load(control_url.to_string(), url, title, None, Some(mime), true, None).await?;
     wait_audio_state(control_url, session_id, false, true).await?;
     if paused {
         pause(control_url.to_string()).await?;
@@ -852,7 +853,8 @@ fn pick_vendor_mime(vendor: DlnaVendor, is_live: bool) -> String {
     }
 }
 
-fn build_didl(url: &str, title: &str, mime: &str, is_live: bool, vendor: DlnaVendor) -> String {
+/// `seekable_sec` marks a stream Harbor can time-seek; a TV offers seeking only with `OP=10` and a duration.
+fn build_didl(url: &str, title: &str, mime: &str, is_live: bool, vendor: DlnaVendor, seekable_sec: Option<f64>) -> String {
     let audio = mime.trim().to_ascii_lowercase().starts_with("audio/");
     let class = if audio {
         "object.item.audioItem.musicTrack"
@@ -872,7 +874,12 @@ fn build_didl(url: &str, title: &str, mime: &str, is_live: bool, vendor: DlnaVen
             _ => "",
         }
     };
-    let op = if is_live { "00" } else { "01" };
+    let op = match (is_live, seekable_sec) {
+        (true, Some(_)) => "10",
+        (true, None) => "00",
+        (false, _) => "01",
+    };
+    let duration = seekable_sec.map(|d| format!(" duration=\"{}.000\"", format_hms(d))).unwrap_or_default();
     let extra = format!(
         ":{pn}DLNA.ORG_OP={op};DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000"
     );
@@ -886,13 +893,14 @@ fn build_didl(url: &str, title: &str, mime: &str, is_live: bool, vendor: DlnaVen
 <item id=\"0\" parentID=\"-1\" restricted=\"1\">\
 <dc:title>{}</dc:title>\
 <upnp:class>{}</upnp:class>\
-<res protocolInfo=\"http-get:*:{}{}\">{}</res>\
+<res protocolInfo=\"http-get:*:{}{}\"{}>{}</res>\
 </item></DIDL-Lite>",
         extra_ns,
         xml_escape(title),
         class,
         xml_escape(mime),
         extra,
+        duration,
         xml_escape(url),
     )
 }
@@ -990,7 +998,7 @@ mod audio_bridge_tests {
 
     #[tokio::test]
     async fn a_renderer_that_already_plays_the_new_uri_may_refuse_play() {
-        let load_to = |url: String| load(url, "http://192.0.2.9/s/x.ts".into(), None, None, Some("video/mpeg".into()), true);
+        let load_to = |url: String| load(url, "http://192.0.2.9/s/x.ts".into(), None, None, Some("video/mpeg".into()), true, None);
         let (playing, server) = renderer_refusing_play("PLAYING").await;
         assert_eq!(load_to(playing).await, Ok(()), "701 after the TV started on its own is success");
         server.abort();
@@ -1007,15 +1015,24 @@ mod music_metadata_tests {
 
     #[test]
     fn audio_didl_preserves_mime_and_avoids_video_profiles() {
-        let xml = build_didl("http://192.0.2.1/song?x=1&y=2", "Song & artist", "audio/flac", false, DlnaVendor::SonyBravia);
+        let xml = build_didl("http://192.0.2.1/song?x=1&y=2", "Song & artist", "audio/flac", false, DlnaVendor::SonyBravia, None);
         assert!(xml.contains("object.item.audioItem.musicTrack"));
         assert!(xml.contains("http-get:*:audio/flac:"));
         assert!(!xml.contains("DLNA.ORG_PN=AVC"));
         assert!(xml.contains("Song &amp; artist"));
         assert!(xml.contains("x=1&amp;y=2"));
-        let video = build_didl("http://192.0.2.1/movie.mp4", "Movie", "video/mp4", false, DlnaVendor::SonyBravia);
+        let video = build_didl("http://192.0.2.1/movie.mp4", "Movie", "video/mp4", false, DlnaVendor::SonyBravia, None);
         assert!(video.contains("object.item.videoItem"));
         assert!(video.contains("DLNA.ORG_PN=AVC_MP4_MP_HD_AC3;"));
+    }
+
+    #[test]
+    fn only_a_converted_stream_of_known_length_offers_time_seek() {
+        let seekable = build_didl("http://192.0.2.1/s/ts-1.ts", "Movie", "video/mpeg", true, DlnaVendor::Samsung, Some(4646.0));
+        assert!(seekable.contains("DLNA.ORG_OP=10;"), "{seekable}");
+        assert!(seekable.contains(" duration=\"01:17:26.000\">"), "{seekable}");
+        let live = build_didl("http://192.0.2.1/s/ts-1.ts", "Channel", "video/mpeg", true, DlnaVendor::Samsung, None);
+        assert!(live.contains("DLNA.ORG_OP=00;") && !live.contains("duration="), "{live}");
     }
 }
 
