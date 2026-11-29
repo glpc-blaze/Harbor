@@ -100,6 +100,7 @@ tokio-tungstenite = { version = "0.28", default-features = false, features = [
 gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
 libc = "0.2"
 socket2 = "0.5"
+if-addrs = "0.13"
 base64 = "0.22"
 sha2 = "0.10"
 sha1 = "0.10"
