@@ -753,6 +753,15 @@ const settingsRefinements: Record<string, string> = {
   Recaps: "回顾",
   Credits: "片尾",
   "Injected ads": "插入的广告",
+  "Scroll over the speed button to change speed": "在速度按钮上滚动以调整速度",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "向上滚动加快播放，向下滚动减慢播放，每次按上方的速度步长调整。",
+  Resumed: "已继续",
+  "Speed pop-up": "速度弹出框",
+  "Speed pop-up while watching": "观看时显示速度弹窗",
+  "Speed pop-up position": "速度弹窗位置",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "通过快捷键或速度菜单更改播放速度时显示当前速度。",
 };
 
 export default settingsRefinements;

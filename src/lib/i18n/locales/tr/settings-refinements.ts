@@ -809,6 +809,16 @@ const settingsRefinements: Record<string, string> = {
   Recaps: "Özetler",
   Credits: "Jenerik",
   "Injected ads": "Eklenmiş reklamlar",
+  "Scroll over the speed button to change speed":
+    "Hızı değiştirmek için hız düğmesi üzerinde kaydırın",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Tekerleği yukarı kaydırmak hızlandırır, aşağı kaydırmak yavaşlatır; yukarıdaki hız adımı kadar.",
+  Resumed: "Devam ediyor",
+  "Speed pop-up": "Hız göstergesi",
+  "Speed pop-up while watching": "İzlerken hız göstergesi",
+  "Speed pop-up position": "Hız göstergesinin konumu",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Oynatma hızını kısayol veya hız menüsüyle değiştirdiğinizde gösterir.",
 };
 
 export default settingsRefinements;

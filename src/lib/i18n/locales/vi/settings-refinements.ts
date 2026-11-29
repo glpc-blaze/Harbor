@@ -800,6 +800,15 @@ const settingsRefinements: Record<string, string> = {
   Recaps: "Phần tóm tắt",
   Credits: "Phần kết",
   "Injected ads": "Quảng cáo chèn vào",
+  "Scroll over the speed button to change speed": "Cuộn trên nút tốc độ để đổi tốc độ",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Lăn lên để tăng tốc, lăn xuống để giảm tốc, theo bước tốc độ ở trên.",
+  Resumed: "Đã tiếp tục",
+  "Speed pop-up": "Bảng tốc độ",
+  "Speed pop-up while watching": "Hiện tốc độ khi xem",
+  "Speed pop-up position": "Vị trí bảng tốc độ",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Hiển thị tốc độ phát khi bạn thay đổi bằng phím tắt hoặc menu tốc độ.",
 };
 
 export default settingsRefinements;

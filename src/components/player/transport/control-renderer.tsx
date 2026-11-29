@@ -57,6 +57,7 @@ import { SubtitleMenu } from "../subtitle-menu";
 import { AudioMenu } from "../audio-menu";
 import { DownloadButton } from "./download-button";
 import { Tooltip } from "./tooltip";
+import { withHotkey } from "./hotkey-label";
 import { BigButton } from "./big-button";
 import { DvrButton } from "./dvr-button";
 import { VolumeControl } from "./volume-control";
@@ -186,7 +187,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
       if (!ctx.onBack) return null;
       const isMpv = ctx.engine === "mpv";
       return (
-        <Tooltip label={t("Back")} side="bottom">
+        <Tooltip label={withHotkey(t("Back"), "playerClose")} side="bottom">
           <ThreeLiquidGlassSurface
             radius="9999px"
             shaderRadius={0.48}
@@ -409,7 +410,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
       const sizeClass = ctx.tight ? "h-12 w-12" : ctx.compact ? "h-14 w-14" : "h-16 w-16";
       const iconSize = ctx.tight ? 28 : ctx.compact ? 32 : 36;
       return (
-        <Tooltip label={ctx.playing ? t("Pause") : t("Play")}>
+        <Tooltip label={withHotkey(ctx.playing ? t("Pause") : t("Play"), "playerPlayPause")}>
           <div
             className={`shrink-0 rounded-full ${sizeClass} transition-opacity duration-300 ${
               ctx.active ? "opacity-100" : "opacity-0"
@@ -465,7 +466,11 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
         <BigButton
           onClick={ctx.onPickAnother}
           ariaLabel={ctx.isLiveChannel ? t("TV Guide") : t("Switch stream")}
-          tooltip={ctx.isLiveChannel ? t("TV Guide") : t("Switch stream")}
+          tooltip={
+            ctx.isLiveChannel
+              ? withHotkey(t("TV Guide"), "playerTvGuide")
+              : withHotkey(t("Switch stream"), "playerStreamSwitcher")
+          }
         >
           {ctx.isLiveChannel ? (
             <NavGlyph name="guide" className="h-[22px] w-[22px]" />
@@ -627,7 +632,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
         <BigButton
           onClick={ctx.onScreenshot}
           ariaLabel={t("Screenshot")}
-          tooltip={t("Screenshot")}
+          tooltip={withHotkey(t("Screenshot"), "playerScreenshot")}
           iconUrl={iconUrl}
         >
           <Camera size={24} strokeWidth={1.9} />
@@ -644,7 +649,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
         <BigButton
           onClick={ctx.onPiP}
           ariaLabel={t("Picture in Picture")}
-          tooltip={t("Picture in Picture")}
+          tooltip={withHotkey(t("Picture in Picture"), "playerPip")}
         >
           <PictureInPicture2 size={22} strokeWidth={1.9} />
         </BigButton>
@@ -659,7 +664,10 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
         <BigButton
           onClick={ctx.onFullscreen}
           ariaLabel={t("Fullscreen")}
-          tooltip={ctx.fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
+          tooltip={withHotkey(
+            ctx.fullscreen ? t("Exit fullscreen") : t("Fullscreen"),
+            "playerFullscreen",
+          )}
         >
           {ctx.fullscreen ? (
             <Minimize size={22} strokeWidth={1.9} />

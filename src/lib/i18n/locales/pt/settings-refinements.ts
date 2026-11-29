@@ -811,6 +811,15 @@ const settingsRefinements: Record<string, string> = {
   Recaps: "Resumos",
   Credits: "Créditos",
   "Injected ads": "Anúncios inseridos",
+  "Scroll over the speed button to change speed": "Role sobre o botão de velocidade para alterá-la",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Rolar para cima acelera e para baixo desacelera a reprodução, pelo passo de velocidade acima.",
+  Resumed: "Retomado",
+  "Speed pop-up": "Indicador de velocidade",
+  "Speed pop-up while watching": "Indicador de velocidade durante a exibição",
+  "Speed pop-up position": "Posição do indicador de velocidade",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Mostra a velocidade de reprodução quando você a altera com um atalho ou o menu de velocidade.",
 };
 
 export default settingsRefinements;

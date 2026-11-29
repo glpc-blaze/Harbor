@@ -822,6 +822,16 @@ const settingsRefinements: Record<string, string> = {
   Recaps: "Rückblicke",
   Credits: "Abspann",
   "Injected ads": "Eingefügte Werbung",
+  "Scroll over the speed button to change speed":
+    "Über der Geschwindigkeitstaste scrollen, um die Geschwindigkeit zu ändern",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Nach oben scrollen beschleunigt, nach unten verlangsamt die Wiedergabe, um den Geschwindigkeitsschritt oben.",
+  Resumed: "Fortgesetzt",
+  "Speed pop-up": "Geschwindigkeitsanzeige",
+  "Speed pop-up while watching": "Geschwindigkeits-Pop-up während der Wiedergabe",
+  "Speed pop-up position": "Position der Geschwindigkeitsanzeige",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Zeigt die Wiedergabegeschwindigkeit, wenn du sie per Tastenkürzel oder Geschwindigkeitsmenü änderst.",
 };
 
 export default settingsRefinements;

@@ -779,6 +779,15 @@ const settingsRefinements: Record<string, string> = {
   Recaps: "रीकैप",
   Credits: "क्रेडिट",
   "Injected ads": "डाले गए विज्ञापन",
+  "Scroll over the speed button to change speed": "स्पीड बदलने के लिए स्पीड बटन पर स्क्रॉल करें",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "व्हील ऊपर करने से प्लेबैक तेज़ और नीचे करने से धीमा होता है, ऊपर दिए स्पीड स्टेप के अनुसार।",
+  Resumed: "फिर से शुरू",
+  "Speed pop-up": "स्पीड पॉप-अप",
+  "Speed pop-up while watching": "देखते समय स्पीड पॉप-अप",
+  "Speed pop-up position": "स्पीड पॉप-अप की स्थिति",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "शॉर्टकट या स्पीड मेन्यू से प्लेबैक स्पीड बदलने पर उसे दिखाएँ।",
 };
 
 export default settingsRefinements;
