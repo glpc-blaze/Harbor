@@ -37,6 +37,11 @@ function harness() {
   };
   const h = hookHarness("src/views/player/hooks/use-bridge-load.ts", "useBridgeLoad", {
     "@/lib/settings": { useSettings: () => ({ settings }) },
+    "@/lib/watched-threshold": {
+      isAnimePlayback: (src: any) => src.meta.type === "anime" || !!src.episode?.kitsuStreamId,
+      watchedThreshold: (value: any, anime: boolean) =>
+        (anime ? value.animeWatchedThreshold : value.nonAnimeWatchedThreshold) ?? 85,
+    },
     "@/lib/stremio": { cloudWriteId: (id: string) => id },
     "./use-stremio-sync": { videoIdFor: () => "tt100:1:1" },
     "@/lib/perf/playback-trace": { markPlaybackTrace() {} },

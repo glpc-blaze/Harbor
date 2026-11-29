@@ -58,6 +58,7 @@ function playback(
   };
   const source = readFileSync(new URL("../src/lib/simkl/playback.ts", import.meta.url), "utf8");
   const mocks: Record<string, unknown> = {
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
     "./session": { getSession: () => session },
     "./ids": idsModule,
     "./client": {

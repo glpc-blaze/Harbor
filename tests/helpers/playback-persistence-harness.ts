@@ -108,6 +108,13 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
       return () => listeners.delete(fn);
     },
     useSettings: () => ({ settings: { anilistAutoSync: false, malAutoSync: false } }),
+    isAnimePlayback: (src: any) =>
+      src.meta.type === "anime" ||
+      src.isAnime === true ||
+      !!src.episode?.kitsuStreamId ||
+      /^(kitsu|mal|anilist|anidb):/.test(src.meta.id),
+    watchedThreshold: (settings: any, anime: boolean) =>
+      anime ? (settings.animeWatchedThreshold ?? 85) : (settings.nonAnimeWatchedThreshold ?? 85),
     ANIME_CLOUD_ID: /^(kitsu|mal|anilist|anidb):/,
     CLOUD_OK: /^(tt|tmdb:)/,
     syncSeriesWatchedToStremio: (...args: any[]) => {

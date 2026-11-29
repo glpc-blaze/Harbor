@@ -25,8 +25,8 @@ function autosave(episode, metaId = "kitsu:45619", resolveIdentity) {
   p.src.meta.id = metaId;
   p.src.episode = episode;
   h.render(p);
-  h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: 1000, durationSec: 1200 } });
-  h.clock(1000);
+  h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: 1100, durationSec: 1200 } });
+  h.clock(1100);
   h.tick();
   return h;
 }

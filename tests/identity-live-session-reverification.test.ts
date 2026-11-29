@@ -111,6 +111,20 @@ test("Trakt closes the old owner and starts a new session when only verified own
       progress: args.progress,
     });
   const h = host("src/lib/trakt/scrobble-hook.ts", "useTraktScrobble", {
+    "@/lib/settings": {
+      useSettings: () => ({
+        settings: { animeWatchedThreshold: 85, nonAnimeWatchedThreshold: 85 },
+      }),
+    },
+    "@/lib/watched-threshold": {
+      isAnimePlayback: (value: any) =>
+        value.meta.type === "anime" ||
+        value.isAnime ||
+        !!value.episode?.kitsuStreamId ||
+        /^(kitsu|mal|anilist|anidb):/.test(value.meta.id),
+      watchedThreshold: (value: any, anime: boolean) =>
+        anime ? (value.animeWatchedThreshold ?? 85) : (value.nonAnimeWatchedThreshold ?? 85),
+    },
     "./provider": { useTrakt: () => ({ isConnected: true, resolveTarget: () => null, scrobble }) },
     "./config": {
       TRAKT_API_BASE: "https://trakt.example",
@@ -161,6 +175,15 @@ test("Simkl never marks the previous native owner watched after same-episode re-
       subscribePlaybackClock: () => () => {},
     },
     "@/lib/settings": { useSettings: () => ({ settings: { simklScrobbleEnabled: true } }) },
+    "@/lib/watched-threshold": {
+      isAnimePlayback: (value: any) =>
+        value.meta.type === "anime" ||
+        value.isAnime ||
+        !!value.episode?.kitsuStreamId ||
+        /^(kitsu|mal|anilist|anidb):/.test(value.meta.id),
+      watchedThreshold: (value: any, anime: boolean) =>
+        anime ? (value.animeWatchedThreshold ?? 85) : (value.nonAnimeWatchedThreshold ?? 85),
+    },
     "./config": {
       SIMKL_API_BASE: "https://simkl.example",
       SIMKL_CLIENT_ID: "fake",
@@ -190,6 +213,12 @@ test("PublicMetaDB persists the outgoing verified target when same episode enter
   const h = host("src/lib/publicmetadb/scrobble-hook.ts", "usePublicMetaDbScrobble", {
     "@/lib/player/playback-clock": { getPlaybackPosition: () => 500 },
     "@/lib/settings": { useSettings: () => ({ settings: { publicmetadbScrobbleEnabled: true } }) },
+    "@/lib/watched-threshold": {
+      isAnimePlayback: (value: any) =>
+        value.meta.type === "anime" || !!value.episode?.kitsuStreamId,
+      watchedThreshold: (value: any, anime: boolean) =>
+        (anime ? value.animeWatchedThreshold : value.nonAnimeWatchedThreshold) ?? 85,
+    },
     "./provider": { usePublicMetaDb: () => ({ isConnected: true }) },
     "./ids": { resolvePmdbEpisodeTarget: async () => null, resolvePmdbTarget: async () => null },
     "./scrobble": {

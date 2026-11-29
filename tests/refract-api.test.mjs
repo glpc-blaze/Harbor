@@ -150,61 +150,11 @@ test("all Refract settings placements use the official 512px press-kit icon", ()
   assert.equal(logo[25], 6);
 });
 
-test("automatic Refract playback threshold defaults to 70 percent and is configurable", () => {
-  const original = globalThis.localStorage;
-  const storage = new Map();
-  globalThis.localStorage = {
-    getItem: (key) => storage.get(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-  };
-  try {
-    const { client } = harness();
-    assert.equal(client.getRefractAutoThreshold(), 70);
-    assert.equal(client.refractPlaybackReached(699, 1000), false);
-    assert.equal(client.refractPlaybackReached(700, 1000), true);
-    assert.equal(client.refractPlaybackReached(700, 0), false);
-    assert.equal(client.refractPlaybackReached(700, Infinity), false);
-    client.setRefractAutoThreshold(50);
-    assert.equal(client.getRefractAutoThreshold(), 50);
-    assert.equal(client.refractPlaybackReached(500, 1000), true);
-    client.setRefractAutoThreshold(0);
-    assert.equal(client.getRefractAutoThreshold(), 50);
-    client.setRefractAutoThreshold(85);
-    assert.equal(client.refractPlaybackReached(849, 1000), false);
-    assert.equal(client.refractPlaybackReached(850, 1000), true);
-  } finally {
-    globalThis.localStorage = original;
-  }
-});
-
-test("time-based Refract logging supports 3, 5 and 10 minutes", () => {
-  const original = globalThis.localStorage;
-  const storage = new Map();
-  globalThis.localStorage = {
-    getItem: (key) => storage.get(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
-  };
-  try {
-    const { client } = harness();
-    for (const [mode, seconds] of [
-      ["3m", 180],
-      ["5m", 300],
-      ["10m", 600],
-    ]) {
-      client.setRefractAutoThreshold(mode);
-      assert.equal(client.getRefractAutoThreshold(), mode);
-      assert.equal(client.refractPlaybackReached(seconds - 1, 2700), false);
-      assert.equal(client.refractPlaybackReached(seconds, 2700), true);
-      assert.equal(client.refractPlaybackReached(seconds, 7200), true);
-      assert.equal(client.refractPlaybackReached(seconds, 0), false);
-    }
-    client.setRefractAutoThreshold("invalid");
-    assert.equal(client.getRefractAutoThreshold(), "10m");
-    client.setRefractAutoThreshold(70);
-    assert.equal(client.getRefractAutoThreshold(), 70);
-  } finally {
-    globalThis.localStorage = original;
-  }
+test("Refract no longer exposes a separate automatic watched threshold", () => {
+  const { client } = harness();
+  assert.equal(client.getRefractAutoThreshold, undefined);
+  assert.equal(client.setRefractAutoThreshold, undefined);
+  assert.equal(client.refractPlaybackReached, undefined);
 });
 
 test("Refract watchlist resolves explicit title identities without guessing media type", () => {

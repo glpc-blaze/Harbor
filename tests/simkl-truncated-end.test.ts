@@ -78,6 +78,12 @@ test("a truncated end reloaded in place still scrobbles the real end", async () 
       subscribePlaybackClock: () => () => {},
     },
     "@/lib/settings": { useSettings: () => ({ settings: { simklScrobbleEnabled: true } }) },
+    "@/lib/watched-threshold": {
+      isAnimePlayback: (value: any) =>
+        value.meta.type === "anime" || !!value.episode?.kitsuStreamId,
+      watchedThreshold: (value: any, anime: boolean) =>
+        (anime ? value.animeWatchedThreshold : value.nonAnimeWatchedThreshold) ?? 85,
+    },
     "./config": {
       SIMKL_API_BASE: "https://simkl.example",
       SIMKL_CLIENT_ID: "fake",

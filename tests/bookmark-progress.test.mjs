@@ -97,6 +97,10 @@ for (const membership of [
     const mocks = {
       "@/lib/stremio": { libraryGetOneStrict: async () => membership },
       "@/lib/stremio-item-lock": { withItemLock: async (id, fn) => fn() },
+      "@/lib/watched-threshold": {
+        isAnimePlayback: () => false,
+        watchedThresholdForId: () => 85,
+      },
       "@/lib/stremio-write-queue": {
         cloudLibraryPut: async (auth, item) => {
           writes.push(item);
@@ -138,6 +142,10 @@ test("an unreachable membership read still reaches the write so the queue can re
       },
     },
     "@/lib/stremio-item-lock": { withItemLock: async (id, fn) => fn() },
+    "@/lib/watched-threshold": {
+      isAnimePlayback: () => false,
+      watchedThresholdForId: () => 85,
+    },
     "@/lib/stremio-write-queue": {
       cloudLibraryPut: async (auth, item) => {
         writes.push(item);
@@ -162,4 +170,52 @@ test("an unreachable membership read still reaches the write so the queue can re
   assert.equal(writes[0].removed, false);
   assert.equal(writes[0].temp, false);
   assert.equal(writes[0].state.timeOffset, 300000);
+});
+
+test("automatic Stremio watched marking uses the configured anime or other threshold", async () => {
+  for (const scenario of [
+    { type: "series", isAnime: true, threshold: 70, expectedAnime: true },
+    { type: "movie", threshold: 80, expectedAnime: false },
+  ]) {
+    const writes = [];
+    const code = ts.transpileModule(
+      read("src/views/player/hooks/use-stremio-sync.ts").replaceAll(
+        "import.meta.env",
+        "({DEV:false})",
+      ) + "\nexport {writeLibraryItem};",
+      { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
+    ).outputText;
+    const mocks = {
+      "@/lib/stremio": { libraryGetOneStrict: async () => null },
+      "@/lib/stremio-item-lock": { withItemLock: async (_id, fn) => fn() },
+      "@/lib/stremio-write-queue": {
+        queuedWatched: () => undefined,
+        cloudLibraryPut: async (_auth, item) => {
+          writes.push(item);
+          return true;
+        },
+      },
+      "@/lib/watched-threshold": {
+        isAnimePlayback: (src) => src.meta.type === "anime" || src.isAnime === true,
+        watchedThresholdForId: (_id, isAnime) => {
+          assert.equal(isAnime, scenario.expectedAnime);
+          return scenario.threshold;
+        },
+      },
+      "@/lib/stremio-watched-sync": { freshestWatched: () => undefined },
+    };
+    const exports = {};
+    new Function("require", "exports", code)((id) => mocks[id] ?? {}, exports);
+    await exports.writeLibraryItem(
+      "fixture",
+      { meta: { id: "tt1", name: "Fixture", type: scenario.type }, isAnime: scenario.isAnime },
+      { durationSec: 200, status: "playing" },
+      { _id: "tt1", removed: false, temp: false, state: {} },
+      "tt1",
+      (scenario.threshold / 100) * 200,
+      false,
+    );
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].state.flaggedWatched, 1);
+  }
 });

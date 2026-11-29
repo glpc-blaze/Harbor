@@ -104,6 +104,17 @@ function harness() {
   const reader = loadModule<Reader>("../src/lib/context-watched-state.ts", {
     ...shared,
     react: {},
+    "./settings": {
+      useSettings: () => ({ settings: { animeWatchedThreshold: 85, otherWatchedThreshold: 85 } }),
+    },
+    "./watched-threshold": {
+      isAnimePlayback: ({ meta }: { meta: Meta }) =>
+        meta.type === "anime" || /^(kitsu|mal|anilist|anidb):/.test(meta.id),
+      watchedThreshold: (
+        value: { animeWatchedThreshold: number; otherWatchedThreshold: number },
+        anime: boolean,
+      ) => (anime ? value.animeWatchedThreshold : value.otherWatchedThreshold),
+    },
     "./aired": { airedOnly: (videos: unknown[]) => videos },
     "./membership-operations": {
       captureMembershipProfile: () => ({ activeId: "fixture" }),

@@ -64,8 +64,29 @@ export function hookHarness(
       // Final ordering is exercised directly in cw-order.test.ts; hook suites
       // only need the module to exist so they can keep asserting source gating.
       if (name === "@/lib/cw-order") return { sortCwFinal: (items: any[]) => items };
-      if (!(name in mocks)) throw new Error(`Unexpected dependency ${name}`);
-      return mocks[name];
+      if (name in mocks) return mocks[name];
+      if (name === "@/lib/watched-threshold")
+        return {
+          isAnimePlayback: (src: any) =>
+            src.meta.type === "anime" ||
+            src.isAnime === true ||
+            !!src.episode?.kitsuStreamId ||
+            /^(kitsu|mal|anilist|anidb):/.test(src.meta.id),
+          watchedThreshold: (settings: any, anime: boolean) => {
+            const value = anime
+              ? settings.animeWatchedThreshold
+              : settings.nonAnimeWatchedThreshold;
+            return Number.isFinite(value) ? Math.min(100, Math.max(50, value)) : 85;
+          },
+          watchedThresholdForId: () => 85,
+        };
+      if (name === "@/lib/settings")
+        return {
+          useSettings: () => ({
+            settings: { animeWatchedThreshold: 85, nonAnimeWatchedThreshold: 85 },
+          }),
+        };
+      throw new Error(`Unexpected dependency ${name}`);
     },
     api,
     ...Object.values(globals),
