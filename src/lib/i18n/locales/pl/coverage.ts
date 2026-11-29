@@ -1096,6 +1096,13 @@ const coverage: Record<string, string> = {
     "Konwertuje źródła HDR na SDR. Działa z osadzonym odtwarzaniem i ekranami SDR.",
   "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
     "Używa natywnego okna mpv i automatycznego zarządzania kolorami Wayland (zalecany mpv 0.41 lub nowszy). Wymaga zgodnego sterownika GPU, kompozytora i ekranu z włączonym HDR. W X11 następuje powrót do SDR. Uruchom ponownie odtwarzanie, aby zastosować zmianę.",
+  "Watched status": "Stan obejrzenia",
+  "Anime watched threshold": "Próg obejrzenia anime",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "Oznacz odcinki anime jako obejrzane i synchronizuj postęp trackerów po odtworzeniu tej części odcinka.",
+  "Movies and series watched threshold": "Próg obejrzenia filmów i seriali",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "Oznacz odcinki filmów i seriali jako obejrzane i synchronizuj postęp trackerów po odtworzeniu tej części odcinka.",
 };
 
 export default coverage;
