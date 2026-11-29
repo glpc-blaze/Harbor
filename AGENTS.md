@@ -47,6 +47,7 @@ When trade-offs are required, prefer predictable behavior over clever or tempora
 - `src/router/`: TanStack Router shell and view/path synchronization.
 - `src-tauri/`: Tauri application and native Rust integrations.
 - `src-tauri/src/`: Native commands, playback, window management, and platform-specific code.
+- Take a tokio child's pipes through `src-tauri/src/child_pipe.rs` (`take_stdout`/`take_stderr`/`take_stdin`, `output`, `wait_with_output`), never `child.stdout.take()` or `Command::output()`: on Windows tokio reads them with blocking calls that can abort the whole process. `std::process` pipes are safe.
 - `harbor-core/`: Shared Rust stream parsing and ranking logic.
 
 Keep business logic outside React components when it can be expressed as a reusable module.

@@ -1036,10 +1036,10 @@ async fn serve_cast_ts(
         "[harbor::proxy] cast MPEG-TS started seek={:.1} video={} audio={}",
         job.seek_sec, job.plan.summary.video, job.plan.summary.audio
     );
-    if let Some(stderr) = child.stderr.take() {
+    if let Some(stderr) = crate::child_pipe::take_stderr(&mut child) {
         crate::cast_hls::watch_stderr(stderr, job.stats.clone(), "cast-ts");
     }
-    let Some(stdout) = child.stdout.take() else {
+    let Some(stdout) = crate::child_pipe::take_stdout(&mut child) else {
         return (StatusCode::INTERNAL_SERVER_ERROR, "ffmpeg stdout missing").into_response();
     };
     // The stream owns the child: when the receiver disconnects or the cast is stopped, dropping the
