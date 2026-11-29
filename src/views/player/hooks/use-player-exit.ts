@@ -12,6 +12,8 @@ import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import { isPlaybackFinished } from "@/lib/player/playback-end";
 import { saveResumeMs } from "@/lib/resume";
 import { useProfiles } from "@/lib/profiles";
+import { useSettings } from "@/lib/settings";
+import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
 import { exitWindowFullscreenOnPlayerClose } from "@/lib/fullscreen-state";
 import type { PartialSyncState } from "@/lib/together/provider";
 import { useView, type PlayerSrc, type PlayerStreamRef } from "@/lib/view";
@@ -63,6 +65,8 @@ export function usePlayerExit(params: {
   } = params;
 
   const { activeProfile } = useProfiles();
+  const { settings } = useSettings();
+  const finishRatio = watchedThreshold(settings, isAnimePlayback(src)) / 100;
 
   const closePlayer = useCallback(async () => {
     await captureExitSnapshot();
@@ -72,7 +76,7 @@ export function usePlayerExit(params: {
       // resurrect a finished episode as resumable (and could beat newer
       // progress in ordering). Resume ownership stays with the autosave on a
       // finished close, and only in-progress closes preserve the position.
-      if (!isPlaybackFinished(snap, pos)) {
+      if (!isPlaybackFinished(snap, pos, finishRatio)) {
         saveResumeMs(
           src.meta.id,
           pos * 1000,
@@ -115,6 +119,7 @@ export function usePlayerExit(params: {
     }
   }, [
     captureExitSnapshot,
+    finishRatio,
     exitPlayback,
     src.meta.id,
     src.meta.name,

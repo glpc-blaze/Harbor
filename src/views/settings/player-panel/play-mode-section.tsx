@@ -9,6 +9,7 @@ import { mediaServerConnections } from "@/lib/media-server/connections";
 import { Anchored, Nested } from "./choice";
 import { PressPlayPreview } from "./press-play-preview";
 import { ResumeArt, ResumePromptArt, SeasonLockArt, StallSkipArt } from "./setting-art";
+import { WATCHED_THRESHOLD_OPTIONS } from "@/lib/watched-threshold";
 
 export function PlayModeChoice() {
   const { settings, update } = useSettings();
@@ -148,6 +149,41 @@ export function PlayModePanel() {
           value={settings.resumePrompt}
           onChange={(v) => update({ resumePrompt: v })}
         />
+      </SettingGroup>
+
+      <SettingGroup label={t("Watched status")}>
+        <SettingRow
+          label={t("Anime watched threshold")}
+          desc={t(
+            "Mark anime episodes watched and sync tracker progress after this much playback.",
+          )}
+        >
+          <Dropdown
+            className="w-40"
+            value={String(settings.animeWatchedThreshold)}
+            onChange={(value) => update({ animeWatchedThreshold: Number(value) })}
+            options={WATCHED_THRESHOLD_OPTIONS.map((value) => ({
+              value: String(value),
+              label: `${value}%`,
+            }))}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("Movies and series watched threshold")}
+          desc={t(
+            "Mark movies and series episodes watched and sync tracker progress after this much playback.",
+          )}
+        >
+          <Dropdown
+            className="w-40"
+            value={String(settings.nonAnimeWatchedThreshold)}
+            onChange={(value) => update({ nonAnimeWatchedThreshold: Number(value) })}
+            options={WATCHED_THRESHOLD_OPTIONS.map((value) => ({
+              value: String(value),
+              label: `${value}%`,
+            }))}
+          />
+        </SettingRow>
       </SettingGroup>
 
       <SettingGroup label={t("Streams")}>

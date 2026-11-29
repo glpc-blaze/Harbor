@@ -36,6 +36,7 @@ type ScrobbleArgs = {
   metaId: string;
   episode?: TraktEpisodeRef;
   progress: number;
+  watchedThresholdPct?: number;
   /** A directly verified database-backed live episode. */
   verifiedTarget?: TraktTarget;
 };
@@ -130,12 +131,31 @@ export function TraktProvider({ children }: { children: ReactNode }) {
       if (!owner) return;
       const progress = Math.max(0, Math.min(100, args.progress));
       if (action === "start")
-        await commitPlaybackState("start", target, args.metaId, progress, undefined, Boolean(args.verifiedTarget));
+        await commitPlaybackState(
+          "start",
+          target,
+          args.metaId,
+          progress,
+          undefined,
+          Boolean(args.verifiedTarget),
+        );
       else if (action === "pause")
-        await commitPlaybackState("pause", target, args.metaId, progress, undefined, Boolean(args.verifiedTarget));
+        await commitPlaybackState(
+          "pause",
+          target,
+          args.metaId,
+          progress,
+          undefined,
+          Boolean(args.verifiedTarget),
+        );
       else {
         const outcome = await commitWatchedEpisode(
-          target, args.metaId, progress, undefined, Boolean(args.verifiedTarget),
+          target,
+          args.metaId,
+          progress,
+          undefined,
+          Boolean(args.verifiedTarget),
+          args.watchedThresholdPct,
         );
         const current = getSession();
         if (
@@ -149,7 +169,7 @@ export function TraktProvider({ children }: { children: ReactNode }) {
         // The legacy queue stores catalog coordinates, not a verified target.
         // Never replay a failed native episode as an unrelated inferred ID.
         if (!settled && !args.verifiedTarget)
-          recordPendingStop(args.metaId, args.episode, progress);
+          recordPendingStop(args.metaId, args.episode, progress, args.watchedThresholdPct);
       }
     },
     [resolveTarget],
@@ -160,7 +180,8 @@ export function TraktProvider({ children }: { children: ReactNode }) {
       armOnlineFlush({
         hasSession: () => getSession() != null,
         resolveTarget,
-        commit: (target, metaId, progress) => commitWatchedEpisode(target, metaId, progress),
+        commit: (target, metaId, progress, thresholdPct) =>
+          commitWatchedEpisode(target, metaId, progress, undefined, false, thresholdPct),
       }),
     [resolveTarget],
   );

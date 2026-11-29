@@ -255,6 +255,8 @@ export type Settings = {
   screensaverDelayMin: number;
   resumePrompt: boolean;
   resumePlayback: boolean;
+  animeWatchedThreshold: number;
+  nonAnimeWatchedThreshold: number;
   keepFullscreenOnExit: boolean;
   fullscreenRestorePosition: boolean;
   contentAdvisoryToast: boolean;

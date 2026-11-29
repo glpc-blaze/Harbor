@@ -8,7 +8,7 @@ import {
   activeProfileIsPrimary,
   activeScopedProfileId,
 } from "@/lib/active-profile-id";
-import { refractEnabled, refractPlaybackReached } from "@/lib/refract/client";
+import { refractEnabled } from "@/lib/refract/client";
 import { parseRefractHistoryId, refractMappedEpisodes } from "@/lib/refract/identity";
 import { animeIdentityEligible, resolveAnimeIdentity } from "@/lib/streams/anime-identity";
 import { resolveTrackerAnimeEntry } from "@/lib/anime-tracker-entry";
@@ -39,14 +39,14 @@ import { useProfiles } from "@/lib/profiles";
 import type { PlayerSrc, PlayEpisode } from "@/lib/view";
 import { ANIME_CLOUD_ID, CLOUD_OK } from "@/lib/stremio";
 import { syncSeriesWatchedToStremio } from "@/lib/stremio-episode-watched";
-import { PLAYBACK_FINISH_RATIO, isPlaybackFinished } from "@/lib/player/playback-end";
+import { isPlaybackFinished } from "@/lib/player/playback-end";
+import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
 import { playerLoadIdentity } from "@/lib/player/load-identity";
 
 const TICK_MS = 4000;
 const MIN_POSITION_SEC = 5;
 const TASTE_MIN_SEC = 90;
 const REWATCH_RESUME_SEC = 45;
-const SYNC_RATIO = 0.7;
 const STUB_MAX_SEC = 150;
 
 const isAnimeId = (id: string) =>
@@ -116,6 +116,8 @@ function getNuvioOwnerId(): string | undefined {
 export function useResumeAutosave(params: ResumeAutosaveParams) {
   const { src, snap, season, episode } = params;
   const { settings } = useSettings();
+  const watchedThresholdPctRef = useRef(watchedThreshold(settings, isAnimePlayback(src)));
+  watchedThresholdPctRef.current = watchedThreshold(settings, isAnimePlayback(src));
   const { activeProfile } = useProfiles();
   const ownerId = getNuvioOwnerId() ?? activeProfile?.id;
   const taughtRef = useRef<Set<string>>(new Set());
@@ -205,7 +207,9 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
     if (pos < MIN_POSITION_SEC) return;
     const seasonForeign = splitSeasonForeign(s, se);
     const cs = seasonForeign ? se : canonSeason(s, se);
-    const finished = isPlaybackFinished(sn, pos);
+    const thresholdPct = watchedThresholdPctRef.current;
+    const thresholdRatio = thresholdPct / 100;
+    const finished = isPlaybackFinished(sn, pos, thresholdRatio);
     current.lastSaved = pos * 1000;
     const covered =
       s.episodeSpan && cs === s.episodeSpan.season
@@ -290,7 +294,6 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
         at: Date.now(),
       });
     }
-    // Refract's optional early threshold must not alter Harbor's activity or watched state.
     const refractKind = s.meta.type === "movie" ? "movie" : "episode";
     const externalId = rv && rid && parseRefractHistoryId(rid, refractKind) ? rid : undefined;
     const nativeNumbering = ANIME_CLOUD_ID.test(id) || !!s.episode?.kitsuStreamId;
@@ -302,7 +305,7 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
       activeScopedProfileId() === (current.ownerId ?? "default") &&
       activeProfileIsPrimary() &&
       refractEnabled() &&
-      (finished || refractPlaybackReached(pos, sn.durationSec))
+      finished
     ) {
       current.refractViewing.completed = true;
       recordRefractWatch(
@@ -349,7 +352,7 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
       s.meta.type === "movie" &&
       sn.durationSec > 0 &&
       pos >= REWATCH_RESUME_SEC &&
-      pos / sn.durationSec < PLAYBACK_FINISH_RATIO &&
+      pos / sn.durationSec < thresholdRatio &&
       (movieWasWatched || localCwEntry(id, true, current.ownerId) !== null);
     if (rewatchMovie && movieWasWatched) setMovieWatchedLocal(id, false);
     if (
@@ -385,7 +388,7 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
     const profile = activeProfileId();
     const anilistSession = getAnilistSession();
     const malSession = getMalSession();
-    const syncReady = finished || (sn.durationSec > 0 && pos / sn.durationSec >= SYNC_RATIO);
+    const syncReady = finished || (sn.durationSec > 0 && pos / sn.durationSec >= thresholdRatio);
     const fireTrackers = (
       tid: string,
       tep: number | undefined,
@@ -396,12 +399,24 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
         return;
       if (anilistAutoSyncRef.current && getAnilistSession() === anilistSession) {
         if (syncReady)
-          void syncAnimeProgress(aliases?.anilist ?? tid, tep, s.meta.name, cs, anilistCountRewatchesRef.current);
+          void syncAnimeProgress(
+            aliases?.anilist ?? tid,
+            tep,
+            s.meta.name,
+            cs,
+            anilistCountRewatchesRef.current,
+          );
         else void markAnimeWatching(aliases?.anilist ?? tid, s.meta.name);
       }
       if (malAutoSyncRef.current && getMalSession() === malSession) {
         if (syncReady)
-          void syncMalProgress(aliases?.mal ?? tid, tep, s.meta.name, cs, malCountRewatchesRef.current);
+          void syncMalProgress(
+            aliases?.mal ?? tid,
+            tep,
+            s.meta.name,
+            cs,
+            malCountRewatchesRef.current,
+          );
         else void markMalWatching(aliases?.mal ?? tid, s.meta.name);
       }
     };

@@ -40,6 +40,7 @@ import { markSectionDirty } from "./profile-sync/scheduler";
 import { configureLayoutStore } from "./layout-sync/store";
 import { SYNCED_SETTINGS_FIELDS } from "./layout-sync/sections";
 import { startTrayMenuBridge, type TrayMenuBridge } from "./tray-menu-bridge";
+import { setCurrentWatchedThresholds } from "./watched-threshold";
 
 export type {
   ContentCategory,
@@ -80,6 +81,7 @@ export function SettingsProvider({
     setUiLanguage(s.uiLanguage, s.region);
     return s;
   });
+  setCurrentWatchedThresholds(settings);
   const [settingsReady, setSettingsReady] = useState(false);
   const settingsReadyRef = useRef(settingsReady);
   useEffect(() => {

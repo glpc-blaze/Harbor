@@ -12,6 +12,7 @@ import { readPlayerVolume } from "@/lib/player-volume";
 import { playerMagnetUrl, setPlayerActions } from "@/lib/player-actions";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import { useSettings } from "@/lib/settings";
+import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
 import { useSimklScrobble } from "@/lib/simkl/scrobble-hook";
 import { useTraktScrobble } from "@/lib/trakt/scrobble-hook";
 import { usePublicMetaDbScrobble } from "@/lib/publicmetadb/scrobble-hook";
@@ -90,6 +91,7 @@ export function usePlayerMedia(params: {
     season,
     episode,
   } = params;
+  const watchedThresholdRatio = watchedThreshold(settings, isAnimePlayback(src)) / 100;
 
   useWebviewMemory(engine === "mpv");
   const progressRef = useRef(0);
@@ -123,7 +125,7 @@ export function usePlayerMedia(params: {
     const purge = () =>
       !torrentPlaybackStartedRef.current ||
       settings.streamCacheRetentionHours === 0 ||
-      (settings.deleteWatchedDownloads && progressRef.current >= 0.9);
+      (settings.deleteWatchedDownloads && progressRef.current >= watchedThresholdRatio);
     retainTorrentUsage(hash, ownerId, { preservePendingDelete: true });
     claimTorrentPlaybackHandoff(hash);
     if (settings.torrentFullDownload) startFullDownload(hash, src.url);
@@ -140,6 +142,7 @@ export function usePlayerMedia(params: {
     settings.keepStreamDownloadsInBackground,
     settings.streamCacheRetentionHours,
     settings.deleteWatchedDownloads,
+    watchedThresholdRatio,
   ]);
 
   useEffect(() => () => stopAllFullDownloads(), []);

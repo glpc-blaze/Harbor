@@ -86,8 +86,8 @@ import {
 } from "@/lib/cw-instrumentation";
 import { cwNextDisplayCoords } from "@/lib/cw-next-display";
 import { seasonIndex } from "@/lib/season-index";
+import { watchedThreshold, watchedThresholdForId } from "@/lib/watched-threshold";
 
-const FINISHED_RATIO = 0.9;
 const ANIME_ID = /^(kitsu|mal|anilist|anidb):/;
 // The trace's 10 s window is diagnostic only. The worker needs its own deadline
 // so one hanging request cannot hold the single-flight slot forever.
@@ -167,12 +167,15 @@ const EMPTY_ANILIST_WATCHED: Map<string, Set<string>> = new Map();
 const EMPTY_SIMKL_STATUS: Map<string, WatchlistStatus> = new Map();
 const EMPTY_LIBRARY: LibraryItem[] = [];
 
-function isFinishedSeries(i: LibraryItem): boolean {
+function isFinishedSeries(
+  i: LibraryItem,
+  finishRatio = watchedThresholdForId(i._id, isAnimeCwItem(i)) / 100,
+): boolean {
   if (i.type !== "series" || !i.state) return false;
   const dur = i.state.duration ?? 0;
   const off = i.state.timeOffset ?? 0;
-  if ((i.state.flaggedWatched ?? 0) > 0) return dur <= 0 || off / dur >= FINISHED_RATIO;
-  return dur > 0 && off / dur >= FINISHED_RATIO;
+  if ((i.state.flaggedWatched ?? 0) > 0) return dur <= 0 || off / dur >= finishRatio;
+  return dur > 0 && off / dur >= finishRatio;
 }
 
 function currentEpisode(i: LibraryItem): { season: number; episode: number } | null {
@@ -191,6 +194,7 @@ function isPlayableCwDisplay(
   i: LibraryItem,
   advancementEnabled: boolean,
   unresolved?: ReadonlySet<string>,
+  finishRatio = watchedThresholdForId(i._id, isAnimeCwItem(i)) / 100,
 ): boolean {
   if (!isCwDisplayReady(i)) return false;
   if (i.caughtUp || unresolved?.has(i._id)) return true;
@@ -199,7 +203,7 @@ function isPlayableCwDisplay(
     i.type !== "series" ||
     i.external ||
     i.waitingForAir ||
-    !isFinishedSeries(i)
+    !isFinishedSeries(i, finishRatio)
   )
     return true;
   const cur = currentEpisode(i);
@@ -341,12 +345,13 @@ export function shouldDropFinished(
   effCur: { season: number; episode: number },
   nextEp: PlayEpisode | null | undefined,
   hideCaughtUp = false,
+  finishRatio: number,
 ): boolean {
   if (!fetchOk || list.length === 0) return false;
   const finaleEp = list[list.length - 1];
   const dur = state?.duration ?? 0;
   const off = state?.timeOffset ?? 0;
-  const midEpisode = off > 0 && (dur <= 0 || off / dur < FINISHED_RATIO);
+  const midEpisode = off > 0 && (dur <= 0 || off / dur < finishRatio);
   const freshMidResume =
     animeMode === "only" && midEpisode && finaleEp != null && effCur.episode < finaleEp.episode;
   if (freshMidResume || midEpisode) return false;
@@ -404,8 +409,9 @@ function watchedPredicate(
   anilistWatched: Map<string, Set<string>>,
   simklStatus: Map<string, WatchlistStatus>,
   privateOnly = false,
+  watchedThresholdRatio = watchedThresholdForId(i._id, isAnimeCwItem(i)) / 100,
 ) {
-  const finished = isFinishedSeries(i);
+  const finished = isFinishedSeries(i, watchedThresholdRatio);
   if (privateOnly) {
     return (season: number, episode: number) =>
       season === cur.season && episode === cur.episode && finished;
@@ -434,6 +440,12 @@ function watchedPredicate(
       undefined,
       aniSet,
       simklSet,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
     );
     if (prog.watched || manualWatchedState(i._id, season, episode, altIds) === true) return true;
     if (season === cur.season && episode === cur.episode) return finished;
@@ -592,11 +604,15 @@ export function useCwAdvance(
 ): LibraryItem[] {
   const dismissVersion = useCwDismissVersion();
   const { settings } = useSettings();
+  const watchedThresholdFor = (item: LibraryItem) =>
+    watchedThreshold(settings, isAnimeCwItem(item)) / 100;
   const hideCaughtUp = settings.cwHideCaughtUp;
   // Resurface decisions are keyed by these settings; a change must not reuse a
   // timer, caught-up or negative decision computed under the previous values.
   const resurfaceCacheKey = [
     hideCaughtUp,
+    settings.animeWatchedThreshold,
+    settings.nonAnimeWatchedThreshold,
     settings.animeCwEnd,
     settings.addonOnlyMetadata,
     JSON.stringify(settings.metadataSources?.episodes ?? null),
@@ -670,6 +686,8 @@ export function useCwAdvance(
     episodeHiding,
     hideCaughtUp,
     animeCwEnd,
+    settings.animeWatchedThreshold,
+    settings.nonAnimeWatchedThreshold,
   ]);
   // Episode metadata has a different lifetime from CW display decisions:
   // tracker refresh sessions, hide-mode settings and watched progress must
@@ -1140,6 +1158,8 @@ export function useCwAdvance(
             effectiveSimklWatched,
             anilistWatched,
             effectiveSimklStatus,
+            false,
+            watchedThresholdFor(i),
           )(cur.season, cur.episode)
         );
       };
@@ -1169,7 +1189,7 @@ export function useCwAdvance(
         const cur = currentEpisode(i);
         if (!cur) return false;
         return (
-          isFinishedSeries(i) ||
+          isFinishedSeries(i, watchedThresholdFor(i)) ||
           completedRemotely(i) ||
           (i.upNext === true && (i.state?.timeOffset ?? 0) === 0) ||
           (i.state?.flaggedWatched ?? 0) > 0 ||
@@ -1382,6 +1402,7 @@ export function useCwAdvance(
                   anilistWatched,
                   effectiveSimklStatus,
                   !!privacyOwner,
+                  watchedThresholdFor(i),
                 );
                 const nextUnwatched = nextSeasonEps.find((e) => !checkWatched(e.season, e.episode));
                 if (nextUnwatched) {
@@ -1442,6 +1463,7 @@ export function useCwAdvance(
                     anilistWatched,
                     effectiveSimklStatus,
                     !!privacyOwner,
+                    watchedThresholdFor(i),
                   );
                   try {
                     followUp = await animeEntryFollowUp(
@@ -1562,6 +1584,7 @@ export function useCwAdvance(
               anilistWatched,
               effectiveSimklStatus,
               !!privacyOwner,
+              watchedThresholdFor(i),
             );
             if (!checkWatched(effCur.season, effCur.episode)) {
               finishCandidate();
@@ -1578,6 +1601,7 @@ export function useCwAdvance(
           anilistWatched,
           effectiveSimklStatus,
           !!privacyOwner,
+          watchedThresholdFor(i),
         );
         const aliasCur = scoped ? providerAliasCoords(list, effCur.season, effCur.episode) : [];
         const manualUnwatched = manualWatchedState(i._id, effCur.season, effCur.episode) === false;
@@ -1767,6 +1791,7 @@ export function useCwAdvance(
             effCur,
             nextEp,
             hideCaughtUp,
+            watchedThresholdFor(i),
           ) ||
             (animeCwEnd === "hide" &&
               (!nextEp || !nextEpAired(list, nextEp, isAnime, effCur.season))))
@@ -1826,6 +1851,7 @@ export function useCwAdvance(
           anilistWatched,
           effectiveSimklStatus,
           !!privacyOwner,
+          watchedThresholdFor(item),
         );
       cwResurfaceStart(passId);
       const resurfacePromise = resurfaceCandidates(
@@ -2013,6 +2039,8 @@ export function useCwAdvance(
     simkl,
     settings.cwSources,
     settings.accountProvider,
+    settings.animeWatchedThreshold,
+    settings.nonAnimeWatchedThreshold,
   ]);
 
   useEffect(() => {
@@ -2043,7 +2071,7 @@ export function useCwAdvance(
           .map((i) => (i.removed && i.temp ? i : (restoredDisplay.advanced.get(i._id) ?? i)))
           .filter(
             (i) =>
-              isPlayableCwDisplay(i, enabled) &&
+              isPlayableCwDisplay(i, enabled, undefined, watchedThresholdFor(i)) &&
               !isCwDismissed(i) &&
               (animeMode !== "exclude" || !isAnimeCwItem(i)),
           ),
@@ -2058,7 +2086,7 @@ export function useCwAdvance(
     // `items`, but cannot flash as resumable cards before next-up verification.
     .filter(
       (i) =>
-        isPlayableCwDisplay(i, enabled, unresolvedDisplayIds) &&
+        isPlayableCwDisplay(i, enabled, unresolvedDisplayIds, watchedThresholdFor(i)) &&
         !displayRemoved.has(i._id) &&
         !isCwDismissed(i) &&
         (animeMode !== "exclude" || !isAnimeCwItem(i)),

@@ -5584,6 +5584,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Anime watched threshold",
+    section: "player",
+    tab: "play",
+    anchorTitle: "Watched status",
+    keywords: ["anime completion percent", "anime mark watched", "anime tracker sync"],
+  },
+  {
+    label: "Movies and series watched threshold",
+    section: "player",
+    tab: "play",
+    anchorTitle: "Watched status",
+    keywords: ["completion percent", "mark watched", "tracker sync", "watched percentage"],
+  },
+  {
     label: "Stay in fullscreen after closing the player",
     section: "player",
     tab: "onscreen",

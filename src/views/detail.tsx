@@ -2241,6 +2241,7 @@ function DetailContent({
           { season: top.season, episode: top.episode },
           allOrdered,
           stremioWatched,
+          isAnime,
         );
       }
 

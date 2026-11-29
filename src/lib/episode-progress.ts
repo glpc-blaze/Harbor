@@ -1,14 +1,13 @@
 import { manualWatchedState, createManualWatchedReader } from "@/lib/manual-watched";
 import { lastPlayedEpisode, readResumeEntry, createResumeReader } from "@/lib/resume";
 import { pmdbUsesAbsoluteOrder } from "@/lib/publicmetadb/watched-order";
+import { watchedThresholdForId } from "@/lib/watched-threshold";
 
 export type EpisodeProgress = {
   ratio: number;
   watched: boolean;
   startedAt: number;
 };
-
-const WATCHED_THRESHOLD = 0.85;
 
 export function createEpisodeProgressSnapshot() {
   return { manualWatchedState: createManualWatchedReader(), readResumeEntry: createResumeReader() };
@@ -78,6 +77,7 @@ export function getEpisodeProgress(
   pmdbWatched?: Set<string>,
   absoluteNumber?: number,
   local?: ReturnType<typeof createEpisodeProgressSnapshot>,
+  isAnime?: boolean,
 ): EpisodeProgress {
   const readResume = local?.readResumeEntry ?? readResumeEntry;
   const readManual = local?.manualWatchedState ?? manualWatchedState;
@@ -158,7 +158,7 @@ export function getEpisodeProgress(
 
   return {
     ratio: done ? 1 : ratio,
-    watched: done || ratio >= WATCHED_THRESHOLD,
+    watched: done || ratio >= watchedThresholdForId(resumeId, isAnime || animeId) / 100,
     startedAt,
   };
 }
