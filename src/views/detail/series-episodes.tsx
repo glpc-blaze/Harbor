@@ -14,6 +14,7 @@ import {
 } from "@/lib/manual-watched";
 import { useHiddenEpisodes } from "@/lib/hidden-episodes";
 import type { Meta } from "@/lib/cinemeta";
+import { absoluteNumberFor, seasonOffsets } from "@/lib/episode-absolute";
 import { episodeSearchVideos } from "@/lib/episode-search";
 import { getEpisodeProgress, resumeDefaultSeason } from "@/lib/episode-progress";
 import { scrollToDataEp } from "@/lib/episode-scroll";
@@ -250,16 +251,23 @@ export function SeriesEpisodes({
     false,
     !!settings.tvdbKey,
   );
+  const offsets = useMemo(
+    () => seasonOffsets(seasons.map((s) => [s.seasonNumber, s.episodeCount] as const)),
+    [seasons],
+  );
   const enrichedEpisodes = useMemo(() => {
-    if (Object.keys(tvdbStills).length === 0) return enrichedBase;
+    const hasStills = Object.keys(tvdbStills).length > 0;
     return enrichedBase.map((ep) => {
-      if (ep.stillPath || ep.stillUrl) return ep;
+      const absoluteNumber =
+        ep.absoluteNumber ?? absoluteNumberFor(offsets, ep.seasonNumber, ep.episodeNumber);
+      const withAbs = absoluteNumber != null ? { ...ep, absoluteNumber } : ep;
+      if (!hasStills || ep.stillPath || ep.stillUrl) return withAbs;
       const img =
         tvdbStills[`s${ep.seasonNumber}e${ep.episodeNumber}`] ??
         tvdbStills[`abs${ep.episodeNumber}`];
-      return img ? { ...ep, stillUrl: img } : ep;
+      return img ? { ...withAbs, stillUrl: img } : withAbs;
     });
-  }, [enrichedBase, tvdbStills]);
+  }, [enrichedBase, tvdbStills, offsets]);
 
   const searchedSeasonCache = useRef<Map<number, Episode[]>>(new Map());
   const [searchedEpisodes, setSearchedEpisodes] = useState<Episode[]>([]);
@@ -539,6 +547,8 @@ export function SeriesEpisodes({
                 ? ep.overviewEnLanguage
                 : "und",
       };
+      const abs = arcActive ? undefined : ordering?.absByEpId.get(ep.id);
+      if (ep.absoluteNumber == null && abs != null) next = { ...next, absoluteNumber: abs };
       if (ep.imdbRating == null) {
         const r =
           orderedImdbRatings.get(`${ep.seasonNumber}:${ep.episodeNumber}`) ??
@@ -557,6 +567,8 @@ export function SeriesEpisodes({
     preferredVideos,
     metadataLanguage,
     tvId,
+    arcActive,
+    ordering,
   ]);
   const visibleOrderedEps = useMemo(
     () =>
@@ -780,6 +792,7 @@ export function SeriesEpisodes({
               videos={cinemetaVideos}
               season={active}
               imdbRatings={imdbRatings}
+              offsets={offsets}
               watchedFor={(ep) =>
                 getEpisodeProgress(
                   meta.id,

@@ -798,6 +798,11 @@ const settingsRefinements: Record<string, string> = {
     "Gulir di atas tombol kecepatan untuk mengubah kecepatan",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Gulir ke atas mempercepat dan gulir ke bawah memperlambat pemutaran, sesuai langkah kecepatan di atas.",
+  "Speed pop-up": "Pop-up kecepatan",
+  "Speed pop-up while watching": "Pop-up kecepatan saat menonton",
+  "Speed pop-up position": "Posisi pop-up kecepatan",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Tampilkan kecepatan putar saat Anda mengubahnya dengan pintasan atau menu kecepatan.",
 };
 
 export default settingsRefinements;

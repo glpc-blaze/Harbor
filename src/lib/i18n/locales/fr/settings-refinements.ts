@@ -812,6 +812,11 @@ const settingsRefinements: Record<string, string> = {
     "Faire défiler sur le bouton de vitesse pour changer la vitesse",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Molette vers le haut pour accélérer, vers le bas pour ralentir, selon le pas de vitesse ci-dessus.",
+  "Speed pop-up": "Indicateur de vitesse",
+  "Speed pop-up while watching": "Indicateur de vitesse pendant le visionnage",
+  "Speed pop-up position": "Position de l'indicateur de vitesse",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Affiche la vitesse de lecture quand vous la changez avec un raccourci ou le menu de vitesse.",
 };
 
 export default settingsRefinements;

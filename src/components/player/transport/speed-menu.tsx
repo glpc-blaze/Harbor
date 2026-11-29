@@ -10,7 +10,7 @@ import { useT } from "@/lib/i18n";
 import { useMenuSide } from "../menu-side";
 import { Tooltip } from "./tooltip";
 import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
-import { stepPlaybackRate } from "@/lib/seek-step";
+import { PLAYBACK_RATE_MAX, stepPlaybackRate } from "@/lib/seek-step";
 
 const CURATED_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const CURATED_SLEEP_IDS = ["30", "60", "ep", "ep2"];
@@ -125,7 +125,7 @@ export function SpeedMenu({
 
   const addSpeed = (raw: number) => {
     const v = Math.round(raw * 100) / 100;
-    if (!Number.isFinite(v) || v < 0.1 || v > 4) return false;
+    if (!Number.isFinite(v) || v < 0.1 || v > PLAYBACK_RATE_MAX) return false;
     if (CURATED_SPEEDS.includes(v) || settings.customPlaybackSpeeds.includes(v)) return false;
     update({ customPlaybackSpeeds: [...settings.customPlaybackSpeeds, v] });
     return true;

@@ -787,6 +787,11 @@ const settingsRefinements: Record<string, string> = {
   "Scroll over the speed button to change speed": "속도 버튼 위에서 스크롤하여 속도 변경",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "휠을 위로 올리면 빨라지고 아래로 내리면 느려집니다(위의 속도 단계 단위).",
+  "Speed pop-up": "속도 팝업",
+  "Speed pop-up while watching": "시청 중 속도 팝업",
+  "Speed pop-up position": "속도 팝업 위치",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "단축키나 속도 메뉴로 재생 속도를 바꿀 때 표시합니다.",
 };
 
 export default settingsRefinements;

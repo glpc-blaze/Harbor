@@ -813,6 +813,11 @@ const settingsRefinements: Record<string, string> = {
   "Scroll over the speed button to change speed": "مرّر العجلة فوق زر السرعة لتغيير السرعة",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "التمرير لأعلى يسرّع التشغيل والتمرير لأسفل يبطئه، بمقدار خطوة السرعة أعلاه.",
+  "Speed pop-up": "نافذة السرعة",
+  "Speed pop-up while watching": "نافذة السرعة المنبثقة أثناء المشاهدة",
+  "Speed pop-up position": "موضع نافذة السرعة",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "اعرض سرعة التشغيل عند تغييرها باختصار أو من قائمة السرعة.",
 };
 
 export default settingsRefinements;
