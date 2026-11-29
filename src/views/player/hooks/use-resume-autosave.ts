@@ -83,6 +83,8 @@ type ResumeSession = {
   position: number;
   lastSaved: number;
   refractViewing: { completed: boolean };
+  /** "pushing" while a Stremio watched push is in flight, "done" once it landed this session. */
+  stremioWatched?: "pushing" | "done";
 };
 
 function getNuvioOwnerId(): string | undefined {
@@ -258,13 +260,12 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
         savePlayback(id, { title: s.meta.name, parsedTitle: s.meta.name }, cs, ep);
       }
     }
-    if (
+    const seriesFinished =
       (s.meta.type === "series" || s.meta.type === "anime" || isAnimeId(id)) &&
       typeof cs === "number" &&
       typeof ep === "number" &&
-      finished &&
-      !isManuallyWatched(id, cs, ep)
-    ) {
+      finished;
+    if (seriesFinished && !isManuallyWatched(id, cs, ep)) {
       recordManualWatchedMeta(id, {
         type: "series",
         name: s.meta.name,
@@ -273,7 +274,18 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
       });
       for (const coveredEpisode of covered.length ? covered : [ep])
         setManualWatched(id, cs, coveredEpisode, true);
-      void syncSeriesWatchedToStremio(s.meta, rv ? rid : null);
+    }
+    // Kept apart from the local mark so a failed push retries on the next tick.
+    if (seriesFinished && current.stremioWatched == null && isManuallyWatched(id, cs, ep)) {
+      current.stremioWatched = "pushing";
+      void syncSeriesWatchedToStremio(s.meta, rv ? rid : null).then(
+        (ok) => {
+          current.stremioWatched = ok ? "done" : undefined;
+        },
+        () => {
+          current.stremioWatched = undefined;
+        },
+      );
     }
     if (s.meta.type === "movie" && finished) {
       setMovieWatchedLocal(id, true);
@@ -396,12 +408,24 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
         return;
       if (anilistAutoSyncRef.current && getAnilistSession() === anilistSession) {
         if (syncReady)
-          void syncAnimeProgress(aliases?.anilist ?? tid, tep, s.meta.name, cs, anilistCountRewatchesRef.current);
+          void syncAnimeProgress(
+            aliases?.anilist ?? tid,
+            tep,
+            s.meta.name,
+            cs,
+            anilistCountRewatchesRef.current,
+          );
         else void markAnimeWatching(aliases?.anilist ?? tid, s.meta.name);
       }
       if (malAutoSyncRef.current && getMalSession() === malSession) {
         if (syncReady)
-          void syncMalProgress(aliases?.mal ?? tid, tep, s.meta.name, cs, malCountRewatchesRef.current);
+          void syncMalProgress(
+            aliases?.mal ?? tid,
+            tep,
+            s.meta.name,
+            cs,
+            malCountRewatchesRef.current,
+          );
         else void markMalWatching(aliases?.mal ?? tid, s.meta.name);
       }
     };
