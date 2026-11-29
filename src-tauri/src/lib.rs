@@ -10,6 +10,7 @@ mod binary_lookup;
 mod cast_hls;
 mod cast_subs;
 mod cast_transcode;
+mod child_pipe;
 #[cfg(desktop)]
 mod context_review;
 mod crash_report;
