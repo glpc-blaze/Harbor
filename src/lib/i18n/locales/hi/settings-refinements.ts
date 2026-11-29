@@ -770,6 +770,26 @@ const settingsRefinements: Record<string, string> = {
   "Controller button glyphs:": "कंट्रोलर के बटन चिह्न:",
   "Loading releases…": "रिलीज़ लोड हो रही हैं…",
   "Checking {done} of {total} titles": "{total} में से {done} टाइटल जाँचे गए",
+  "Undo skip": "स्किप पूर्ववत करें",
+  "Hide Undo skip": "“स्किप पूर्ववत करें” छिपाएँ",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "जब तक “स्किप पूर्ववत करें” दिख रहा है, पिछले स्किप से पहले वाली जगह पर वापस जाएँ।",
+  "Skip intro / credits": "इंट्रो / क्रेडिट स्किप करें",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "अभी चल रहा इंट्रो, रीकैप, क्रेडिट या विज्ञापन स्किप करें।",
+  "Auto-skip": "ऑटो-स्किप",
+  Recaps: "रीकैप",
+  Credits: "क्रेडिट",
+  "Injected ads": "डाले गए विज्ञापन",
+  "Scroll over the speed button to change speed": "स्पीड बदलने के लिए स्पीड बटन पर स्क्रॉल करें",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "व्हील ऊपर करने से प्लेबैक तेज़ और नीचे करने से धीमा होता है, ऊपर दिए स्पीड स्टेप के अनुसार।",
+  Resumed: "फिर से शुरू",
+  "Speed pop-up": "स्पीड पॉप-अप",
+  "Speed pop-up while watching": "देखते समय स्पीड पॉप-अप",
+  "Speed pop-up position": "स्पीड पॉप-अप की स्थिति",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "शॉर्टकट या स्पीड मेन्यू से प्लेबैक स्पीड बदलने पर उसे दिखाएँ।",
 };
 
 export default settingsRefinements;

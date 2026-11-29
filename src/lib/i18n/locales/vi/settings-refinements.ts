@@ -791,6 +791,26 @@ const settingsRefinements: Record<string, string> = {
   "Controller button glyphs:": "Ký hiệu nút tay cầm:",
   "Loading releases…": "Đang tải lịch phát hành…",
   "Checking {done} of {total} titles": "Đang kiểm tra {done}/{total} tựa",
+  "Undo skip": "Hoàn tác bỏ qua",
+  "Hide Undo skip": "Ẩn Hoàn tác bỏ qua",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Quay lại vị trí trước lần bỏ qua gần nhất, khi nút Hoàn tác bỏ qua còn hiển thị.",
+  "Skip intro / credits": "Bỏ qua phần mở đầu / phần kết",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Bỏ qua phần mở đầu, phần tóm tắt, phần kết hoặc quảng cáo đang phát.",
+  "Auto-skip": "Tự động bỏ qua",
+  Recaps: "Phần tóm tắt",
+  Credits: "Phần kết",
+  "Injected ads": "Quảng cáo chèn vào",
+  "Scroll over the speed button to change speed": "Cuộn trên nút tốc độ để đổi tốc độ",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Lăn lên để tăng tốc, lăn xuống để giảm tốc, theo bước tốc độ ở trên.",
+  Resumed: "Đã tiếp tục",
+  "Speed pop-up": "Bảng tốc độ",
+  "Speed pop-up while watching": "Hiện tốc độ khi xem",
+  "Speed pop-up position": "Vị trí bảng tốc độ",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Hiển thị tốc độ phát khi bạn thay đổi bằng phím tắt hoặc menu tốc độ.",
 };
 
 export default settingsRefinements;

@@ -798,6 +798,25 @@ const settingsRefinements: Record<string, string> = {
   "Controller button glyphs:": "Controller button glyphs:",
   "Loading releases…": "Loading releases…",
   "Checking {done} of {total} titles": "Checking {done} of {total} titles",
+  "Undo skip": "Undo skip",
+  "Hide Undo skip": "Hide Undo skip",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Jump back to where you were before the last skip, while Undo skip is showing.",
+  "Skip intro / credits": "Skip intro / credits",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Skip the intro, recap, credits or ad that is playing now.",
+  "Auto-skip": "Auto-skip",
+  Recaps: "Recaps",
+  "Injected ads": "Injected ads",
+  "Scroll over the speed button to change speed": "Scroll over the speed button to change speed",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Wheel up speeds playback up and wheel down slows it down, by the speed step above.",
+  Resumed: "Resumed",
+  "Speed pop-up": "Speed pop-up",
+  "Speed pop-up while watching": "Speed pop-up while watching",
+  "Speed pop-up position": "Speed pop-up position",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Show the playback speed when you change it with a shortcut or the speed menu.",
 };
 
 export default settingsRefinements;

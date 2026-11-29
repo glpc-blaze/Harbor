@@ -813,6 +813,27 @@ const settingsRefinements: Record<string, string> = {
   "Controller button glyphs:": "Controller-Tastensymbole:",
   "Loading releases…": "Veröffentlichungen werden geladen…",
   "Checking {done} of {total} titles": "{done} von {total} Titeln geprüft",
+  "Undo skip": "Überspringen rückgängig machen",
+  "Hide Undo skip": "„Überspringen rückgängig machen“ ausblenden",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Zurück zur Stelle vor dem letzten Überspringen, solange „Überspringen rückgängig machen“ angezeigt wird.",
+  "Skip intro / credits": "Intro / Abspann überspringen",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Das gerade laufende Intro, die Rückblende, den Abspann oder die Werbung überspringen.",
+  "Auto-skip": "Automatisch überspringen",
+  Recaps: "Rückblicke",
+  Credits: "Abspann",
+  "Injected ads": "Eingefügte Werbung",
+  "Scroll over the speed button to change speed":
+    "Über der Geschwindigkeitstaste scrollen, um die Geschwindigkeit zu ändern",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Nach oben scrollen beschleunigt, nach unten verlangsamt die Wiedergabe, um den Geschwindigkeitsschritt oben.",
+  Resumed: "Fortgesetzt",
+  "Speed pop-up": "Geschwindigkeitsanzeige",
+  "Speed pop-up while watching": "Geschwindigkeits-Pop-up während der Wiedergabe",
+  "Speed pop-up position": "Position der Geschwindigkeitsanzeige",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Zeigt die Wiedergabegeschwindigkeit, wenn du sie per Tastenkürzel oder Geschwindigkeitsmenü änderst.",
 };
 
 export default settingsRefinements;

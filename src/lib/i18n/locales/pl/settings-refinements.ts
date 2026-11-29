@@ -800,6 +800,27 @@ const settingsRefinements: Record<string, string> = {
   "Controller button glyphs:": "Symbole przycisków kontrolera:",
   "Loading releases…": "Wczytywanie premier…",
   "Checking {done} of {total} titles": "Sprawdzono {done} z {total} tytułów",
+  "Undo skip": "Cofnij pominięcie",
+  "Hide Undo skip": "Ukryj Cofnij pominięcie",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Wróć do miejsca sprzed ostatniego pominięcia, dopóki widać przycisk Cofnij pominięcie.",
+  "Skip intro / credits": "Pomiń czołówkę / napisy końcowe",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Pomiń odtwarzaną teraz czołówkę, streszczenie, napisy końcowe lub reklamę.",
+  "Auto-skip": "Automatyczne pomijanie",
+  Recaps: "Streszczenia",
+  Credits: "Napisy końcowe",
+  "Injected ads": "Wstawione reklamy",
+  "Scroll over the speed button to change speed":
+    "Przewijaj nad przyciskiem prędkości, aby ją zmienić",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Kółko w górę przyspiesza, a w dół spowalnia odtwarzanie, o krok prędkości ustawiony powyżej.",
+  Resumed: "Wznowiono",
+  "Speed pop-up": "Wskaźnik prędkości",
+  "Speed pop-up while watching": "Wskaźnik prędkości podczas oglądania",
+  "Speed pop-up position": "Położenie wskaźnika prędkości",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Pokazuje prędkość odtwarzania, gdy zmieniasz ją skrótem lub w menu prędkości.",
 };
 
 export default settingsRefinements;

@@ -800,6 +800,27 @@ const settingsRefinements: Record<string, string> = {
   "Controller button glyphs:": "Kontrolcü düğme simgeleri:",
   "Loading releases…": "Yayınlar yükleniyor…",
   "Checking {done} of {total} titles": "{total} yapımdan {done} tanesi kontrol edildi",
+  "Undo skip": "Atlamayı geri al",
+  "Hide Undo skip": "Atlamayı geri al düğmesini gizle",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Atlamayı geri al görünürken, son atlamadan önceki yere geri dön.",
+  "Skip intro / credits": "Girişi / jeneriği atla",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Şu anda oynatılan girişi, özeti, jeneriği veya reklamı atla.",
+  "Auto-skip": "Otomatik atlama",
+  Recaps: "Özetler",
+  Credits: "Jenerik",
+  "Injected ads": "Eklenmiş reklamlar",
+  "Scroll over the speed button to change speed":
+    "Hızı değiştirmek için hız düğmesi üzerinde kaydırın",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Tekerleği yukarı kaydırmak hızlandırır, aşağı kaydırmak yavaşlatır; yukarıdaki hız adımı kadar.",
+  Resumed: "Devam ediyor",
+  "Speed pop-up": "Hız göstergesi",
+  "Speed pop-up while watching": "İzlerken hız göstergesi",
+  "Speed pop-up position": "Hız göstergesinin konumu",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Oynatma hızını kısayol veya hız menüsüyle değiştirdiğinizde gösterir.",
 };
 
 export default settingsRefinements;

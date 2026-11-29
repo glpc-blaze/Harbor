@@ -348,6 +348,14 @@ export function HotkeysPanel() {
                 />
               </div>
             </SettingRow>
+            <ToggleRow
+              label={t("Scroll over the speed button to change speed")}
+              sub={t(
+                "Wheel up speeds playback up and wheel down slows it down, by the speed step above.",
+              )}
+              value={settings.playerSpeedWheel}
+              onChange={(v) => update({ playerSpeedWheel: v })}
+            />
           </Section>
         </>
       )}
