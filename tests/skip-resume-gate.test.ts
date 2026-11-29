@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hookHarness } from "./helpers/hook-harness.ts";
+import * as hotkeys from "../src/lib/hotkeys.ts";
+import * as interactionLock from "../src/lib/player/interaction-lock.ts";
 import {
   resolveSkipPillProgress,
   resolveSkipPillWindowMs,
@@ -18,6 +20,8 @@ test("a valid zero-start intro waits for playback and remains skippable after re
       getPlaybackPosition: () => position,
     },
     "@/components/player/skip-pill": { SkipPill() {} },
+    "@/lib/hotkeys": hotkeys,
+    "@/lib/player/interaction-lock": interactionLock,
     "@/views/big-picture/player/bp-skip-pill": { BpSkipPill() {} },
     "@/lib/skip-intro": {
       activeSegment: (_segments: any, at: number) => (at < 90 ? segment : null),
@@ -68,6 +72,8 @@ test("the pill line starts empty where the pill appeared and advances with the c
       getPlaybackPosition: () => position,
     },
     "@/components/player/skip-pill": { SkipPill() {} },
+    "@/lib/hotkeys": hotkeys,
+    "@/lib/player/interaction-lock": interactionLock,
     "@/views/big-picture/player/bp-skip-pill": { BpSkipPill() {} },
     "@/lib/skip-intro": {
       activeSegment: (_segments: any, at: number) => (at >= 12 && at < 92 ? segment : null),
@@ -111,6 +117,8 @@ function containerHarness(active: (at: number) => any, hideSec: number, position
         getPlaybackPosition: position,
       },
       "@/components/player/skip-pill": { SkipPill() {} },
+      "@/lib/hotkeys": hotkeys,
+      "@/lib/player/interaction-lock": interactionLock,
       "@/views/big-picture/player/bp-skip-pill": { BpSkipPill() {} },
       "@/lib/skip-intro": {
         activeSegment: (_segments: any, at: number) => active(at),
@@ -135,6 +143,8 @@ function containerHarness(active: (at: number) => any, hideSec: number, position
         clearTimeout: globalThis.clearTimeout,
         setInterval: globalThis.setInterval,
         clearInterval: globalThis.clearInterval,
+        addEventListener() {},
+        removeEventListener() {},
       },
     },
   );

@@ -805,6 +805,28 @@ const settingsRefinements: Record<string, string> = {
   "Jump to the next unwatched episode": "Ir para o próximo episódio não assistido",
   "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
     "Rola a lista até o primeiro episódio que você não assistiu ao abrir uma série ou trocar de temporada.",
+  "Loading releases…": "Carregando lançamentos…",
+  "Checking {done} of {total} titles": "Verificando {done} de {total} títulos",
+  "Undo skip": "Desfazer pulo",
+  "Hide Undo skip": "Ocultar Desfazer pulo",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Volta para onde você estava antes do último pulo, enquanto Desfazer pulo estiver visível.",
+  "Skip intro / credits": "Pular abertura / créditos",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Pula a abertura, o resumo, os créditos ou o anúncio que está passando agora.",
+  "Auto-skip": "Pular automaticamente",
+  Recaps: "Resumos",
+  Credits: "Créditos",
+  "Injected ads": "Anúncios inseridos",
+  "Scroll over the speed button to change speed": "Role sobre o botão de velocidade para alterá-la",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Rolar para cima acelera e para baixo desacelera a reprodução, pelo passo de velocidade acima.",
+  Resumed: "Retomado",
+  "Speed pop-up": "Indicador de velocidade",
+  "Speed pop-up while watching": "Indicador de velocidade durante a exibição",
+  "Speed pop-up position": "Posição do indicador de velocidade",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Mostra a velocidade de reprodução quando você a altera com um atalho ou o menu de velocidade.",
 };
 
 export default settingsRefinements;

@@ -1,4 +1,5 @@
-﻿import assert from "node:assert/strict";
+﻿import * as episodeAbsolute from "../src/lib/episode-absolute.ts";
+import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import * as React from "react";
@@ -42,6 +43,7 @@ const base = {
   "lucide-react": new Proxy({}, { get: () => stub }),
   "@/lib/i18n": { useT: () => (s) => s },
   "@/lib/settings": { useSettings: () => ({ settings }) },
+  "@/lib/episode-absolute": episodeAbsolute,
   "@/lib/spoilers": spoilers,
   "@/components/episode-release-countdown": { EpisodeReleaseCountdown: stub },
   "@/components/icons/play-filled": { Play: stub },

@@ -1,3 +1,4 @@
+import * as episodeAbsolute from "../src/lib/episode-absolute.ts";
 import * as spoilers from "../src/lib/spoilers.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -50,6 +51,7 @@ test("Cinemeta episode grids restore the saved season after recreation", () => {
       useSyncExternalStore: () => 0,
     },
     "@/lib/season-view-pref": { getViewedSeason, setViewedSeason },
+    "@/lib/episode-absolute": episodeAbsolute,
     "@/lib/spoilers": spoilers,
     "@/lib/settings": {
       useSettings: () => ({
@@ -127,6 +129,7 @@ test("TMDB season picker restores and persists selections across detail recreati
     "@/lib/omdb-season-queue": { selectOmdbSeasonsForOrder },
     "./use-episode-imdb-ratings": { useEpisodeImdbRatings: () => new Map() },
     "@/lib/season-view-pref": { getViewedSeason, setViewedSeason },
+    "@/lib/episode-absolute": episodeAbsolute,
     "@/lib/settings": {
       useSettings: () => ({
         settings: {

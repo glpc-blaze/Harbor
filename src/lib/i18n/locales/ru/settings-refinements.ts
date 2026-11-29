@@ -802,6 +802,28 @@ const settingsRefinements: Record<string, string> = {
   "Jump to the next unwatched episode": "Переходить к следующему непросмотренному эпизоду",
   "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
     "Прокручивать список к первому непросмотренному эпизоду при открытии сериала или смене сезона.",
+  "Loading releases…": "Загрузка релизов…",
+  "Checking {done} of {total} titles": "Проверено {done} из {total} тайтлов",
+  "Undo skip": "Отменить пропуск",
+  "Hide Undo skip": "Скрыть «Отменить пропуск»",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Вернуться к месту до последнего пропуска, пока видна кнопка «Отменить пропуск».",
+  "Skip intro / credits": "Пропустить заставку / титры",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Пропустить идущую сейчас заставку, пересказ, титры или рекламу.",
+  "Auto-skip": "Автопропуск",
+  Recaps: "Пересказы",
+  Credits: "Титры",
+  "Injected ads": "Вставленная реклама",
+  "Scroll over the speed button to change speed": "Прокрутка над кнопкой скорости меняет скорость",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Колёсико вверх ускоряет, вниз замедляет воспроизведение, на шаг скорости, заданный выше.",
+  Resumed: "Возобновлено",
+  "Speed pop-up": "Индикатор скорости",
+  "Speed pop-up while watching": "Индикатор скорости при просмотре",
+  "Speed pop-up position": "Положение индикатора скорости",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Показывать скорость воспроизведения при её изменении сочетанием клавиш или в меню скорости.",
 };
 
 export default settingsRefinements;

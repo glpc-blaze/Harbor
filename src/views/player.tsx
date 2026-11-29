@@ -97,6 +97,8 @@ import { usePlaybackPresence } from "./player/hooks/use-playback-presence";
 import { usePlayerExit } from "./player/hooks/use-player-exit";
 import { usePendingSeekApply } from "./player/hooks/use-pending-seek-apply";
 import { usePlayerHotkeys } from "./player/hooks/use-player-hotkeys";
+import { usePlayerOsd } from "./player/hooks/use-player-osd";
+import type { ActionFeedback } from "@/components/player/action-indicator";
 import { clearMediaControls, updateMediaControls } from "@/lib/media-session";
 import { usePlayerMedia } from "./player/hooks/use-player-media";
 import { useTrickplay } from "./player/hooks/use-trickplay";
@@ -120,6 +122,7 @@ import { HdrStageBridge } from "./player/hdr-stage-bridge";
 import { setSkipSegmentsView } from "@/lib/skip-intro/segment-store";
 import { markStreamDead, STUB_TTL_MS } from "@/lib/dead-streams";
 import type { VolumeIndicatorState } from "@/components/player/volume-indicator";
+import type { SpeedIndicatorState } from "@/components/player/speed-indicator";
 import type { ToastInfo } from "@/views/addons/addons-types";
 import { SFX } from "@/lib/sfx";
 import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
@@ -928,28 +931,84 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     volume: snap.volume,
     muted: snap.muted,
   });
+  const osd = usePlayerOsd();
+  const hideOsd = osd.hide;
+  const osdFlash = osd.flash;
+  const speedIndicatorTimerRef = useRef<number | null>(null);
+  const [speedIndicator, setSpeedIndicator] = useState<SpeedIndicatorState>({
+    visible: false,
+    rate: snap.rate,
+  });
   const volumeHudEnabled = settings.playerVolumeHud;
+  const speedHudEnabled = settings.playerSpeedHud;
   const showVolumeFeedback = useCallback(
     (volume: number, muted: boolean) => {
       if (!volumeHudEnabled) return;
       if (volumeIndicatorTimerRef.current != null) {
         window.clearTimeout(volumeIndicatorTimerRef.current);
       }
+      hideOsd();
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+        speedIndicatorTimerRef.current = null;
+      }
+      setSpeedIndicator((current) => (current.visible ? { ...current, visible: false } : current));
       setVolumeIndicator({ visible: true, volume, muted });
       volumeIndicatorTimerRef.current = window.setTimeout(() => {
         setVolumeIndicator((current) => ({ ...current, visible: false }));
         volumeIndicatorTimerRef.current = null;
       }, 1200);
     },
-    [volumeHudEnabled],
+    [volumeHudEnabled, hideOsd],
+  );
+  const showSpeedFeedback = useCallback(
+    (rate: number) => {
+      if (!speedHudEnabled) return;
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+      }
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+        volumeIndicatorTimerRef.current = null;
+      }
+      setVolumeIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      hideOsd();
+      setSpeedIndicator({ visible: true, rate });
+      speedIndicatorTimerRef.current = window.setTimeout(() => {
+        setSpeedIndicator((current) => ({ ...current, visible: false }));
+        speedIndicatorTimerRef.current = null;
+      }, 1200);
+    },
+    [speedHudEnabled, hideOsd],
   );
   useEffect(() => {
     return () => {
       if (volumeIndicatorTimerRef.current != null) {
         window.clearTimeout(volumeIndicatorTimerRef.current);
       }
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+      }
     };
   }, []);
+
+  const showActionFeedback = useCallback(
+    (feedback: ActionFeedback) => {
+      // One card at a time in the shared slot: an action replaces a volume card still on screen.
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+        volumeIndicatorTimerRef.current = null;
+      }
+      setVolumeIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+        speedIndicatorTimerRef.current = null;
+      }
+      setSpeedIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      osdFlash(feedback);
+    },
+    [osdFlash],
+  );
 
   const videoFill = useVideoFill(bridgeRef, src.url, playing);
   useLivePictureEq(bridgeRef, src.url);
@@ -1116,6 +1175,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     clip,
     videoFill,
     onVolumeFeedback: showVolumeFeedback,
+    onOsd: showActionFeedback,
+    onSpeedFeedback: showSpeedFeedback,
   });
 
   useEffect(() => {
@@ -1467,7 +1528,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     subtitleOffsetSec,
     volumeIndicator,
     volumeHudPosition: settings.playerVolumeHudPosition,
+    speedIndicator,
+    speedHudPosition: settings.playerSpeedHudPosition,
     videoFillPill: videoFill.pill,
+    actionIndicator: osd.state,
     cropMode: videoFill.mode,
     onCropMode: videoFill.setMode,
     anime4kMode: anime4k.mode,
@@ -1483,6 +1547,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     toggleFullscreen,
     onVolumeWheel,
     onVolumeFeedback: showVolumeFeedback,
+    onSpeedFeedback: showSpeedFeedback,
     isLocalSrc,
     swappingEp,
     swapResolvingKey,
