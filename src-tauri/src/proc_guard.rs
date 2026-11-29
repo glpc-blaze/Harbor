@@ -118,7 +118,7 @@ fn reap_platform() {
 }
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use std::sync::OnceLock;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
