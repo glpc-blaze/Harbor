@@ -952,6 +952,11 @@ fn take_over_response(
     }
 }
 
+/// No data and no length, like the live GET: a UE40H6400 reads `Content-Length: 0` as an empty file and fails the load.
+fn unknown_length_body() -> Body {
+    Body::from_stream(futures_util::stream::empty::<Result<axum::body::Bytes, std::io::Error>>())
+}
+
 /// One continuous MPEG-TS response converted on the fly. A HEAD request (receivers probe before
 /// they play) is answered without starting FFmpeg.
 async fn serve_cast_ts(
@@ -970,7 +975,7 @@ async fn serve_cast_ts(
     );
     headers.insert("access-control-allow-origin", HeaderValue::from_static("*"));
     if head {
-        return (StatusCode::OK, headers, Body::empty()).into_response();
+        return (StatusCode::OK, headers, unknown_length_body()).into_response();
     }
     let Some(ffmpeg) = crate::transcode::locate_ffmpeg() else {
         return (StatusCode::INTERNAL_SERVER_ERROR, "ffmpeg not found").into_response();
@@ -1354,6 +1359,36 @@ mod tests {
         // Stopping the cast still ends whichever response is running.
         session.cancel();
         assert!(second.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn a_head_for_a_cast_stream_declares_no_length() {
+        use axum::body::HttpBody;
+        let options = crate::cast_transcode::CastOptions::default();
+        let plan = crate::cast_transcode::build_plan(
+            &crate::cast_transcode::PlanInput {
+                probe: None,
+                options: &options,
+                audio_ordinal: 0,
+                burn_sub: None,
+                burn_bitmap: None,
+                force_video_encode: false,
+                limits: Default::default(),
+            },
+            &Default::default(),
+        );
+        let job = Arc::new(CastJob {
+            url: "https://media.example/film.mkv".into(),
+            headers: HashMap::new(),
+            seek_sec: 0.0,
+            fast_seek: false,
+            plan,
+            stats: Default::default(),
+        });
+        let response = serve_cast_ts(job, Default::default(), Default::default(), true).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert!(response.headers().get("content-length").is_none());
+        assert_eq!(response.body().size_hint().exact(), None, "axum would otherwise send Content-Length: 0");
     }
 
     #[test]
