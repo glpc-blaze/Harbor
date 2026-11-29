@@ -794,6 +794,7 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Bilah samping pengaturan menggunakan set ikon terpisah yang tidak digambar oleh Abiyyu.",
   "Controller button glyphs:": "Simbol tombol pengontrol:",
+  Resumed: "Dilanjutkan",
   "Speed pop-up": "Pop-up kecepatan",
   "Speed pop-up while watching": "Pop-up kecepatan saat menonton",
   "Speed pop-up position": "Posisi pop-up kecepatan",

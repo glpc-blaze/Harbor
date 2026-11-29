@@ -784,6 +784,7 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "설정 사이드바는 Abiyyu가 그린 것이 아닌 별도의 아이콘 세트를 사용합니다.",
   "Controller button glyphs:": "컨트롤러 버튼 기호:",
+  Resumed: "재개됨",
   "Speed pop-up": "속도 팝업",
   "Speed pop-up while watching": "시청 중 속도 팝업",
   "Speed pop-up position": "속도 팝업 위치",

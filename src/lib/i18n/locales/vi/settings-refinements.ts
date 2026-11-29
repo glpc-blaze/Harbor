@@ -789,6 +789,7 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Thanh bên cài đặt sử dụng một bộ biểu tượng riêng, không do Abiyyu vẽ.",
   "Controller button glyphs:": "Ký hiệu nút tay cầm:",
+  Resumed: "Đã tiếp tục",
   "Speed pop-up": "Bảng tốc độ",
   "Speed pop-up while watching": "Hiện tốc độ khi xem",
   "Speed pop-up position": "Vị trí bảng tốc độ",

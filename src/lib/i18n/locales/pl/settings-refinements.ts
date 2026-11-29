@@ -798,6 +798,7 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Panel boczny ustawień korzysta z osobnego zestawu ikon, których nie narysował Abiyyu.",
   "Controller button glyphs:": "Symbole przycisków kontrolera:",
+  Resumed: "Wznowiono",
   "Speed pop-up": "Wskaźnik prędkości",
   "Speed pop-up while watching": "Wskaźnik prędkości podczas oglądania",
   "Speed pop-up position": "Położenie wskaźnika prędkości",

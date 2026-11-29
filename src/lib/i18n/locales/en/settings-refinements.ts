@@ -796,6 +796,7 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "The settings sidebar uses a separate icon set, not drawn by Abiyyu.",
   "Controller button glyphs:": "Controller button glyphs:",
+  Resumed: "Resumed",
   "Speed pop-up": "Speed pop-up",
   "Speed pop-up while watching": "Speed pop-up while watching",
   "Speed pop-up position": "Speed pop-up position",

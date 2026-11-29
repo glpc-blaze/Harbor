@@ -798,6 +798,7 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Ayarlar kenar çubuğu, Abiyyu tarafından çizilmemiş ayrı bir simge seti kullanır.",
   "Controller button glyphs:": "Kontrolcü düğme simgeleri:",
+  Resumed: "Devam ediyor",
   "Speed pop-up": "Hız göstergesi",
   "Speed pop-up while watching": "İzlerken hız göstergesi",
   "Speed pop-up position": "Hız göstergesinin konumu",

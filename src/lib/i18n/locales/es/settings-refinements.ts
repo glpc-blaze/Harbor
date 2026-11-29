@@ -804,6 +804,7 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "La barra lateral de ajustes utiliza un conjunto de iconos independiente que no fue dibujado por Abiyyu.",
   "Controller button glyphs:": "Símbolos de los botones del mando:",
+  Resumed: "Reanudado",
   "Speed pop-up": "Indicador de velocidad",
   "Speed pop-up while watching": "Indicador de velocidad durante la reproducción",
   "Speed pop-up position": "Posición del indicador de velocidad",
