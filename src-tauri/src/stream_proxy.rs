@@ -38,7 +38,10 @@ struct Session {
     profile: TranscodeProfile,
     burn_sub: Option<(String, String)>,
     prebuffer: Option<watch::Receiver<PrebufferState>>,
-    created_at: Instant,
+    /// Refreshed by every request, so cleanup drops only sessions nobody fetches any more.
+    last_used: Instant,
+    /// Held by each response still sending this session's data; a stream played for hours is never dropped.
+    streaming: Arc<()>,
     /// A cast conversion served as one continuous MPEG-TS response (DLNA).
     cast: Option<Arc<CastJob>>,
     /// Ends every response of this session when the cast is stopped or replaced.
@@ -247,7 +250,8 @@ impl ProxyState {
                     profile: args.profile.unwrap_or_default(),
                     burn_sub: None,
                     prebuffer: None,
-                    created_at: Instant::now(),
+                    last_used: Instant::now(),
+                    streaming: Default::default(),
                     cast: None,
                     cancel: tokio_util::sync::CancellationToken::new(),
                     current_response: Default::default(),
@@ -284,7 +288,8 @@ impl ProxyState {
             profile: args.profile.unwrap_or_default(),
             burn_sub: None,
             prebuffer,
-            created_at: Instant::now(),
+            last_used: Instant::now(),
+            streaming: Default::default(),
             cast: None,
             cancel: tokio_util::sync::CancellationToken::new(),
             current_response: Default::default(),
@@ -327,7 +332,8 @@ impl ProxyState {
                 profile: args.profile.unwrap_or_default(),
                 burn_sub: None,
                 prebuffer: None,
-                created_at: Instant::now(),
+                last_used: Instant::now(),
+                streaming: Default::default(),
                 cast: None,
                 cancel: tokio_util::sync::CancellationToken::new(),
                 current_response: Default::default(),
@@ -349,7 +355,8 @@ impl ProxyState {
             profile: args.profile.unwrap_or_default(),
             burn_sub,
             prebuffer: None,
-            created_at: Instant::now(),
+            last_used: Instant::now(),
+            streaming: Default::default(),
             cast: None,
             cancel: tokio_util::sync::CancellationToken::new(),
             current_response: Default::default(),
@@ -361,6 +368,14 @@ impl ProxyState {
             session_id: id,
             url,
         }
+    }
+
+    /// The session a request asks for, marked as used so cleanup leaves it alone.
+    async fn touch_session(&self, id: &str) -> Option<Session> {
+        let mut map = self.sessions.write().await;
+        let session = map.get_mut(id)?;
+        session.last_used = Instant::now();
+        Some(session.clone())
     }
 
     pub async fn unregister(&self, session_id: &str) {
@@ -392,7 +407,8 @@ impl ProxyState {
             profile: TranscodeProfile::default(),
             burn_sub: None,
             prebuffer: None,
-            created_at: Instant::now(),
+            last_used: Instant::now(),
+            streaming: Default::default(),
             cast: Some(Arc::new(job)),
             cancel: tokio_util::sync::CancellationToken::new(),
             current_response: Default::default(),
@@ -484,10 +500,22 @@ impl ProxyState {
 
 const PROXY_MAX_AGE: Duration = Duration::from_secs(3 * 60 * 60);
 
-/// A relayed stream expires after three hours. A cast conversion (MPEG-TS) does not: it lasts as
-/// long as its cast, and stopping or replacing the cast removes it.
+/// A relayed stream expires three hours after its last request and send; a cast conversion lasts as long as its cast.
 fn session_expired(session: &Session, now: Instant) -> bool {
-    session.cast.is_none() && now.duration_since(session.created_at) > PROXY_MAX_AGE
+    session.cast.is_none()
+        && Arc::strong_count(&session.streaming) == 1
+        && now.duration_since(session.last_used) > PROXY_MAX_AGE
+}
+
+/// Keeps `session` alive for as long as `response` is still sending its body.
+fn hold_while_streaming(session: &Session, response: Response) -> Response {
+    let guard = session.streaming.clone();
+    let (parts, body) = response.into_parts();
+    let body = body.into_data_stream().map(move |chunk| {
+        let _streaming = &guard;
+        chunk
+    });
+    Response::from_parts(parts, Body::from_stream(body))
 }
 
 pub(crate) fn shutdown(app: &tauri::AppHandle) {
@@ -1040,14 +1068,8 @@ async fn handle_stream(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("(no-range)");
     eprintln!("[harbor::proxy] req id={id} ua={ua} range={range}");
-    let session = {
-        let map = state.sessions.read().await;
-        match map.get(&id) {
-            Some(s) => s.clone(),
-            None => {
-                return (StatusCode::NOT_FOUND, "session not found").into_response();
-            }
-        }
+    let Some(session) = state.touch_session(&id).await else {
+        return (StatusCode::NOT_FOUND, "session not found").into_response();
     };
 
     if let Some(job) = session.cast.clone() {
@@ -1055,7 +1077,7 @@ async fn handle_stream(
     }
 
     if session.transcode {
-        return handle_transcode(
+        let response = handle_transcode(
             &session.url,
             session.audio_url.as_deref(),
             &session.headers,
@@ -1063,6 +1085,7 @@ async fn handle_stream(
             session.burn_sub.as_ref(),
         )
         .await;
+        return hold_while_streaming(&session, response);
     }
 
     if let Some(response) = prepared_prefix_response(&session, &headers) {
@@ -1071,7 +1094,8 @@ async fn handle_stream(
     }
 
     let response = forward_upstream(&state, &session, &session.url, &headers, false).await;
-    manifest_route(&state, &session, &id, response).await
+    let response = manifest_route(&state, &session, &id, response).await;
+    hold_while_streaming(&session, response)
 }
 
 async fn handle_playlist(
@@ -1089,12 +1113,8 @@ async fn handle_playlist(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("(no-range)");
     eprintln!("[harbor::proxy] playlist req id={id} path={rest} ua={ua} range={range}");
-    let session = {
-        let map = state.sessions.read().await;
-        match map.get(&id) {
-            Some(s) => s.clone(),
-            None => return (StatusCode::NOT_FOUND, "session not found").into_response(),
-        }
+    let Some(session) = state.touch_session(&id).await else {
+        return (StatusCode::NOT_FOUND, "session not found").into_response();
     };
     let base = match session.base_url.as_deref() {
         Some(b) => b,
@@ -1328,7 +1348,7 @@ pub async fn proxy_gc_idle(state: tauri::State<'_, ProxyState>) -> Result<usize,
 mod tests {
     use super::*;
 
-    fn session_at(created_at: Instant, cast: Option<Arc<CastJob>>) -> Session {
+    fn session_at(last_used: Instant, cast: Option<Arc<CastJob>>) -> Session {
         Session {
             url: "https://media.example/film.mkv".into(),
             audio_url: None,
@@ -1338,7 +1358,8 @@ mod tests {
             profile: TranscodeProfile::default(),
             burn_sub: None,
             prebuffer: None,
-            created_at,
+            last_used,
+            streaming: Default::default(),
             cast,
             cancel: tokio_util::sync::CancellationToken::new(),
             current_response: Default::default(),
@@ -1421,6 +1442,33 @@ mod tests {
         assert!(session_expired(&session_at(long_ago, None), now), "a relayed stream still expires");
         assert!(!session_expired(&session_at(long_ago, Some(job)), now), "a cast stream lasts as long as its cast");
         assert!(!session_expired(&session_at(now, None), now));
+    }
+
+    #[tokio::test]
+    async fn cleanup_keeps_a_relayed_stream_that_is_still_fetched_or_sending() {
+        let Some(long_ago) = Instant::now().checked_sub(PROXY_MAX_AGE + Duration::from_secs(60)) else {
+            return;
+        };
+        let state = ProxyState::placeholder();
+        let sending = session_at(long_ago, None);
+        let response = hold_while_streaming(&sending, (StatusCode::OK, "bytes").into_response());
+        {
+            let mut map = state.sessions.write().await;
+            map.insert("idle".into(), session_at(long_ago, None));
+            map.insert("fetched".into(), session_at(long_ago, None));
+            map.insert("sending".into(), sending);
+        }
+        assert!(state.touch_session("fetched").await.is_some());
+        state.gc_idle().await;
+        {
+            let map = state.sessions.read().await;
+            assert!(!map.contains_key("idle"), "an abandoned session is dropped");
+            assert!(map.contains_key("fetched"), "a request marks the session as used");
+            assert!(map.contains_key("sending"), "a response still playing keeps its session");
+        }
+        drop(response);
+        state.gc_idle().await;
+        assert!(!state.sessions.read().await.contains_key("sending"), "once the response ends, idle time counts");
     }
 
     #[test]
