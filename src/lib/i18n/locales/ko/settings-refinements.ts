@@ -784,6 +784,9 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "설정 사이드바는 Abiyyu가 그린 것이 아닌 별도의 아이콘 세트를 사용합니다.",
   "Controller button glyphs:": "컨트롤러 버튼 기호:",
+  "Scroll over the speed button to change speed": "속도 버튼 위에서 스크롤하여 속도 변경",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "휠을 위로 올리면 빨라지고 아래로 내리면 느려집니다(위의 속도 단계 단위).",
   Resumed: "재개됨",
   "Speed pop-up": "속도 팝업",
   "Speed pop-up while watching": "시청 중 속도 팝업",

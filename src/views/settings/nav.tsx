@@ -9284,6 +9284,19 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["speed step", "playback rate step", "speed increment", "0.25x", "bracket keys"],
   },
   {
+    label: "Scroll over the speed button to change speed",
+    section: "hotkeys",
+    tab: "behaviour",
+    anchorTitle: "Behavior",
+    keywords: [
+      "scroll wheel speed",
+      "mouse wheel playback speed",
+      "wheel rate",
+      "speed button scroll",
+      "faster slower wheel",
+    ],
+  },
+  {
     label: "Short seek back",
     section: "hotkeys",
     tab: "keys",

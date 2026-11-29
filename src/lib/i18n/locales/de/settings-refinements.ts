@@ -811,6 +811,10 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Die Seitenleiste der Einstellungen verwendet einen separaten Symbolsatz, der nicht von Abiyyu gezeichnet wurde.",
   "Controller button glyphs:": "Controller-Tastensymbole:",
+  "Scroll over the speed button to change speed":
+    "Über der Geschwindigkeitstaste scrollen, um die Geschwindigkeit zu ändern",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Nach oben scrollen beschleunigt, nach unten verlangsamt die Wiedergabe, um den Geschwindigkeitsschritt oben.",
   Resumed: "Fortgesetzt",
   "Speed pop-up": "Geschwindigkeitsanzeige",
   "Speed pop-up while watching": "Geschwindigkeits-Pop-up während der Wiedergabe",

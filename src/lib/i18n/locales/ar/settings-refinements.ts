@@ -810,6 +810,9 @@ const settingsRefinements: Record<string, string> = {
   "Poster cards": "بطاقات الملصقات",
   "Show a laurel tab on award-winning titles. Choose its position below.":
     "أظهر تبويب الغار في العناوين الحائزة على جوائز. اختر موضعه أدناه.",
+  "Scroll over the speed button to change speed": "مرّر العجلة فوق زر السرعة لتغيير السرعة",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "التمرير لأعلى يسرّع التشغيل والتمرير لأسفل يبطئه، بمقدار خطوة السرعة أعلاه.",
   Resumed: "استُؤنف",
   "Speed pop-up": "نافذة السرعة",
   "Speed pop-up while watching": "نافذة السرعة المنبثقة أثناء المشاهدة",
