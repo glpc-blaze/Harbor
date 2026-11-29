@@ -47,9 +47,9 @@ export function slowSpeedToggleRate(rate: number, slow: number): number {
   return Math.abs(rate - slow) < 0.001 ? 1 : slow;
 }
 
-// The range Speed down and Speed up step within.
+// The range Speed down and Speed up step within; the top is also the highest custom speed preset.
 export const PLAYBACK_RATE_MIN = 0.25;
-export const PLAYBACK_RATE_MAX = 3;
+export const PLAYBACK_RATE_MAX = 4;
 
 /** One Speed down (negative step) or Speed up press. A rate already outside
  *  the range (such as a slower slow speed) is never moved the other way. */

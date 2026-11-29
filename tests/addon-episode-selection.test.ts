@@ -1,3 +1,4 @@
+import * as episodeAbsolute from "../src/lib/episode-absolute.ts";
 import * as spoilers from "../src/lib/spoilers.ts";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import assert from "node:assert/strict";
@@ -95,6 +96,7 @@ function harness(layout: "list" | "grid" | "strip", videos: NonNullable<Meta["vi
     "./helpers": { isUpcomingDate: () => false },
     "./episode-groups": groups,
     "@/lib/season-view-pref": seasonViewPref,
+    "@/lib/episode-absolute": episodeAbsolute,
     "./episode-rating-badge": { EpisodeRatingBadge: "EpisodeRatingBadge" },
     "./use-episode-imdb-ratings": { useEpisodeImdbRatings: () => new Map() },
     "@/lib/active-profile-id": { isNuvioProviderActive: () => false },

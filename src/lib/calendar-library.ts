@@ -502,6 +502,7 @@ export async function fetchLibraryCalendar(
     tmdbKey: string;
     includeTrakt: boolean;
     onProgress?: (items: CalendarItem[]) => void;
+    onCount?: CountReporter;
   },
 ): Promise<CalendarItem[]> {
   const local = readLocalEntries();
@@ -527,6 +528,7 @@ export async function fetchLibraryCalendar(
   return resolveSavedCalendar(candidates, year, month, {
     tmdbKey: opts.tmdbKey,
     onProgress: opts.onProgress,
+    onCount: opts.onCount,
   });
 }
 
@@ -645,11 +647,18 @@ function buildResolvedCalendar(
   return deduped;
 }
 
+/** Reports how many saved titles have been looked up so far, out of `total`. */
+export type CountReporter = (done: number, total: number) => void;
+
 export async function resolveSavedCalendar(
   candidates: SavedCandidate[],
   year: number,
   month: number,
-  opts: { tmdbKey: string; onProgress?: (items: CalendarItem[]) => void },
+  opts: {
+    tmdbKey: string;
+    onProgress?: (items: CalendarItem[]) => void;
+    onCount?: CountReporter;
+  },
 ): Promise<CalendarItem[]> {
   const inMonth = inMonthFactory(year, month);
   const series = candidates
@@ -667,13 +676,21 @@ export async function resolveSavedCalendar(
     if (!opts.onProgress) return;
     opts.onProgress(buildResolvedCalendar(seriesResults, movieResults, inMonth));
   };
+  const total = series.length + movies.length;
+  let done = 0;
+  const step = () => opts.onCount?.(++done, total);
+  opts.onCount?.(0, total);
 
   const seriesConc = opts.tmdbKey ? TMDB_CONCURRENCY : TVMAZE_CONCURRENCY;
   const [finalSeries, finalMovies] = await Promise.all([
     mapLimit(
       series,
       seriesConc,
-      async (c) => ({ c, r: await resolveSeriesCached(c, opts.tmdbKey, year, month) }),
+      async (c) => {
+        const r = await resolveSeriesCached(c, opts.tmdbKey, year, month);
+        step();
+        return { c, r };
+      },
       (rows) => {
         seriesResults = rows;
         emitProgress();
@@ -682,7 +699,11 @@ export async function resolveSavedCalendar(
     mapLimit(
       movies,
       TMDB_CONCURRENCY,
-      (c) => resolveMovieCached(c, opts.tmdbKey),
+      async (c) => {
+        const r = await resolveMovieCached(c, opts.tmdbKey);
+        step();
+        return r;
+      },
       (rows) => {
         movieResults = rows;
         emitProgress();

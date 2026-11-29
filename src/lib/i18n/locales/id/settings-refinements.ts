@@ -799,6 +799,29 @@ const settingsRefinements: Record<string, string> = {
   "Jump to the next unwatched episode": "Lompat ke episode berikutnya yang belum ditonton",
   "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
     "Gulir daftar episode ke episode pertama yang belum Anda tonton saat membuka acara atau mengganti musim.",
+  "Loading releases…": "Memuat rilis…",
+  "Checking {done} of {total} titles": "Memeriksa {done} dari {total} judul",
+  "Undo skip": "Batalkan lewati",
+  "Hide Undo skip": "Sembunyikan Batalkan lewati",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Kembali ke posisi sebelum lewati terakhir, selama Batalkan lewati masih tampil.",
+  "Skip intro / credits": "Lewati intro / kredit",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Lewati intro, rekap, kredit, atau iklan yang sedang diputar.",
+  "Auto-skip": "Lewati otomatis",
+  Recaps: "Rekap",
+  Credits: "Kredit",
+  "Injected ads": "Iklan sisipan",
+  "Scroll over the speed button to change speed":
+    "Gulir di atas tombol kecepatan untuk mengubah kecepatan",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Gulir ke atas mempercepat dan gulir ke bawah memperlambat pemutaran, sesuai langkah kecepatan di atas.",
+  Resumed: "Dilanjutkan",
+  "Speed pop-up": "Pop-up kecepatan",
+  "Speed pop-up while watching": "Pop-up kecepatan saat menonton",
+  "Speed pop-up position": "Posisi pop-up kecepatan",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Tampilkan kecepatan putar saat Anda mengubahnya dengan pintasan atau menu kecepatan.",
 };
 
 export default settingsRefinements;

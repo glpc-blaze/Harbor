@@ -789,6 +789,28 @@ const settingsRefinements: Record<string, string> = {
   "Jump to the next unwatched episode": "다음 미시청 에피소드로 이동",
   "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
     "프로그램을 열거나 시즌을 바꿀 때 아직 보지 않은 첫 에피소드로 목록을 스크롤합니다.",
+  "Loading releases…": "출시 정보를 불러오는 중…",
+  "Checking {done} of {total} titles": "{total}개 중 {done}개 작품 확인 중",
+  "Undo skip": "건너뛰기 취소",
+  "Hide Undo skip": "건너뛰기 취소 숨기기",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "건너뛰기 취소가 표시되는 동안 마지막으로 건너뛰기 전 위치로 돌아갑니다.",
+  "Skip intro / credits": "오프닝 / 엔딩 건너뛰기",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "지금 재생 중인 오프닝, 요약, 엔딩 크레딧 또는 광고를 건너뜁니다.",
+  "Auto-skip": "자동 건너뛰기",
+  Recaps: "요약",
+  Credits: "엔딩 크레딧",
+  "Injected ads": "삽입된 광고",
+  "Scroll over the speed button to change speed": "속도 버튼 위에서 스크롤하여 속도 변경",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "휠을 위로 올리면 빨라지고 아래로 내리면 느려집니다(위의 속도 단계 단위).",
+  Resumed: "재개됨",
+  "Speed pop-up": "속도 팝업",
+  "Speed pop-up while watching": "시청 중 속도 팝업",
+  "Speed pop-up position": "속도 팝업 위치",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "단축키나 속도 메뉴로 재생 속도를 바꿀 때 표시합니다.",
 };
 
 export default settingsRefinements;

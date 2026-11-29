@@ -800,6 +800,28 @@ const settingsRefinements: Record<string, string> = {
   "Jump to the next unwatched episode": "次の未視聴エピソードへ移動",
   "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
     "番組を開いたときやシーズンを切り替えたときに、最初の未視聴エピソードまでスクロールします。",
+  "Loading releases…": "リリースを読み込み中…",
+  "Checking {done} of {total} titles": "{total} 作品中 {done} 作品を確認中",
+  "Undo skip": "スキップを取り消す",
+  "Hide Undo skip": "「スキップを取り消す」を非表示",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "「スキップを取り消す」が表示されている間、直前のスキップの前の位置に戻ります。",
+  "Skip intro / credits": "イントロ / クレジットをスキップ",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "再生中のイントロ、あらすじ、クレジット、広告をスキップします。",
+  "Auto-skip": "自動スキップ",
+  Recaps: "あらすじ",
+  Credits: "クレジット",
+  "Injected ads": "挿入された広告",
+  "Scroll over the speed button to change speed": "速度ボタン上でスクロールして速度を変更",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "ホイールを上で速く、下で遅くします（上の速度ステップ刻み）。",
+  Resumed: "再開",
+  "Speed pop-up": "速度ポップアップ",
+  "Speed pop-up while watching": "視聴中の速度ポップアップ",
+  "Speed pop-up position": "速度ポップアップの位置",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "ショートカットや速度メニューで再生速度を変えたときに表示します。",
 };
 
 export default settingsRefinements;

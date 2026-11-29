@@ -1,3 +1,4 @@
+import * as episodeAbsolute from "../src/lib/episode-absolute.ts";
 import * as spoilers from "../src/lib/spoilers.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,6 +15,7 @@ test("a TMDB outage fallback keeps the season's IMDb ratings on its rows", () =>
     react: { useMemo: (fn) => fn() },
     "@/lib/i18n": { useT: () => (value) => value },
     "@/lib/settings": { useSettings: () => ({ settings: { hideSpoilers: false } }) },
+    "@/lib/episode-absolute": episodeAbsolute,
     "@/lib/spoilers": spoilers,
     "../cinemeta-episodes": { CinemetaEpisodeRow },
   });
@@ -186,6 +188,7 @@ test("Cinemeta episode grids receive genuine episode IMDb badges", () => {
     "@/lib/local-library/use-series-play": { useLocalAwareSeriesPlay: () => () => {} },
     "@/lib/episode-progress": { resumeDefaultSeason: () => 3 },
     "@/lib/season-view-pref": { getViewedSeason: () => undefined, setViewedSeason: () => {} },
+    "@/lib/episode-absolute": episodeAbsolute,
     "./episode-groups": { groupEpisodes, episodeNumber, episodeSeason },
     "./helpers": { isUpcomingDate: () => false },
     "./episode-grid": { EpisodeGrid },

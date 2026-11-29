@@ -815,6 +815,28 @@ const settingsRefinements: Record<string, string> = {
   "Jump to the next unwatched episode": "الانتقال إلى الحلقة التالية غير المشاهدة",
   "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
     "مرّر قائمة الحلقات إلى أول حلقة لم تشاهدها عند فتح مسلسل أو تغيير الموسم.",
+  "Loading releases…": "جارٍ تحميل الإصدارات…",
+  "Checking {done} of {total} titles": "جارٍ فحص {done} من {total} عنوانًا",
+  "Undo skip": "تراجع عن التخطّي",
+  "Hide Undo skip": "إخفاء «تراجع عن التخطّي»",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "العودة إلى حيث كنت قبل آخر تخطٍّ، ما دام زر «تراجع عن التخطّي» ظاهرًا.",
+  "Skip intro / credits": "تخطّي المقدمة / الشارة",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "تخطّي المقدمة أو الملخّص أو الشارة أو الإعلان الذي يُعرض الآن.",
+  "Auto-skip": "التخطّي التلقائي",
+  Recaps: "الملخّصات",
+  Credits: "الشارات",
+  "Injected ads": "الإعلانات المُدرجة",
+  "Scroll over the speed button to change speed": "مرّر العجلة فوق زر السرعة لتغيير السرعة",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "التمرير لأعلى يسرّع التشغيل والتمرير لأسفل يبطئه، بمقدار خطوة السرعة أعلاه.",
+  Resumed: "استُؤنف",
+  "Speed pop-up": "نافذة السرعة",
+  "Speed pop-up while watching": "نافذة السرعة المنبثقة أثناء المشاهدة",
+  "Speed pop-up position": "موضع نافذة السرعة",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "اعرض سرعة التشغيل عند تغييرها باختصار أو من قائمة السرعة.",
 };
 
 export default settingsRefinements;

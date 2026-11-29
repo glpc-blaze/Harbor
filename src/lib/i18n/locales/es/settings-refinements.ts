@@ -809,6 +809,29 @@ const settingsRefinements: Record<string, string> = {
   "Jump to the next unwatched episode": "Ir al siguiente episodio sin ver",
   "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
     "Desplaza la lista de episodios al primer episodio que no has visto al abrir una serie o cambiar de temporada.",
+  "Loading releases…": "Cargando estrenos…",
+  "Checking {done} of {total} titles": "Comprobando {done} de {total} títulos",
+  "Undo skip": "Deshacer omisión",
+  "Hide Undo skip": "Ocultar Deshacer omisión",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Vuelve a donde estabas antes de la última omisión, mientras se muestra Deshacer omisión.",
+  "Skip intro / credits": "Omitir introducción / créditos",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Omite la introducción, el resumen, los créditos o el anuncio que se está reproduciendo.",
+  "Auto-skip": "Omitir automáticamente",
+  Recaps: "Resúmenes",
+  Credits: "Créditos",
+  "Injected ads": "Anuncios insertados",
+  "Scroll over the speed button to change speed":
+    "Desplázate sobre el botón de velocidad para cambiarla",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Rueda arriba acelera la reproducción y rueda abajo la ralentiza, según el paso de velocidad de arriba.",
+  Resumed: "Reanudado",
+  "Speed pop-up": "Indicador de velocidad",
+  "Speed pop-up while watching": "Indicador de velocidad durante la reproducción",
+  "Speed pop-up position": "Posición del indicador de velocidad",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Muestra la velocidad de reproducción cuando la cambias con un atajo o el menú de velocidad.",
 };
 
 export default settingsRefinements;
