@@ -984,6 +984,26 @@ fn take_over_response(
     }
 }
 
+/// The start a DLNA `TimeSeekRange.dlna.org` request asks for: `npt=123.4-` or `npt=0:02:03.4-...`.
+fn requested_npt_start(value: &str) -> Option<f64> {
+    let start = value.trim().strip_prefix("npt=")?.split('-').next()?.trim();
+    let mut total = 0.0;
+    for part in start.split(':') {
+        total = total * 60.0 + part.parse::<f64>().ok()?;
+    }
+    Some(total).filter(|s| s.is_finite() && *s >= 0.0)
+}
+
+/// How far into a time-seekable cast stream the renderer asks to start, on its clock that reads zero at `seek_sec`.
+fn time_seek_offset(request: &HeaderMap, job: &CastJob) -> Option<f64> {
+    let left = job.duration_sec? - job.seek_sec;
+    let asked = request
+        .get("timeseekrange.dlna.org")
+        .and_then(|v| v.to_str().ok())
+        .and_then(requested_npt_start)?;
+    (asked < left).then_some(asked)
+}
+
 /// No data and no length, like the live GET: a UE40H6400 reads `Content-Length: 0` as an empty file and fails the load.
 fn unknown_length_body() -> Body {
     Body::from_stream(futures_util::stream::empty::<Result<axum::body::Bytes, std::io::Error>>())
@@ -995,6 +1015,7 @@ async fn serve_cast_ts(
     job: Arc<CastJob>,
     cancel: tokio_util::sync::CancellationToken,
     current: Arc<std::sync::Mutex<Option<tokio_util::sync::CancellationToken>>>,
+    request: &HeaderMap,
     head: bool,
 ) -> Response {
     let mut headers = HeaderMap::new();
@@ -1002,11 +1023,26 @@ async fn serve_cast_ts(
     headers.insert("content-type", HeaderValue::from_static("video/mpeg"));
     headers.insert("cache-control", HeaderValue::from_static("no-cache"));
     headers.insert("transferMode.dlna.org", HeaderValue::from_static("Streaming"));
+    // A TV remote seeks only a stream that offers time-seek (OP=10); FFmpeg then restarts at the asked time.
     headers.insert(
         "contentFeatures.dlna.org",
-        HeaderValue::from_static("DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000"),
+        HeaderValue::from_static(if job.duration_sec.is_some() {
+            "DLNA.ORG_OP=10;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+        } else {
+            "DLNA.ORG_OP=00;DLNA.ORG_CI=1;DLNA.ORG_FLAGS=01700000000000000000000000000000"
+        }),
     );
     headers.insert("access-control-allow-origin", HeaderValue::from_static("*"));
+    let job = match (time_seek_offset(request, &job), job.duration_sec) {
+        (Some(offset), Some(duration)) => {
+            let left = duration - job.seek_sec;
+            if let Ok(range) = HeaderValue::from_str(&format!("npt={offset:.3}-{left:.3}/{left:.3}")) {
+                headers.insert("TimeSeekRange.dlna.org", range);
+            }
+            Arc::new(job.starting_later(offset))
+        }
+        _ => job,
+    };
     if head {
         return (StatusCode::OK, headers, unknown_length_body()).into_response();
     }
@@ -1078,7 +1114,7 @@ async fn handle_stream(
     };
 
     if let Some(job) = session.cast.clone() {
-        return serve_cast_ts(job, session.cancel.clone(), session.current_response.clone(), method == axum::http::Method::HEAD).await;
+        return serve_cast_ts(job, session.cancel.clone(), session.current_response.clone(), &headers, method == axum::http::Method::HEAD).await;
     }
 
     if session.transcode {
@@ -1427,8 +1463,9 @@ mod tests {
             fast_seek: false,
             plan,
             stats: Default::default(),
+            duration_sec: None,
         });
-        let response = serve_cast_ts(job, Default::default(), Default::default(), true).await;
+        let response = serve_cast_ts(job, Default::default(), Default::default(), &HeaderMap::new(), true).await;
         assert_eq!(response.status(), StatusCode::OK);
         assert!(response.headers().get("content-length").is_none());
         assert_eq!(response.body().size_hint().exact(), None, "axum would otherwise send Content-Length: 0");
@@ -1459,6 +1496,7 @@ mod tests {
             fast_seek: false,
             plan,
             stats: Default::default(),
+            duration_sec: None,
         });
         let now = Instant::now();
         assert!(session_expired(&session_at(long_ago, None), now), "a relayed stream still expires");
@@ -1491,6 +1529,52 @@ mod tests {
         drop(response);
         state.gc_idle().await;
         assert!(!state.sessions.read().await.contains_key("sending"), "once the response ends, idle time counts");
+    }
+
+    #[test]
+    fn a_remote_seek_restarts_the_conversion_at_the_asked_time() {
+        let options = crate::cast_transcode::CastOptions::default();
+        let burn = ("C:/subs/film.srt".to_string(), "Fontsize=11".to_string());
+        let plan = crate::cast_transcode::build_plan(
+            &crate::cast_transcode::PlanInput {
+                probe: None,
+                options: &options,
+                audio_ordinal: 0,
+                burn_sub: Some(&burn),
+                burn_bitmap: None,
+                force_video_encode: true,
+                limits: Default::default(),
+            },
+            &Default::default(),
+        );
+        let job = CastJob {
+            url: "https://example.test/film.mkv".into(),
+            headers: HashMap::new(),
+            seek_sec: 600.0,
+            fast_seek: false,
+            plan,
+            stats: Default::default(),
+            duration_sec: Some(5400.0),
+        };
+        let asking = |value: &str| {
+            let mut headers = HeaderMap::new();
+            headers.insert("TimeSeekRange.dlna.org", HeaderValue::from_str(value).unwrap());
+            headers
+        };
+        assert_eq!(time_seek_offset(&asking("npt=120-"), &job), Some(120.0));
+        assert_eq!(time_seek_offset(&asking("npt=0:10:00.000-"), &job), Some(600.0));
+        assert_eq!(time_seek_offset(&asking("npt=4800-"), &job), None, "past the end");
+        assert_eq!(time_seek_offset(&asking("npt=now-"), &job), None);
+        assert_eq!(time_seek_offset(&HeaderMap::new(), &job), None);
+        let live = CastJob { duration_sec: None, ..job.clone() };
+        assert_eq!(time_seek_offset(&asking("npt=120-"), &live), None);
+
+        let later = job.starting_later(120.0);
+        assert_eq!(later.seek_sec, 720.0);
+        let vf = later.plan.output.iter().skip_while(|a| *a != "-vf").nth(1).unwrap();
+        assert!(vf.starts_with("setpts=PTS+120/TB,") && vf.contains(",subtitles="), "{vf}");
+        assert!(vf.ends_with(",setpts=PTS-STARTPTS"), "{vf}");
+        assert_eq!(job.starting_later(0.0).plan.output, job.plan.output);
     }
 
     #[test]

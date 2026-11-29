@@ -918,7 +918,7 @@ mod live_hls_tests {
                 &caps,
             );
             assert_eq!(plan.summary.video, "copy", "{name}: {:?}", plan.summary.reasons);
-            let job = CastJob { url: source, headers: HashMap::new(), seek_sec: 0.0, fast_seek: false, plan, stats: Default::default() };
+            let job = CastJob { url: source, headers: HashMap::new(), seek_sec: 0.0, fast_seek: false, plan, stats: Default::default(), duration_sec: None };
             let id = state.register_job(job).await.expect("register");
             let base = format!("http://127.0.0.1:{port}/cast/hls/{id}");
             let master = get(&client, &format!("{base}/master.m3u8")).await;
