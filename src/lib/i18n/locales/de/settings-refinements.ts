@@ -811,6 +811,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Die Seitenleiste der Einstellungen verwendet einen separaten Symbolsatz, der nicht von Abiyyu gezeichnet wurde.",
   "Controller button glyphs:": "Controller-Tastensymbole:",
+  "Loading releases…": "Veröffentlichungen werden geladen…",
+  "Checking {done} of {total} titles": "{done} von {total} Titeln geprüft",
   "Undo skip": "Überspringen rückgängig machen",
   "Hide Undo skip": "„Überspringen rückgängig machen“ ausblenden",
   "Jump back to where you were before the last skip, while Undo skip is showing.":

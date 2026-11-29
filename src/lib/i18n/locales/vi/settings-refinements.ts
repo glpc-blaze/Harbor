@@ -789,6 +789,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Thanh bên cài đặt sử dụng một bộ biểu tượng riêng, không do Abiyyu vẽ.",
   "Controller button glyphs:": "Ký hiệu nút tay cầm:",
+  "Loading releases…": "Đang tải lịch phát hành…",
+  "Checking {done} of {total} titles": "Đang kiểm tra {done}/{total} tựa",
   "Undo skip": "Hoàn tác bỏ qua",
   "Hide Undo skip": "Ẩn Hoàn tác bỏ qua",
   "Jump back to where you were before the last skip, while Undo skip is showing.":

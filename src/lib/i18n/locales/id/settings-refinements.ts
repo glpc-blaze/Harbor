@@ -794,6 +794,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Bilah samping pengaturan menggunakan set ikon terpisah yang tidak digambar oleh Abiyyu.",
   "Controller button glyphs:": "Simbol tombol pengontrol:",
+  "Loading releases…": "Memuat rilis…",
+  "Checking {done} of {total} titles": "Memeriksa {done} dari {total} judul",
   "Undo skip": "Batalkan lewati",
   "Hide Undo skip": "Sembunyikan Batalkan lewati",
   "Jump back to where you were before the last skip, while Undo skip is showing.":

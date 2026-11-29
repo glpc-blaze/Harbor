@@ -795,6 +795,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "設定のサイドバーには、Abiyyu が描いたものとは別のアイコンセットを使用しています。",
   "Controller button glyphs:": "コントローラーのボタンアイコン：",
+  "Loading releases…": "リリースを読み込み中…",
+  "Checking {done} of {total} titles": "{total} 作品中 {done} 作品を確認中",
   "Undo skip": "スキップを取り消す",
   "Hide Undo skip": "「スキップを取り消す」を非表示",
   "Jump back to where you were before the last skip, while Undo skip is showing.":

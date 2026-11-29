@@ -742,6 +742,8 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "设置侧边栏使用独立的图标集，并非由 Abiyyu 绘制。",
   "Controller button glyphs:": "控制器按钮图标：",
+  "Loading releases…": "正在加载发布信息…",
+  "Checking {done} of {total} titles": "已检查 {done}/{total} 部作品",
   "Undo skip": "撤销跳过",
   "Hide Undo skip": "隐藏“撤销跳过”",
   "Jump back to where you were before the last skip, while Undo skip is showing.":
