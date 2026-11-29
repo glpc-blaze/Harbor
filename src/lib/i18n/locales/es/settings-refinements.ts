@@ -805,6 +805,11 @@ const settingsRefinements: Record<string, string> = {
     "La barra lateral de ajustes utiliza un conjunto de iconos independiente que no fue dibujado por Abiyyu.",
   "Controller button glyphs:": "Símbolos de los botones del mando:",
   Resumed: "Reanudado",
+  "Speed pop-up": "Indicador de velocidad",
+  "Speed pop-up while watching": "Indicador de velocidad durante la reproducción",
+  "Speed pop-up position": "Posición del indicador de velocidad",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Muestra la velocidad de reproducción cuando la cambias con un atajo o el menú de velocidad.",
 };
 
 export default settingsRefinements;

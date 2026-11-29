@@ -8,6 +8,7 @@ import { DragStrip } from "@/components/drag-strip";
 import { Poster } from "@/components/poster";
 import { EpisodeReleaseCountdown } from "@/components/episode-release-countdown";
 import { formatAirDate } from "@/lib/dates";
+import { distinctAbsolute } from "@/lib/episode-absolute";
 import type { Meta } from "@/lib/cinemeta";
 import type { Episode } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
@@ -76,6 +77,7 @@ export function EpisodeStrip({
           stills,
           runtime: ep.runtime,
           airDate: ep.airDate,
+          absoluteNumber: ep.absoluteNumber,
           overview: ep.overview || undefined,
           rating: ep.imdbRating ?? ep.voteAverage ?? undefined,
           ratingIsImdb: ep.imdbRating != null,
@@ -184,6 +186,7 @@ function EpisodeStripCard({
   const { settings } = useSettings();
   const ratingValue = ep.imdbRating ?? ep.voteAverage;
   const ratingIsImdb = ep.imdbRating != null;
+  const absolute = distinctAbsolute(ep.absoluteNumber, ep.orderNumber ?? ep.episodeNumber);
   const cardRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const previewTimer = useRef<number | undefined>(undefined);
@@ -334,6 +337,7 @@ function EpisodeStripCard({
           </span>
           <span className="text-[11.5px] text-ink-subtle">
             S{ep.orderSeason ?? ep.seasonNumber} E{ep.orderNumber ?? ep.episodeNumber}
+            {absolute != null ? ` · ${t("Abs E{n}", { n: absolute })}` : ""}
             {ep.runtime ? ` · ${t("{n} min", { n: ep.runtime })}` : ""}
             {formatAirDate(ep.airDate) ? ` · ${formatAirDate(ep.airDate)}` : ""}
           </span>
@@ -401,6 +405,7 @@ function EpisodeStripCard({
                 stills: still ? [still] : [],
                 runtime: ep.runtime,
                 airDate: ep.airDate,
+                absoluteNumber: ep.absoluteNumber,
                 overview: ep.overview || undefined,
                 upcoming: isUpcomingDate(ep.airDate),
                 play: handlePlayClick,

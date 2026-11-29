@@ -785,6 +785,11 @@ const settingsRefinements: Record<string, string> = {
     "설정 사이드바는 Abiyyu가 그린 것이 아닌 별도의 아이콘 세트를 사용합니다.",
   "Controller button glyphs:": "컨트롤러 버튼 기호:",
   Resumed: "재개됨",
+  "Speed pop-up": "속도 팝업",
+  "Speed pop-up while watching": "시청 중 속도 팝업",
+  "Speed pop-up position": "속도 팝업 위치",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "단축키나 속도 메뉴로 재생 속도를 바꿀 때 표시합니다.",
 };
 
 export default settingsRefinements;

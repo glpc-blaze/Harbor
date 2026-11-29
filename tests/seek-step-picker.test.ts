@@ -85,7 +85,8 @@ test("speed down and up never move the rate the other way", () => {
   assert.equal(stepPlaybackRate(1, 0.25), 1.25);
   assert.equal(stepPlaybackRate(0.3, -0.25), 0.25, "stops at the lowest rate");
   assert.equal(stepPlaybackRate(0.1, -0.25), 0.1, "a slower slow speed is not raised");
-  assert.equal(stepPlaybackRate(2.9, 0.25), 3, "stops at the highest rate");
+  assert.equal(stepPlaybackRate(3, 0.25), 3.25, "reaches past the curated menu's 2x");
+  assert.equal(stepPlaybackRate(3.9, 0.25), 4, "stops at the highest custom preset");
   assert.equal(stepPlaybackRate(0.1, 0.25), 0.35);
 });
 

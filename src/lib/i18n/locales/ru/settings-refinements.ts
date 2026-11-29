@@ -798,6 +798,11 @@ const settingsRefinements: Record<string, string> = {
     "В боковой панели настроек используется отдельный набор значков, нарисованный не Abiyyu.",
   "Controller button glyphs:": "Символы кнопок контроллера:",
   Resumed: "Возобновлено",
+  "Speed pop-up": "Индикатор скорости",
+  "Speed pop-up while watching": "Индикатор скорости при просмотре",
+  "Speed pop-up position": "Положение индикатора скорости",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Показывать скорость воспроизведения при её изменении сочетанием клавиш или в меню скорости.",
 };
 
 export default settingsRefinements;

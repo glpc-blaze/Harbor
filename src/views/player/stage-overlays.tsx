@@ -14,6 +14,7 @@ import {
   type VolumeIndicatorState,
 } from "@/components/player/volume-indicator";
 import { ActionIndicator, type ActionIndicatorState } from "@/components/player/action-indicator";
+import { SpeedIndicator, type SpeedIndicatorState } from "@/components/player/speed-indicator";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import type { ParentalCategory } from "@/lib/providers/harbor-imdb";
 import {
@@ -37,6 +38,8 @@ export const StageOverlays = memo(function StageOverlays({
   holdSpeedActive,
   volumeIndicator,
   volumeHudPosition,
+  speedIndicator,
+  speedHudPosition,
   videoFillPill,
   actionIndicator,
   subDropToast,
@@ -58,6 +61,8 @@ export const StageOverlays = memo(function StageOverlays({
   holdSpeedActive: boolean;
   volumeIndicator: VolumeIndicatorState;
   volumeHudPosition: VolumeHudPosition;
+  speedIndicator: SpeedIndicatorState;
+  speedHudPosition: VolumeHudPosition;
   videoFillPill: string | null;
   actionIndicator: ActionIndicatorState;
   subDropToast: string | null;
@@ -76,9 +81,11 @@ export const StageOverlays = memo(function StageOverlays({
   const captionsPopout = useCaptionsPopoutOpen();
   const showVolumeIndicator = volumeIndicator.visible;
   const showActionIndicator = actionIndicator.visible && !holdSpeedActive;
+  const showSpeedIndicator = speedIndicator.visible && !holdSpeedActive;
   // Any card in the top slot hides the badges that share it.
   const topVolumeShowing =
-    (showVolumeIndicator || showActionIndicator) && volumeHudPosition === "top";
+    ((showVolumeIndicator || showActionIndicator) && volumeHudPosition === "top") ||
+    (showSpeedIndicator && speedHudPosition === "top");
   const primarySubtitleVisible =
     !subAssNative && snap.subtitleTracks.some((track) => track.selected);
   return (
@@ -124,14 +131,17 @@ export const StageOverlays = memo(function StageOverlays({
           position={volumeHudPosition}
         />
       )}
-      {videoFillPill &&
-        !holdSpeedActive &&
-        !pipMode &&
-        !(showVolumeIndicator && volumeHudPosition === "top") && (
-          <div className="pointer-events-none absolute left-1/2 top-8 z-30 -translate-x-1/2 rounded-full bg-canvas/85 px-3.5 py-1.5 text-[13px] font-semibold text-ink backdrop-blur-md">
-            {videoFillPill}
-          </div>
-        )}
+      {!holdSpeedActive && !pipMode && (
+        <SpeedIndicator
+          state={{ ...speedIndicator, visible: showSpeedIndicator }}
+          position={speedHudPosition}
+        />
+      )}
+      {videoFillPill && !holdSpeedActive && !pipMode && !topVolumeShowing && (
+        <div className="pointer-events-none absolute left-1/2 top-8 z-30 -translate-x-1/2 rounded-full bg-canvas/85 px-3.5 py-1.5 text-[13px] font-semibold text-ink backdrop-blur-md">
+          {videoFillPill}
+        </div>
+      )}
       {subDropToast && !pipMode && (
         <div className="pointer-events-none absolute bottom-28 left-1/2 z-30 -translate-x-1/2 rounded-full bg-canvas/90 px-4 py-2 text-[13px] font-medium text-ink backdrop-blur-md">
           {subDropToast}

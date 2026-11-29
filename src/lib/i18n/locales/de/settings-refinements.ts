@@ -812,6 +812,11 @@ const settingsRefinements: Record<string, string> = {
     "Die Seitenleiste der Einstellungen verwendet einen separaten Symbolsatz, der nicht von Abiyyu gezeichnet wurde.",
   "Controller button glyphs:": "Controller-Tastensymbole:",
   Resumed: "Fortgesetzt",
+  "Speed pop-up": "Geschwindigkeitsanzeige",
+  "Speed pop-up while watching": "Geschwindigkeits-Pop-up während der Wiedergabe",
+  "Speed pop-up position": "Position der Geschwindigkeitsanzeige",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Zeigt die Wiedergabegeschwindigkeit, wenn du sie per Tastenkürzel oder Geschwindigkeitsmenü änderst.",
 };
 
 export default settingsRefinements;

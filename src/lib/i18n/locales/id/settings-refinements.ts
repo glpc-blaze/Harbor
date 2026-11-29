@@ -795,6 +795,11 @@ const settingsRefinements: Record<string, string> = {
     "Bilah samping pengaturan menggunakan set ikon terpisah yang tidak digambar oleh Abiyyu.",
   "Controller button glyphs:": "Simbol tombol pengontrol:",
   Resumed: "Dilanjutkan",
+  "Speed pop-up": "Pop-up kecepatan",
+  "Speed pop-up while watching": "Pop-up kecepatan saat menonton",
+  "Speed pop-up position": "Posisi pop-up kecepatan",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Tampilkan kecepatan putar saat Anda mengubahnya dengan pintasan atau menu kecepatan.",
 };
 
 export default settingsRefinements;

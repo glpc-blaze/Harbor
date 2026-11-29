@@ -58,6 +58,7 @@ export function usePlayerHotkeys(params: {
   onRestartServer?: () => void;
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   onOsd?: (feedback: ActionFeedback) => void;
+  onSpeedFeedback?: (rate: number) => void;
 }) {
   const {
     bridgeRef,
@@ -99,6 +100,7 @@ export function usePlayerHotkeys(params: {
     onRestartServer,
     onVolumeFeedback,
     onOsd,
+    onSpeedFeedback,
   } = params;
 
   const t = useT();
@@ -167,6 +169,7 @@ export function usePlayerHotkeys(params: {
     onFrameStep: (dir) => bridgeRef.current?.frameStep?.(dir),
     onVolumeFeedback,
     onOsd,
+    onSpeedFeedback,
   });
 
   return {

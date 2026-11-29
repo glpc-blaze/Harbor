@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
+import { absoluteNumberFor, seasonOffsets } from "@/lib/episode-absolute";
 import { useSettings } from "@/lib/settings";
 import { episodeSpoilerMasks, type SpoilerMask } from "@/lib/spoilers";
 import { isManuallyWatched, remoteWatchedKeys, subscribeManualWatched } from "@/lib/manual-watched";
@@ -34,6 +35,7 @@ export type BpEpisodeStripState = {
   backdrop?: string;
   stillsOf: (ep: BpEp) => string[];
   factOf: (ep: BpEp) => BpEpisodeFact | undefined;
+  absoluteOf: (ep: BpEp) => number | undefined;
   watchedOf: (ep: BpEp) => boolean;
   spoilerFor: (ep: BpEp) => SpoilerMask;
   progressOf: (ep: BpEp) => number;
@@ -99,6 +101,7 @@ export function useBpEpisodeStrip({
     return { bySeason: grouped, seasonCounts: counts };
   }, [live.id, live.videos?.length, ids]);
   const seasons = useMemo(() => [...bySeason.keys()].sort((a, b) => a - b), [bySeason]);
+  const offsets = useMemo(() => seasonOffsets(seasonCounts), [seasonCounts]);
   const [season, setSeason] = useState<number | null>(null);
   const [watchedTick, setWatchedTick] = useState(0);
 
@@ -199,6 +202,7 @@ export function useBpEpisodeStrip({
     backdrop: live.background,
     stillsOf: (ep) => art.get(ep.key) ?? NO_STILLS,
     factOf: (ep) => facts.get(`${ep.imdbSeason ?? ep.season}:${ep.imdbEpisode ?? ep.episode}`),
+    absoluteOf: (ep) => ep.absoluteNumber ?? absoluteNumberFor(offsets, ep.group, ep.label),
     watchedOf,
     spoilerFor: (ep) => masks.get(ep)!,
     progressOf: (ep) =>

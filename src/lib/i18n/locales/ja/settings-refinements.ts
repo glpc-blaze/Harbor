@@ -796,6 +796,11 @@ const settingsRefinements: Record<string, string> = {
     "設定のサイドバーには、Abiyyu が描いたものとは別のアイコンセットを使用しています。",
   "Controller button glyphs:": "コントローラーのボタンアイコン：",
   Resumed: "再開",
+  "Speed pop-up": "速度ポップアップ",
+  "Speed pop-up while watching": "視聴中の速度ポップアップ",
+  "Speed pop-up position": "速度ポップアップの位置",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "ショートカットや速度メニューで再生速度を変えたときに表示します。",
 };
 
 export default settingsRefinements;

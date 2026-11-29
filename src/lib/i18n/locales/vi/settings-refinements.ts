@@ -790,6 +790,11 @@ const settingsRefinements: Record<string, string> = {
     "Thanh bên cài đặt sử dụng một bộ biểu tượng riêng, không do Abiyyu vẽ.",
   "Controller button glyphs:": "Ký hiệu nút tay cầm:",
   Resumed: "Đã tiếp tục",
+  "Speed pop-up": "Bảng tốc độ",
+  "Speed pop-up while watching": "Hiện tốc độ khi xem",
+  "Speed pop-up position": "Vị trí bảng tốc độ",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Hiển thị tốc độ phát khi bạn thay đổi bằng phím tắt hoặc menu tốc độ.",
 };
 
 export default settingsRefinements;
