@@ -798,6 +798,11 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Ayarlar kenar çubuğu, Abiyyu tarafından çizilmemiş ayrı bir simge seti kullanır.",
   "Controller button glyphs:": "Kontrolcü düğme simgeleri:",
+  "Previous season": "Önceki sezon",
+  "Next season": "Sonraki sezon",
+  "Jump to the next unwatched episode": "Sıradaki izlenmemiş bölüme git",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Bir dizi açtığınızda veya sezon değiştirdiğinizde listeyi izlemediğiniz ilk bölüme kaydırır.",
   "Loading releases…": "Yayınlar yükleniyor…",
   "Checking {done} of {total} titles": "{total} yapımdan {done} tanesi kontrol edildi",
   "Undo skip": "Atlamayı geri al",

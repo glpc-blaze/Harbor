@@ -41,6 +41,8 @@ import { EpisodeLayoutToggle } from "./episode-layout-toggle";
 import { isUpcomingDate } from "./helpers";
 import { EpisodeRatingBadge } from "./episode-rating-badge";
 import { useEpisodeImdbRatings } from "./use-episode-imdb-ratings";
+import { SeasonStepper } from "./season-stepper";
+import { useEpisodeAutoScroll, type AutoScrollTarget } from "./use-episode-auto-scroll";
 import {
   episodeNumber,
   episodeSeason,
@@ -65,6 +67,7 @@ export function CinemetaEpisodes({
   seasonOverviewsBySource,
   onSeasonSynopsisSource,
   synopsisOrder: synopsisOrderProp,
+  scrollRef,
 }: {
   meta: Meta;
   videos: NonNullable<Meta["videos"]>;
@@ -82,6 +85,7 @@ export function CinemetaEpisodes({
   >;
   onSeasonSynopsisSource?: (source: string | undefined) => void;
   synopsisOrder?: string[];
+  scrollRef: React.RefObject<HTMLElement | null>;
 }) {
   const t = useT();
   const { settings, update } = useSettings();
@@ -201,7 +205,34 @@ export function CinemetaEpisodes({
     settings.omdbKey,
   );
 
+  const activeEps = grouped.find((g) => g.seasonNumber === active)?.episodes ?? [];
+
+  const watchedAt = (season: number, number: number): boolean => {
+    const st = manualWatchedState(meta.id, season, number);
+    return st === true || (st === undefined && combinedWatched.has(`${season}:${number}`));
+  };
+
+  const autoScrollTarget = useMemo<AutoScrollTarget>(() => {
+    const eps = grouped.find((g) => g.seasonNumber === active)?.episodes ?? [];
+    const idx = eps.findIndex((ep, i) => {
+      const season = episodeSeason(ep);
+      const number = episodeNumber(ep, i);
+      const st = manualWatchedState(meta.id, season, number);
+      return !(st === true || (st === undefined && combinedWatched.has(`${season}:${number}`)));
+    });
+    if (idx < 0) return null;
+    return { episode: episodeNumber(eps[idx], idx), first: idx === 0 };
+  }, [grouped, active, meta.id, combinedWatched]);
+  const markPicked = useEpisodeAutoScroll({
+    scrollRef,
+    scopeKey: meta.id,
+    seasonKey: String(active),
+    target: autoScrollTarget,
+    ready: activeEps.length > 0,
+  });
+
   const selectSeason = (season: number) => {
+    markPicked();
     userPickedRef.current = true;
     setViewedSeason(meta.id, season);
     setActive(season);
@@ -231,13 +262,6 @@ export function CinemetaEpisodes({
       };
     });
   }, [grouped, seasons, seasonPosters, t]);
-
-  const activeEps = grouped.find((g) => g.seasonNumber === active)?.episodes ?? [];
-
-  const watchedAt = (season: number, number: number): boolean => {
-    const st = manualWatchedState(meta.id, season, number);
-    return st === true || (st === undefined && combinedWatched.has(`${season}:${number}`));
-  };
 
   const progressFor = (g: GridEpisode): Progress => ({
     ratio: 0,
@@ -357,12 +381,18 @@ export function CinemetaEpisodes({
         <h3 className="text-[22px] font-medium tracking-tight text-ink">{t("Episodes")}</h3>
         <div className="flex items-center gap-3">
           {grouped.length > 1 && (
-            <SeasonDropdown
-              seasons={grouped.map((g) => g.seasonNumber)}
-              items={explorer.items}
-              active={active}
-              onChange={selectSeason}
-            />
+            <SeasonStepper
+              keys={grouped.filter((g) => g.seasonNumber > 0).map((g) => String(g.seasonNumber))}
+              activeKey={String(active)}
+              onSelect={(key) => selectSeason(Number(key))}
+            >
+              <SeasonDropdown
+                seasons={grouped.map((g) => g.seasonNumber)}
+                items={explorer.items}
+                active={active}
+                onChange={selectSeason}
+              />
+            </SeasonStepper>
           )}
           <EpisodeLayoutToggle
             value={settings.episodeLayout}

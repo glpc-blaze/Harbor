@@ -91,6 +91,8 @@ function loadCinemeta(captured) {
     "./episode-grid-card": { EpisodeGridCard: card },
     "./season-explorer": { SeasonExplorer: stub },
     "./use-season-explorer": { useSeasonExplorerView: () => ({ items: [], details: new Map() }) },
+    "./season-stepper": { SeasonStepper: ({ children }) => children },
+    "./use-episode-auto-scroll": { useEpisodeAutoScroll: () => () => {} },
     "@/lib/providers/tmdb/tmdb-client": { effectiveTmdbLanguage: () => "en" },
     "@/lib/season-name": { seasonPill: () => "" },
     "./episode-layout-toggle": { EpisodeLayoutToggle: stub },

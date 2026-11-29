@@ -798,6 +798,11 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Panel boczny ustawień korzysta z osobnego zestawu ikon, których nie narysował Abiyyu.",
   "Controller button glyphs:": "Symbole przycisków kontrolera:",
+  "Previous season": "Poprzedni sezon",
+  "Next season": "Następny sezon",
+  "Jump to the next unwatched episode": "Przejdź do następnego nieobejrzanego odcinka",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Przewija listę do pierwszego nieobejrzanego odcinka po otwarciu serialu lub zmianie sezonu.",
   "Loading releases…": "Wczytywanie premier…",
   "Checking {done} of {total} titles": "Sprawdzono {done} z {total} tytułów",
   "Undo skip": "Cofnij pominięcie",

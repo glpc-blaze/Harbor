@@ -784,6 +784,11 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "설정 사이드바는 Abiyyu가 그린 것이 아닌 별도의 아이콘 세트를 사용합니다.",
   "Controller button glyphs:": "컨트롤러 버튼 기호:",
+  "Previous season": "이전 시즌",
+  "Next season": "다음 시즌",
+  "Jump to the next unwatched episode": "다음 미시청 에피소드로 이동",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "프로그램을 열거나 시즌을 바꿀 때 아직 보지 않은 첫 에피소드로 목록을 스크롤합니다.",
   "Loading releases…": "출시 정보를 불러오는 중…",
   "Checking {done} of {total} titles": "{total}개 중 {done}개 작품 확인 중",
   "Undo skip": "건너뛰기 취소",

@@ -800,6 +800,11 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "A barra lateral das configurações usa um conjunto separado de ícones, que não foi desenhado por Abiyyu.",
   "Controller button glyphs:": "Símbolos dos botões dos controles:",
+  "Previous season": "Temporada anterior",
+  "Next season": "Próxima temporada",
+  "Jump to the next unwatched episode": "Ir para o próximo episódio não assistido",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Rola a lista até o primeiro episódio que você não assistiu ao abrir uma série ou trocar de temporada.",
   "Loading releases…": "Carregando lançamentos…",
   "Checking {done} of {total} titles": "Verificando {done} de {total} títulos",
   "Undo skip": "Desfazer pulo",

@@ -190,6 +190,7 @@ export const DEFAULT: Settings = {
   showEpisodeJumper: true,
   episodeCardScale: 1,
   episodeSort: "oldest",
+  episodeAutoScroll: true,
   showEpisodeRating: true,
   showEpisodeDescription: true,
   episodeHiding: false,

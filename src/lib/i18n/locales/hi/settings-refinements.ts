@@ -768,6 +768,11 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "सेटिंग्स के साइडबार में एक अलग आइकन सेट इस्तेमाल होता है, जिसे Abiyyu ने नहीं बनाया है।",
   "Controller button glyphs:": "कंट्रोलर के बटन चिह्न:",
+  "Previous season": "पिछला सीज़न",
+  "Next season": "अगला सीज़न",
+  "Jump to the next unwatched episode": "अगले न देखे गए एपिसोड पर जाएँ",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "कोई शो खोलने या सीज़न बदलने पर एपिसोड सूची को पहले न देखे गए एपिसोड तक स्क्रॉल करें।",
   "Loading releases…": "रिलीज़ लोड हो रही हैं…",
   "Checking {done} of {total} titles": "{total} में से {done} टाइटल जाँचे गए",
   "Undo skip": "स्किप पूर्ववत करें",
