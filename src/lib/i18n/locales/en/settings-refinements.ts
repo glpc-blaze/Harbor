@@ -799,6 +799,7 @@ const settingsRefinements: Record<string, string> = {
   "Scroll over the speed button to change speed": "Scroll over the speed button to change speed",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Wheel up speeds playback up and wheel down slows it down, by the speed step above.",
+  Resumed: "Resumed",
   "Speed pop-up": "Speed pop-up",
   "Speed pop-up while watching": "Speed pop-up while watching",
   "Speed pop-up position": "Speed pop-up position",

@@ -13,6 +13,7 @@ import {
   type VolumeHudPosition,
   type VolumeIndicatorState,
 } from "@/components/player/volume-indicator";
+import { ActionIndicator, type ActionIndicatorState } from "@/components/player/action-indicator";
 import { SpeedIndicator, type SpeedIndicatorState } from "@/components/player/speed-indicator";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import type { ParentalCategory } from "@/lib/providers/harbor-imdb";
@@ -40,6 +41,7 @@ export const StageOverlays = memo(function StageOverlays({
   speedIndicator,
   speedHudPosition,
   videoFillPill,
+  actionIndicator,
   subDropToast,
   contentAdvisory,
   contentAdvisoryPosition,
@@ -62,6 +64,7 @@ export const StageOverlays = memo(function StageOverlays({
   speedIndicator: SpeedIndicatorState;
   speedHudPosition: VolumeHudPosition;
   videoFillPill: string | null;
+  actionIndicator: ActionIndicatorState;
   subDropToast: string | null;
   contentAdvisory: {
     categories: ParentalCategory[];
@@ -77,9 +80,11 @@ export const StageOverlays = memo(function StageOverlays({
   const t = useT();
   const captionsPopout = useCaptionsPopoutOpen();
   const showVolumeIndicator = volumeIndicator.visible;
+  const showActionIndicator = actionIndicator.visible && !holdSpeedActive;
   const showSpeedIndicator = speedIndicator.visible && !holdSpeedActive;
+  // Any card in the top slot hides the badges that share it.
   const topVolumeShowing =
-    (showVolumeIndicator && volumeHudPosition === "top") ||
+    ((showVolumeIndicator || showActionIndicator) && volumeHudPosition === "top") ||
     (showSpeedIndicator && speedHudPosition === "top");
   const primarySubtitleVisible =
     !subAssNative && snap.subtitleTracks.some((track) => track.selected);
@@ -117,6 +122,12 @@ export const StageOverlays = memo(function StageOverlays({
         <VolumeIndicator
           state={{ ...volumeIndicator, visible: showVolumeIndicator }}
           allowBoost={engine === "mpv"}
+          position={volumeHudPosition}
+        />
+      )}
+      {!holdSpeedActive && !pipMode && (
+        <ActionIndicator
+          state={{ ...actionIndicator, visible: showActionIndicator }}
           position={volumeHudPosition}
         />
       )}

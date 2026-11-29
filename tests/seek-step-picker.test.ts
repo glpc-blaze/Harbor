@@ -42,8 +42,8 @@ test("each column writes the setting its own shortcut reads", () => {
   assert.match(btn, /update\(\{ seekForwardStepSec: s \}\)/);
   assert.match(btn, /update\(\{ seekBackStepShortSec: s \}\)/);
   assert.match(btn, /update\(\{ seekForwardStepShortSec: s \}\)/);
-  assert.match(keys, /seekStep\(-seekBackStepShortSec\)/);
-  assert.match(keys, /seekStep\(seekForwardStepShortSec\)/);
+  assert.match(keys, /seekBy\(-seekBackStepShortSec\)/);
+  assert.match(keys, /seekBy\(seekForwardStepShortSec\)/);
 });
 
 test("both columns offer the same presets and accept any step in range", () => {
@@ -96,8 +96,8 @@ test("a shortcut with no key shows a dash", () => {
 });
 
 test("the long seek hotkeys read their own settings", () => {
-  assert.match(keys, /seekStep\(-seekBackStepLongSec\)/);
-  assert.match(keys, /seekStep\(seekForwardStepLongSec\)/);
+  assert.match(keys, /seekBy\(-seekBackStepLongSec\)/);
+  assert.match(keys, /seekBy\(seekForwardStepLongSec\)/);
 });
 
 test("the short column falls back to the shipped default", () => {

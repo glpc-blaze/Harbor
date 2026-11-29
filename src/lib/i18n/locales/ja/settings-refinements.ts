@@ -798,6 +798,7 @@ const settingsRefinements: Record<string, string> = {
   "Scroll over the speed button to change speed": "速度ボタン上でスクロールして速度を変更",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "ホイールを上で速く、下で遅くします（上の速度ステップ刻み）。",
+  Resumed: "再開",
   "Speed pop-up": "速度ポップアップ",
   "Speed pop-up while watching": "視聴中の速度ポップアップ",
   "Speed pop-up position": "速度ポップアップの位置",

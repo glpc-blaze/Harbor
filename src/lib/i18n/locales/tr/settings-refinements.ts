@@ -802,6 +802,7 @@ const settingsRefinements: Record<string, string> = {
     "Hızı değiştirmek için hız düğmesi üzerinde kaydırın",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Tekerleği yukarı kaydırmak hızlandırır, aşağı kaydırmak yavaşlatır; yukarıdaki hız adımı kadar.",
+  Resumed: "Devam ediyor",
   "Speed pop-up": "Hız göstergesi",
   "Speed pop-up while watching": "İzlerken hız göstergesi",
   "Speed pop-up position": "Hız göstergesinin konumu",

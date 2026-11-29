@@ -792,6 +792,7 @@ const settingsRefinements: Record<string, string> = {
   "Scroll over the speed button to change speed": "Cuộn trên nút tốc độ để đổi tốc độ",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Lăn lên để tăng tốc, lăn xuống để giảm tốc, theo bước tốc độ ở trên.",
+  Resumed: "Đã tiếp tục",
   "Speed pop-up": "Bảng tốc độ",
   "Speed pop-up while watching": "Hiện tốc độ khi xem",
   "Speed pop-up position": "Vị trí bảng tốc độ",

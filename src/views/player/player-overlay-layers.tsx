@@ -9,6 +9,7 @@ import { XrayOverlay } from "@/components/player/xray/xray-overlay";
 import { BufferingIndicator } from "@/components/player/buffering-indicator";
 import { P2pStatusChip } from "@/components/player/p2p-status-chip";
 import type { VolumeHudPosition, VolumeIndicatorState } from "@/components/player/volume-indicator";
+import type { ActionIndicatorState } from "@/components/player/action-indicator";
 import type { SpeedIndicatorState } from "@/components/player/speed-indicator";
 import type { ParentalCategory } from "@/lib/providers/harbor-imdb";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
@@ -62,6 +63,7 @@ export type PlayerOverlayLayersProps = {
   speedIndicator: SpeedIndicatorState;
   speedHudPosition: VolumeHudPosition;
   videoFillPill: string | null;
+  actionIndicator: ActionIndicatorState;
   subDropToast: string | null;
   pipMode: boolean;
   drawMode: boolean;
@@ -243,6 +245,7 @@ export const PlayerOverlayLayers = memo(function PlayerOverlayLayers(p: PlayerOv
         speedIndicator={p.speedIndicator}
         speedHudPosition={p.speedHudPosition}
         videoFillPill={p.videoFillPill}
+        actionIndicator={p.actionIndicator}
         subDropToast={p.subDropToast}
         contentAdvisory={p.contentAdvisory}
         contentAdvisoryPosition={contentAdvisoryPosition}

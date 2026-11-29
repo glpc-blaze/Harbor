@@ -800,6 +800,7 @@ const settingsRefinements: Record<string, string> = {
   "Scroll over the speed button to change speed": "Прокрутка над кнопкой скорости меняет скорость",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Колёсико вверх ускоряет, вниз замедляет воспроизведение, на шаг скорости, заданный выше.",
+  Resumed: "Возобновлено",
   "Speed pop-up": "Индикатор скорости",
   "Speed pop-up while watching": "Индикатор скорости при просмотре",
   "Speed pop-up position": "Положение индикатора скорости",

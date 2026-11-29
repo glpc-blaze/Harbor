@@ -815,6 +815,7 @@ const settingsRefinements: Record<string, string> = {
     "Über der Geschwindigkeitstaste scrollen, um die Geschwindigkeit zu ändern",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Nach oben scrollen beschleunigt, nach unten verlangsamt die Wiedergabe, um den Geschwindigkeitsschritt oben.",
+  Resumed: "Fortgesetzt",
   "Speed pop-up": "Geschwindigkeitsanzeige",
   "Speed pop-up while watching": "Geschwindigkeits-Pop-up während der Wiedergabe",
   "Speed pop-up position": "Position der Geschwindigkeitsanzeige",

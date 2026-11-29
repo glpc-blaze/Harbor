@@ -745,6 +745,7 @@ const settingsRefinements: Record<string, string> = {
   "Scroll over the speed button to change speed": "在速度按钮上滚动以调整速度",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "向上滚动加快播放，向下滚动减慢播放，每次按上方的速度步长调整。",
+  Resumed: "已继续",
   "Speed pop-up": "速度弹出框",
   "Speed pop-up while watching": "观看时显示速度弹窗",
   "Speed pop-up position": "速度弹窗位置",

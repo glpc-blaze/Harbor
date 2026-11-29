@@ -802,6 +802,7 @@ const settingsRefinements: Record<string, string> = {
     "Przewijaj nad przyciskiem prędkości, aby ją zmienić",
   "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
     "Kółko w górę przyspiesza, a w dół spowalnia odtwarzanie, o krok prędkości ustawiony powyżej.",
+  Resumed: "Wznowiono",
   "Speed pop-up": "Wskaźnik prędkości",
   "Speed pop-up while watching": "Wskaźnik prędkości podczas oglądania",
   "Speed pop-up position": "Położenie wskaźnika prędkości",
