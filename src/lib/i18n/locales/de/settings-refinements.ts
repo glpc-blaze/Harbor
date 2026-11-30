@@ -878,6 +878,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "A-B-Schleife",
   "Looping {a} – {b}": "Schleife {a} – {b}",
   "Start set at {a}": "Start bei {a}",
+  "Show stats": "Statistik anzeigen",
+  "Hide stats": "Statistik ausblenden",
 };
 
 export default settingsRefinements;

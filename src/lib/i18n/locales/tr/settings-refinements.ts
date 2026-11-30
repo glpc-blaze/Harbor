@@ -866,6 +866,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "A-B döngüsü",
   "Looping {a} – {b}": "Döngü {a} – {b}",
   "Start set at {a}": "Başlangıç {a}",
+  "Show stats": "İstatistikleri göster",
+  "Hide stats": "İstatistikleri gizle",
 };
 
 export default settingsRefinements;

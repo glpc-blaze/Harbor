@@ -864,6 +864,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "Повтор A-B",
   "Looping {a} – {b}": "Повтор {a} – {b}",
   "Start set at {a}": "Начало: {a}",
+  "Show stats": "Показать статистику",
+  "Hide stats": "Скрыть статистику",
 };
 
 export default settingsRefinements;

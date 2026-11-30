@@ -53,10 +53,15 @@ function loadExtras() {
   return exports;
 }
 
-const Button = ({ onClick, ariaLabel, disabled, children }: any) =>
+const Button = ({ onClick, ariaLabel, disabled, active, children }: any) =>
   React.createElement(
     "button",
-    { "aria-label": ariaLabel, disabled, "data-wired": onClick ? "yes" : "no" },
+    {
+      "aria-label": ariaLabel,
+      disabled,
+      "data-wired": onClick ? "yes" : "no",
+      "data-active": active ? "yes" : "no",
+    },
     children,
   );
 
@@ -127,6 +132,25 @@ test("the GIF button follows the recorder's state and the clip button opens the 
   assert.match(clip, /data-tip="Save video clip \[playerClipRecord\]"/);
 });
 
+test("the stats button toggles the overlay and names what a press does", () => {
+  const { ExtraControl } = loadExtras();
+  const stats = (on: boolean) =>
+    renderToStaticMarkup(
+      React.createElement(ExtraControl, {
+        id: "stats",
+        ctx: { extras: { stats: { on, toggle() {} } }, Button, iconSize: 22 },
+      }),
+    );
+  assert.match(stats(false), /aria-label="Show stats"/);
+  assert.match(stats(true), /aria-label="Hide stats"/);
+  assert.match(stats(true), /data-active="yes"/);
+  assert.match(stats(false), /data-wired="yes"/);
+  const offline = renderToStaticMarkup(
+    React.createElement(ExtraControl, { id: "stats", ctx: { extras: {}, Button, iconSize: 22 } }),
+  );
+  assert.equal(offline, "");
+});
+
 test("the A-B loop button names the loop's state and opens a menu with its keys", () => {
   const { ExtraControl } = loadExtras();
   const loop = (a: number | null, b: number | null) =>
@@ -172,6 +196,7 @@ test("the new buttons ship hidden in both layouts so no bar changes on update", 
       "gif-record",
       "clip-record",
       "ab-loop",
+      "stats",
     ] as const) {
       const entry = config.controls.find((c) => c.id === id);
       assert.ok(entry, id);

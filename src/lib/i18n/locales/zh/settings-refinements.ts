@@ -806,6 +806,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "A-B 循环",
   "Looping {a} – {b}": "循环 {a} – {b}",
   "Start set at {a}": "起点 {a}",
+  "Show stats": "显示统计信息",
+  "Hide stats": "隐藏统计信息",
 };
 
 export default settingsRefinements;

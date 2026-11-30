@@ -875,6 +875,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "Boucle A-B",
   "Looping {a} – {b}": "Boucle {a} – {b}",
   "Start set at {a}": "Début à {a}",
+  "Show stats": "Afficher les statistiques",
+  "Hide stats": "Masquer les statistiques",
 };
 
 export default settingsRefinements;

@@ -868,6 +868,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "Loop A-B",
   "Looping {a} – {b}": "Loop {a} – {b}",
   "Start set at {a}": "Inizio a {a}",
+  "Show stats": "Mostra statistiche",
+  "Hide stats": "Nascondi statistiche",
 };
 
 export default settingsRefinements;
