@@ -30,10 +30,20 @@ import {
   loadEffective,
   persistEffective,
   readActiveSource,
+  readSettingsSecrets,
   recoverSettingsFile,
   seedSharedFromLegacy,
   sourceKeyFor,
+  writeSettingsSecrets,
 } from "./settings/profile-store";
+import { changedSecrets, mergeSecrets } from "./settings/secret-fields";
+import { setTmdbKey } from "./settings/tmdb-key";
+import {
+  flushSecrets,
+  getSecretsWriteStatus,
+  subscribeSecretsSettled,
+  subscribeSecretsWriteStatus,
+} from "./secret-store";
 import type { Settings, StreamingService } from "./settings/types";
 import { mergeRecoveredSettings, recoveryMatchesSource } from "./settings/recovery";
 import { markSectionDirty } from "./profile-sync/scheduler";
@@ -101,6 +111,7 @@ export function SettingsProvider({
   }, [settings.uiLanguage, settings.region]);
 
   setTmdbLanguage(settings.tmdbLanguage);
+  setTmdbKey(settings.tmdbKey);
   setPosterLanguage(settings.tmdbImageLangs, settings.tmdbLanguage, settings.uiLanguage);
 
   const lastSavedImageRef = useRef<{ profileId: string; image: string | null }>({
@@ -182,6 +193,53 @@ export function SettingsProvider({
     void saveBgImage(img, activeId);
   }, [settings.theme.backgroundImage]);
 
+  // Settling merges stored secrets (store wins) and bumps the epoch, so one persist moves blob-only keys to the store.
+  const [secretsEpoch, setSecretsEpoch] = useState(0);
+  useEffect(
+    () =>
+      subscribeSecretsSettled(() => {
+        const { profileId, linked } = sourceRef.current;
+        setSettings((s) => mergeSecrets(s, readSettingsSecrets(profileId, linked)));
+        setSecretsEpoch((n) => n + 1);
+      }),
+    [],
+  );
+  // The blob carries its secrets while secrets.json writes fail, so each change of write health re-persists it.
+  useEffect(() => {
+    let ok = getSecretsWriteStatus().ok;
+    return subscribeSecretsWriteStatus(() => {
+      if (getSecretsWriteStatus().ok === ok) return;
+      ok = !ok;
+      setSecretsEpoch((n) => (n === 0 ? 0 : n + 1));
+    });
+  }, []);
+  // Secret edits reach the store only after settling and only within one scope, so a profile switch never copies keys.
+  const secretBaselineRef = useRef<{ settings: Settings; scope: string } | null>(null);
+  useEffect(() => {
+    if (secretsEpoch === 0) return;
+    const { profileId, linked } = sourceRef.current;
+    const scope = sourceKeyFor(profileId, linked);
+    const prev = secretBaselineRef.current;
+    secretBaselineRef.current = { settings, scope };
+    if (prev?.scope !== scope) return;
+    writeSettingsSecrets(profileId, linked, changedSecrets(prev.settings, settings));
+  }, [settings, secretsEpoch]);
+  // Leaving the page writes secrets.json at once, since the blob may already have dropped its copies.
+  useEffect(() => {
+    const flush = () => void flushSecrets();
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+      document.removeEventListener("visibilitychange", onHidden);
+    };
+  }, []);
+
   useEffect(() => {
     if (!settingsReady) return;
     try {
@@ -202,7 +260,7 @@ export function SettingsProvider({
         }
       }
     }
-  }, [preserveStoredHarborCursor, settings, settingsReady]);
+  }, [preserveStoredHarborCursor, settings, settingsReady, secretsEpoch]);
 
   // Apply the saved frame rate once per launch on Linux, so a vpy written by an
   // older choice matches the setting. Never launches SVP; failures stay silent.
