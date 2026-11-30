@@ -9,6 +9,7 @@ import {
 } from "@/lib/manual-watched";
 import { rewindAnimeProgress, syncAnimeProgress } from "@/lib/anilist/sync";
 import { rewindMalProgress, syncMalProgress } from "@/lib/mal/sync";
+import { pushSimklAnimeMarks } from "@/lib/simkl/anime-marks";
 import { useSettings } from "@/lib/settings";
 import { isNuvioSignedIn, isNuvioProviderActive } from "@/lib/nuvio/nuvio-client";
 import {
@@ -80,6 +81,12 @@ export function useAnimeWatchedRouting(meta: Meta, franchise: FranchiseEntry[], 
       }
       groups.set(id, list);
     }
+    void pushSimklAnimeMarks(
+      meta.id,
+      ANIME_TRACK_ID.test(meta.id) ? meta.id : null,
+      eligible,
+      watched,
+    );
     for (const [id, eps] of groups) {
       if (watched) recordManualWatchedMeta(id, manualMetaFor(id));
       setManualWatchedMany(id, eps, watched);
