@@ -48,7 +48,9 @@ export type PlayerControlId =
   | "pip"
   | "cast"
   | "fullscreen"
-  | "window-controls";
+  | "window-controls"
+  | "reload-source"
+  | "restart-server";
 
 export type PanelId = "avatars" | "chat" | "episodes";
 export type PanelCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -176,6 +178,12 @@ export type PlayerChromeConfig = {
   };
 };
 
+// Hotkey-only actions, offered as hidden buttons the user can show in the layout editor.
+const HIDDEN_EXTRAS: PlayerControlConfig[] = [
+  { id: "reload-source", slot: "bottom-right", order: 55, hidden: true },
+  { id: "restart-server", slot: "bottom-right", order: 56, hidden: true },
+];
+
 export const DEFAULT_DEFAULT_CONFIG: PlayerChromeConfig = {
   controls: [
     { id: "back", slot: "top-left", order: 0 },
@@ -211,6 +219,7 @@ export const DEFAULT_DEFAULT_CONFIG: PlayerChromeConfig = {
     { id: "pip", slot: "bottom-right", order: 50 },
     { id: "cast", slot: "bottom-right", order: 60 },
     { id: "fullscreen", slot: "bottom-right", order: 70 },
+    ...HIDDEN_EXTRAS,
   ],
   options: {
     volumeStyle: "slider",
@@ -252,6 +261,7 @@ export const DEFAULT_STREMIO_CONFIG: PlayerChromeConfig = {
     { id: "cast", slot: "bottom-right", order: 40 },
     { id: "pick-another", slot: "bottom-right", order: 50 },
     { id: "pip", slot: "bottom-right", order: 60 },
+    ...HIDDEN_EXTRAS,
   ],
   options: {
     volumeStyle: "slider",
@@ -320,6 +330,12 @@ export const CONTROL_META: Record<
     label: "Window buttons (minimize, maximize, close)",
     group: "actions",
     defaultSlot: "top-right",
+  },
+  "reload-source": { label: "Reload source", group: "actions", defaultSlot: "bottom-right" },
+  "restart-server": {
+    label: "Restart streaming server",
+    group: "actions",
+    defaultSlot: "bottom-right",
   },
 };
 

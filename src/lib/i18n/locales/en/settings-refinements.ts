@@ -838,6 +838,8 @@ const settingsRefinements: Record<string, string> = {
     "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.",
   "Run this theme's script": "Run this theme's script",
   "Turn off script": "Turn off script",
+  "Reload source": "Reload source",
+  "Restart streaming server": "Restart streaming server",
   "Cycle subtitles backward": "Cycle subtitles backward",
   "Cycle through subtitle tracks in reverse order.":
     "Cycle through subtitle tracks in reverse order.",
