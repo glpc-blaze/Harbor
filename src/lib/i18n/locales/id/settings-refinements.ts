@@ -851,6 +851,9 @@ const settingsRefinements: Record<string, string> = {
     "Hapus loop A-B dan lanjutkan pemutaran seperti biasa.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Klik pintasan mana pun untuk mengubahnya. Tekan Esc saat merekam untuk membatalkan. Shift ikut dihitung, jadi K dan Shift+K bisa melakukan hal berbeda.",
+  "A-B loop": "Pengulangan A-B",
+  "Start set": "Awal diatur",
+  "End set": "Akhir diatur",
 };
 
 export default settingsRefinements;

@@ -867,6 +867,9 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "A-B-Schleife löschen und normal weiterspielen.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Klicke auf eine Belegung, um sie zu ändern. Drücke Esc während der Aufnahme zum Abbrechen. Umschalt zählt mit, K und Umschalt+K können also Unterschiedliches tun.",
+  "A-B loop": "A-B-Schleife",
+  "Start set": "Start gesetzt",
+  "End set": "Ende gesetzt",
 };
 
 export default settingsRefinements;
