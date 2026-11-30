@@ -898,6 +898,7 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "{key} tuşuna basın",
   "Press a modifier + digit…": "Değiştirici + rakam tuşuna basın…",
   Developer: "Geliştirici",
+  "Jump to {time}": "{time} konumuna git",
   "Start set": "Başlangıç ayarlandı",
   "End set": "Bitiş ayarlandı",
 };

@@ -52,6 +52,7 @@ function keyboard(params: Record<string, unknown>, settings: Record<string, unkn
       "@/components/player/transport/transport-utils": { fmtTime: (s: number) => `${s}s` },
       "@/lib/i18n": { useT: () => (key: string) => key },
       "@/lib/subtitles/track-label": { subtitleTrackLanguageLabel: (t: any) => t.lang },
+      "@/lib/player/jump-marks": { flashJumpMarks() {} },
     },
     { window },
   );
