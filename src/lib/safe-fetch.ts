@@ -10,6 +10,7 @@ import {
   noteDirectFailure,
 } from "./direct-host-policy";
 import { hasSensitiveRequestHeaders, shouldFallbackToPluginHttp } from "./fetch-fallback-policy";
+import { isLocalNetworkUrl } from "./local-network";
 import {
   isSafeProviderSubtitleUrl,
   SUBTITLE_PUBLIC_NETWORK_HEADER,
@@ -596,13 +597,15 @@ export function safeFetchLocal(
     return Promise.reject(new TrackerBlockedError(host));
   }
   if (isTauri) {
+    // Only a request that itself targets the local network may reach it; a public host can't redirect inside.
+    const local = isLocalNetworkUrl(target);
     const fetchPart =
       typeof input === "string"
-        ? tauriHarborFetch(input, init, undefined, timeoutMs, undefined, true)
+        ? tauriHarborFetch(input, init, undefined, timeoutMs, undefined, local)
         : input instanceof URL
-          ? tauriHarborFetch(input.href, init, undefined, timeoutMs, undefined, true)
+          ? tauriHarborFetch(input.href, init, undefined, timeoutMs, undefined, local)
           : materializeRequest(input, init).then((request) =>
-              tauriHarborFetch(request.url, request.init, undefined, timeoutMs, undefined, true),
+              tauriHarborFetch(request.url, request.init, undefined, timeoutMs, undefined, local),
             );
     return withDeadline(fetchPart, init?.signal, timeoutMs + 5_000);
   }
@@ -663,7 +666,15 @@ export function safeFetchBytes(
     return Promise.reject(new TrackerBlockedError(new URL(target).hostname));
   }
   return withDeadline(
-    tauriHarborFetch(target, cleanInit, "base64", timeoutMs, maxResponseBytes, allowLocalNetwork, allowImageChallenge),
+    tauriHarborFetch(
+      target,
+      cleanInit,
+      "base64",
+      timeoutMs,
+      maxResponseBytes,
+      allowLocalNetwork,
+      allowImageChallenge,
+    ),
     init?.signal,
     timeoutMs + (allowImageChallenge ? 110_000 : 5_000),
   );
