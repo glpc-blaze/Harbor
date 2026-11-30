@@ -848,6 +848,37 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "A-B 반복",
   "Looping {a} – {b}": "{a} – {b} 반복 중",
   "Start set at {a}": "시작점 {a}",
+  "Open search": "검색 열기",
+  "Open or close the search overlay.": "검색 창을 열거나 닫습니다.",
+  "Next room": "다음 메뉴",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "사이드바의 다음 메뉴로 이동합니다. 플레이어가 열려 있으면 꺼집니다.",
+  "Previous room": "이전 메뉴",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "사이드바의 이전 메뉴로 이동합니다. 플레이어가 열려 있으면 꺼집니다.",
+  "Go to room 1-9": "메뉴 1-9로 이동",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "이 보조 키를 누른 채 1-9를 누르면 해당 사이드바 메뉴가 열립니다. 바꾸려면 원하는 보조 키와 아무 숫자를 누르고, 끄려면 Delete를 누르세요. 플레이어가 열려 있으면 꺼집니다.",
+  "Toggle window fullscreen": "창 전체 화면 전환",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Harbor 창을 화면 가득 채우거나 원래대로 되돌립니다.",
+  "Toggle memory monitor": "메모리 모니터 전환",
+  "Show or hide the memory and cache monitor.": "메모리 및 캐시 모니터를 표시하거나 숨깁니다.",
+  "Show test error page": "테스트 오류 페이지 표시",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "예시 오류로 Harbor 오류 페이지를 열어 모양을 확인합니다.",
+  "Jump through video 0-9": "영상 이동 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "0-9를 누르면 영상의 해당 10분의 1 지점으로 이동합니다(0은 처음, 5는 중간). 바꾸려면 원하는 보조 키와 아무 숫자를 누르고, 끄려면 Delete를 누르세요.",
+  "Write a chat message": "채팅 메시지 쓰기",
+  "Open the watch-party chat box (in a Together room).":
+    "함께 보기 채팅 상자를 엽니다(Together 방에서).",
+  "Enter or exit fullscreen while reading.": "읽는 중 전체 화면을 켜거나 끕니다.",
+  "Press {key}": "{key} 누르기",
+  "Press a modifier + digit…": "보조 키 + 숫자를 누르세요…",
+  Developer: "개발자",
+  "Start set": "시작점 설정됨",
+  "End set": "끝점 설정됨",
 };
 
 export default settingsRefinements;

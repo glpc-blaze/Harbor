@@ -869,6 +869,52 @@ const settingsRefinements: Record<string, string> = {
   "Looping {a} – {b}": "Looping {a} – {b}",
   "Start set at {a}": "Start set at {a}",
   Off: "Off",
+  "Open search": "Open search",
+  "Open or close the search overlay.": "Open or close the search overlay.",
+  "Next room": "Next room",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Go to the next room in the sidebar. Off while the player is open.",
+  "Previous room": "Previous room",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Go to the previous room in the sidebar. Off while the player is open.",
+  "Go to room 1-9": "Go to room 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.",
+  "Toggle window fullscreen": "Toggle window fullscreen",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Make Harbor's window fill the screen, or restore it.",
+  "Toggle memory monitor": "Toggle memory monitor",
+  "Show or hide the memory and cache monitor.": "Show or hide the memory and cache monitor.",
+  "Show test error page": "Show test error page",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Open Harbor's error page with a sample error, to check how it looks.",
+  "Jump through video 0-9": "Jump through video 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.",
+  "Write a chat message": "Write a chat message",
+  "Open the watch-party chat box (in a Together room).":
+    "Open the watch-party chat box (in a Together room).",
+  "Toggle fullscreen": "Toggle fullscreen",
+  "Enter or exit fullscreen while reading.": "Enter or exit fullscreen while reading.",
+  "Press {key}": "Press {key}",
+  "Press a modifier + digit…": "Press a modifier + digit…",
+  Chat: "Chat",
+  Developer: "Developer",
+  "Next frame": "Next frame",
+  "Previous frame": "Previous frame",
+  "Aspect ratio": "Aspect ratio",
+  Zoom: "Zoom",
+  "RTX Video HDR": "RTX Video HDR",
+  "RTX Video Super Resolution": "RTX Video Super Resolution",
+  "Sleep timer": "Sleep timer",
+  "End of episode": "End of episode",
+  "Interface scale": "Interface scale",
+  "Start set": "Start set",
+  "End set": "End set",
+  Subtitles: "Subtitles",
+  On: "On",
+  Embedded: "Embedded",
+  Unknown: "Unknown",
 };
 
 export default settingsRefinements;

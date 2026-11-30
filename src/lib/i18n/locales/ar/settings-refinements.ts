@@ -874,6 +874,38 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "حلقة A-B",
   "Looping {a} – {b}": "تكرار {a} – {b}",
   "Start set at {a}": "البداية عند {a}",
+  "Open search": "فتح البحث",
+  "Open or close the search overlay.": "فتح نافذة البحث أو إغلاقها.",
+  "Next room": "القسم التالي",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "الانتقال إلى القسم التالي في الشريط الجانبي. معطّل أثناء فتح المشغّل.",
+  "Previous room": "القسم السابق",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "الانتقال إلى القسم السابق في الشريط الجانبي. معطّل أثناء فتح المشغّل.",
+  "Go to room 1-9": "الانتقال إلى القسم 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "اضغط مع هذا المفتاح المساعد على 1-9 لفتح ذلك القسم في الشريط الجانبي. عند تغييره، اضغط أي رقم مع المفتاح المساعد الذي تريده، أو Delete لإيقافه. معطّل أثناء فتح المشغّل.",
+  "Toggle window fullscreen": "تبديل ملء الشاشة للنافذة",
+  "Make Harbor's window fill the screen, or restore it.":
+    "جعل نافذة Harbor تملأ الشاشة، أو إعادتها.",
+  "Toggle memory monitor": "تبديل مراقب الذاكرة",
+  "Show or hide the memory and cache monitor.":
+    "إظهار مراقب الذاكرة وذاكرة التخزين المؤقت أو إخفاؤه.",
+  "Show test error page": "عرض صفحة خطأ تجريبية",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "فتح صفحة الخطأ في Harbor مع خطأ تجريبي للتحقق من شكلها.",
+  "Jump through video 0-9": "التنقل في الفيديو 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "اضغط 0-9 للانتقال إلى ذلك العُشر من الفيديو (0 هو البداية و5 المنتصف). عند تغييره، اضغط أي رقم مع المفتاح المساعد الذي تريده، أو Delete لإيقافه.",
+  "Write a chat message": "كتابة رسالة دردشة",
+  "Open the watch-party chat box (in a Together room).":
+    "فتح مربع دردشة جلسة المشاهدة الجماعية (في غرفة Together).",
+  "Enter or exit fullscreen while reading.": "الدخول إلى ملء الشاشة أو الخروج منه أثناء القراءة.",
+  "Press {key}": "اضغط {key}",
+  "Press a modifier + digit…": "اضغط مفتاحًا مساعدًا + رقمًا…",
+  Developer: "المطوّر",
+  "Start set": "تم تعيين البداية",
+  "End set": "تم تعيين النهاية",
 };
 
 export default settingsRefinements;
