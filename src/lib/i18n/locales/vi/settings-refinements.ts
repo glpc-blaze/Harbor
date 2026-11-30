@@ -850,6 +850,9 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "Xóa vòng lặp A-B và phát tiếp bình thường.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Nhấp vào phím tắt bất kỳ để đổi. Nhấn Esc trong khi ghi để hủy. Shift được tính, nên K và Shift+K có thể làm việc khác nhau.",
+  "A-B loop": "Lặp A-B",
+  "Looping {a} – {b}": "Đang lặp {a} – {b}",
+  "Start set at {a}": "Điểm đầu {a}",
   "Open search": "Mở tìm kiếm",
   "Open or close the search overlay.": "Mở hoặc đóng ô tìm kiếm.",
   "Next room": "Mục tiếp theo",
@@ -879,7 +882,6 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "Nhấn {key}",
   "Press a modifier + digit…": "Nhấn phím bổ trợ + chữ số…",
   Developer: "Nhà phát triển",
-  "A-B loop": "Lặp A-B",
   "Start set": "Đã đặt điểm đầu",
   "End set": "Đã đặt điểm cuối",
 };

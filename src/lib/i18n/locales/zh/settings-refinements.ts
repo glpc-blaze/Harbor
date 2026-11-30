@@ -803,6 +803,9 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "清除 A-B 循环并正常继续播放。",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "点击任意快捷键即可更改。录入时按 Esc 取消。Shift 也会区分，因此 K 和 Shift+K 可以执行不同操作。",
+  "A-B loop": "A-B 循环",
+  "Looping {a} – {b}": "循环 {a} – {b}",
+  "Start set at {a}": "起点 {a}",
   "Open search": "打开搜索",
   "Open or close the search overlay.": "打开或关闭搜索。",
   "Next room": "下一个分区",
@@ -831,7 +834,6 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "按 {key}",
   "Press a modifier + digit…": "请按修饰键 + 数字…",
   Developer: "开发者",
-  "A-B loop": "A-B 循环",
   "Start set": "已设起点",
   "End set": "已设终点",
 };

@@ -183,6 +183,7 @@ export function Transport({
   const [anime4kMenuOpen, setAnime4kMenuOpen] = useState(false);
   const [castModalOpen, setCastModalOpen] = useState(false);
   const [chapterMenuOpen, setChapterMenuOpen] = useState(false);
+  const [extraMenuOpen, setExtraMenuOpen] = useState(false);
   const [chromeConfig, setChromeConfig] = useState<PlayerChromeConfig>(() =>
     readPlayerChromeConfig("default"),
   );
@@ -216,7 +217,8 @@ export function Transport({
         speedMenuOpen ||
         aspectMenuOpen ||
         anime4kMenuOpen ||
-        chapterMenuOpen,
+        chapterMenuOpen ||
+        extraMenuOpen,
     );
   }, [
     audioMenuOpen,
@@ -225,6 +227,7 @@ export function Transport({
     aspectMenuOpen,
     anime4kMenuOpen,
     chapterMenuOpen,
+    extraMenuOpen,
     onMenuOpenChange,
   ]);
   useEffect(() => {
@@ -451,6 +454,7 @@ export function Transport({
     setSpeedMenuOpen,
     setAspectMenuOpen,
     setChapterMenuOpen,
+    setExtraMenuOpen,
     cropMode,
     onCropMode,
     setAnime4kMenuOpen,

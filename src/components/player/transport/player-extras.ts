@@ -2,6 +2,13 @@
 import type { GifState } from "@/views/player/hooks/use-gif-recorder";
 
 export type PlayerExtras = {
+  loop?: {
+    a: number | null;
+    b: number | null;
+    setA: () => void;
+    setB: () => void;
+    clear: () => void;
+  };
   gif?: { state: GifState; toggle: () => void };
   onClip?: () => void;
   screenLock?: () => void;

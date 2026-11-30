@@ -859,6 +859,9 @@ const settingsRefinements: Record<string, string> = {
     "Hapus loop A-B dan lanjutkan pemutaran seperti biasa.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Klik pintasan mana pun untuk mengubahnya. Tekan Esc saat merekam untuk membatalkan. Shift ikut dihitung, jadi K dan Shift+K bisa melakukan hal berbeda.",
+  "A-B loop": "Pengulangan A-B",
+  "Looping {a} – {b}": "Mengulang {a} – {b}",
+  "Start set at {a}": "Awal di {a}",
   "Open search": "Buka pencarian",
   "Open or close the search overlay.": "Buka atau tutup pencarian.",
   "Next room": "Bagian berikutnya",
@@ -889,7 +892,6 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "Tekan {key}",
   "Press a modifier + digit…": "Tekan pengubah + angka…",
   Developer: "Pengembang",
-  "A-B loop": "Pengulangan A-B",
   "Start set": "Awal diatur",
   "End set": "Akhir diatur",
 };

@@ -871,6 +871,9 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "مسح حلقة A-B ومتابعة التشغيل بشكل عادي.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "انقر على أي اختصار لتغييره. اضغط Esc أثناء الالتقاط للإلغاء. مفتاح Shift يُحتسب، لذا يمكن أن يؤدي K وShift+K وظيفتين مختلفتين.",
+  "A-B loop": "حلقة A-B",
+  "Looping {a} – {b}": "تكرار {a} – {b}",
+  "Start set at {a}": "البداية عند {a}",
   "Open search": "فتح البحث",
   "Open or close the search overlay.": "فتح نافذة البحث أو إغلاقها.",
   "Next room": "القسم التالي",
@@ -901,7 +904,6 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "اضغط {key}",
   "Press a modifier + digit…": "اضغط مفتاحًا مساعدًا + رقمًا…",
   Developer: "المطوّر",
-  "A-B loop": "حلقة A-B",
   "Start set": "تم تعيين البداية",
   "End set": "تم تعيين النهاية",
 };

@@ -872,6 +872,9 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "Efface la boucle A-B et reprend la lecture normale.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Cliquez sur un raccourci pour le modifier. Appuyez sur Échap pendant la saisie pour annuler. Maj compte, donc K et Maj+K peuvent faire des choses différentes.",
+  "A-B loop": "Boucle A-B",
+  "Looping {a} – {b}": "Boucle {a} – {b}",
+  "Start set at {a}": "Début à {a}",
   "Open search": "Ouvrir la recherche",
   "Open or close the search overlay.": "Ouvre ou ferme la recherche.",
   "Next room": "Section suivante",
@@ -902,7 +905,6 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "Appuyez sur {key}",
   "Press a modifier + digit…": "Appuyez sur un modificateur + un chiffre…",
   Developer: "Développeur",
-  "A-B loop": "Boucle A-B",
   "Start set": "Début défini",
   "End set": "Fin définie",
 };

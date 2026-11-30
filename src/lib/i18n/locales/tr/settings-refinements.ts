@@ -863,6 +863,9 @@ const settingsRefinements: Record<string, string> = {
     "A-B döngüsünü temizler ve normal şekilde oynatmaya devam eder.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Değiştirmek için herhangi bir kısayola tıklayın. Kayıt sırasında iptal etmek için Esc’ye basın. Shift dikkate alınır, yani K ile Shift+K farklı işler yapabilir.",
+  "A-B loop": "A-B döngüsü",
+  "Looping {a} – {b}": "Döngü {a} – {b}",
+  "Start set at {a}": "Başlangıç {a}",
   "Open search": "Aramayı aç",
   "Open or close the search overlay.": "Aramayı açar veya kapatır.",
   "Next room": "Sonraki bölüm",
@@ -893,7 +896,6 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "{key} tuşuna basın",
   "Press a modifier + digit…": "Değiştirici + rakam tuşuna basın…",
   Developer: "Geliştirici",
-  "A-B loop": "A-B döngüsü",
   "Start set": "Başlangıç ayarlandı",
   "End set": "Bitiş ayarlandı",
 };

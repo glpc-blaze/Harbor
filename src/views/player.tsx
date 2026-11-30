@@ -1533,6 +1533,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   }, [src]);
 
   const playerExtras: PlayerExtras = {
+    loop: quickToolsEnabled ? ab : undefined,
     gif: quickToolsEnabled ? gif : undefined,
     onClip: quickToolsEnabled ? clip.openChooser : undefined,
     screenLock: screenLockEnabled ? lockScreen : undefined,
