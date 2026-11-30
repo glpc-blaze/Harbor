@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { ActionFeedback } from "@/components/player/action-indicator";
 import { useT } from "@/lib/i18n";
-import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import type { PlayerBridge, PlayerSnapshot, TrackInfo } from "@/lib/player/bridge";
 import type { AbLoopState } from "./use-ab-loop";
 import { useClipRecorder } from "./use-clip-recorder";
 import { useFrameGrab } from "./use-frame-grab";
@@ -34,7 +34,7 @@ export function usePlayerHotkeys(params: {
   toggleFullscreen: () => void;
   togglePip: () => void;
   fullscreen: boolean;
-  cycleSubtitles: (direction: 1 | -1) => void;
+  cycleSubtitles: (direction: 1 | -1) => TrackInfo | null | undefined;
   cycleAudio: () => void;
   onSubSize: (direction: 1 | -1) => void;
   canShowShortcuts: () => boolean;
@@ -155,8 +155,15 @@ export function usePlayerHotkeys(params: {
     toggleDvr: () => {
       if (liveOverlay.isLive) toggleDvr();
     },
-    toggleSleep: () =>
-      sleep.mode.kind === "off" ? sleep.set({ kind: "end_episode" }) : sleep.cancel(),
+    toggleSleep: () => {
+      if (sleep.mode.kind === "off") {
+        sleep.set({ kind: "end_episode" });
+        onOsd?.({ icon: "sleep", title: t("Sleep timer"), value: t("End of episode") });
+      } else {
+        sleep.cancel();
+        onOsd?.({ icon: "sleep", title: t("Sleep timer"), value: t("Off") });
+      }
+    },
     onScreenshot: quickToolsEnabled ? () => frameGrab.trigger() : undefined,
     onGifRecord: quickToolsEnabled ? () => gif.toggle() : undefined,
     onClipRecord: quickToolsEnabled ? () => clip.openChooser() : undefined,
