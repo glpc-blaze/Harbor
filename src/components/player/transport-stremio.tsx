@@ -167,6 +167,7 @@ export function TransportStremio(p: TransportStremioProps) {
   const [anime4kMenuOpen, setAnime4kMenuOpen] = useState(false);
   const [castModalOpen, setCastModalOpen] = useState(false);
   const [chapterMenuOpen, setChapterMenuOpen] = useState(false);
+  const [extraMenuOpen, setExtraMenuOpen] = useState(false);
   const [showRemaining, setShowRemaining] = useState(false);
   const [config, setConfig] = useState<PlayerChromeConfig>(() => readPlayerChromeConfig("stremio"));
   const isLiveChannel = isLivePlaybackSrc({ meta: meta ?? {}, isLive: p.isLive });
@@ -183,7 +184,8 @@ export function TransportStremio(p: TransportStremioProps) {
         speedMenuOpen ||
         aspectMenuOpen ||
         anime4kMenuOpen ||
-        chapterMenuOpen,
+        chapterMenuOpen ||
+        extraMenuOpen,
     );
   }, [
     audioMenuOpen,
@@ -192,6 +194,7 @@ export function TransportStremio(p: TransportStremioProps) {
     aspectMenuOpen,
     anime4kMenuOpen,
     chapterMenuOpen,
+    extraMenuOpen,
     onMenuOpenChange,
   ]);
 
@@ -261,6 +264,7 @@ export function TransportStremio(p: TransportStremioProps) {
     setSpeedMenuOpen,
     setAspectMenuOpen,
     setChapterMenuOpen,
+    setExtraMenuOpen,
     cropMode,
     onCropMode,
     setAnime4kMenuOpen,

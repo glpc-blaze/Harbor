@@ -865,6 +865,10 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "Clear the A-B loop and play on normally.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.",
+  "A-B loop": "A-B loop",
+  "Looping {a} – {b}": "Looping {a} – {b}",
+  "Start set at {a}": "Start set at {a}",
+  Off: "Off",
 };
 
 export default settingsRefinements;

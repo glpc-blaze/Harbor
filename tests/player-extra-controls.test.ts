@@ -11,6 +11,7 @@ import {
   CONTROL_META,
 } from "../src/lib/player-chrome.ts";
 import { sanitizeClipLength } from "../src/lib/seek-step.ts";
+import * as hotkeys from "../src/lib/hotkeys.ts";
 
 function loadExtras() {
   const compiled = ts.transpileModule(
@@ -28,11 +29,20 @@ function loadExtras() {
     react: React,
     "react/jsx-runtime": jsxRuntime,
     "lucide-react": new Proxy({}, { get: (_t, name) => icon(String(name)) }),
-    "@/lib/i18n": { useT: () => (key: string) => key },
+    "@/lib/i18n": {
+      useT: () => (key: string, vars?: Record<string, string>) =>
+        key.replace(/\{(\w+)\}/g, (_m, name) => vars?.[name] ?? ""),
+    },
+    "@/lib/hotkeys": hotkeys,
+    "@/lib/player/overlay-dismiss": { watchOutsideMouseDown: () => () => {} },
+    "@/lib/settings": { useSettings: () => ({ settings: { hotkeys: {} } }) },
+    "./transport-utils": { fmtTime: (s: number) => `${s}s` },
     "./hotkey-label": { withHotkey: (label: string, id: string) => `${label} [${id}]` },
     "./tooltip": {
       Tooltip: ({ label, children }: any) =>
-        React.createElement("span", { "data-tip": label }, children),
+        typeof label === "string"
+          ? React.createElement("span", { "data-tip": label }, children)
+          : React.createElement("span", null, React.createElement("i", null, label), children),
     },
   };
   const exports = {} as typeof import("../src/components/player/transport/extra-controls");
@@ -117,6 +127,30 @@ test("the GIF button follows the recorder's state and the clip button opens the 
   assert.match(clip, /data-tip="Save video clip \[playerClipRecord\]"/);
 });
 
+test("the A-B loop button names the loop's state and opens a menu with its keys", () => {
+  const { ExtraControl } = loadExtras();
+  const loop = (a: number | null, b: number | null) =>
+    renderToStaticMarkup(
+      React.createElement(ExtraControl, {
+        id: "ab-loop",
+        ctx: {
+          extras: { loop: { a, b, setA() {}, setB() {}, clear() {} } },
+          Button,
+          iconSize: 22,
+        },
+      }),
+    );
+  assert.match(loop(null, null), /aria-label="A-B loop"/);
+  assert.match(loop(null, null), />Off</);
+  assert.match(loop(12, null), /Start set at 12s/);
+  assert.match(loop(12, 40), /Looping 12s – 40s/);
+  assert.match(loop(12, 40), /data-wired="yes"/);
+  const offline = renderToStaticMarkup(
+    React.createElement(ExtraControl, { id: "ab-loop", ctx: { extras: {}, Button, iconSize: 22 } }),
+  );
+  assert.equal(offline, "", "not shown to a Together guest or a live channel");
+});
+
 test("clip length keeps whole seconds inside mpv's reach and defaults to 30", () => {
   assert.equal(sanitizeClipLength(45, 30), 45);
   assert.equal(sanitizeClipLength(12.6, 30), 13);
@@ -137,6 +171,7 @@ test("the new buttons ship hidden in both layouts so no bar changes on update", 
       "prev-channel",
       "gif-record",
       "clip-record",
+      "ab-loop",
     ] as const) {
       const entry = config.controls.find((c) => c.id === id);
       assert.ok(entry, id);

@@ -869,6 +869,9 @@ const settingsRefinements: Record<string, string> = {
     "Borra el bucle A-B y sigue reproduciendo con normalidad.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Haz clic en un atajo para cambiarlo. Pulsa Esc durante la captura para cancelar. Mayús cuenta, así que K y Mayús+K pueden hacer cosas distintas.",
+  "A-B loop": "Bucle A-B",
+  "Looping {a} – {b}": "Repitiendo {a} – {b}",
+  "Start set at {a}": "Inicio en {a}",
 };
 
 export default settingsRefinements;

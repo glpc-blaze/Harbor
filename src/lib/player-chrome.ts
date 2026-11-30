@@ -54,7 +54,8 @@ export type PlayerControlId =
   | "screen-lock"
   | "prev-channel"
   | "gif-record"
-  | "clip-record";
+  | "clip-record"
+  | "ab-loop";
 
 export type PanelId = "avatars" | "chat" | "episodes";
 export type PanelCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -185,6 +186,7 @@ export type PlayerChromeConfig = {
 // Hotkey-only actions, offered as hidden buttons the user can show in the layout editor.
 const HIDDEN_EXTRAS: PlayerControlConfig[] = [
   { id: "prev-channel", slot: "bottom-left", order: 35, hidden: true },
+  { id: "ab-loop", slot: "bottom-right", order: 41, hidden: true },
   { id: "gif-record", slot: "bottom-right", order: 42, hidden: true },
   { id: "clip-record", slot: "bottom-right", order: 43, hidden: true },
   { id: "screen-lock", slot: "bottom-right", order: 48, hidden: true },
@@ -341,6 +343,7 @@ export const CONTROL_META: Record<
   },
   "reload-source": { label: "Reload source", group: "actions", defaultSlot: "bottom-right" },
   "screen-lock": { label: "Lock player controls", group: "actions", defaultSlot: "bottom-right" },
+  "ab-loop": { label: "A-B loop", group: "actions", defaultSlot: "bottom-right" },
   "gif-record": { label: "Record GIF", group: "actions", defaultSlot: "bottom-right" },
   "clip-record": { label: "Save video clip", group: "actions", defaultSlot: "bottom-right" },
   "prev-channel": {

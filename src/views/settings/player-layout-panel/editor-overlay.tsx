@@ -410,6 +410,7 @@ export function EditorOverlay({
 const LIVE_ONLY_CONTROLS = new Set<PlayerControlId>(["dvr", "prev-channel"]);
 const NOT_IN_LIVE_CONTROLS = new Set<PlayerControlId>([
   "download",
+  "ab-loop",
   "gif-record",
   "clip-record",
   "seek-back",

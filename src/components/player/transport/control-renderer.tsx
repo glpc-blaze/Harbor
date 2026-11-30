@@ -166,6 +166,7 @@ export type ControlContext = {
   setSpeedMenuOpen: (v: boolean) => void;
   setAspectMenuOpen: (v: boolean) => void;
   setChapterMenuOpen: (v: boolean) => void;
+  setExtraMenuOpen?: (v: boolean) => void;
   cropMode?: string;
   onCropMode?: (id: string) => void;
   setAnime4kMenuOpen: (v: boolean) => void;
@@ -183,7 +184,13 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
     return (
       <ExtraControl
         id={id}
-        ctx={{ extras: ctx.extras, editing: ctx.editing, Button: bigExtraButton, iconSize: 22 }}
+        ctx={{
+          extras: ctx.extras,
+          editing: ctx.editing,
+          Button: bigExtraButton,
+          iconSize: 22,
+          onMenuOpenChange: ctx.setExtraMenuOpen,
+        }}
       />
     );
   }

@@ -830,6 +830,9 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "A-B लूप हटाएँ और सामान्य रूप से चलाते रहें।",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "किसी भी शॉर्टकट को बदलने के लिए उस पर क्लिक करें। कैप्चर के दौरान रद्द करने के लिए Esc दबाएँ। Shift गिना जाता है, इसलिए K और Shift+K अलग काम कर सकते हैं।",
+  "A-B loop": "A-B लूप",
+  "Looping {a} – {b}": "लूप {a} – {b}",
+  "Start set at {a}": "शुरुआत {a} पर",
 };
 
 export default settingsRefinements;
