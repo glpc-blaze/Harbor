@@ -769,6 +769,12 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "速度弹窗位置",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "通过快捷键或速度菜单更改播放速度时显示当前速度。",
+  "This theme's script is turned off": "此主题的脚本已关闭",
+  "This theme's script is running": "此主题的脚本正在运行",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "主题脚本可以完全访问 Harbor 和你的文件。只运行你信任的主题的脚本。",
+  "Run this theme's script": "运行此主题的脚本",
+  "Turn off script": "关闭脚本",
 };
 
 export default settingsRefinements;

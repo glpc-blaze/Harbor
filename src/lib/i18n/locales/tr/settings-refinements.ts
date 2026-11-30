@@ -826,6 +826,12 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Hız göstergesinin konumu",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Oynatma hızını kısayol veya hız menüsüyle değiştirdiğinizde gösterir.",
+  "This theme's script is turned off": "Bu temanın betiği kapalı",
+  "This theme's script is running": "Bu temanın betiği çalışıyor",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Tema betikleri Harbor'a ve dosyalarınıza tam erişim alır. Yalnızca güvendiğiniz bir temanın betiğini çalıştırın.",
+  "Run this theme's script": "Bu temanın betiğini çalıştır",
+  "Turn off script": "Betiği kapat",
 };
 
 export default settingsRefinements;

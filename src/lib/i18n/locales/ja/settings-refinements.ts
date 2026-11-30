@@ -822,6 +822,12 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "速度ポップアップの位置",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "ショートカットや速度メニューで再生速度を変えたときに表示します。",
+  "This theme's script is turned off": "このテーマのスクリプトはオフです",
+  "This theme's script is running": "このテーマのスクリプトは実行中です",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "テーマのスクリプトは Harbor とあなたのファイルに完全にアクセスできます。信頼できるテーマのスクリプトだけを実行してください。",
+  "Run this theme's script": "このテーマのスクリプトを実行",
+  "Turn off script": "スクリプトをオフにする",
 };
 
 export default settingsRefinements;
