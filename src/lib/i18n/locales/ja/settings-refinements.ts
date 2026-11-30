@@ -860,6 +860,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "A-Bリピート",
   "Looping {a} – {b}": "{a} – {b} をリピート中",
   "Start set at {a}": "開始点 {a}",
+  "Show stats": "統計を表示",
+  "Hide stats": "統計を非表示",
   "Open search": "検索を開く",
   "Open or close the search overlay.": "検索を開閉します。",
   "Next room": "次のルーム",

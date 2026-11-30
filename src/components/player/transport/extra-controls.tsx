@@ -1,4 +1,13 @@
-import { Clapperboard, History, ImagePlay, Lock, Repeat, RotateCw, ServerCog } from "lucide-react";
+import {
+  Activity,
+  Clapperboard,
+  History,
+  ImagePlay,
+  Lock,
+  Repeat,
+  RotateCw,
+  ServerCog,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import { effectiveBinding, formatBindingForDisplay, type HotkeyId } from "@/lib/hotkeys";
@@ -18,6 +27,7 @@ export const EXTRA_CONTROL_IDS = [
   "prev-channel",
   "reload-source",
   "restart-server",
+  "stats",
 ] as const satisfies readonly PlayerControlId[];
 
 export type ExtraControlId = (typeof EXTRA_CONTROL_IDS)[number];
@@ -62,6 +72,22 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
   );
 
   switch (id) {
+    case "stats": {
+      if (!x?.stats && !ctx.editing) return null;
+      const label = x?.stats?.on ? t("Hide stats") : t("Show stats");
+      return (
+        <Tooltip label={withHotkey(label, "playerStats")}>
+          <Button
+            onClick={x?.stats?.toggle}
+            ariaLabel={label}
+            active={x?.stats?.on}
+            disabled={!x?.stats}
+          >
+            <Activity size={s} strokeWidth={1.9} />
+          </Button>
+        </Tooltip>
+      );
+    }
     case "ab-loop":
       if (!x?.loop && !ctx.editing) return null;
       return <AbLoopButton ctx={ctx} />;

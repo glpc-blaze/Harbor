@@ -862,6 +862,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "Pengulangan A-B",
   "Looping {a} – {b}": "Mengulang {a} – {b}",
   "Start set at {a}": "Awal di {a}",
+  "Show stats": "Tampilkan statistik",
+  "Hide stats": "Sembunyikan statistik",
   "Open search": "Buka pencarian",
   "Open or close the search overlay.": "Buka atau tutup pencarian.",
   "Next room": "Bagian berikutnya",

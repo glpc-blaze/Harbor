@@ -119,6 +119,7 @@ export function usePlayerHotkeys(params: {
     statsToggled.current = false;
     onOsd?.({ icon: "stats", title: t("Stats"), value: showStats ? t("On") : t("Off") });
   }, [showStats, onOsd, t]);
+  const toggleStats = useCallback(() => setShowStats((v) => !v), [setShowStats]);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const closeShortcuts = useCallback(() => setShowShortcuts(false), []);
   const { holdSpeedActive, subtitleOffsetSec } = useKeyboardShortcuts({
@@ -188,6 +189,7 @@ export function usePlayerHotkeys(params: {
   return {
     holdSpeedActive,
     showStats,
+    toggleStats,
     shortcuts: { open: showShortcuts, close: closeShortcuts },
     subtitleOffsetSec,
   };

@@ -848,6 +848,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "A-B 반복",
   "Looping {a} – {b}": "{a} – {b} 반복 중",
   "Start set at {a}": "시작점 {a}",
+  "Show stats": "통계 표시",
+  "Hide stats": "통계 숨기기",
   "Open search": "검색 열기",
   "Open or close the search overlay.": "검색 창을 열거나 닫습니다.",
   "Next room": "다음 메뉴",

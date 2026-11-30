@@ -1147,67 +1147,74 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   // Set below once the HDR stage is known; the panel only mounts on the plain full player.
   const shortcutsAvailableRef = useRef(false);
   const canShowShortcuts = useCallback(() => shortcutsAvailableRef.current, []);
-  const { holdSpeedActive, showStats, shortcuts, subtitleOffsetSec } = usePlayerHotkeys({
-    bridgeRef,
-    snap,
-    metaId: src.meta.id,
-    svpActive,
-    drawMode,
-    setDrawMode,
-    closePlayer,
-    returnToPreview: src.sportsDocked === false ? backFromPlayer : undefined,
-    playPauseToggle,
-    seekStep,
-    seekTo,
-    toggleFullscreen,
-    togglePip: togglePipMode,
-    fullscreen,
-    cycleSubtitles,
-    cycleAudio,
-    onSubSize: stepSubtitleSize,
-    canShowShortcuts,
-    playNext,
-    playPrev,
-    hasNextEpisode: hasNextEpisodeNow,
-    hasPrevEpisode: hasPrevEpisodeNow,
-    toggleSwitcher: () => setSwitcherOpen((v) => !v),
-    toggleEpisodePanel: () => setEpisodePanelOpen((v) => !v),
-    liveOverlay,
-    toggleDvr: () => setDvrOpen((v) => !v),
-    sleep,
-    quickToolsEnabled,
-    ab,
-    frameGrab,
-    onToggleAnime4k: () => {
-      if (!anime4k.available) {
-        showSyncToast("error", t("Anime4K isn't set up yet. Turn it on in Settings under Anime."));
-        return;
-      }
-      const turningOn = anime4k.mode === "off";
-      anime4k.setMode(turningOn ? "auto" : "off");
-      flashAnime4k(turningOn);
-    },
-    onAnime4kOn: () => {
-      if (!anime4k.available) {
-        showSyncToast("error", t("Anime4K isn't set up yet. Turn it on in Settings under Anime."));
-        return;
-      }
-      anime4k.setMode("auto");
-      flashAnime4k(true);
-    },
-    onAnime4kOff: () => {
-      anime4k.setMode("off");
-      flashAnime4k(false);
-    },
-    onReloadSource: reloadSource,
-    onRestartServer: restartStreamServer,
-    gif,
-    clip,
-    videoFill,
-    onVolumeFeedback: showVolumeFeedback,
-    onOsd: showActionFeedback,
-    onSpeedFeedback: showSpeedFeedback,
-  });
+  const { holdSpeedActive, showStats, toggleStats, shortcuts, subtitleOffsetSec } =
+    usePlayerHotkeys({
+      bridgeRef,
+      snap,
+      metaId: src.meta.id,
+      svpActive,
+      drawMode,
+      setDrawMode,
+      closePlayer,
+      returnToPreview: src.sportsDocked === false ? backFromPlayer : undefined,
+      playPauseToggle,
+      seekStep,
+      seekTo,
+      toggleFullscreen,
+      togglePip: togglePipMode,
+      fullscreen,
+      cycleSubtitles,
+      cycleAudio,
+      onSubSize: stepSubtitleSize,
+      canShowShortcuts,
+      playNext,
+      playPrev,
+      hasNextEpisode: hasNextEpisodeNow,
+      hasPrevEpisode: hasPrevEpisodeNow,
+      toggleSwitcher: () => setSwitcherOpen((v) => !v),
+      toggleEpisodePanel: () => setEpisodePanelOpen((v) => !v),
+      liveOverlay,
+      toggleDvr: () => setDvrOpen((v) => !v),
+      sleep,
+      quickToolsEnabled,
+      ab,
+      frameGrab,
+      onToggleAnime4k: () => {
+        if (!anime4k.available) {
+          showSyncToast(
+            "error",
+            t("Anime4K isn't set up yet. Turn it on in Settings under Anime."),
+          );
+          return;
+        }
+        const turningOn = anime4k.mode === "off";
+        anime4k.setMode(turningOn ? "auto" : "off");
+        flashAnime4k(turningOn);
+      },
+      onAnime4kOn: () => {
+        if (!anime4k.available) {
+          showSyncToast(
+            "error",
+            t("Anime4K isn't set up yet. Turn it on in Settings under Anime."),
+          );
+          return;
+        }
+        anime4k.setMode("auto");
+        flashAnime4k(true);
+      },
+      onAnime4kOff: () => {
+        anime4k.setMode("off");
+        flashAnime4k(false);
+      },
+      onReloadSource: reloadSource,
+      onRestartServer: restartStreamServer,
+      gif,
+      clip,
+      videoFill,
+      onVolumeFeedback: showVolumeFeedback,
+      onOsd: showActionFeedback,
+      onSpeedFeedback: showSpeedFeedback,
+    });
 
   useEffect(() => {
     if (snap.status === "idle" || snap.status === "ended" || snap.status === "error") {
@@ -1533,6 +1540,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   }, [src]);
 
   const playerExtras: PlayerExtras = {
+    stats: { on: showStats, toggle: toggleStats },
     loop: quickToolsEnabled ? ab : undefined,
     gif: quickToolsEnabled ? gif : undefined,
     onClip: quickToolsEnabled ? clip.openChooser : undefined,

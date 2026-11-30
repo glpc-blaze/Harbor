@@ -833,6 +833,8 @@ const settingsRefinements: Record<string, string> = {
   "A-B loop": "A-B लूप",
   "Looping {a} – {b}": "लूप {a} – {b}",
   "Start set at {a}": "शुरुआत {a} पर",
+  "Show stats": "आँकड़े दिखाएँ",
+  "Hide stats": "आँकड़े छिपाएँ",
   "Open search": "खोज खोलें",
   "Open or close the search overlay.": "खोज खोलें या बंद करें।",
   "Next room": "अगला सेक्शन",

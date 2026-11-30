@@ -2,6 +2,7 @@
 import type { GifState } from "@/views/player/hooks/use-gif-recorder";
 
 export type PlayerExtras = {
+  stats?: { on: boolean; toggle: () => void };
   loop?: {
     a: number | null;
     b: number | null;
