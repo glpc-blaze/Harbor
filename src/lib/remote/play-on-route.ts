@@ -85,7 +85,7 @@ export function createPlayOnRouter(deps: {
     return { ack: { t: "ack", id, ok: false, code: "refused" }, dispatch: null };
   }
 
-  /** Handles a trust frame, acks it to the socket it came from, and returns the command to dispatch. */
+  /** Handles a trust frame, acks it to the socket it came from and returns the command to dispatch. */
   async function route(
     msg: unknown,
     clientId: number,

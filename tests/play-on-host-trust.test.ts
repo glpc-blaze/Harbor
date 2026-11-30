@@ -205,7 +205,7 @@ test("a fourth begin within a minute answers busy without showing a code, even f
   assert.equal(ackOf(await r.router.handle(begin("b5"), 21, false)).ok, true);
 });
 
-test("failed codes count across reconnects, and the fifteenth closes pairing until the window slides", async () => {
+test("failed codes count across reconnects and the fifteenth closes pairing until the window slides", async () => {
   const r = rig();
   let socket = 30;
   for (let round = 0; round < 3; round++) {
