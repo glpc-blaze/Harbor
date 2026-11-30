@@ -42,6 +42,7 @@ import { fetchManifestAt } from "@/lib/addon-store";
 import { recordNuvioAddons } from "./nuvio-addon-registry";
 import { undismissCw } from "@/lib/cw-dismiss";
 import { loadStoredSettings } from "@/lib/settings/load";
+import { getTmdbKey } from "@/lib/settings/tmdb-key";
 import { tmdbDetails } from "@/lib/providers/tmdb/tmdb-details";
 import { parseTmdbTvId, fetchSeasonEpisodes } from "@/lib/series-episodes";
 import { tmdbImdbCached, tmdbFromImdbCached } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
@@ -1751,7 +1752,7 @@ async function resolveNextEpisodeForSeries(
     }
     if (!m && lookupId.startsWith("tmdb:")) {
       const tmdbNum = parseTmdbTvId(lookupId);
-      const key = loadStoredSettings().tmdbKey;
+      const key = getTmdbKey();
       if (tmdbNum && key) {
         const episodes = await fetchSeasonEpisodes(
           { id: lookupId, type: "series", name: "" },
@@ -2253,7 +2254,7 @@ async function reconcileNuvioWatchedOnce(
             m = await fetchMeta("series", item.content_id).catch(() => null);
           } else {
             const tmdbNum = parseTmdbTvId(item.content_id);
-            const key = loadStoredSettings().tmdbKey;
+            const key = getTmdbKey();
             if (tmdbNum && key) {
               m = await tmdbDetails(key, { id: String(tmdbNum), type: "series", name: "" }).catch(
                 () => null,

@@ -806,6 +806,12 @@ const settingsRefinements: Record<string, string> = {
     "ये कंप्यूटर इस Harbor के साथ पेयर हैं और Play on से इसे टाइटल भेज सकते हैं।",
   "No computer has paired with this Harbor yet.":
     "अभी तक किसी कंप्यूटर ने इस Harbor के साथ पेयर नहीं किया है।",
+  "This theme's script is turned off": "इस थीम की स्क्रिप्ट बंद है",
+  "This theme's script is running": "इस थीम की स्क्रिप्ट चल रही है",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "थीम स्क्रिप्ट को Harbor और आपकी फ़ाइलों तक पूरी पहुँच मिलती है। केवल उसी थीम की स्क्रिप्ट चलाएँ जिस पर आपको भरोसा हो।",
+  "Run this theme's script": "इस थीम की स्क्रिप्ट चलाएँ",
+  "Turn off script": "स्क्रिप्ट बंद करें",
 };
 
 export default settingsRefinements;

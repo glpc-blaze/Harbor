@@ -413,6 +413,7 @@ test("PMDB resolver and targeted history preserve a verified single-season absol
     },
     "@/lib/providers/anime-mapping": {},
     "@/lib/providers/tmdb/tmdb-client": {},
+    "@/lib/settings/tmdb-key": { getTmdbKey: () => "" },
   });
   const target = await resolvePmdbEpisodeTarget("kitsu:43247", {
     season: 1,

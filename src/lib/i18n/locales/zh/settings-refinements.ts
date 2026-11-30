@@ -779,6 +779,12 @@ const settingsRefinements: Record<string, string> = {
   "These computers paired with this Harbor and can send it titles with Play on.":
     "这些电脑已与此 Harbor 配对，可以通过 Play on 向它发送作品。",
   "No computer has paired with this Harbor yet.": "还没有电脑与此 Harbor 配对。",
+  "This theme's script is turned off": "此主题的脚本已关闭",
+  "This theme's script is running": "此主题的脚本正在运行",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "主题脚本可以完全访问 Harbor 和你的文件。只运行你信任的主题的脚本。",
+  "Run this theme's script": "运行此主题的脚本",
+  "Turn off script": "关闭脚本",
 };
 
 export default settingsRefinements;

@@ -12,6 +12,7 @@ import {
 } from "@/lib/secret-store";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 import { isSettingsBackupBlob, restoreSettingsBackup } from "@/lib/settings/backup-restore";
+import { isSettingsSecretsKey } from "@/lib/settings/secret-fields";
 import { localLibraryReady, readLocalLibrary, restoreLocalLibrary } from "@/lib/local-library";
 
 declare const __APP_VERSION__: string;
@@ -47,12 +48,7 @@ type BackupSection = {
   patterns: string[];
 };
 
-/**
- * How localStorage keys map to user-facing export sections.
- * Order matters: the first section whose pattern prefixes a key wins,
- * so `harbor.discover.libImported` (homeLayout) must be checked before
- * the broader `harbor.discover.` (feedDiscover).
- */
+/** How localStorage and secret keys map to user-facing export sections; the longest matching pattern wins. */
 export const BACKUP_SECTIONS: readonly BackupSection[] = [
   {
     key: "theme",
@@ -173,7 +169,7 @@ export const BACKUP_SECTIONS: readonly BackupSection[] = [
     label: "Xtream credentials",
     description: "Usernames and passwords for Xtream playlists.",
     warning: true,
-    patterns: [],
+    patterns: ["harbor.iptv.credentials.v1"],
   },
   {
     key: "feedDiscover",
@@ -233,12 +229,19 @@ export function isSectionKey(value: unknown): value is BackupSectionKey {
   return typeof value === "string" && (ALL_SECTION_KEYS as readonly string[]).includes(value);
 }
 
-/** The section a localStorage key belongs to; "other" is the catch-all. */
+/** The section a localStorage or secret key belongs to; "other" is the catch-all. */
 export function sectionOf(key: string): BackupSectionKey {
+  let best: BackupSectionKey = "other";
+  let bestLength = 0;
   for (const section of BACKUP_SECTIONS) {
-    if (section.patterns.some((p) => key.startsWith(p))) return section.key;
+    for (const p of section.patterns) {
+      if (p.length > bestLength && key.startsWith(p)) {
+        best = section.key;
+        bestLength = p.length;
+      }
+    }
   }
-  return "other";
+  return best;
 }
 
 export function backupSectionLabel(key: BackupSectionKey): string {
@@ -549,7 +552,8 @@ export async function applyBackup(backup: Backup): Promise<void> {
   // after this restore so they come back regardless of where the backup was made.
   const targetProfile = activeProfileId();
   for (const [k, v] of Object.entries(backup.data)) {
-    if (!isPortable(k) || !isSecretKey(k)) continue;
+    // Settings secrets follow their blob's scope, so restoreSettingsBackup places them.
+    if (!isPortable(k) || !isSecretKey(k) || isSettingsSecretsKey(k)) continue;
     try {
       setSecret(secretKeyForProfile(k, targetProfile), v);
     } catch {

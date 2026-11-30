@@ -837,6 +837,12 @@ const settingsRefinements: Record<string, string> = {
     "Bu bilgisayarlar bu Harbor ile eşlendi ve Play on ile ona içerik gönderebilir.",
   "No computer has paired with this Harbor yet.":
     "Henüz hiçbir bilgisayar bu Harbor ile eşlenmedi.",
+  "This theme's script is turned off": "Bu temanın betiği kapalı",
+  "This theme's script is running": "Bu temanın betiği çalışıyor",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Tema betikleri Harbor'a ve dosyalarınıza tam erişim alır. Yalnızca güvendiğiniz bir temanın betiğini çalıştırın.",
+  "Run this theme's script": "Bu temanın betiğini çalıştır",
+  "Turn off script": "Betiği kapat",
 };
 
 export default settingsRefinements;

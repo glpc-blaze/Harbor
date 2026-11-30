@@ -826,6 +826,12 @@ const settingsRefinements: Record<string, string> = {
   "These computers paired with this Harbor and can send it titles with Play on.":
     "Các máy tính này đã ghép nối với Harbor này và có thể gửi nội dung đến nó bằng Play on.",
   "No computer has paired with this Harbor yet.": "Chưa có máy tính nào ghép nối với Harbor này.",
+  "This theme's script is turned off": "Tập lệnh của chủ đề này đang tắt",
+  "This theme's script is running": "Tập lệnh của chủ đề này đang chạy",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Tập lệnh chủ đề có toàn quyền truy cập Harbor và tệp của bạn. Chỉ chạy tập lệnh từ chủ đề bạn tin tưởng.",
+  "Run this theme's script": "Chạy tập lệnh của chủ đề này",
+  "Turn off script": "Tắt tập lệnh",
 };
 
 export default settingsRefinements;

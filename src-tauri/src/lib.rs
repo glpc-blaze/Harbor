@@ -98,6 +98,8 @@ mod dvr;
 #[cfg(desktop)]
 mod external_player;
 #[cfg(desktop)]
+mod fs_scope;
+#[cfg(desktop)]
 mod fullscreen;
 #[cfg(all(desktop, feature = "games"))]
 mod games;
@@ -1182,6 +1184,7 @@ pub fn run() {
                 eprintln!("[harbor::crash-report] initialization failed: {error}");
             }
             thumb_cache::allow_asset_access(app.handle());
+            fs_scope::allow_saved_settings(app.handle());
             proc_guard::init();
             if !cfg!(feature = "context-review") {
                 proc_guard::reap_orphans();
@@ -1948,6 +1951,7 @@ pub fn run() {
             svp::svp_apply,
             settings_store::settings_read,
             settings_store::settings_write,
+            fs_scope::fs_scope_allow,
             settings_store::secrets_read,
             settings_store::secrets_write,
             media_server::media_server_request,

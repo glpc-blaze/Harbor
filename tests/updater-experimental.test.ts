@@ -1072,6 +1072,7 @@ test("backups neither enroll another device nor erase this device's channel or s
         isSettingsBackupBlob: () => false,
         restoreSettingsBackup: async () => {},
       },
+      "@/lib/settings/secret-fields": { isSettingsSecretsKey: () => false },
       "@/lib/local-library": {
         localLibraryReady: async () => {},
         readLocalLibrary: () => ({}),
