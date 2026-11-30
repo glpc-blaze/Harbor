@@ -230,6 +230,23 @@ export async function markAnimeEpisodesWatched(
   }
 }
 
+export async function unmarkAnimeEpisodesWatched(
+  anime: SimklIds,
+  episodes: number[],
+): Promise<boolean> {
+  if (episodes.length === 0) return false;
+  try {
+    invalidateHistoryCache();
+    await simklRequest("/sync/history/remove", {
+      method: "POST",
+      body: { anime: [{ ids: anime, episodes: episodes.map((n) => ({ number: n })) }] },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function unmarkEpisodeWatched(
   show: SimklIds,
   season: number,
