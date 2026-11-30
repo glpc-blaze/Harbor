@@ -838,6 +838,15 @@ const settingsRefinements: Record<string, string> = {
     "Affiche la vitesse de lecture quand vous la changez avec un raccourci ou le menu de vitesse.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Cette télécommande n'est pas associée. Scannez à nouveau le code QR dans les paramètres de Harbor sur votre ordinateur.",
+  "Pair {name} with this Harbor?": "Associer {name} à ce Harbor ?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Saisissez ce code sur cet ordinateur. N'associez que des ordinateurs de confiance.",
+  "Another computer": "Un autre ordinateur",
+  "Paired computers": "Ordinateurs associés",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Ces ordinateurs sont associés à ce Harbor et peuvent lui envoyer des titres avec Play on.",
+  "No computer has paired with this Harbor yet.":
+    "Aucun ordinateur n'est encore associé à ce Harbor.",
 };
 
 export default settingsRefinements;

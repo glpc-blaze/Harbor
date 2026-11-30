@@ -824,6 +824,15 @@ const settingsRefinements: Record<string, string> = {
     "ショートカットや速度メニューで再生速度を変えたときに表示します。",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "このリモコンはペアリングされていません。パソコンの Harbor の設定にある QR コードをもう一度読み取ってください。",
+  "Pair {name} with this Harbor?": "{name} をこの Harbor とペアリングしますか？",
+  "Type this code on that computer. Only pair computers you trust.":
+    "そのパソコンでこのコードを入力してください。信頼できるパソコンだけをペアリングしてください。",
+  "Another computer": "別のパソコン",
+  "Paired computers": "ペアリング済みのパソコン",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "これらのパソコンはこの Harbor とペアリング済みで、Play on でタイトルを送れます。",
+  "No computer has paired with this Harbor yet.":
+    "この Harbor とペアリングしたパソコンはまだありません。",
 };
 
 export default settingsRefinements;

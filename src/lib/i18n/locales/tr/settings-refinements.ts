@@ -828,6 +828,15 @@ const settingsRefinements: Record<string, string> = {
     "Oynatma hızını kısayol veya hız menüsüyle değiştirdiğinizde gösterir.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Bu kumanda eşlenmemiş. Bilgisayarınızdaki Harbor ayarlarında QR kodunu yeniden tarayın.",
+  "Pair {name} with this Harbor?": "{name} bu Harbor ile eşlensin mi?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Bu kodu o bilgisayara yazın. Yalnızca güvendiğiniz bilgisayarları eşleyin.",
+  "Another computer": "Başka bir bilgisayar",
+  "Paired computers": "Eşlenen bilgisayarlar",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Bu bilgisayarlar bu Harbor ile eşlendi ve Play on ile ona içerik gönderebilir.",
+  "No computer has paired with this Harbor yet.":
+    "Henüz hiçbir bilgisayar bu Harbor ile eşlenmedi.",
 };
 
 export default settingsRefinements;

@@ -797,6 +797,15 @@ const settingsRefinements: Record<string, string> = {
     "शॉर्टकट या स्पीड मेन्यू से प्लेबैक स्पीड बदलने पर उसे दिखाएँ।",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "यह रिमोट पेयर नहीं है। अपने कंप्यूटर पर Harbor की सेटिंग्स में QR कोड फिर से स्कैन करें।",
+  "Pair {name} with this Harbor?": "{name} को इस Harbor के साथ पेयर करें?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "यह कोड उस कंप्यूटर पर लिखें। केवल भरोसेमंद कंप्यूटर ही पेयर करें।",
+  "Another computer": "दूसरा कंप्यूटर",
+  "Paired computers": "पेयर किए गए कंप्यूटर",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "ये कंप्यूटर इस Harbor के साथ पेयर हैं और Play on से इसे टाइटल भेज सकते हैं।",
+  "No computer has paired with this Harbor yet.":
+    "अभी तक किसी कंप्यूटर ने इस Harbor के साथ पेयर नहीं किया है।",
 };
 
 export default settingsRefinements;

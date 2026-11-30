@@ -771,6 +771,14 @@ const settingsRefinements: Record<string, string> = {
     "通过快捷键或速度菜单更改播放速度时显示当前速度。",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "此遥控器尚未配对。请在电脑上的 Harbor 设置中重新扫描二维码。",
+  "Pair {name} with this Harbor?": "要将 {name} 与此 Harbor 配对吗？",
+  "Type this code on that computer. Only pair computers you trust.":
+    "请在那台电脑上输入此代码。只与你信任的电脑配对。",
+  "Another computer": "另一台电脑",
+  "Paired computers": "已配对的电脑",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "这些电脑已与此 Harbor 配对，可以通过 Play on 向它发送作品。",
+  "No computer has paired with this Harbor yet.": "还没有电脑与此 Harbor 配对。",
 };
 
 export default settingsRefinements;
