@@ -35,6 +35,7 @@ function routing(calls: unknown[][]) {
         syncMalProgress: (...a: unknown[]) => calls.push(["mal-sync", ...a]),
         rewindMalProgress: (...a: unknown[]) => calls.push(["mal-rewind", ...a]),
       },
+      "@/lib/simkl/anime-marks": { pushSimklAnimeMarks: async () => {} },
       "@/lib/settings": {
         useSettings: () => ({ settings: { anilistAutoSync: true, malAutoSync: true } }),
       },
