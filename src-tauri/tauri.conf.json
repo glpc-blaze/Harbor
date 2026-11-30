@@ -37,7 +37,26 @@
       "assetProtocol": {
         "enable": true,
         "scope": {
-          "allow": ["**"],
+          "allow": [
+            "$APPDATA",
+            "$APPDATA/**",
+            "$APPCACHE",
+            "$APPCACHE/**",
+            "$APPLOCALDATA",
+            "$APPLOCALDATA/**",
+            "$TEMP",
+            "$TEMP/**",
+            "$DOWNLOAD",
+            "$DOWNLOAD/**",
+            "$AUDIO",
+            "$AUDIO/**",
+            "$VIDEO",
+            "$VIDEO/**",
+            "$PICTURE",
+            "$PICTURE/**",
+            "$DOCUMENT",
+            "$DOCUMENT/**"
+          ],
           "deny": [
             "$HOME/.ssh/**",
             "$HOME/.aws/**",

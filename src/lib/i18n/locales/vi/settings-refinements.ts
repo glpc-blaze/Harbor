@@ -816,6 +816,14 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Vị trí bảng tốc độ",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Hiển thị tốc độ phát khi bạn thay đổi bằng phím tắt hoặc menu tốc độ.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Điều khiển này chưa được ghép nối. Hãy quét lại mã QR trong phần cài đặt Harbor trên máy tính.",
+  "This theme's script is turned off": "Tập lệnh của chủ đề này đang tắt",
+  "This theme's script is running": "Tập lệnh của chủ đề này đang chạy",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Tập lệnh chủ đề có toàn quyền truy cập Harbor và tệp của bạn. Chỉ chạy tập lệnh từ chủ đề bạn tin tưởng.",
+  "Run this theme's script": "Chạy tập lệnh của chủ đề này",
+  "Turn off script": "Tắt tập lệnh",
 };
 
 export default settingsRefinements;

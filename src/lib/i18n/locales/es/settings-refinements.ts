@@ -832,6 +832,14 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Posición del indicador de velocidad",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Muestra la velocidad de reproducción cuando la cambias con un atajo o el menú de velocidad.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Este mando no está vinculado. Vuelve a escanear el código QR en los ajustes de Harbor en tu ordenador.",
+  "This theme's script is turned off": "El script de este tema está desactivado",
+  "This theme's script is running": "El script de este tema se está ejecutando",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Los scripts de temas tienen acceso total a Harbor y a tus archivos. Ejecuta solo el script de un tema en el que confíes.",
+  "Run this theme's script": "Ejecutar el script de este tema",
+  "Turn off script": "Desactivar script",
 };
 
 export default settingsRefinements;
