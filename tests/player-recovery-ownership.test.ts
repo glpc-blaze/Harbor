@@ -450,6 +450,18 @@ test("late server probe cannot destroy a new player or select old transcoding", 
   assert.equal(h.render().transcodedUrl, null);
 });
 
+test("a same-source reload targets the stream playing now with headers only for src.url", () => {
+  for (const active of ["http://127.0.0.1:5000/s/swapped", null]) {
+    const h = recoveryHarness();
+    const headers = { Referer: "https://media.test/" };
+    h.render({ src: { ...h.params.src, headers }, activeUrlRef: { current: active } });
+    h.fail();
+    const load = h.bridge.loads.at(-1);
+    assert.equal(load?.url, active ?? "https://media.test/a.mkv");
+    assert.equal(load?.headers, active ? undefined : headers);
+  }
+});
+
 test("normal proxy recovery still loads the current source", async () => {
   const h = recoveryHarness();
   h.fail();
