@@ -840,6 +840,18 @@ const settingsRefinements: Record<string, string> = {
   "Turn off script": "Turn off script",
   "Reload source": "Reload source",
   "Restart streaming server": "Restart streaming server",
+  "Cycle subtitles backward": "Cycle subtitles backward",
+  "Cycle through subtitle tracks in reverse order.":
+    "Cycle through subtitle tracks in reverse order.",
+  "Set loop start (A)": "Set loop start (A)",
+  "Mark where the A-B loop starts.": "Mark where the A-B loop starts.",
+  "Set loop end (B)": "Set loop end (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Mark where the A-B loop ends; playback then repeats between the two marks.",
+  "Clear A-B loop": "Clear A-B loop",
+  "Clear the A-B loop and play on normally.": "Clear the A-B loop and play on normally.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.",
 };
 
 export default settingsRefinements;

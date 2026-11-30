@@ -180,24 +180,20 @@ export function usePlaybackControls(params: {
     [bridgeRef, metaId, mediaKey, subtitleStreamKey],
   );
 
-  const cycleSubtitles = () => {
+  const cycleSubtitles = (direction: 1 | -1 = 1) => {
     const subs = snapRef.current.subtitleTracks;
-    const idx = subs.findIndex((t) => t.selected);
-    const off = idx === -1;
     if (subs.length === 0) return;
-    if (off) {
-      bridgeRef.current?.setSubtitleTrack(subs[0].id);
-      rememberSubChoice(subs[0]);
-      return;
-    }
-    const next = idx + 1;
-    if (next >= subs.length) {
+    // Off is the stop after the last track, so -1 stands for it and both directions wrap through it.
+    const idx = subs.findIndex((t) => t.selected);
+    const stops = subs.length + 1;
+    const next = ((idx + 1 + direction + stops) % stops) - 1;
+    if (next === -1) {
       bridgeRef.current?.setSubtitleTrack(null);
       rememberSubChoice(null);
-    } else {
-      bridgeRef.current?.setSubtitleTrack(subs[next].id);
-      rememberSubChoice(subs[next]);
+      return;
     }
+    bridgeRef.current?.setSubtitleTrack(subs[next].id);
+    rememberSubChoice(subs[next]);
   };
 
   const playPauseToggle = () => {

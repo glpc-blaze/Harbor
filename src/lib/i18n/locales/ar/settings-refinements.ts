@@ -853,6 +853,16 @@ const settingsRefinements: Record<string, string> = {
     "تحصل البرامج النصية للمظاهر على وصول كامل إلى Harbor وملفاتك. لا تشغّل إلا برنامجًا نصيًا من مظهر تثق به.",
   "Run this theme's script": "تشغيل البرنامج النصي لهذا المظهر",
   "Turn off script": "إيقاف البرنامج النصي",
+  "Cycle subtitles backward": "تبديل الترجمات للخلف",
+  "Cycle through subtitle tracks in reverse order.": "التنقل بين مسارات الترجمة بترتيب عكسي.",
+  "Set loop start (A)": "تعيين بداية الحلقة (A)",
+  "Mark where the A-B loop starts.": "تحديد بداية حلقة A-B.",
+  "Set loop end (B)": "تعيين نهاية الحلقة (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "تحديد نهاية حلقة A-B؛ بعدها يتكرر التشغيل بين العلامتين.",
+  "Clear the A-B loop and play on normally.": "مسح حلقة A-B ومتابعة التشغيل بشكل عادي.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "انقر على أي اختصار لتغييره. اضغط Esc أثناء الالتقاط للإلغاء. مفتاح Shift يُحتسب، لذا يمكن أن يؤدي K وShift+K وظيفتين مختلفتين.",
 };
 
 export default settingsRefinements;

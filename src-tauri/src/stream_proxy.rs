@@ -1577,6 +1577,91 @@ mod tests {
         assert_eq!(job.starting_later(0.0).plan.output, job.plan.output);
     }
 
+    /// End to end with FFmpeg: set `HARBOR_TEST_CAST_CLIP` to a local clip of at least 70 s, with `ffmpeg`/`ffprobe` on `PATH`.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_tv_remote_seek_restarts_the_conversion_at_the_asked_time() {
+        let Ok(clip) = std::env::var("HARBOR_TEST_CAST_CLIP") else {
+            eprintln!("HARBOR_TEST_CAST_CLIP unset; skipping the FFmpeg time-seek check");
+            return;
+        };
+        let state = ProxyState::start().await.expect("cast server");
+        let probe = crate::cast_transcode::probe(&clip, &HashMap::new()).await.expect("ffprobe reads the clip");
+        let start = 30.0;
+        let left = probe.duration - start;
+        assert!(left >= 40.0, "the clip lasts {}s; use one of at least 70 s", probe.duration);
+        let options = crate::cast_transcode::CastOptions::default();
+        let plan = crate::cast_transcode::build_plan(
+            &crate::cast_transcode::PlanInput {
+                probe: Some(&probe),
+                options: &options,
+                audio_ordinal: 0,
+                burn_sub: None,
+                burn_bitmap: None,
+                force_video_encode: false,
+                limits: Default::default(),
+            },
+            &crate::cast_transcode::caps().await,
+        );
+        let job = CastJob {
+            url: clip,
+            headers: HashMap::new(),
+            seek_sec: start,
+            fast_seek: false,
+            plan,
+            stats: Default::default(),
+            duration_sec: Some(probe.duration),
+        };
+        let registered = state.register_cast_job(job, "127.0.0.1", false).await.expect("register");
+        let client = reqwest::Client::new();
+        let head = client.head(&registered.url).send().await.unwrap();
+        assert!(head.headers()["contentfeatures.dlna.org"].to_str().unwrap().contains("OP=10;"));
+        // Ask for the point 30 s before the end, on the renderer's clock that starts at `start`.
+        let asked = left - 30.0;
+        let get = client
+            .get(&registered.url)
+            .header("TimeSeekRange.dlna.org", format!("npt={asked}-"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(get.status(), 200);
+        let range = get.headers()["timeseekrange.dlna.org"].to_str().unwrap().to_string();
+        assert!(range.starts_with(&format!("npt={asked:.3}-{left:.3}")), "{range}");
+        let body = get.bytes().await.unwrap();
+        assert_eq!(body[0], 0x47, "MPEG-TS sync byte");
+        // 30 s remain after the seek; serving from the session start would leave `left` seconds.
+        let span = pts_span_sec(&body).expect("PES timestamps in the stream");
+        assert!((25.0..40.0).contains(&span), "the stream lasts {span}s, not the 30 s left after the seek");
+        state.stop_hls_session(&registered.session_id).await;
+    }
+
+    /// Seconds between the first and last PES presentation timestamps in an MPEG-TS buffer.
+    fn pts_span_sec(ts: &[u8]) -> Option<f64> {
+        let mut first: Option<u64> = None;
+        let mut last = 0u64;
+        for packet in ts.chunks_exact(188) {
+            if packet[0] != 0x47 || packet[1] & 0x40 == 0 {
+                continue;
+            }
+            let mut i = 4;
+            if packet[3] & 0x20 != 0 {
+                i += 1 + packet[4] as usize;
+            }
+            let Some(pes) = packet.get(i..) else { continue };
+            if pes.len() < 14 || pes[..3] != [0, 0, 1] || pes[7] & 0x80 == 0 {
+                continue;
+            }
+            let p = &pes[9..14];
+            let ticks = ((p[0] as u64 >> 1) & 0x07) << 30
+                | (p[1] as u64) << 22
+                | ((p[2] as u64) >> 1) << 15
+                | (p[3] as u64) << 7
+                | (p[4] as u64) >> 1;
+            first.get_or_insert(ticks);
+            last = last.max(ticks);
+        }
+        first.map(|f| last.saturating_sub(f) as f64 / 90_000.0)
+    }
+
     #[test]
     fn register_args_accept_a_separate_audio_url() {
         let args: RegisterArgs = serde_json::from_value(serde_json::json!({
