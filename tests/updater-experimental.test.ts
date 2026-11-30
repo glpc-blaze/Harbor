@@ -1073,6 +1073,7 @@ test("backups neither enroll another device nor erase this device's channel or s
         restoreSettingsBackup: async () => {},
       },
       "@/lib/settings/secret-fields": { isSettingsSecretsKey: () => false },
+      "@/lib/iptv/url-credentials": { URL_SECRET_PLACEHOLDER: "***", hasUrlSecrets: () => false },
       "@/lib/local-library": {
         localLibraryReady: async () => {},
         readLocalLibrary: () => ({}),
