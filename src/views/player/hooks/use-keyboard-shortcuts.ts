@@ -4,6 +4,7 @@ import { writePlayerPrefs } from "@/lib/player-prefs";
 import { writePlayerVolume } from "@/lib/player-volume";
 import {
   createHotkeyMatcher,
+  digitFromEvent,
   effectiveBinding,
   eventToUnshiftedBinding,
   isPlayerHotkeyTarget,
@@ -629,20 +630,12 @@ export function useKeyboardShortcuts(params: {
         onRestartServer();
         return;
       }
-      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (e.key === "0") {
-          e.preventDefault();
-          seekTo(0);
-          return;
-        }
-        const digit = parseInt(e.key, 10);
-        if (!Number.isNaN(digit) && digit >= 1 && digit <= 9) {
-          e.preventDefault();
-          if (snap.durationSec > 0) {
-            seekTo((snap.durationSec * digit) / 10);
-          }
-          return;
-        }
+      const digit = digitFromEvent(e, effectiveBinding("playerJumpDigits", overrides));
+      if (digit != null) {
+        e.preventDefault();
+        if (digit === 0) seekTo(0);
+        else if (snap.durationSec > 0) seekTo((snap.durationSec * digit) / 10);
+        return;
       }
     };
     const releaseHold = () => {
