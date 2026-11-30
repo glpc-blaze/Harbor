@@ -54,6 +54,20 @@ import { WindowControlButtons } from "./window-control-buttons";
 import { IdentifySongButton } from "@/components/identify-song-button";
 import { FullscreenClock } from "@/components/player/fullscreen-clock";
 import { TitleWordmark } from "./title-wordmark";
+import { ExtraControl, isExtraControl, type ExtraButtonStyle } from "./extra-controls";
+import type { PlayerExtras } from "./player-extras";
+
+const stremioExtraButton: ExtraButtonStyle = ({
+  onClick,
+  ariaLabel,
+  active,
+  disabled,
+  children,
+}) => (
+  <StremioBtn onClick={onClick} ariaLabel={ariaLabel} active={active} disabled={disabled}>
+    {children}
+  </StremioBtn>
+);
 
 function qualityInfoOn(): boolean {
   try {
@@ -146,6 +160,7 @@ export type StremioRenderCtx = {
   onDownloadReset?: () => void;
   onOpenDvr?: () => void;
   homeServerQualityControl?: ReactNode;
+  extras?: PlayerExtras;
 };
 
 function getStremioState(id: PlayerControlId, ctx: StremioRenderCtx): string | undefined {
@@ -180,6 +195,14 @@ export function RenderedStremioControl({
   const tr = useT();
   const state = getStremioState(id, ctx);
   const iconUrl = getCustomIcon(ctx.customIcons, id, state);
+  if (isExtraControl(id)) {
+    return (
+      <ExtraControl
+        id={id}
+        ctx={{ extras: ctx.extras, editing: ctx.editing, Button: stremioExtraButton, iconSize: 26 }}
+      />
+    );
+  }
   if (iconUrl) {
     const custom = renderCustomIconControlStremio(id, ctx, iconUrl);
     if (custom !== undefined) return <>{custom}</>;
