@@ -21,6 +21,18 @@ test("unrelated rerenders cannot replace the live clock with a stale snapshot be
   assert.equal(h.writes.at(-1)?.[1], 605000);
 });
 
+test("playback history uses the raw season the picker reads, not the IMDb-mapped one", () => {
+  const h = resumeAutosaveHarness();
+  const p = playbackParams();
+  p.src.streamRef = { infoHash: "mapped", addonId: "aiostreams" };
+  p.src.episode = { ...p.src.episode, imdbSeason: 3 };
+  h.render(p);
+  h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: 300, durationSec: 3600 } });
+  h.clock(300);
+  h.tick();
+  assert.deepEqual(h.history.at(-1)?.slice(2), [1, 1]);
+});
+
 test("seeking backwards saves the actual new position instead of the furthest position", () => {
   const h = resumeAutosaveHarness();
   const p = playbackParams();
