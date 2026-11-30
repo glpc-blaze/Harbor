@@ -474,7 +474,6 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   const ab = useAbLoop({
     bridgeRef,
     durationSec: snap.durationSec,
-    enabled: quickToolsEnabled,
     resetKey: src.url,
   });
   const sleep = useSleepTimer({
@@ -1157,6 +1156,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     toggleDvr: () => setDvrOpen((v) => !v),
     sleep,
     quickToolsEnabled,
+    ab,
     frameGrab,
     onToggleAnime4k: () => {
       if (!anime4k.available) {

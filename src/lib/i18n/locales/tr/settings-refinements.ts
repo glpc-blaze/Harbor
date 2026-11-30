@@ -851,6 +851,18 @@ const settingsRefinements: Record<string, string> = {
     "Video klibi kaydet'in bulunduğunuz yerden geriye doğru sayarak kaç saniye tuttuğu.",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "Videonun son saniyelerini, Klip uzunluğuna göre, sesli bir klip olarak altyazılı ya da altyazısız kaydeder. Pictures/Harbor klasörüne kaydeder.",
+  "Cycle subtitles backward": "Altyazıları geriye doğru değiştir",
+  "Cycle through subtitle tracks in reverse order.":
+    "Altyazı parçaları arasında ters sırayla geçiş yapar.",
+  "Set loop start (A)": "Döngü başlangıcını ayarla (A)",
+  "Mark where the A-B loop starts.": "A-B döngüsünün başladığı yeri işaretler.",
+  "Set loop end (B)": "Döngü sonunu ayarla (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B döngüsünün bittiği yeri işaretler; ardından oynatma iki işaret arasında tekrarlanır.",
+  "Clear the A-B loop and play on normally.":
+    "A-B döngüsünü temizler ve normal şekilde oynatmaya devam eder.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Değiştirmek için herhangi bir kısayola tıklayın. Kayıt sırasında iptal etmek için Esc’ye basın. Shift dikkate alınır, yani K ile Shift+K farklı işler yapabilir.",
 };
 
 export default settingsRefinements;

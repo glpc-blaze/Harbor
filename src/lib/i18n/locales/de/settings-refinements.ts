@@ -864,6 +864,17 @@ const settingsRefinements: Record<string, string> = {
     "Wie viele Sekunden „Videoclip speichern“ behält, rückwärts gezählt ab der aktuellen Stelle.",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "Speichert die letzten Sekunden des Videos (laut Cliplänge) als Clip mit Ton, wahlweise mit oder ohne Untertitel. Speichert in Pictures/Harbor.",
+  "Cycle subtitles backward": "Untertitel rückwärts durchschalten",
+  "Cycle through subtitle tracks in reverse order.":
+    "Untertitelspuren in umgekehrter Reihenfolge durchschalten.",
+  "Set loop start (A)": "Schleifenstart setzen (A)",
+  "Mark where the A-B loop starts.": "Markiert, wo die A-B-Schleife beginnt.",
+  "Set loop end (B)": "Schleifenende setzen (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Markiert, wo die A-B-Schleife endet; danach wird zwischen beiden Marken wiederholt.",
+  "Clear the A-B loop and play on normally.": "A-B-Schleife löschen und normal weiterspielen.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Klicke auf eine Belegung, um sie zu ändern. Drücke Esc während der Aufnahme zum Abbrechen. Umschalt zählt mit, K und Umschalt+K können also Unterschiedliches tun.",
 };
 
 export default settingsRefinements;

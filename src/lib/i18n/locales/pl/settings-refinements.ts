@@ -851,6 +851,17 @@ const settingsRefinements: Record<string, string> = {
     "Ile sekund zachowuje Zapisz klip wideo, licząc wstecz od bieżącego miejsca.",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "Zapisuje ostatnie sekundy filmu (zgodnie z długością klipu) jako klip z dźwiękiem, z napisami lub bez. Zapisuje w Pictures/Harbor.",
+  "Cycle subtitles backward": "Przełączaj napisy wstecz",
+  "Cycle through subtitle tracks in reverse order.":
+    "Przełącza ścieżki napisów w odwrotnej kolejności.",
+  "Set loop start (A)": "Ustaw początek pętli (A)",
+  "Mark where the A-B loop starts.": "Zaznacza, gdzie zaczyna się pętla A-B.",
+  "Set loop end (B)": "Ustaw koniec pętli (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Zaznacza, gdzie kończy się pętla A-B; potem odtwarzanie powtarza się między znacznikami.",
+  "Clear the A-B loop and play on normally.": "Usuwa pętlę A-B i odtwarza dalej normalnie.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Kliknij skrót, aby go zmienić. Naciśnij Esc podczas przechwytywania, aby anulować. Shift jest rozróżniany, więc K i Shift+K mogą robić różne rzeczy.",
 };
 
 export default settingsRefinements;

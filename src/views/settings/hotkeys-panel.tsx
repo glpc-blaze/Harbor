@@ -9,6 +9,7 @@ import {
   formatBindingForDisplay,
   isModifierOnly,
   isTypingTarget,
+  sharesKeys,
   type HotkeyDef,
   type HotkeyId,
   type HotkeyScope,
@@ -105,7 +106,7 @@ export function HotkeysPanel() {
       const dupe = HOTKEYS.find(
         (h) =>
           h.id !== capturing &&
-          h.scope === HOTKEY_MAP[capturing].scope &&
+          sharesKeys(h.scope, HOTKEY_MAP[capturing].scope) &&
           effectiveBinding(h.id, overrides) === binding,
       );
       if (dupe) {
@@ -175,7 +176,7 @@ export function HotkeysPanel() {
         <>
           <p className={`max-w-[70ch] ${ROW_DESC}`}>
             {t(
-              "Click any binding to rebind it. Press Esc while capturing to cancel. Letters ignore Shift (so K and Shift+K trigger the same action).",
+              "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.",
             )}
           </p>
 

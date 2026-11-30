@@ -2,7 +2,14 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import { writePlayerPrefs } from "@/lib/player-prefs";
 import { writePlayerVolume } from "@/lib/player-volume";
-import { createHotkeyMatcher, isPlayerHotkeyTarget, isTypingTarget } from "@/lib/hotkeys";
+import {
+  createHotkeyMatcher,
+  effectiveBinding,
+  eventToUnshiftedBinding,
+  isPlayerHotkeyTarget,
+  isTypingTarget,
+  type HotkeyId,
+} from "@/lib/hotkeys";
 import { isWindowsDesktop } from "@/lib/platform";
 import { isRtxHdrBlocked, isRtxVsrBlocked } from "@/lib/player/rtx-video-policy";
 import { mediaKeyGate } from "@/lib/media-session";
@@ -36,7 +43,7 @@ export function useKeyboardShortcuts(params: {
   toggleFullscreen: () => void;
   togglePip?: () => void;
   fullscreen: boolean;
-  cycleSubtitles: () => void;
+  cycleSubtitles: (direction: 1 | -1) => void;
   cycleAudio?: () => void;
   onSubSize?: (direction: 1 | -1) => void;
   setShowStats: (updater: (prev: boolean) => boolean) => void;
@@ -69,6 +76,9 @@ export function useKeyboardShortcuts(params: {
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   onOsd?: (feedback: ActionFeedback) => void;
   onSpeedFeedback?: (rate: number) => void;
+  onLoopStart?: () => void;
+  onLoopEnd?: () => void;
+  onLoopClear?: () => void;
 }) {
   const {
     bridgeRef,
@@ -116,6 +126,9 @@ export function useKeyboardShortcuts(params: {
     onVolumeFeedback,
     onOsd,
     onSpeedFeedback,
+    onLoopStart,
+    onLoopEnd,
+    onLoopClear,
   } = params;
   const t = useT();
   const { settings, update } = useSettings();
@@ -200,6 +213,9 @@ export function useKeyboardShortcuts(params: {
       if (isTypingTarget(e)) return;
 
       const match = createHotkeyMatcher(e, overrides, "Player");
+      // Shift picks the fine step for these, so Shift plus their key still reaches them.
+      const matchOrShifted = (id: HotkeyId) =>
+        match(id) || (e.shiftKey && eventToUnshiftedBinding(e) === effectiveBinding(id, overrides));
       const seekBy = (delta: number) => {
         seekStep(delta);
         onOsd?.({
@@ -347,7 +363,7 @@ export function useKeyboardShortcuts(params: {
         onFrameStep(-1);
         return;
       }
-      if (match("playerVolumeUp")) {
+      if (matchOrShifted("playerVolumeUp")) {
         e.preventDefault();
         const step = e.shiftKey ? 0.5 : 0.05;
         const max =
@@ -362,7 +378,7 @@ export function useKeyboardShortcuts(params: {
         if (settings.playerVolumeSfx) SFX.volumeChange(true);
         return;
       }
-      if (match("playerVolumeDown")) {
+      if (matchOrShifted("playerVolumeDown")) {
         e.preventDefault();
         const step = e.shiftKey ? 0.5 : 0.05;
         const max =
@@ -444,7 +460,27 @@ export function useKeyboardShortcuts(params: {
       }
       if (match("playerSubtitleCycle") || match("playerSubtitleCycleAlt")) {
         e.preventDefault();
-        cycleSubtitles();
+        cycleSubtitles(1);
+        return;
+      }
+      if (match("playerSubtitleCycleBack")) {
+        e.preventDefault();
+        cycleSubtitles(-1);
+        return;
+      }
+      if (match("playerLoopStart") && onLoopStart) {
+        e.preventDefault();
+        if (!e.repeat) onLoopStart();
+        return;
+      }
+      if (match("playerLoopEnd") && onLoopEnd) {
+        e.preventDefault();
+        if (!e.repeat) onLoopEnd();
+        return;
+      }
+      if (match("playerLoopClear") && onLoopClear) {
+        e.preventDefault();
+        if (!e.repeat) onLoopClear();
         return;
       }
       if (match("playerNextEpisode") && hasNextEp && onNextEp) {
@@ -520,7 +556,7 @@ export function useKeyboardShortcuts(params: {
         onSpeedFeedback?.(r);
         return;
       }
-      if (match("playerSubDelayDown")) {
+      if (matchOrShifted("playerSubDelayDown")) {
         e.preventDefault();
         const step = e.shiftKey ? 0.05 : 0.1;
         const delay = round2(snap.subDelaySec - step);
@@ -529,7 +565,7 @@ export function useKeyboardShortcuts(params: {
         writePlayerPrefs(metaId, { subDelaySec: delay });
         return;
       }
-      if (match("playerSubDelayUp")) {
+      if (matchOrShifted("playerSubDelayUp")) {
         e.preventDefault();
         const step = e.shiftKey ? 0.05 : 0.1;
         const delay = round2(snap.subDelaySec + step);
@@ -694,6 +730,9 @@ export function useKeyboardShortcuts(params: {
     onOsd,
     t,
     onSpeedFeedback,
+    onLoopStart,
+    onLoopEnd,
+    onLoopClear,
     settings.playerEscExitsFullscreen,
     settings.playerConfirmLeave,
     settings.playerVolumeSfx,

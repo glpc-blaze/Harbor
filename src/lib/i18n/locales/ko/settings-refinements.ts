@@ -835,6 +835,16 @@ const settingsRefinements: Record<string, string> = {
     "동영상 클립 저장이 현재 위치에서 거슬러 올라가 보관하는 초 수입니다.",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "클립 길이에 맞춰 영상의 마지막 몇 초를 오디오가 있는 클립으로 저장합니다. 자막 포함 여부를 고를 수 있습니다. Pictures/Harbor에 저장합니다.",
+  "Cycle subtitles backward": "자막 역순 전환",
+  "Cycle through subtitle tracks in reverse order.": "자막 트랙을 역순으로 전환합니다.",
+  "Set loop start (A)": "반복 시작 지정 (A)",
+  "Mark where the A-B loop starts.": "A-B 반복이 시작될 위치를 지정합니다.",
+  "Set loop end (B)": "반복 끝 지정 (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B 반복이 끝날 위치를 지정합니다. 이후 두 지점 사이를 반복 재생합니다.",
+  "Clear the A-B loop and play on normally.": "A-B 반복을 해제하고 평소대로 재생합니다.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "단축키를 클릭해 변경하세요. 입력 중 Esc를 누르면 취소됩니다. Shift도 구분하므로 K와 Shift+K에 서로 다른 기능을 지정할 수 있습니다.",
 };
 
 export default settingsRefinements;
