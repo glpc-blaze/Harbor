@@ -839,6 +839,14 @@ const settingsRefinements: Record<string, string> = {
     "اعرض سرعة التشغيل عند تغييرها باختصار أو من قائمة السرعة.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "جهاز التحكم هذا غير مقترن. امسح رمز QR في إعدادات Harbor على حاسوبك مرة أخرى.",
+  "Pair {name} with this Harbor?": "هل تريد إقران {name} مع Harbor هذا؟",
+  "Type this code on that computer. Only pair computers you trust.":
+    "اكتب هذا الرمز على ذلك الحاسوب. لا تقرن إلا الحواسيب التي تثق بها.",
+  "Another computer": "حاسوب آخر",
+  "Paired computers": "الحواسيب المقترنة",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "اقترنت هذه الحواسيب مع Harbor هذا ويمكنها إرسال عناوين إليه عبر Play on.",
+  "No computer has paired with this Harbor yet.": "لم يقترن أي حاسوب مع Harbor هذا بعد.",
   "This theme's script is turned off": "البرنامج النصي لهذا المظهر متوقف",
   "This theme's script is running": "البرنامج النصي لهذا المظهر يعمل",
   "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":

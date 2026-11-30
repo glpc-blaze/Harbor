@@ -824,6 +824,15 @@ const settingsRefinements: Record<string, string> = {
     "Tampilkan kecepatan putar saat Anda mengubahnya dengan pintasan atau menu kecepatan.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Remote ini belum dipasangkan. Pindai lagi kode QR di pengaturan Harbor pada komputer Anda.",
+  "Pair {name} with this Harbor?": "Pasangkan {name} dengan Harbor ini?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Ketik kode ini di komputer tersebut. Pasangkan hanya komputer yang Anda percayai.",
+  "Another computer": "Komputer lain",
+  "Paired computers": "Komputer yang dipasangkan",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Komputer ini sudah dipasangkan dengan Harbor ini dan dapat mengirim judul dengan Play on.",
+  "No computer has paired with this Harbor yet.":
+    "Belum ada komputer yang dipasangkan dengan Harbor ini.",
   "This theme's script is turned off": "Skrip tema ini dimatikan",
   "This theme's script is running": "Skrip tema ini sedang berjalan",
   "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":

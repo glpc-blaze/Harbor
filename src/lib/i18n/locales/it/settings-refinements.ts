@@ -830,6 +830,15 @@ const settingsRefinements: Record<string, string> = {
     "Mostra la velocità di riproduzione quando la cambi con una scorciatoia o il menu della velocità.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Questo telecomando non è associato. Scansiona di nuovo il codice QR nelle impostazioni di Harbor sul tuo computer.",
+  "Pair {name} with this Harbor?": "Associare {name} a questo Harbor?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Digita questo codice su quel computer. Associa solo computer di cui ti fidi.",
+  "Another computer": "Un altro computer",
+  "Paired computers": "Computer associati",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Questi computer sono associati a questo Harbor e possono inviargli titoli con Play on.",
+  "No computer has paired with this Harbor yet.":
+    "Nessun computer è ancora associato a questo Harbor.",
   "This theme's script is turned off": "Lo script di questo tema è disattivato",
   "This theme's script is running": "Lo script di questo tema è in esecuzione",
   "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":

@@ -818,6 +818,14 @@ const settingsRefinements: Record<string, string> = {
     "Hiển thị tốc độ phát khi bạn thay đổi bằng phím tắt hoặc menu tốc độ.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Điều khiển này chưa được ghép nối. Hãy quét lại mã QR trong phần cài đặt Harbor trên máy tính.",
+  "Pair {name} with this Harbor?": "Ghép nối {name} với Harbor này?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Nhập mã này trên máy tính đó. Chỉ ghép nối các máy tính bạn tin tưởng.",
+  "Another computer": "Máy tính khác",
+  "Paired computers": "Máy tính đã ghép nối",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Các máy tính này đã ghép nối với Harbor này và có thể gửi nội dung đến nó bằng Play on.",
+  "No computer has paired with this Harbor yet.": "Chưa có máy tính nào ghép nối với Harbor này.",
   "This theme's script is turned off": "Tập lệnh của chủ đề này đang tắt",
   "This theme's script is running": "Tập lệnh của chủ đề này đang chạy",
   "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
