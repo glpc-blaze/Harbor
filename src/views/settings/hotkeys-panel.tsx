@@ -15,12 +15,16 @@ import {
 } from "@/lib/hotkeys";
 import { isBackKey } from "@/lib/keyboard-navigation/geometry";
 import {
+  CLIP_LENGTH_MAX_SEC,
+  CLIP_LENGTH_MIN_SEC,
+  CLIP_LENGTH_PRESETS,
   HALF_SPEED_MAX,
   HALF_SPEED_MIN,
   SEEK_STEP_MAX_SEC,
   SEEK_STEP_MIN_SEC,
   SPEED_STEP_MAX,
   SPEED_STEP_MIN,
+  sanitizeClipLength,
   sanitizeHalfSpeedRate,
   sanitizeSeekStep,
   sanitizeSpeedStep,
@@ -313,6 +317,23 @@ export function HotkeysPanel() {
               onBack={(seekBackStepLongSec) => update({ seekBackStepLongSec })}
               onForward={(seekForwardStepLongSec) => update({ seekForwardStepLongSec })}
             />
+            <SettingRow
+              label={t("Clip length")}
+              desc={t("How many seconds Save video clip keeps, counting back from where you are.")}
+            >
+              <NumberField
+                value={settings.clipLengthSec}
+                min={CLIP_LENGTH_MIN_SEC}
+                max={CLIP_LENGTH_MAX_SEC}
+                step={1}
+                suffix="s"
+                presets={[...CLIP_LENGTH_PRESETS]}
+                format={(n) => `${n}s`}
+                sanitize={(n) => sanitizeClipLength(n, settings.clipLengthSec)}
+                ariaLabel={t("Clip length")}
+                onChange={(clipLengthSec) => update({ clipLengthSec })}
+              />
+            </SettingRow>
             <SettingRow
               label={t("Slow speed")}
               desc={t("The speed the Toggle slow speed shortcut switches to from normal speed.")}

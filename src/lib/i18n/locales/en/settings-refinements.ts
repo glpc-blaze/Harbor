@@ -843,6 +843,16 @@ const settingsRefinements: Record<string, string> = {
   "Lock player controls": "Lock player controls",
   "Previous channel": "Previous channel",
   "Previous channel (Live TV)": "Previous channel (Live TV)",
+  "Record GIF": "Record GIF",
+  "Stop GIF recording": "Stop GIF recording",
+  "Saving GIF…": "Saving GIF…",
+  "Save video clip": "Save video clip",
+  "Save the last {n} seconds": "Save the last {n} seconds",
+  "Clip length": "Clip length",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "How many seconds Save video clip keeps, counting back from where you are.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.",
 };
 
 export default settingsRefinements;

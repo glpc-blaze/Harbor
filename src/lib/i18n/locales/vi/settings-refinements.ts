@@ -833,6 +833,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Chạy tập lệnh của chủ đề này",
   "Turn off script": "Tắt tập lệnh",
   "Previous channel (Live TV)": "Kênh trước (TV trực tiếp)",
+  "Stop GIF recording": "Dừng quay GIF",
+  "Save the last {n} seconds": "Lưu {n} giây gần nhất",
+  "Clip length": "Độ dài clip",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Số giây mà Lưu clip video giữ lại, tính ngược từ vị trí hiện tại.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Lưu những giây cuối của video, theo Độ dài clip, thành clip có âm thanh, có hoặc không có phụ đề. Lưu vào Pictures/Harbor.",
 };
 
 export default settingsRefinements;

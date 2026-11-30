@@ -7,7 +7,12 @@ import {
 } from "@/lib/theme";
 import { languageName } from "@/lib/subtitles/language";
 import { ORIGINAL_AUDIO_LANG } from "@/lib/player/audio-language";
-import { sanitizeHalfSpeedRate, sanitizeSeekStep, sanitizeSpeedStep } from "@/lib/seek-step";
+import {
+  sanitizeClipLength,
+  sanitizeHalfSpeedRate,
+  sanitizeSeekStep,
+  sanitizeSpeedStep,
+} from "@/lib/seek-step";
 import { migrateModelId, providerTabFor } from "@/lib/ai-models";
 import {
   sanitizeFullscreenClockFormat,
@@ -562,8 +567,8 @@ export function parseStoredSettings(raw: string | null): {
         ...parsed.letterboxd,
       },
       preferredSubLangs: (parsed.preferredSubLangs ?? DEFAULT.preferredSubLangs).map(languageName),
-      preferredAudioLangs: (parsed.preferredAudioLangs ?? DEFAULT.preferredAudioLangs).map((lang) =>
-        lang === ORIGINAL_AUDIO_LANG ? lang : languageName(lang),
+      preferredAudioLangs: (parsed.preferredAudioLangs ?? DEFAULT.preferredAudioLangs).map(
+        (lang) => (lang === ORIGINAL_AUDIO_LANG ? lang : languageName(lang)),
       ),
       castAlwaysTranscode: parsed.castAlwaysTranscode ?? DEFAULT.castAlwaysTranscode,
       mangaUpscaleQuality: parsed.mangaUpscaleQuality === "best" ? "best" : "fast",
@@ -607,6 +612,7 @@ export function parseStoredSettings(raw: string | null): {
         parsed.seekForwardStepLongSec,
         DEFAULT.seekForwardStepLongSec,
       ),
+      clipLengthSec: sanitizeClipLength(parsed.clipLengthSec, DEFAULT.clipLengthSec),
       halfSpeedRate: sanitizeHalfSpeedRate(parsed.halfSpeedRate, DEFAULT.halfSpeedRate),
       speedDownStep: sanitizeSpeedStep(parsed.speedDownStep, DEFAULT.speedDownStep),
       speedUpStep: sanitizeSpeedStep(parsed.speedUpStep, DEFAULT.speedUpStep),

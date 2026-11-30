@@ -1,5 +1,8 @@
 import { Captions, CaptionsOff, Loader2, Scissors, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { useSettings } from "@/lib/settings";
+import { DEFAULT } from "@/lib/settings/defaults";
+import { sanitizeClipLength } from "@/lib/seek-step";
 
 export function ClipChooser({
   open,
@@ -13,6 +16,7 @@ export function ClipChooser({
   onClose: () => void;
 }) {
   const t = useT();
+  const seconds = sanitizeClipLength(useSettings().settings.clipLengthSec, DEFAULT.clipLengthSec);
   if (saving) {
     return (
       <div className="pointer-events-none absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2">
@@ -29,7 +33,9 @@ export function ClipChooser({
       <div className="pointer-events-auto flex flex-col gap-3.5 rounded-2xl border border-white/15 bg-black/85 p-5 text-white backdrop-blur-xl shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)]">
         <div className="flex items-center gap-2">
           <Scissors size={15} strokeWidth={2.2} className="text-white/80" />
-          <span className="text-[13.5px] font-semibold">{t("Save the last 30 seconds")}</span>
+          <span className="text-[13.5px] font-semibold">
+            {t("Save the last {n} seconds", { n: seconds })}
+          </span>
           <button
             type="button"
             onClick={onClose}

@@ -11,10 +11,9 @@ import {
 import type { FrameGrabToast } from "./use-frame-grab";
 import type { PlayerSrc } from "@/lib/view";
 
-const CLIP_SECONDS = 30;
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
-export function useClipRecorder(params: { src: PlayerSrc }): {
+export function useClipRecorder(params: { src: PlayerSrc; seconds: number }): {
   saving: boolean;
   chooserOpen: boolean;
   toast: FrameGrabToast | null;
@@ -22,7 +21,7 @@ export function useClipRecorder(params: { src: PlayerSrc }): {
   closeChooser: () => void;
   saveClip: (withSubs: boolean) => void;
 } {
-  const { src } = params;
+  const { src, seconds } = params;
   const [saving, setSaving] = useState(false);
   const [chooserOpen, setChooserOpen] = useState(false);
   const [toast, setToast] = useState<FrameGrabToast | null>(null);
@@ -49,7 +48,7 @@ export function useClipRecorder(params: { src: PlayerSrc }): {
         const outPath = dir ? await joinPath(dir, filename) : filename;
         const result = await invoke<{ path: string; duration: number }>("mpv_clip_save", {
           withSubs,
-          beforeSec: CLIP_SECONDS,
+          beforeSec: seconds,
           outPath,
         });
         setToast({
@@ -70,7 +69,7 @@ export function useClipRecorder(params: { src: PlayerSrc }): {
         dismissRef.current = window.setTimeout(() => setToast(null), 6000);
       }
     },
-    [src],
+    [src, seconds],
   );
 
   useEffect(

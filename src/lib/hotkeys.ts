@@ -223,7 +223,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Playback",
     label: "Save video clip",
     description:
-      "Save the last 30 seconds as a video clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.",
+      "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.",
     defaultBinding: "c",
   },
   {

@@ -813,6 +813,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "इस थीम की स्क्रिप्ट चलाएँ",
   "Turn off script": "स्क्रिप्ट बंद करें",
   "Previous channel (Live TV)": "पिछला चैनल (लाइव TV)",
+  "Stop GIF recording": "GIF रिकॉर्डिंग रोकें",
+  "Save the last {n} seconds": "पिछले {n} सेकंड सेव करें",
+  "Clip length": "क्लिप की लंबाई",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "वीडियो क्लिप सेव करें मौजूदा जगह से पीछे गिनते हुए कितने सेकंड रखता है।",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "वीडियो के आख़िरी सेकंड (क्लिप की लंबाई के अनुसार) ऑडियो सहित क्लिप के रूप में सेव करें, सबटाइटल के साथ या बिना। Pictures/Harbor में सेव होता है।",
 };
 
 export default settingsRefinements;

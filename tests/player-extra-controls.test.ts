@@ -10,6 +10,7 @@ import {
   DEFAULT_STREMIO_CONFIG,
   CONTROL_META,
 } from "../src/lib/player-chrome.ts";
+import { sanitizeClipLength } from "../src/lib/seek-step.ts";
 
 function loadExtras() {
   const compiled = ts.transpileModule(
@@ -95,9 +96,48 @@ test("lock and previous channel call their actions and only show when they can r
   assert.match(render("prev-channel", {}, true), /disabled=""/);
 });
 
+test("the GIF button follows the recorder's state and the clip button opens the chooser", () => {
+  const { ExtraControl } = loadExtras();
+  const gif = (state: string) =>
+    renderToStaticMarkup(
+      React.createElement(ExtraControl, {
+        id: "gif-record",
+        ctx: { extras: { gif: { state, toggle: () => {} } }, Button, iconSize: 22 },
+      }),
+    );
+  assert.match(gif("idle"), /data-tip="Record GIF \[playerGifRecord\]"/);
+  assert.match(gif("recording"), /aria-label="Stop GIF recording"/);
+  assert.match(gif("encoding"), /disabled=""/, "no second press while the GIF saves");
+  const clip = renderToStaticMarkup(
+    React.createElement(ExtraControl, {
+      id: "clip-record",
+      ctx: { extras: { onClip: () => {} }, Button, iconSize: 22 },
+    }),
+  );
+  assert.match(clip, /data-tip="Save video clip \[playerClipRecord\]"/);
+});
+
+test("clip length keeps whole seconds inside mpv's reach and defaults to 30", () => {
+  assert.equal(sanitizeClipLength(45, 30), 45);
+  assert.equal(sanitizeClipLength(12.6, 30), 13);
+  assert.equal(sanitizeClipLength(2, 30), 30);
+  assert.equal(sanitizeClipLength(600, 30), 30);
+  assert.equal(sanitizeClipLength("60", 30), 30);
+  const recorder = readFileSync("src/views/player/hooks/use-clip-recorder.ts", "utf8");
+  assert.match(recorder, /beforeSec: seconds/);
+  assert.match(readFileSync("src/lib/settings/defaults.ts", "utf8"), /clipLengthSec: 30,/);
+});
+
 test("the new buttons ship hidden in both layouts so no bar changes on update", () => {
   for (const config of [DEFAULT_DEFAULT_CONFIG, DEFAULT_STREMIO_CONFIG]) {
-    for (const id of ["reload-source", "restart-server", "screen-lock", "prev-channel"] as const) {
+    for (const id of [
+      "reload-source",
+      "restart-server",
+      "screen-lock",
+      "prev-channel",
+      "gif-record",
+      "clip-record",
+    ] as const) {
       const entry = config.controls.find((c) => c.id === id);
       assert.ok(entry, id);
       assert.equal(entry.hidden, true, id);

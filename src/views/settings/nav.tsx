@@ -6733,6 +6733,13 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["clip last 30 seconds", "save clip", "video capture", "c key", "clip with audio"],
   },
   {
+    label: "Clip length",
+    section: "hotkeys",
+    tab: "behaviour",
+    anchorTitle: "Behavior",
+    keywords: ["clip length", "clip seconds", "longer clip", "save video clip", "clip duration"],
+  },
+  {
     label: "Toggle Anime4K",
     section: "hotkeys",
     tab: "keys",

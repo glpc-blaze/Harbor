@@ -854,6 +854,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "تشغيل البرنامج النصي لهذا المظهر",
   "Turn off script": "إيقاف البرنامج النصي",
   "Previous channel (Live TV)": "القناة السابقة (البث المباشر)",
+  "Stop GIF recording": "إيقاف تسجيل GIF",
+  "Save the last {n} seconds": "حفظ آخر {n} ثانية",
+  "Clip length": "طول المقطع",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "عدد الثواني التي يحفظها «حفظ مقطع الفيديو»، بالعد إلى الوراء من موضعك الحالي.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "حفظ آخر ثوانٍ من الفيديو، بحسب «طول المقطع»، كمقطع مع الصوت، مع اختيار إظهار الترجمة أو إخفائها. يُحفظ في Pictures/Harbor.",
 };
 
 export default settingsRefinements;

@@ -828,6 +828,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "이 테마의 스크립트 실행",
   "Turn off script": "스크립트 끄기",
   "Previous channel (Live TV)": "이전 채널(라이브 TV)",
+  "Stop GIF recording": "GIF 녹화 중지",
+  "Save the last {n} seconds": "최근 {n}초 저장",
+  "Clip length": "클립 길이",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "동영상 클립 저장이 현재 위치에서 거슬러 올라가 보관하는 초 수입니다.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "클립 길이에 맞춰 영상의 마지막 몇 초를 오디오가 있는 클립으로 저장합니다. 자막 포함 여부를 고를 수 있습니다. Pictures/Harbor에 저장합니다.",
 };
 
 export default settingsRefinements;
