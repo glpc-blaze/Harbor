@@ -10,6 +10,7 @@ import {
   tmdbEnglishTitle,
   tmdbLanguageBase,
 } from "@/lib/providers/tmdb/tmdb-title-fallback";
+import { safeFetch } from "@/lib/safe-fetch";
 import { loadStoredSettings } from "@/lib/settings/load";
 
 const metaHydrateCache = new Map<string, Promise<Meta | null>>();
@@ -54,7 +55,7 @@ export async function hydrateLibraryMeta(
         const languageBase = tmdbLanguageBase(language);
         const wantsTranslations =
           settings.translateTitles && !!languageBase && languageBase !== "en";
-        const r = await fetch(
+        const r = await safeFetch(
           `https://api.themoviedb.org/3/${tmdbType}/${tmdbId}?api_key=${tmdbKey}&language=${encodeURIComponent(language)}${wantsTranslations ? "&append_to_response=translations" : ""}`,
         );
         if (r.ok) {

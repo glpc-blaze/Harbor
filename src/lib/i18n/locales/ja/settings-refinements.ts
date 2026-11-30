@@ -824,6 +824,12 @@ const settingsRefinements: Record<string, string> = {
     "ショートカットや速度メニューで再生速度を変えたときに表示します。",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "このリモコンはペアリングされていません。パソコンの Harbor の設定にある QR コードをもう一度読み取ってください。",
+  "This theme's script is turned off": "このテーマのスクリプトはオフです",
+  "This theme's script is running": "このテーマのスクリプトは実行中です",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "テーマのスクリプトは Harbor とあなたのファイルに完全にアクセスできます。信頼できるテーマのスクリプトだけを実行してください。",
+  "Run this theme's script": "このテーマのスクリプトを実行",
+  "Turn off script": "スクリプトをオフにする",
 };
 
 export default settingsRefinements;

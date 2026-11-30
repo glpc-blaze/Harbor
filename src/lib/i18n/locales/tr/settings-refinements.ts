@@ -828,6 +828,12 @@ const settingsRefinements: Record<string, string> = {
     "Oynatma hızını kısayol veya hız menüsüyle değiştirdiğinizde gösterir.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Bu kumanda eşlenmemiş. Bilgisayarınızdaki Harbor ayarlarında QR kodunu yeniden tarayın.",
+  "This theme's script is turned off": "Bu temanın betiği kapalı",
+  "This theme's script is running": "Bu temanın betiği çalışıyor",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Tema betikleri Harbor'a ve dosyalarınıza tam erişim alır. Yalnızca güvendiğiniz bir temanın betiğini çalıştırın.",
+  "Run this theme's script": "Bu temanın betiğini çalıştır",
+  "Turn off script": "Betiği kapat",
 };
 
 export default settingsRefinements;

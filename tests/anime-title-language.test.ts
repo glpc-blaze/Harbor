@@ -106,19 +106,16 @@ function load({
     const titles = KITSU_TITLES[id];
     return { ok: !!titles, json: async () => ({ data: { attributes: { titles } } }) };
   };
+  mocks["@/lib/safe-fetch"] = { safeFetch: fetchStub };
   const source = readFileSync("src/lib/anime-title.ts", "utf8");
   const code = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   const exports: Record<string, (...args: never[]) => unknown> = {};
-  new Function("require", "exports", "fetch", code)(
-    (id: string) => {
-      assert.ok(id in mocks, `unexpected import ${id}`);
-      return mocks[id];
-    },
-    exports,
-    fetchStub,
-  );
+  new Function("require", "exports", code)((id: string) => {
+    assert.ok(id in mocks, `unexpected import ${id}`);
+    return mocks[id];
+  }, exports);
   return exports as unknown as {
     resolvePreferredAnimeTitle: (
       id: string,

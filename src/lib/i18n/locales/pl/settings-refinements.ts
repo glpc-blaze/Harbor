@@ -828,6 +828,12 @@ const settingsRefinements: Record<string, string> = {
     "Pokazuje prędkość odtwarzania, gdy zmieniasz ją skrótem lub w menu prędkości.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Ten pilot nie jest sparowany. Zeskanuj ponownie kod QR w ustawieniach Harbor na komputerze.",
+  "This theme's script is turned off": "Skrypt tego motywu jest wyłączony",
+  "This theme's script is running": "Skrypt tego motywu działa",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Skrypty motywów mają pełny dostęp do Harbor i Twoich plików. Uruchamiaj tylko skrypt z motywu, któremu ufasz.",
+  "Run this theme's script": "Uruchom skrypt tego motywu",
+  "Turn off script": "Wyłącz skrypt",
 };
 
 export default settingsRefinements;

@@ -824,6 +824,12 @@ const settingsRefinements: Record<string, string> = {
     "Show the playback speed when you change it with a shortcut or the speed menu.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.",
+  "This theme's script is turned off": "This theme's script is turned off",
+  "This theme's script is running": "This theme's script is running",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.",
+  "Run this theme's script": "Run this theme's script",
+  "Turn off script": "Turn off script",
 };
 
 export default settingsRefinements;
