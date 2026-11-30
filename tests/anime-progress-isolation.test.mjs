@@ -348,6 +348,7 @@ test("production bulk watched and unwatch keep the primary IMDb storage coordina
       "@/lib/cw-dismiss": { undismissCw: () => {} },
       "@/lib/anilist/sync": {},
       "@/lib/mal/sync": {},
+      "@/lib/simkl/anime-marks": { pushSimklAnimeMarks: async () => {} },
       "@/lib/settings": { useSettings: () => ({ settings: {} }) },
       "../helpers": { airedOnly },
       "./anime-season-key": { animeSeasonKey },

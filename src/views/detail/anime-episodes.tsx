@@ -57,6 +57,7 @@ import { AnimeAiBar } from "./anime-episodes/anime-ai-bar";
 import { useAnimeAiSearch } from "./anime-episodes/use-anime-ai-search";
 import { useAnimeProgressMap } from "./anime-episodes/use-anime-progress-map";
 import { useEntryTrackerWatched } from "./anime-episodes/use-entry-tracker-watched";
+import { useSimklAnimeWatched } from "./anime-episodes/use-simkl-anime-watched";
 import { useAnimePreferredSeason } from "./anime-episodes/use-anime-preferred-season";
 import { useAnimeTvdbPanel } from "./anime-episodes/use-anime-tvdb-panel";
 import { animeUpToEpisodeSlice } from "./anime-episodes/up-to-episodes";
@@ -720,6 +721,11 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     return changed ? out : filled;
   }, [baseDisplay, proxyImages, franchiseEpisodes, artwork, unairedIds, soloEntry]);
   const multiEntryWatched = useEntryTrackerWatched(displayEpisodes);
+  const simklBySource = useSimklAnimeWatched(
+    displayEpisodes,
+    [trackId, meta.id].find((id) => id && /^(kitsu|mal|anilist|anidb):\d+$/.test(id)) ?? null,
+    imdbId ?? (meta.id.startsWith("tt") ? meta.id : null),
+  );
   const displaySourceId = useMemo(() => {
     const ids = new Set<string>();
     for (const e of displayEpisodes) if (e.sourceMetaId != null) ids.add(e.sourceMetaId);
@@ -845,6 +851,7 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     entryMalWatched,
     entryAnilistBySource: multiEntryWatched.anilist,
     entryMalBySource: multiEntryWatched.mal,
+    simklBySource,
     mwVersion,
     settings,
   });
