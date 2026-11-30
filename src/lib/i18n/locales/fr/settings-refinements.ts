@@ -853,6 +853,17 @@ const settingsRefinements: Record<string, string> = {
     "Les scripts de thème ont un accès complet à Harbor et à vos fichiers. N'exécutez que le script d'un thème en qui vous avez confiance.",
   "Run this theme's script": "Exécuter le script de ce thème",
   "Turn off script": "Désactiver le script",
+  "Cycle subtitles backward": "Parcourir les sous-titres à rebours",
+  "Cycle through subtitle tracks in reverse order.":
+    "Parcourt les pistes de sous-titres dans l’ordre inverse.",
+  "Set loop start (A)": "Définir le début de la boucle (A)",
+  "Mark where the A-B loop starts.": "Marque le début de la boucle A-B.",
+  "Set loop end (B)": "Définir la fin de la boucle (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Marque la fin de la boucle A-B ; la lecture se répète ensuite entre les deux repères.",
+  "Clear the A-B loop and play on normally.": "Efface la boucle A-B et reprend la lecture normale.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Cliquez sur un raccourci pour le modifier. Appuyez sur Échap pendant la saisie pour annuler. Maj compte, donc K et Maj+K peuvent faire des choses différentes.",
 };
 
 export default settingsRefinements;

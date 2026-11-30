@@ -845,6 +845,18 @@ const settingsRefinements: Record<string, string> = {
     "Gli script dei temi hanno pieno accesso a Harbor e ai tuoi file. Esegui solo lo script di un tema di cui ti fidi.",
   "Run this theme's script": "Esegui lo script di questo tema",
   "Turn off script": "Disattiva script",
+  "Cycle subtitles backward": "Cambia sottotitoli all’indietro",
+  "Cycle through subtitle tracks in reverse order.":
+    "Scorre le tracce dei sottotitoli in ordine inverso.",
+  "Set loop start (A)": "Imposta inizio loop (A)",
+  "Mark where the A-B loop starts.": "Segna dove inizia il loop A-B.",
+  "Set loop end (B)": "Imposta fine loop (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Segna dove finisce il loop A-B; poi la riproduzione si ripete tra i due segni.",
+  "Clear the A-B loop and play on normally.":
+    "Cancella il loop A-B e continua la riproduzione normalmente.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Fai clic su una scorciatoia per cambiarla. Premi Esc durante l’acquisizione per annullare. Maiusc conta, quindi K e Maiusc+K possono fare cose diverse.",
 };
 
 export default settingsRefinements;
