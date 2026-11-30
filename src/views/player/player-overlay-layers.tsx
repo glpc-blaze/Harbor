@@ -64,7 +64,6 @@ export type PlayerOverlayLayersProps = {
   volumeHudPosition: VolumeHudPosition;
   speedIndicator: SpeedIndicatorState;
   speedHudPosition: VolumeHudPosition;
-  videoFillPill: string | null;
   actionIndicator: ActionIndicatorState;
   subDropToast: string | null;
   pipMode: boolean;
@@ -246,7 +245,6 @@ export const PlayerOverlayLayers = memo(function PlayerOverlayLayers(p: PlayerOv
         volumeHudPosition={p.volumeHudPosition}
         speedIndicator={p.speedIndicator}
         speedHudPosition={p.speedHudPosition}
-        videoFillPill={p.videoFillPill}
         actionIndicator={p.actionIndicator}
         subDropToast={p.subDropToast}
         contentAdvisory={p.contentAdvisory}

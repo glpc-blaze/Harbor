@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import type { PlayerBridge, PlayerSnapshot, TrackInfo } from "@/lib/player/bridge";
 import { writePlayerPrefs } from "@/lib/player-prefs";
 import { writePlayerVolume } from "@/lib/player-volume";
 import {
   createHotkeyMatcher,
+  digitFromEvent,
   effectiveBinding,
   eventToUnshiftedBinding,
   isPlayerHotkeyTarget,
@@ -28,6 +29,7 @@ import { dismissChatHistory } from "@/lib/together/chat-history-dismiss";
 import type { ActionFeedback } from "@/components/player/action-indicator";
 import { fmtTime } from "@/components/player/transport/transport-utils";
 import { useT } from "@/lib/i18n";
+import { subtitleTrackLanguageLabel } from "@/lib/subtitles/track-label";
 
 export function useKeyboardShortcuts(params: {
   bridgeRef: RefObject<PlayerBridge | null>;
@@ -43,7 +45,7 @@ export function useKeyboardShortcuts(params: {
   toggleFullscreen: () => void;
   togglePip?: () => void;
   fullscreen: boolean;
-  cycleSubtitles: (direction: 1 | -1) => void;
+  cycleSubtitles: (direction: 1 | -1) => TrackInfo | null | undefined;
   cycleAudio?: () => void;
   onSubSize?: (direction: 1 | -1) => void;
   setShowStats: (updater: (prev: boolean) => boolean) => void;
@@ -356,11 +358,13 @@ export function useKeyboardShortcuts(params: {
       if (match("playerFrameForward") && onFrameStep) {
         e.preventDefault();
         onFrameStep(1);
+        onOsd?.({ icon: "frame-forward", title: t("Next frame"), value: "" });
         return;
       }
       if (match("playerFrameBack") && onFrameStep) {
         e.preventDefault();
         onFrameStep(-1);
+        onOsd?.({ icon: "frame-back", title: t("Previous frame"), value: "" });
         return;
       }
       if (matchOrShifted("playerVolumeUp")) {
@@ -433,6 +437,11 @@ export function useKeyboardShortcuts(params: {
         if (!isWindowsDesktop() || isRtxHdrBlocked(settings.playerHdrToSdr, svpActive)) return;
         if (bridgeRef.current?.capabilities().engine !== "mpv") return;
         update({ playerRtxHdr: !settings.playerRtxHdr });
+        onOsd?.({
+          icon: "video",
+          title: t("RTX Video HDR"),
+          value: settings.playerRtxHdr ? t("Off") : t("On"),
+        });
         return;
       }
       if (match("playerRtxVsrToggle")) {
@@ -441,6 +450,11 @@ export function useKeyboardShortcuts(params: {
         if (!isWindowsDesktop() || isRtxVsrBlocked(svpActive)) return;
         if (bridgeRef.current?.capabilities().engine !== "mpv") return;
         update({ playerRtxVsr: !settings.playerRtxVsr });
+        onOsd?.({
+          icon: "video",
+          title: t("RTX Video Super Resolution"),
+          value: settings.playerRtxVsr ? t("Off") : t("On"),
+        });
         return;
       }
       if (match("playerPanscanUp") && onPanscanUp) {
@@ -458,29 +472,42 @@ export function useKeyboardShortcuts(params: {
         onPrevChannel();
         return;
       }
-      if (match("playerSubtitleCycle") || match("playerSubtitleCycleAlt")) {
+      const cycleForward = match("playerSubtitleCycle") || match("playerSubtitleCycleAlt");
+      if (cycleForward || match("playerSubtitleCycleBack")) {
         e.preventDefault();
-        cycleSubtitles(1);
-        return;
-      }
-      if (match("playerSubtitleCycleBack")) {
-        e.preventDefault();
-        cycleSubtitles(-1);
+        const track = cycleSubtitles(cycleForward ? 1 : -1);
+        if (track !== undefined) {
+          onOsd?.(
+            track
+              ? {
+                  icon: "subtitles",
+                  title: t("Subtitles"),
+                  value: t(subtitleTrackLanguageLabel(track)),
+                }
+              : { icon: "subtitles-off", title: t("Subtitles"), value: t("Off") },
+          );
+        }
         return;
       }
       if (match("playerLoopStart") && onLoopStart) {
         e.preventDefault();
-        if (!e.repeat) onLoopStart();
+        if (e.repeat) return;
+        onLoopStart();
+        onOsd?.({ icon: "loop", title: t("A-B loop"), value: t("Start set") });
         return;
       }
       if (match("playerLoopEnd") && onLoopEnd) {
         e.preventDefault();
-        if (!e.repeat) onLoopEnd();
+        if (e.repeat) return;
+        onLoopEnd();
+        onOsd?.({ icon: "loop", title: t("A-B loop"), value: t("End set") });
         return;
       }
       if (match("playerLoopClear") && onLoopClear) {
         e.preventDefault();
-        if (!e.repeat) onLoopClear();
+        if (e.repeat) return;
+        onLoopClear();
+        onOsd?.({ icon: "loop", title: t("A-B loop"), value: t("Off") });
         return;
       }
       if (match("playerNextEpisode") && hasNextEp && onNextEp) {
@@ -629,20 +656,12 @@ export function useKeyboardShortcuts(params: {
         onRestartServer();
         return;
       }
-      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (e.key === "0") {
-          e.preventDefault();
-          seekTo(0);
-          return;
-        }
-        const digit = parseInt(e.key, 10);
-        if (!Number.isNaN(digit) && digit >= 1 && digit <= 9) {
-          e.preventDefault();
-          if (snap.durationSec > 0) {
-            seekTo((snap.durationSec * digit) / 10);
-          }
-          return;
-        }
+      const digit = digitFromEvent(e, effectiveBinding("playerJumpDigits", overrides));
+      if (digit != null) {
+        e.preventDefault();
+        if (digit === 0) seekTo(0);
+        else if (snap.durationSec > 0) seekTo((snap.durationSec * digit) / 10);
+        return;
       }
     };
     const releaseHold = () => {
