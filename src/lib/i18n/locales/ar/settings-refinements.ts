@@ -853,6 +853,7 @@ const settingsRefinements: Record<string, string> = {
     "تحصل البرامج النصية للمظاهر على وصول كامل إلى Harbor وملفاتك. لا تشغّل إلا برنامجًا نصيًا من مظهر تثق به.",
   "Run this theme's script": "تشغيل البرنامج النصي لهذا المظهر",
   "Turn off script": "إيقاف البرنامج النصي",
+  "Previous channel (Live TV)": "القناة السابقة (البث المباشر)",
   "Cycle subtitles backward": "تبديل الترجمات للخلف",
   "Cycle through subtitle tracks in reverse order.": "التنقل بين مسارات الترجمة بترتيب عكسي.",
   "Set loop start (A)": "تعيين بداية الحلقة (A)",

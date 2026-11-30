@@ -839,6 +839,7 @@ const settingsRefinements: Record<string, string> = {
     "Skrip tema mendapat akses penuh ke Harbor dan file Anda. Jalankan skrip hanya dari tema yang Anda percayai.",
   "Run this theme's script": "Jalankan skrip tema ini",
   "Turn off script": "Matikan skrip",
+  "Previous channel (Live TV)": "Saluran sebelumnya (TV Langsung)",
   "Cycle subtitles backward": "Ganti subtitel mundur",
   "Cycle through subtitle tracks in reverse order.":
     "Berpindah antar trek subtitel dalam urutan terbalik.",

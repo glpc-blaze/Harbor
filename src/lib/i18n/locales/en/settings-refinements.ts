@@ -840,6 +840,9 @@ const settingsRefinements: Record<string, string> = {
   "Turn off script": "Turn off script",
   "Reload source": "Reload source",
   "Restart streaming server": "Restart streaming server",
+  "Lock player controls": "Lock player controls",
+  "Previous channel": "Previous channel",
+  "Previous channel (Live TV)": "Previous channel (Live TV)",
   "Cycle subtitles backward": "Cycle subtitles backward",
   "Cycle through subtitle tracks in reverse order.":
     "Cycle through subtitle tracks in reverse order.",

@@ -827,6 +827,7 @@ const settingsRefinements: Record<string, string> = {
     "테마 스크립트는 Harbor와 파일에 대한 모든 권한을 갖습니다. 신뢰하는 테마의 스크립트만 실행하세요.",
   "Run this theme's script": "이 테마의 스크립트 실행",
   "Turn off script": "스크립트 끄기",
+  "Previous channel (Live TV)": "이전 채널(라이브 TV)",
   "Cycle subtitles backward": "자막 역순 전환",
   "Cycle through subtitle tracks in reverse order.": "자막 트랙을 역순으로 전환합니다.",
   "Set loop start (A)": "반복 시작 지정 (A)",

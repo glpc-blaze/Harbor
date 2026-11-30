@@ -856,6 +856,7 @@ const settingsRefinements: Record<string, string> = {
     "Theme-Skripte erhalten vollen Zugriff auf Harbor und deine Dateien. Führe nur das Skript eines Themes aus, dem du vertraust.",
   "Run this theme's script": "Skript dieses Themes ausführen",
   "Turn off script": "Skript ausschalten",
+  "Previous channel (Live TV)": "Vorheriger Sender (Live-TV)",
   "Cycle subtitles backward": "Untertitel rückwärts durchschalten",
   "Cycle through subtitle tracks in reverse order.":
     "Untertitelspuren in umgekehrter Reihenfolge durchschalten.",

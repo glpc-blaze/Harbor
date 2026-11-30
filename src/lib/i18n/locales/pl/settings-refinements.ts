@@ -843,6 +843,7 @@ const settingsRefinements: Record<string, string> = {
     "Skrypty motywów mają pełny dostęp do Harbor i Twoich plików. Uruchamiaj tylko skrypt z motywu, któremu ufasz.",
   "Run this theme's script": "Uruchom skrypt tego motywu",
   "Turn off script": "Wyłącz skrypt",
+  "Previous channel (Live TV)": "Poprzedni kanał (telewizja na żywo)",
   "Cycle subtitles backward": "Przełączaj napisy wstecz",
   "Cycle through subtitle tracks in reverse order.":
     "Przełącza ścieżki napisów w odwrotnej kolejności.",

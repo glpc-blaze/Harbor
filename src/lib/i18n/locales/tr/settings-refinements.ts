@@ -843,6 +843,7 @@ const settingsRefinements: Record<string, string> = {
     "Tema betikleri Harbor'a ve dosyalarınıza tam erişim alır. Yalnızca güvendiğiniz bir temanın betiğini çalıştırın.",
   "Run this theme's script": "Bu temanın betiğini çalıştır",
   "Turn off script": "Betiği kapat",
+  "Previous channel (Live TV)": "Önceki kanal (Canlı TV)",
   "Cycle subtitles backward": "Altyazıları geriye doğru değiştir",
   "Cycle through subtitle tracks in reverse order.":
     "Altyazı parçaları arasında ters sırayla geçiş yapar.",

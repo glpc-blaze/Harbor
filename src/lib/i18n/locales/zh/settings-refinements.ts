@@ -785,6 +785,7 @@ const settingsRefinements: Record<string, string> = {
     "主题脚本可以完全访问 Harbor 和你的文件。只运行你信任的主题的脚本。",
   "Run this theme's script": "运行此主题的脚本",
   "Turn off script": "关闭脚本",
+  "Previous channel (Live TV)": "上一个频道（直播电视）",
   "Cycle subtitles backward": "反向切换字幕",
   "Cycle through subtitle tracks in reverse order.": "按相反顺序切换字幕轨道。",
   "Set loop start (A)": "设置循环起点 (A)",

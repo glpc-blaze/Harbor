@@ -1528,6 +1528,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   }, [src]);
 
   const playerExtras: PlayerExtras = {
+    screenLock: screenLockEnabled ? lockScreen : undefined,
+    onPrevChannel: liveOverlay.isLive ? liveOverlay.goPrevChannel : undefined,
     onReloadSource: reloadSource,
     onRestartServer: isWeb() ? undefined : restartStreamServer,
   };

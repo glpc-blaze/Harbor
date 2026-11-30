@@ -844,6 +844,7 @@ const settingsRefinements: Record<string, string> = {
     "Os scripts de temas têm acesso total ao Harbor e aos seus arquivos. Execute apenas o script de um tema em que você confia.",
   "Run this theme's script": "Executar o script deste tema",
   "Turn off script": "Desativar script",
+  "Previous channel (Live TV)": "Canal anterior (TV ao vivo)",
   "Cycle subtitles backward": "Alternar legendas para trás",
   "Cycle through subtitle tracks in reverse order.":
     "Percorre as faixas de legendas em ordem inversa.",

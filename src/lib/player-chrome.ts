@@ -50,7 +50,9 @@ export type PlayerControlId =
   | "fullscreen"
   | "window-controls"
   | "reload-source"
-  | "restart-server";
+  | "restart-server"
+  | "screen-lock"
+  | "prev-channel";
 
 export type PanelId = "avatars" | "chat" | "episodes";
 export type PanelCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -180,6 +182,8 @@ export type PlayerChromeConfig = {
 
 // Hotkey-only actions, offered as hidden buttons the user can show in the layout editor.
 const HIDDEN_EXTRAS: PlayerControlConfig[] = [
+  { id: "prev-channel", slot: "bottom-left", order: 35, hidden: true },
+  { id: "screen-lock", slot: "bottom-right", order: 48, hidden: true },
   { id: "reload-source", slot: "bottom-right", order: 55, hidden: true },
   { id: "restart-server", slot: "bottom-right", order: 56, hidden: true },
 ];
@@ -332,6 +336,12 @@ export const CONTROL_META: Record<
     defaultSlot: "top-right",
   },
   "reload-source": { label: "Reload source", group: "actions", defaultSlot: "bottom-right" },
+  "screen-lock": { label: "Lock player controls", group: "actions", defaultSlot: "bottom-right" },
+  "prev-channel": {
+    label: "Previous channel (Live TV)",
+    group: "transport",
+    defaultSlot: "bottom-left",
+  },
   "restart-server": {
     label: "Restart streaming server",
     group: "actions",

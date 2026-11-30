@@ -841,6 +841,7 @@ const settingsRefinements: Record<string, string> = {
     "Скрипты тем получают полный доступ к Harbor и вашим файлам. Запускайте только скрипт темы, которой доверяете.",
   "Run this theme's script": "Запустить скрипт этой темы",
   "Turn off script": "Отключить скрипт",
+  "Previous channel (Live TV)": "Предыдущий канал (Прямой эфир)",
   "Cycle subtitles backward": "Переключать субтитры назад",
   "Cycle through subtitle tracks in reverse order.":
     "Переключает дорожки субтитров в обратном порядке.",

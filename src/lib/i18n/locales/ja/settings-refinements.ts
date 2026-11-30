@@ -839,6 +839,7 @@ const settingsRefinements: Record<string, string> = {
     "テーマのスクリプトは Harbor とあなたのファイルに完全にアクセスできます。信頼できるテーマのスクリプトだけを実行してください。",
   "Run this theme's script": "このテーマのスクリプトを実行",
   "Turn off script": "スクリプトをオフにする",
+  "Previous channel (Live TV)": "前のチャンネル（ライブTV）",
   "Cycle subtitles backward": "字幕を逆順に切り替え",
   "Cycle through subtitle tracks in reverse order.": "字幕トラックを逆の順番で切り替えます。",
   "Set loop start (A)": "ループ開始を設定 (A)",
