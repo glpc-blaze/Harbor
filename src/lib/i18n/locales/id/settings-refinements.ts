@@ -847,6 +847,18 @@ const settingsRefinements: Record<string, string> = {
     "Berapa detik yang disimpan Simpan klip video, dihitung mundur dari posisi Anda.",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "Simpan detik terakhir video, sesuai Panjang klip, sebagai klip dengan audio, dengan atau tanpa subtitle. Disimpan ke Pictures/Harbor.",
+  "Cycle subtitles backward": "Ganti subtitel mundur",
+  "Cycle through subtitle tracks in reverse order.":
+    "Berpindah antar trek subtitel dalam urutan terbalik.",
+  "Set loop start (A)": "Atur awal loop (A)",
+  "Mark where the A-B loop starts.": "Tandai titik awal loop A-B.",
+  "Set loop end (B)": "Atur akhir loop (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Tandai titik akhir loop A-B; pemutaran lalu berulang di antara kedua tanda.",
+  "Clear the A-B loop and play on normally.":
+    "Hapus loop A-B dan lanjutkan pemutaran seperti biasa.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Klik pintasan mana pun untuk mengubahnya. Tekan Esc saat merekam untuk membatalkan. Shift ikut dihitung, jadi K dan Shift+K bisa melakukan hal berbeda.",
 };
 
 export default settingsRefinements;

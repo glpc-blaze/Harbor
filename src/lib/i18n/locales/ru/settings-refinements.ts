@@ -849,6 +849,18 @@ const settingsRefinements: Record<string, string> = {
     "Сколько секунд сохраняет «Сохранить видеоклип», считая назад от текущего места.",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "Сохраняет последние секунды видео (по длине клипа) как клип со звуком, с субтитрами или без. Сохраняет в Pictures/Harbor.",
+  "Cycle subtitles backward": "Переключать субтитры назад",
+  "Cycle through subtitle tracks in reverse order.":
+    "Переключает дорожки субтитров в обратном порядке.",
+  "Set loop start (A)": "Начало повтора (A)",
+  "Mark where the A-B loop starts.": "Отмечает, где начинается повтор A-B.",
+  "Set loop end (B)": "Конец повтора (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Отмечает, где заканчивается повтор A-B; затем воспроизведение повторяется между метками.",
+  "Clear the A-B loop and play on normally.":
+    "Сбрасывает повтор A-B и продолжает обычное воспроизведение.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Нажмите на сочетание, чтобы изменить его. Нажмите Esc во время записи для отмены. Shift учитывается, поэтому K и Shift+K могут делать разное.",
 };
 
 export default settingsRefinements;

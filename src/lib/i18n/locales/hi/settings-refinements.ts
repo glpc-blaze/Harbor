@@ -820,6 +820,16 @@ const settingsRefinements: Record<string, string> = {
     "वीडियो क्लिप सेव करें मौजूदा जगह से पीछे गिनते हुए कितने सेकंड रखता है।",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "वीडियो के आख़िरी सेकंड (क्लिप की लंबाई के अनुसार) ऑडियो सहित क्लिप के रूप में सेव करें, सबटाइटल के साथ या बिना। Pictures/Harbor में सेव होता है।",
+  "Cycle subtitles backward": "सबटाइटल पीछे की ओर बदलें",
+  "Cycle through subtitle tracks in reverse order.": "सबटाइटल ट्रैक उल्टे क्रम में बदलें।",
+  "Set loop start (A)": "लूप की शुरुआत सेट करें (A)",
+  "Mark where the A-B loop starts.": "A-B लूप कहाँ से शुरू हो, यह चिह्नित करें।",
+  "Set loop end (B)": "लूप का अंत सेट करें (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B लूप कहाँ खत्म हो, यह चिह्नित करें; फिर प्लेबैक दोनों चिह्नों के बीच दोहराया जाता है।",
+  "Clear the A-B loop and play on normally.": "A-B लूप हटाएँ और सामान्य रूप से चलाते रहें।",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "किसी भी शॉर्टकट को बदलने के लिए उस पर क्लिक करें। कैप्चर के दौरान रद्द करने के लिए Esc दबाएँ। Shift गिना जाता है, इसलिए K और Shift+K अलग काम कर सकते हैं।",
 };
 
 export default settingsRefinements;

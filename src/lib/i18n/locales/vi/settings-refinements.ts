@@ -840,6 +840,16 @@ const settingsRefinements: Record<string, string> = {
     "Số giây mà Lưu clip video giữ lại, tính ngược từ vị trí hiện tại.",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "Lưu những giây cuối của video, theo Độ dài clip, thành clip có âm thanh, có hoặc không có phụ đề. Lưu vào Pictures/Harbor.",
+  "Cycle subtitles backward": "Chuyển phụ đề ngược lại",
+  "Cycle through subtitle tracks in reverse order.": "Chuyển qua các phụ đề theo thứ tự ngược.",
+  "Set loop start (A)": "Đặt điểm bắt đầu lặp (A)",
+  "Mark where the A-B loop starts.": "Đánh dấu nơi vòng lặp A-B bắt đầu.",
+  "Set loop end (B)": "Đặt điểm kết thúc lặp (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Đánh dấu nơi vòng lặp A-B kết thúc; sau đó phát lặp giữa hai điểm.",
+  "Clear the A-B loop and play on normally.": "Xóa vòng lặp A-B và phát tiếp bình thường.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Nhấp vào phím tắt bất kỳ để đổi. Nhấn Esc trong khi ghi để hủy. Shift được tính, nên K và Shift+K có thể làm việc khác nhau.",
 };
 
 export default settingsRefinements;

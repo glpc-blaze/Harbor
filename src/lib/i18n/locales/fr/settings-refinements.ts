@@ -861,6 +861,17 @@ const settingsRefinements: Record<string, string> = {
     "Nombre de secondes conservées par Enregistrer l’extrait vidéo, en remontant depuis la position actuelle.",
   "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
     "Enregistre les dernières secondes de la vidéo, selon la durée de l’extrait, en extrait avec le son, avec ou sans sous-titres. Enregistré dans Pictures/Harbor.",
+  "Cycle subtitles backward": "Parcourir les sous-titres à rebours",
+  "Cycle through subtitle tracks in reverse order.":
+    "Parcourt les pistes de sous-titres dans l’ordre inverse.",
+  "Set loop start (A)": "Définir le début de la boucle (A)",
+  "Mark where the A-B loop starts.": "Marque le début de la boucle A-B.",
+  "Set loop end (B)": "Définir la fin de la boucle (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Marque la fin de la boucle A-B ; la lecture se répète ensuite entre les deux repères.",
+  "Clear the A-B loop and play on normally.": "Efface la boucle A-B et reprend la lecture normale.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Cliquez sur un raccourci pour le modifier. Appuyez sur Échap pendant la saisie pour annuler. Maj compte, donc K et Maj+K peuvent faire des choses différentes.",
 };
 
 export default settingsRefinements;
