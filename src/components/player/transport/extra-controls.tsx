@@ -1,5 +1,8 @@
 import {
   Activity,
+  ChevronFirst,
+  ChevronLast,
+  ListOrdered,
   Clapperboard,
   History,
   ImagePlay,
@@ -10,7 +13,15 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import { effectiveBinding, formatBindingForDisplay, type HotkeyId } from "@/lib/hotkeys";
+import {
+  DIGIT_GROUP_OFF,
+  effectiveBinding,
+  formatBindingForDisplay,
+  formatHotkeyBinding,
+  type HotkeyId,
+} from "@/lib/hotkeys";
+import { jumpTargets, setJumpMarksPinned } from "@/lib/player/jump-marks";
+import { subscribeThumbnails, thumbCacheGet } from "@/lib/trickplay";
 import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
 import { useSettings } from "@/lib/settings";
 import { fmtTime } from "./transport-utils";
@@ -28,6 +39,9 @@ export const EXTRA_CONTROL_IDS = [
   "reload-source",
   "restart-server",
   "stats",
+  "jump-start",
+  "jump-end",
+  "jump-digits",
 ] as const satisfies readonly PlayerControlId[];
 
 export type ExtraControlId = (typeof EXTRA_CONTROL_IDS)[number];
@@ -72,6 +86,25 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
   );
 
   switch (id) {
+    case "jump-start":
+      if (!x?.jump && !ctx.editing) return null;
+      return button(
+        t("Jump to start"),
+        "playerStart",
+        <ChevronFirst size={s} strokeWidth={1.9} />,
+        x?.jump ? () => x.jump?.to(0) : undefined,
+      );
+    case "jump-end":
+      if (!x?.jump && !ctx.editing) return null;
+      return button(
+        t("Jump to end"),
+        "playerEnd",
+        <ChevronLast size={s} strokeWidth={1.9} />,
+        x?.jump ? () => x.jump?.to(Math.max(0, (x.jump?.durationSec ?? 0) - 0.5)) : undefined,
+      );
+    case "jump-digits":
+      if (!x?.jump && !ctx.editing) return null;
+      return <JumpDigits ctx={ctx} />;
     case "stats": {
       if (!x?.stats && !ctx.editing) return null;
       const label = x?.stats?.on ? t("Hide stats") : t("Show stats");
@@ -260,6 +293,126 @@ function AbLoopButton({ ctx }: { ctx: ExtraControlCtx }) {
               </button>
             );
           })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function JumpFrame({ time }: { time: number }) {
+  const bucket = Math.round(time / 2);
+  const [src, setSrc] = useState<string | null>(() => thumbCacheGet(bucket) ?? null);
+  useEffect(() => {
+    setSrc(thumbCacheGet(bucket) ?? null);
+    return subscribeThumbnails(() => setSrc(thumbCacheGet(bucket) ?? null));
+  }, [bucket]);
+  if (!src)
+    return (
+      <span
+        aria-hidden
+        className="absolute inset-0 bg-gradient-to-br from-white/8 to-transparent"
+      />
+    );
+  return (
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      className="absolute inset-0 h-full w-full object-cover transition-opacity duration-150 group-hover:opacity-90"
+    />
+  );
+}
+
+// Hovering marks the ten targets on the seek bar; clicking opens a grid of their frames, keys and times.
+function JumpDigits({ ctx }: { ctx: ExtraControlCtx }) {
+  const t = useT();
+  const { settings } = useSettings();
+  const jump = ctx.extras?.jump;
+  const dur = jump?.durationSec ?? 0;
+  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const onMenuOpenChange = ctx.onMenuOpenChange;
+  useEffect(() => {
+    onMenuOpenChange?.(open);
+  }, [open, onMenuOpenChange]);
+  useEffect(() => {
+    if (!open) return;
+    const stopOutside = watchOutsideMouseDown((e) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      stopOutside();
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+  const showMarks = hovered && !open && !!jump && dur > 0;
+  useEffect(() => {
+    setJumpMarksPinned(showMarks);
+    return () => setJumpMarksPinned(false);
+  }, [showMarks]);
+  const binding = effectiveBinding("playerJumpDigits", settings.hotkeys ?? {});
+  const range =
+    binding && binding !== DIGIT_GROUP_OFF ? formatHotkeyBinding("playerJumpDigits", binding) : "";
+  const keyFor = (d: number) => (range ? range.replace("0-9", String(d)) : String(d));
+  const { Button, iconSize } = ctx;
+  return (
+    <div
+      ref={wrap}
+      className="relative"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      <Tooltip
+        label={range ? `${t("Jump through video 0-9")} (${range})` : t("Jump through video 0-9")}
+      >
+        <Button
+          onClick={jump && dur > 0 ? () => setOpen((o) => !o) : undefined}
+          ariaLabel={t("Jump through video 0-9")}
+          active={open}
+          disabled={!jump || dur <= 0}
+        >
+          <ListOrdered size={iconSize} strokeWidth={1.9} />
+        </Button>
+      </Tooltip>
+      {open && jump && (
+        <div
+          role="menu"
+          className="absolute bottom-[calc(100%+12px)] left-1/2 z-30 w-[min(520px,calc(100vw-32px))] -translate-x-1/2 rounded-md bg-elevated p-2.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop"
+        >
+          <div className="px-1 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-subtle">
+            {t("Jump through video 0-9")}
+          </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {jumpTargets(Math.floor(dur)).map((at, d) => (
+              <button
+                key={d}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  jump.to(at);
+                  setOpen(false);
+                }}
+                aria-label={t("Jump to {time}", { time: fmtTime(at) })}
+                className="group relative aspect-video overflow-hidden rounded-md bg-canvas/70 ring-2 ring-transparent transition hover:ring-white/40"
+              >
+                <JumpFrame time={at} />
+                <kbd className="absolute start-1 top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border border-white/15 bg-black/70 px-1 font-sans text-[11px] font-semibold text-white">
+                  {keyFor(d)}
+                </kbd>
+                <span className="absolute bottom-1 end-1 rounded bg-black/75 px-1 font-mono text-[10.5px] tabular-nums text-white">
+                  {fmtTime(at)}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

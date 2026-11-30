@@ -29,6 +29,7 @@ import { dismissChatHistory } from "@/lib/together/chat-history-dismiss";
 import type { ActionFeedback } from "@/components/player/action-indicator";
 import { fmtTime } from "@/components/player/transport/transport-utils";
 import { useT } from "@/lib/i18n";
+import { flashJumpMarks } from "@/lib/player/jump-marks";
 import { subtitleTrackLanguageLabel } from "@/lib/subtitles/track-label";
 
 export function useKeyboardShortcuts(params: {
@@ -659,6 +660,7 @@ export function useKeyboardShortcuts(params: {
       const digit = digitFromEvent(e, effectiveBinding("playerJumpDigits", overrides));
       if (digit != null) {
         e.preventDefault();
+        flashJumpMarks();
         if (digit === 0) seekTo(0);
         else if (snap.durationSec > 0) seekTo((snap.durationSec * digit) / 10);
         return;

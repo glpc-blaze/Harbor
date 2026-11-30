@@ -907,6 +907,7 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "Appuyez sur {key}",
   "Press a modifier + digit…": "Appuyez sur un modificateur + un chiffre…",
   Developer: "Développeur",
+  "Jump to {time}": "Aller à {time}",
   "Start set": "Début défini",
   "End set": "Fin définie",
 };

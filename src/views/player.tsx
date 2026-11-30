@@ -1541,6 +1541,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
 
   const playerExtras: PlayerExtras = {
     stats: { on: showStats, toggle: toggleStats },
+    jump: isLiveLike ? undefined : { to: seekTo, durationSec: snap.durationSec },
     loop: quickToolsEnabled ? ab : undefined,
     gif: quickToolsEnabled ? gif : undefined,
     onClip: quickToolsEnabled ? clip.openChooser : undefined,

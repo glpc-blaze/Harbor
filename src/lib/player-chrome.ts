@@ -56,7 +56,10 @@ export type PlayerControlId =
   | "gif-record"
   | "clip-record"
   | "ab-loop"
-  | "stats";
+  | "stats"
+  | "jump-start"
+  | "jump-end"
+  | "jump-digits";
 
 export type PanelId = "avatars" | "chat" | "episodes";
 export type PanelCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -186,6 +189,9 @@ export type PlayerChromeConfig = {
 
 // Hotkey-only actions, offered as hidden buttons the user can show in the layout editor.
 const HIDDEN_EXTRAS: PlayerControlConfig[] = [
+  { id: "jump-start", slot: "seek-leading", order: -10, hidden: true },
+  { id: "jump-end", slot: "seek-trailing", order: 10, hidden: true },
+  { id: "jump-digits", slot: "bottom-left", order: 30, hidden: true },
   { id: "prev-channel", slot: "bottom-left", order: 35, hidden: true },
   { id: "ab-loop", slot: "bottom-right", order: 41, hidden: true },
   { id: "stats", slot: "bottom-right", order: 47, hidden: true },
@@ -347,6 +353,13 @@ export const CONTROL_META: Record<
   "screen-lock": { label: "Lock player controls", group: "actions", defaultSlot: "bottom-right" },
   "ab-loop": { label: "A-B loop", group: "actions", defaultSlot: "bottom-right" },
   stats: { label: "Stats overlay", group: "info", defaultSlot: "bottom-right" },
+  "jump-start": { label: "Jump to start", group: "transport", defaultSlot: "seek-leading" },
+  "jump-end": { label: "Jump to end", group: "transport", defaultSlot: "seek-trailing" },
+  "jump-digits": {
+    label: "Jump through video 0-9",
+    group: "transport",
+    defaultSlot: "bottom-left",
+  },
   "gif-record": { label: "Record GIF", group: "actions", defaultSlot: "bottom-right" },
   "clip-record": { label: "Save video clip", group: "actions", defaultSlot: "bottom-right" },
   "prev-channel": {

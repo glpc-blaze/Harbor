@@ -902,6 +902,7 @@ const settingsRefinements: Record<string, string> = {
   "Press a modifier + digit…": "Press a modifier + digit…",
   Chat: "Chat",
   Developer: "Developer",
+  "Jump to {time}": "Jump to {time}",
   "Next frame": "Next frame",
   "Previous frame": "Previous frame",
   "Aspect ratio": "Aspect ratio",

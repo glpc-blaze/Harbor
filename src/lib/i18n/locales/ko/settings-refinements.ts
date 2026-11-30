@@ -879,6 +879,7 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "{key} 누르기",
   "Press a modifier + digit…": "보조 키 + 숫자를 누르세요…",
   Developer: "개발자",
+  "Jump to {time}": "{time}(으)로 이동",
   "Start set": "시작점 설정됨",
   "End set": "끝점 설정됨",
 };

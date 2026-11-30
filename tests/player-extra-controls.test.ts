@@ -12,6 +12,7 @@ import {
 } from "../src/lib/player-chrome.ts";
 import { sanitizeClipLength } from "../src/lib/seek-step.ts";
 import * as hotkeys from "../src/lib/hotkeys.ts";
+import * as jumpMarks from "../src/lib/player/jump-marks.ts";
 
 function loadExtras() {
   const compiled = ts.transpileModule(
@@ -37,6 +38,8 @@ function loadExtras() {
     "@/lib/player/overlay-dismiss": { watchOutsideMouseDown: () => () => {} },
     "@/lib/settings": { useSettings: () => ({ settings: { hotkeys: {} } }) },
     "./transport-utils": { fmtTime: (s: number) => `${s}s` },
+    "@/lib/player/jump-marks": jumpMarks,
+    "@/lib/trickplay": { thumbCacheGet: () => undefined, subscribeThumbnails: () => () => {} },
     "./hotkey-label": { withHotkey: (label: string, id: string) => `${label} [${id}]` },
     "./tooltip": {
       Tooltip: ({ label, children }: any) =>
@@ -132,6 +135,51 @@ test("the GIF button follows the recorder's state and the clip button opens the 
   assert.match(clip, /data-tip="Save video clip \[playerClipRecord\]"/);
 });
 
+test("the jump buttons seek to the start, the end and the 0-9 grid, and stay off live", () => {
+  const { ExtraControl } = loadExtras();
+  const seeks: number[] = [];
+  const jump = { to: (sec: number) => seeks.push(sec), durationSec: 600 };
+  const render = (id: "jump-start" | "jump-end" | "jump-digits", extras: object) =>
+    renderToStaticMarkup(
+      React.createElement(ExtraControl, { id, ctx: { extras, Button, iconSize: 22 } }),
+    );
+  assert.match(render("jump-start", { jump }), /data-tip="Jump to start \[playerStart\]"/);
+  assert.match(render("jump-end", { jump }), /data-tip="Jump to end \[playerEnd\]"/);
+  assert.match(render("jump-digits", { jump }), /aria-label="Jump through video 0-9"/);
+  assert.match(render("jump-digits", { jump }), /data-wired="yes"/);
+  assert.match(
+    render("jump-digits", { jump: { ...jump, durationSec: 0 } }),
+    /data-wired="no"/,
+    "no grid before the duration is known",
+  );
+  for (const id of ["jump-start", "jump-end", "jump-digits"] as const) {
+    assert.equal(render(id, {}), "", `${id} is not shown on a live channel`);
+  }
+  assert.deepEqual(jumpMarks.jumpTargets(600), [0, 60, 120, 180, 240, 300, 360, 420, 480, 540]);
+});
+
+test("jump marks pin, flash and only notify on a change", async () => {
+  let calls = 0;
+  const off = jumpMarks.subscribeJumpMarks(() => calls++);
+  jumpMarks.setJumpMarksPinned(true);
+  jumpMarks.setJumpMarksPinned(true);
+  assert.equal(calls, 1);
+  assert.equal(jumpMarks.jumpMarksVisible(), true);
+  jumpMarks.setJumpMarksPinned(false);
+  jumpMarks.flashJumpMarks(20);
+  assert.equal(jumpMarks.jumpMarksVisible(), true);
+  await new Promise<void>((resolve) => {
+    const stop = jumpMarks.subscribeJumpMarks(() => {
+      if (!jumpMarks.jumpMarksVisible()) {
+        stop();
+        resolve();
+      }
+    });
+  });
+  assert.equal(jumpMarks.jumpMarksVisible(), false);
+  off();
+});
+
 test("the stats button toggles the overlay and names what a press does", () => {
   const { ExtraControl } = loadExtras();
   const stats = (on: boolean) =>
@@ -197,6 +245,9 @@ test("the new buttons ship hidden in both layouts so no bar changes on update", 
       "clip-record",
       "ab-loop",
       "stats",
+      "jump-start",
+      "jump-end",
+      "jump-digits",
     ] as const) {
       const entry = config.controls.find((c) => c.id === id);
       assert.ok(entry, id);
