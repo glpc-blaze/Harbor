@@ -233,3 +233,75 @@ test("a new backup restores keys from its secret scope into the active profile's
   assert.equal(profileStore.loadEffective("default", true).jinaKey, "backup-jina");
   assert.equal(profileStore.loadEffective("default", true).posterRadius, 6);
 });
+
+const HOOKS = {
+  ...DEFAULT.webhooks,
+  discordUrl: "https://discord.com/api/webhooks/1/discord-token",
+  telegramUrl: "https://api.telegram.org/botTG-TOKEN/sendMessage?chat_id=42",
+  desktopEnabled: true,
+};
+
+function leaksWebhookTokens(text: string | null): boolean {
+  return (text ?? "").includes("discord-token") || (text ?? "").includes("TG-TOKEN");
+}
+
+test("the serialized blob carries no webhook URLs but keeps the other webhook settings", () => {
+  const json = profileStore.serializeSettings(settingsWith({ webhooks: HOOKS }));
+  const hooks = (JSON.parse(json) as { webhooks: Record<string, unknown> }).webhooks;
+  assert.equal("discordUrl" in hooks, false);
+  assert.equal("telegramUrl" in hooks, false);
+  assert.equal(hooks.desktopEnabled, true);
+  assert.deepEqual(hooks.sources, DEFAULT.webhooks.sources);
+});
+
+test("webhook URLs left in an old blob move into the store on load and nothing is dropped", async () => {
+  localStorage.setItem(
+    profileStore.profileKey("p_wl_wl"),
+    JSON.stringify({ posterRadius: 5, webhooks: { ...HOOKS, notifyTv: false } }),
+  );
+  const loaded = profileStore.loadEffective("p_wl_wl", false);
+  assert.equal(loaded.webhooks.discordUrl, HOOKS.discordUrl);
+  profileStore.persistEffective(loaded, "p_wl_wl", false);
+  await secretStore.flushSecrets();
+  const blob = blobOf(profileStore.profileKey("p_wl_wl")) as { webhooks: Bag };
+  assert.equal(leaksWebhookTokens(JSON.stringify(blob)), false);
+  assert.equal(blob.webhooks.notifyTv, false);
+  const scope = fileSecrets("harbor.settings-secrets.v1.p_wl_wl");
+  assert.equal(scope["webhooks.discordUrl"], HOOKS.discordUrl);
+  assert.equal(scope["webhooks.telegramUrl"], HOOKS.telegramUrl);
+  const reloaded = profileStore.loadEffective("p_wl_wl", false);
+  assert.equal(reloaded.webhooks.discordUrl, HOOKS.discordUrl);
+  assert.equal(reloaded.webhooks.telegramUrl, HOOKS.telegramUrl);
+  assert.equal(reloaded.webhooks.notifyTv, false);
+});
+
+test("clearing a webhook URL deletes it from the secret scope and keeps the other", async () => {
+  const before = profileStore.loadEffective("p_wl_wl", false);
+  const after = settingsWith({ webhooks: { ...before.webhooks, discordUrl: "" } });
+  const changes = fields.changedSecrets(before, after);
+  assert.deepEqual(changes, { "webhooks.discordUrl": "" });
+  profileStore.writeSettingsSecrets("p_wl_wl", false, changes);
+  await secretStore.flushSecrets();
+  const scope = fileSecrets("harbor.settings-secrets.v1.p_wl_wl");
+  assert.equal("webhooks.discordUrl" in scope, false);
+  assert.equal(scope["webhooks.telegramUrl"], HOOKS.telegramUrl);
+});
+
+test("while secrets_write fails the blob keeps webhook URLs until a write succeeds", async (t) => {
+  t.mock.method(console, "error", () => {});
+  failuresLeft = 1;
+  secretStore.setSecret("harbor.settings-secrets.v1.p_wf_wf", JSON.stringify({ rdKey: "x" }));
+  await secretStore.flushSecrets();
+  assert.equal(secretStore.getSecretsWriteStatus().ok, false);
+  profileStore.persistEffective(settingsWith({ webhooks: HOOKS }), "p_wf_wf", false);
+  assert.equal(leaksWebhookTokens(localStorage.getItem(profileStore.profileKey("p_wf_wf"))), true);
+  await secretStore.flushSecrets();
+  assert.equal(secretStore.getSecretsWriteStatus().ok, true);
+  profileStore.persistEffective(settingsWith({ webhooks: HOOKS }), "p_wf_wf", false);
+  await secretStore.flushSecrets();
+  assert.equal(leaksWebhookTokens(localStorage.getItem(profileStore.profileKey("p_wf_wf"))), false);
+  assert.equal(
+    fileSecrets("harbor.settings-secrets.v1.p_wf_wf")["webhooks.discordUrl"],
+    HOOKS.discordUrl,
+  );
+});
