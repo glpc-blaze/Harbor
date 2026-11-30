@@ -12,6 +12,7 @@ import {
   hoverPreviewFocus,
   hoverPreviewLeave,
 } from "@/lib/hover-preview/store";
+import { safeFetch } from "@/lib/safe-fetch";
 import { animeKitsuMeta } from "@/lib/providers/anime-kitsu-addon";
 import { useCardScoreState } from "@/components/use-card-score-state";
 import { needsImdbForPoster, needsTmdbForPoster, rpdbPoster } from "@/lib/providers/rpdb";
@@ -461,7 +462,7 @@ const PosterCard = memo(function PosterCard({
 
         if (kitsuId) {
           try {
-            const res = await fetch(`https://kitsu.io/api/edge/anime/${kitsuId}`, {
+            const res = await safeFetch(`https://kitsu.io/api/edge/anime/${kitsuId}`, {
               headers: { Accept: "application/vnd.api+json" },
             });
             if (res.ok) {
