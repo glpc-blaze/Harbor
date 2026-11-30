@@ -248,16 +248,17 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
     }
     if (typeof cs === "number") setViewedSeason(id, cs);
     if (isExternalPlaylistId(id)) return;
+    // Playback history is keyed by the raw season, like the picker, switcher and exit hook that read and clear it.
     if (writeSource) {
       if (s.streamRef) {
         savePlayback(
           id,
           { ...s.streamRef, url: s.historyUrl ?? s.url, title: s.meta.name },
-          cs,
+          se,
           ep,
         );
       } else {
-        savePlayback(id, { title: s.meta.name, parsedTitle: s.meta.name }, cs, ep);
+        savePlayback(id, { title: s.meta.name, parsedTitle: s.meta.name }, se, ep);
       }
     }
     const seriesFinished =

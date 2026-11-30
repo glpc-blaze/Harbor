@@ -22,6 +22,7 @@ import { animeSeasonKey } from "@/views/detail/anime-episodes/anime-season-key";
 import { useAnimeOrder } from "@/views/detail/anime-episodes/use-anime-order";
 import { useAnimePreferredSeason } from "@/views/detail/anime-episodes/use-anime-preferred-season";
 import { useAnimeProgressMap } from "@/views/detail/anime-episodes/use-anime-progress-map";
+import { useSimklAnimeWatched } from "@/views/detail/anime-episodes/use-simkl-anime-watched";
 import { useAnimeTvdbPanel } from "@/views/detail/anime-episodes/use-anime-tvdb-panel";
 import { useTvdbProxyImages } from "@/views/detail/anime-episodes/use-tvdb-proxy-images";
 import { usePublicMetaDb } from "@/lib/publicmetadb/provider";
@@ -310,6 +311,11 @@ export function useBpAnimeDetail(meta: Meta | null, opts?: BpAnimeDetailOptions)
     });
   }, [visible, proxyImages, episodes]);
 
+  const simklBySource = useSimklAnimeWatched(
+    isAnime ? shown : EMPTY_EPISODES,
+    isAnime ? canonicalId : null,
+    isAnime ? imdbId : null,
+  );
   const progress = useAnimeProgressMap({
     episodes,
     displayEpisodes: shown,
@@ -319,6 +325,7 @@ export function useBpAnimeDetail(meta: Meta | null, opts?: BpAnimeDetailOptions)
     anilistWatched,
     malWatched,
     pmdbWatched,
+    simklBySource,
     mwVersion,
     settings,
   });
