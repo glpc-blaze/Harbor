@@ -352,12 +352,18 @@ async function mount() {
       : Promise.resolve(),
     3_000,
   );
+  // Saved folders outside the static fs/asset scope are allowed again before any view reads them.
+  const fsScopePromise =
+    "__TAURI_INTERNALS__" in window && !isAuxWindow && !isRemote
+      ? import("@/lib/fs-scope").then((m) => m.allowStoredFsPaths()).catch(() => {})
+      : undefined;
   const [secrets, themes, locale, music, awards] = await Promise.all([
     secretsPromise,
     themesPromise,
     localePromise,
     musicPromise,
     awardsPromise,
+    fsScopePromise,
   ]);
   if (themes.timedOut || themes.failed) markBootFallback("themes");
   if (locale.timedOut || locale.failed) markBootFallback("locale");
