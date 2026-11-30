@@ -6824,6 +6824,27 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["end key", "skip to end", "finish", "last seconds"],
   },
   {
+    label: "Set loop start (A)",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["ab loop start", "loop point a", "repeat section", "shift i"],
+  },
+  {
+    label: "Set loop end (B)",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["ab loop end", "loop point b", "repeat section", "shift o"],
+  },
+  {
+    label: "Clear A-B loop",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["stop ab loop", "clear loop", "end repeat", "shift l"],
+  },
+  {
     label: "Volume up",
     section: "hotkeys",
     tab: "keys",
@@ -6857,6 +6878,13 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     tab: "keys",
     anchorTitle: "Player",
     keywords: ["alternate subtitle key", "c key", "muscle memory", "second binding"],
+  },
+  {
+    label: "Cycle subtitles backward",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["previous subtitle", "reverse subtitle cycle", "shift s", "subtitles back"],
   },
   {
     label: "Subtitle delay −0.1s",

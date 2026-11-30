@@ -18,6 +18,10 @@ export type HotkeyId =
   | "playerPip"
   | "playerSubtitleCycle"
   | "playerSubtitleCycleAlt"
+  | "playerSubtitleCycleBack"
+  | "playerLoopStart"
+  | "playerLoopEnd"
+  | "playerLoopClear"
   | "playerAudioCycle"
   | "playerSubSizeDown"
   | "playerSubSizeUp"
@@ -349,6 +353,30 @@ export const HOTKEYS: HotkeyDef[] = [
     description: "Seek to the last half second.",
     defaultBinding: "End",
   },
+  {
+    id: "playerLoopStart",
+    scope: "Player",
+    group: "Seeking",
+    label: "Set loop start (A)",
+    description: "Mark where the A-B loop starts.",
+    defaultBinding: "shift+i",
+  },
+  {
+    id: "playerLoopEnd",
+    scope: "Player",
+    group: "Seeking",
+    label: "Set loop end (B)",
+    description: "Mark where the A-B loop ends; playback then repeats between the two marks.",
+    defaultBinding: "shift+o",
+  },
+  {
+    id: "playerLoopClear",
+    scope: "Player",
+    group: "Seeking",
+    label: "Clear A-B loop",
+    description: "Clear the A-B loop and play on normally.",
+    defaultBinding: "shift+l",
+  },
 
   {
     id: "playerVolumeUp",
@@ -390,6 +418,14 @@ export const HOTKEYS: HotkeyDef[] = [
     label: "Cycle subtitles (alt)",
     description: "A second binding for the same action so muscle memory survives.",
     defaultBinding: "c",
+  },
+  {
+    id: "playerSubtitleCycleBack",
+    scope: "Player",
+    group: "Tracks",
+    label: "Cycle subtitles backward",
+    description: "Cycle through subtitle tracks in reverse order.",
+    defaultBinding: "shift+s",
   },
   {
     id: "playerAudioCycle",
@@ -569,9 +605,10 @@ function bindingForKey(
   modifiers: { ctrl: boolean; shift: boolean; alt: boolean; meta: boolean },
 ): string {
   const mods: string[] = [];
+  // Letters are stored lowercase, so Caps Lock never changes a binding and Shift+K is its own key.
   const isLetter = key.length === 1 && /[a-zA-Z]/.test(key);
   if (modifiers.ctrl) mods.push("ctrl");
-  if (modifiers.shift && !isLetter) mods.push("shift");
+  if (modifiers.shift) mods.push("shift");
   if (modifiers.alt) mods.push("alt");
   if (modifiers.meta) mods.push("meta");
   if (key === " ") key = "Space";
@@ -586,6 +623,11 @@ export function eventToBinding(e: KeyboardEvent): string {
     alt: e.altKey,
     meta: e.metaKey,
   });
+}
+
+/** The binding a press would have without Shift, for actions that use Shift as a step-size modifier. */
+export function eventToUnshiftedBinding(e: KeyboardEvent): string {
+  return bindingForKey(e.key, { ctrl: e.ctrlKey, shift: false, alt: e.altKey, meta: e.metaKey });
 }
 
 export function isModifierOnly(e: KeyboardEvent): boolean {
@@ -613,8 +655,47 @@ function bindingOverride(id: HotkeyId, overrides: Record<string, string>): strin
   return typeof override === "string" && override.length > 0 ? override : undefined;
 }
 
+/** Overrides for windows that run without SettingsProvider (PiP, video PiP), read from the settings mirror on each press. */
+export function storedHotkeyOverrides(): Record<string, string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("harbor.settings") ?? "{}") as {
+      hotkeys?: unknown;
+    };
+    const hotkeys = parsed.hotkeys;
+    return hotkeys && typeof hotkeys === "object" ? (hotkeys as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The player hotkey a press matches, for players outside the main view that reuse its keys. */
+export function matchPlayerKey(
+  e: KeyboardEvent,
+  overrides: Record<string, string>,
+  ids: readonly HotkeyId[],
+): HotkeyId | null {
+  const binding = eventToBinding(e);
+  return ids.find((id) => effectiveBinding(id, overrides) === binding) ?? null;
+}
+
+/** Global keys stay live inside the player, so the two scopes share one key space. */
+export function sharesKeys(a: HotkeyScope, b: HotkeyScope): boolean {
+  return a === b || (a !== "Manga" && b !== "Manga");
+}
+
 export function effectiveBinding(id: HotkeyId, overrides: Record<string, string>): string {
-  return bindingOverride(id, overrides) ?? HOTKEY_MAP[id].defaultBinding;
+  const own = bindingOverride(id, overrides);
+  if (own) return own;
+  const def = HOTKEY_MAP[id];
+  // A key the user picked for another action wins over a default, so a new default never steals it.
+  const claimed = Object.entries(overrides).some(
+    ([other, binding]) =>
+      other !== id &&
+      other in HOTKEY_MAP &&
+      binding === def.defaultBinding &&
+      sharesKeys(HOTKEY_MAP[other as HotkeyId].scope, def.scope),
+  );
+  return claimed ? "" : def.defaultBinding;
 }
 
 export function formatBindingForDisplay(binding: string): string {
@@ -700,7 +781,7 @@ function defaultBindingFallbacks(e: KeyboardEvent): string[] {
   if (!altGraph && e.key.length === 1 && e.key.charCodeAt(0) > 0x7f) {
     const letter = /^Key([A-Z])$/.exec(e.code);
     if (letter && /^\p{L}$/u.test(e.key)) {
-      add(letter[1], false);
+      add(letter[1], e.shiftKey);
     } else {
       const us = US_PUNCTUATION_BY_CODE[e.code];
       if (us) add(e.shiftKey ? us[1] : us[0], e.shiftKey);
@@ -731,10 +812,11 @@ export function createHotkeyMatcher(
   );
   if (exactMatchExists) return matchesExact;
 
-  return (id) =>
-    isEligible(id) &&
-    !bindingOverride(id, overrides) &&
-    fallbacks.includes(HOTKEY_MAP[id].defaultBinding);
+  return (id) => {
+    if (!isEligible(id) || bindingOverride(id, overrides)) return false;
+    const binding = effectiveBinding(id, overrides);
+    return !!binding && fallbacks.includes(binding);
+  };
 }
 
 export function findHotkeyMatch(

@@ -844,6 +844,20 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Uruchom skrypt tego motywu",
   "Turn off script": "Wyłącz skrypt",
   "Previous channel (Live TV)": "Poprzedni kanał (telewizja na żywo)",
+  "Cycle subtitles backward": "Przełączaj napisy wstecz",
+  "Cycle through subtitle tracks in reverse order.":
+    "Przełącza ścieżki napisów w odwrotnej kolejności.",
+  "Set loop start (A)": "Ustaw początek pętli (A)",
+  "Mark where the A-B loop starts.": "Zaznacza, gdzie zaczyna się pętla A-B.",
+  "Set loop end (B)": "Ustaw koniec pętli (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Zaznacza, gdzie kończy się pętla A-B; potem odtwarzanie powtarza się między znacznikami.",
+  "Clear the A-B loop and play on normally.": "Usuwa pętlę A-B i odtwarza dalej normalnie.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Kliknij skrót, aby go zmienić. Naciśnij Esc podczas przechwytywania, aby anulować. Shift jest rozróżniany, więc K i Shift+K mogą robić różne rzeczy.",
+  "A-B loop": "Pętla A-B",
+  "Start set": "Początek ustawiony",
+  "End set": "Koniec ustawiony",
 };
 
 export default settingsRefinements;

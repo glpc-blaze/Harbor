@@ -786,6 +786,19 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "运行此主题的脚本",
   "Turn off script": "关闭脚本",
   "Previous channel (Live TV)": "上一个频道（直播电视）",
+  "Cycle subtitles backward": "反向切换字幕",
+  "Cycle through subtitle tracks in reverse order.": "按相反顺序切换字幕轨道。",
+  "Set loop start (A)": "设置循环起点 (A)",
+  "Mark where the A-B loop starts.": "标记 A-B 循环的起点。",
+  "Set loop end (B)": "设置循环终点 (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "标记 A-B 循环的终点，之后在两点之间重复播放。",
+  "Clear the A-B loop and play on normally.": "清除 A-B 循环并正常继续播放。",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "点击任意快捷键即可更改。录入时按 Esc 取消。Shift 也会区分，因此 K 和 Shift+K 可以执行不同操作。",
+  "A-B loop": "A-B 循环",
+  "Start set": "已设起点",
+  "End set": "已设终点",
 };
 
 export default settingsRefinements;

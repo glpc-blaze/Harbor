@@ -857,6 +857,20 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Skript dieses Themes ausführen",
   "Turn off script": "Skript ausschalten",
   "Previous channel (Live TV)": "Vorheriger Sender (Live-TV)",
+  "Cycle subtitles backward": "Untertitel rückwärts durchschalten",
+  "Cycle through subtitle tracks in reverse order.":
+    "Untertitelspuren in umgekehrter Reihenfolge durchschalten.",
+  "Set loop start (A)": "Schleifenstart setzen (A)",
+  "Mark where the A-B loop starts.": "Markiert, wo die A-B-Schleife beginnt.",
+  "Set loop end (B)": "Schleifenende setzen (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Markiert, wo die A-B-Schleife endet; danach wird zwischen beiden Marken wiederholt.",
+  "Clear the A-B loop and play on normally.": "A-B-Schleife löschen und normal weiterspielen.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Klicke auf eine Belegung, um sie zu ändern. Drücke Esc während der Aufnahme zum Abbrechen. Umschalt zählt mit, K und Umschalt+K können also Unterschiedliches tun.",
+  "A-B loop": "A-B-Schleife",
+  "Start set": "Start gesetzt",
+  "End set": "Ende gesetzt",
 };
 
 export default settingsRefinements;

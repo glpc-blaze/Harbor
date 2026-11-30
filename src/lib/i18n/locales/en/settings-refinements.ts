@@ -843,6 +843,35 @@ const settingsRefinements: Record<string, string> = {
   "Lock player controls": "Lock player controls",
   "Previous channel": "Previous channel",
   "Previous channel (Live TV)": "Previous channel (Live TV)",
+  "Cycle subtitles backward": "Cycle subtitles backward",
+  "Cycle through subtitle tracks in reverse order.":
+    "Cycle through subtitle tracks in reverse order.",
+  "Set loop start (A)": "Set loop start (A)",
+  "Mark where the A-B loop starts.": "Mark where the A-B loop starts.",
+  "Set loop end (B)": "Set loop end (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Mark where the A-B loop ends; playback then repeats between the two marks.",
+  "Clear A-B loop": "Clear A-B loop",
+  "Clear the A-B loop and play on normally.": "Clear the A-B loop and play on normally.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.",
+  "Next frame": "Next frame",
+  "Previous frame": "Previous frame",
+  "Aspect ratio": "Aspect ratio",
+  Zoom: "Zoom",
+  "RTX Video HDR": "RTX Video HDR",
+  "RTX Video Super Resolution": "RTX Video Super Resolution",
+  "Sleep timer": "Sleep timer",
+  "End of episode": "End of episode",
+  "Interface scale": "Interface scale",
+  "A-B loop": "A-B loop",
+  "Start set": "Start set",
+  "End set": "End set",
+  Subtitles: "Subtitles",
+  On: "On",
+  Off: "Off",
+  Embedded: "Embedded",
+  Unknown: "Unknown",
 };
 
 export default settingsRefinements;

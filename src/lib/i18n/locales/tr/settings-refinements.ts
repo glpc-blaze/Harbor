@@ -844,6 +844,21 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Bu temanın betiğini çalıştır",
   "Turn off script": "Betiği kapat",
   "Previous channel (Live TV)": "Önceki kanal (Canlı TV)",
+  "Cycle subtitles backward": "Altyazıları geriye doğru değiştir",
+  "Cycle through subtitle tracks in reverse order.":
+    "Altyazı parçaları arasında ters sırayla geçiş yapar.",
+  "Set loop start (A)": "Döngü başlangıcını ayarla (A)",
+  "Mark where the A-B loop starts.": "A-B döngüsünün başladığı yeri işaretler.",
+  "Set loop end (B)": "Döngü sonunu ayarla (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B döngüsünün bittiği yeri işaretler; ardından oynatma iki işaret arasında tekrarlanır.",
+  "Clear the A-B loop and play on normally.":
+    "A-B döngüsünü temizler ve normal şekilde oynatmaya devam eder.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Değiştirmek için herhangi bir kısayola tıklayın. Kayıt sırasında iptal etmek için Esc’ye basın. Shift dikkate alınır, yani K ile Shift+K farklı işler yapabilir.",
+  "A-B loop": "A-B döngüsü",
+  "Start set": "Başlangıç ayarlandı",
+  "End set": "Bitiş ayarlandı",
 };
 
 export default settingsRefinements;

@@ -845,6 +845,21 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Executar o script deste tema",
   "Turn off script": "Desativar script",
   "Previous channel (Live TV)": "Canal anterior (TV ao vivo)",
+  "Cycle subtitles backward": "Alternar legendas para trás",
+  "Cycle through subtitle tracks in reverse order.":
+    "Percorre as faixas de legendas em ordem inversa.",
+  "Set loop start (A)": "Definir início do loop (A)",
+  "Mark where the A-B loop starts.": "Marca onde o loop A-B começa.",
+  "Set loop end (B)": "Definir fim do loop (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Marca onde o loop A-B termina; depois a reprodução se repete entre as duas marcas.",
+  "Clear the A-B loop and play on normally.":
+    "Limpa o loop A-B e continua a reprodução normalmente.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Clique em um atalho para alterá-lo. Pressione Esc durante a captura para cancelar. Shift conta, então K e Shift+K podem fazer coisas diferentes.",
+  "A-B loop": "Loop A-B",
+  "Start set": "Início definido",
+  "End set": "Fim definido",
 };
 
 export default settingsRefinements;
