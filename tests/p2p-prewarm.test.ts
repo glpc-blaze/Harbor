@@ -4,7 +4,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 // The prewarm helper reads the same browser globals as the engine callers.
-(globalThis as unknown as { window: unknown }).window = { __TAURI_INTERNALS__: {} };
+(globalThis as unknown as { window: unknown }).window = {
+  __TAURI_INTERNALS__: {},
+  addEventListener() {},
+  removeEventListener() {},
+};
 const stored = new Map<string, string>();
 (globalThis as unknown as { localStorage: unknown }).localStorage = {
   getItem: (key: string) => stored.get(key) ?? null,
