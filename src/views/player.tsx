@@ -76,6 +76,8 @@ import { useStillWatching } from "./player/hooks/use-still-watching";
 import { useStartedNearEnd } from "./player/hooks/use-started-near-end";
 import { useFrameGrab } from "./player/hooks/use-frame-grab";
 import { useClipRecorder } from "./player/hooks/use-clip-recorder";
+import { sanitizeClipLength } from "@/lib/seek-step";
+import { DEFAULT } from "@/lib/settings/defaults";
 import { useGifRecorder } from "./player/hooks/use-gif-recorder";
 import { HomeServerQualityControl } from "./player/home-server-quality-control";
 import { useSleepTimer } from "./player/hooks/use-sleep-timer";
@@ -488,7 +490,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     src,
   });
   const gif = useGifRecorder({ src });
-  const clip = useClipRecorder({ src });
+  const clip = useClipRecorder({
+    src,
+    seconds: sanitizeClipLength(settings.clipLengthSec, DEFAULT.clipLengthSec),
+  });
   const svpToast = useSvpGuard(settings.playerSvp && !!settings.svpVpyPath);
 
   const {
@@ -1528,6 +1533,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   }, [src]);
 
   const playerExtras: PlayerExtras = {
+    gif: quickToolsEnabled ? gif : undefined,
+    onClip: quickToolsEnabled ? clip.openChooser : undefined,
     screenLock: screenLockEnabled ? lockScreen : undefined,
     onPrevChannel: liveOverlay.isLive ? liveOverlay.goPrevChannel : undefined,
     onReloadSource: reloadSource,

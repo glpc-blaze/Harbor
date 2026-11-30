@@ -842,6 +842,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Запустить скрипт этой темы",
   "Turn off script": "Отключить скрипт",
   "Previous channel (Live TV)": "Предыдущий канал (Прямой эфир)",
+  "Stop GIF recording": "Остановить запись GIF",
+  "Save the last {n} seconds": "Сохранить последние {n} с",
+  "Clip length": "Длина клипа",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Сколько секунд сохраняет «Сохранить видеоклип», считая назад от текущего места.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Сохраняет последние секунды видео (по длине клипа) как клип со звуком, с субтитрами или без. Сохраняет в Pictures/Harbor.",
   "Cycle subtitles backward": "Переключать субтитры назад",
   "Cycle through subtitle tracks in reverse order.":
     "Переключает дорожки субтитров в обратном порядке.",

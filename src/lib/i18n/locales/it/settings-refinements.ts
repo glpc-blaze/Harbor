@@ -846,6 +846,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Esegui lo script di questo tema",
   "Turn off script": "Disattiva script",
   "Previous channel (Live TV)": "Canale precedente (TV in diretta)",
+  "Stop GIF recording": "Interrompi registrazione GIF",
+  "Save the last {n} seconds": "Salva gli ultimi {n} secondi",
+  "Clip length": "Durata della clip",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Quanti secondi conserva Salva clip video, contando all’indietro dal punto in cui sei.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Salva gli ultimi secondi del video, secondo la durata della clip, come clip con audio, con o senza sottotitoli. Salva in Pictures/Harbor.",
   "Cycle subtitles backward": "Cambia sottotitoli all’indietro",
   "Cycle through subtitle tracks in reverse order.":
     "Scorre le tracce dei sottotitoli in ordine inverso.",

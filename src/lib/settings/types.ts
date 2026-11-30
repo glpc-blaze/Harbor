@@ -544,6 +544,8 @@ export type Settings = {
   // The "long seek" hotkeys (30s by default).
   seekBackStepLongSec: number;
   seekForwardStepLongSec: number;
+  /** Seconds Save video clip keeps, counting back from the playhead. */
+  clipLengthSec: number;
   // Slow rate the Toggle slow speed hotkey switches to from normal speed.
   halfSpeedRate: number;
   // How much the Speed down / Speed up hotkeys change the rate per press.

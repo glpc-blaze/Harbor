@@ -786,6 +786,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "运行此主题的脚本",
   "Turn off script": "关闭脚本",
   "Previous channel (Live TV)": "上一个频道（直播电视）",
+  "Stop GIF recording": "停止录制 GIF",
+  "Save the last {n} seconds": "保存最近 {n} 秒",
+  "Clip length": "片段时长",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "“保存视频片段”从当前位置往前保留的秒数。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "按片段时长保存视频最近的几秒，生成带声音的片段，可选择是否带字幕。保存到 Pictures/Harbor。",
   "Cycle subtitles backward": "反向切换字幕",
   "Cycle through subtitle tracks in reverse order.": "按相反顺序切换字幕轨道。",
   "Set loop start (A)": "设置循环起点 (A)",

@@ -840,6 +840,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Jalankan skrip tema ini",
   "Turn off script": "Matikan skrip",
   "Previous channel (Live TV)": "Saluran sebelumnya (TV Langsung)",
+  "Stop GIF recording": "Hentikan rekaman GIF",
+  "Save the last {n} seconds": "Simpan {n} detik terakhir",
+  "Clip length": "Panjang klip",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Berapa detik yang disimpan Simpan klip video, dihitung mundur dari posisi Anda.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Simpan detik terakhir video, sesuai Panjang klip, sebagai klip dengan audio, dengan atau tanpa subtitle. Disimpan ke Pictures/Harbor.",
   "Cycle subtitles backward": "Ganti subtitel mundur",
   "Cycle through subtitle tracks in reverse order.":
     "Berpindah antar trek subtitel dalam urutan terbalik.",

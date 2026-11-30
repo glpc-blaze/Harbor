@@ -1,4 +1,4 @@
-import { History, Lock, RotateCw, ServerCog } from "lucide-react";
+import { Clapperboard, History, ImagePlay, Lock, RotateCw, ServerCog } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { HotkeyId } from "@/lib/hotkeys";
@@ -8,6 +8,8 @@ import type { PlayerExtras } from "./player-extras";
 import { Tooltip } from "./tooltip";
 
 export const EXTRA_CONTROL_IDS = [
+  "gif-record",
+  "clip-record",
   "screen-lock",
   "prev-channel",
   "reload-source",
@@ -55,6 +57,40 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
   );
 
   switch (id) {
+    case "gif-record": {
+      if (!x?.gif && !ctx.editing) return null;
+      const state = x?.gif?.state ?? "idle";
+      const label =
+        state === "recording"
+          ? t("Stop GIF recording")
+          : state === "encoding"
+            ? t("Saving GIF…")
+            : t("Record GIF");
+      return (
+        <Tooltip label={withHotkey(label, "playerGifRecord")}>
+          <Button
+            onClick={state === "encoding" ? undefined : x?.gif?.toggle}
+            ariaLabel={label}
+            active={state === "recording"}
+            disabled={!x?.gif || state === "encoding"}
+          >
+            <ImagePlay
+              size={s}
+              strokeWidth={1.9}
+              className={state === "recording" ? "text-red-400" : ""}
+            />
+          </Button>
+        </Tooltip>
+      );
+    }
+    case "clip-record":
+      if (!x?.onClip && !ctx.editing) return null;
+      return button(
+        t("Save video clip"),
+        "playerClipRecord",
+        <Clapperboard size={s} strokeWidth={1.9} />,
+        x?.onClip,
+      );
     case "screen-lock":
       if (!x?.screenLock && !ctx.editing) return null;
       return button(

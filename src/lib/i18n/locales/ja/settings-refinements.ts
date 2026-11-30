@@ -840,6 +840,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "このテーマのスクリプトを実行",
   "Turn off script": "スクリプトをオフにする",
   "Previous channel (Live TV)": "前のチャンネル（ライブTV）",
+  "Stop GIF recording": "GIFの録画を停止",
+  "Save the last {n} seconds": "直前の{n}秒を保存",
+  "Clip length": "クリップの長さ",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "「動画クリップを保存」で、現在位置からさかのぼって保存する秒数です。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "動画の直前の数秒（クリップの長さで設定）を音声付きクリップとして保存します。字幕の有無を選べます。Pictures/Harbor に保存します。",
   "Cycle subtitles backward": "字幕を逆順に切り替え",
   "Cycle through subtitle tracks in reverse order.": "字幕トラックを逆の順番で切り替えます。",
   "Set loop start (A)": "ループ開始を設定 (A)",

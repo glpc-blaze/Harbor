@@ -844,6 +844,13 @@ const settingsRefinements: Record<string, string> = {
   "Run this theme's script": "Bu temanın betiğini çalıştır",
   "Turn off script": "Betiği kapat",
   "Previous channel (Live TV)": "Önceki kanal (Canlı TV)",
+  "Stop GIF recording": "GIF kaydını durdur",
+  "Save the last {n} seconds": "Son {n} saniyeyi kaydet",
+  "Clip length": "Klip uzunluğu",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Video klibi kaydet'in bulunduğunuz yerden geriye doğru sayarak kaç saniye tuttuğu.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Videonun son saniyelerini, Klip uzunluğuna göre, sesli bir klip olarak altyazılı ya da altyazısız kaydeder. Pictures/Harbor klasörüne kaydeder.",
   "Cycle subtitles backward": "Altyazıları geriye doğru değiştir",
   "Cycle through subtitle tracks in reverse order.":
     "Altyazı parçaları arasında ters sırayla geçiş yapar.",
