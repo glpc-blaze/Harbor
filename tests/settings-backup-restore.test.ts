@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import "./_localstorage-stub.ts";
 import { planSettingsRestore, isSettingsBackupBlob } from "../src/lib/settings/backup-restore.ts";
+import * as profileStore from "../src/lib/settings/profile-store.ts";
+import * as secretFields from "../src/lib/settings/secret-fields.ts";
 import {
   MIRROR_KEY,
   SHARED_KEY,
@@ -15,7 +17,6 @@ import {
   recoverSettingsFile,
   loadEffective,
   readActiveSource,
-  sourceKeyFor,
 } from "../src/lib/settings/profile-store.ts";
 import { DEFAULT } from "../src/lib/settings/defaults.ts";
 import { setItemWithRecovery } from "../src/lib/storage-recovery.ts";
@@ -170,7 +171,8 @@ function fixture(failNative = false) {
   const restore = transpileModule<typeof import("../src/lib/settings/backup-restore")>(
     "../src/lib/settings/backup-restore.ts",
     {
-      "./profile-store": { readActiveSource, sourceKeyFor, MIRROR_KEY, SHARED_KEY, PROFILES_KEY },
+      "./profile-store": profileStore,
+      "./secret-fields": secretFields,
       "./file-store": fileStore,
       "@/lib/storage-recovery": { setItemWithRecovery },
     },
@@ -188,6 +190,7 @@ function fixture(failNative = false) {
     },
     "@/lib/storage-recovery": { setItemWithRecovery },
     "@/lib/settings/backup-restore": restore,
+    "@/lib/settings/secret-fields": secretFields,
     "@/lib/local-library": {},
   });
   const incoming = {

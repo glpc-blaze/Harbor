@@ -12,6 +12,7 @@ import {
 } from "@/lib/secret-store";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 import { isSettingsBackupBlob, restoreSettingsBackup } from "@/lib/settings/backup-restore";
+import { isSettingsSecretsKey } from "@/lib/settings/secret-fields";
 import { localLibraryReady, readLocalLibrary, restoreLocalLibrary } from "@/lib/local-library";
 
 declare const __APP_VERSION__: string;
@@ -549,7 +550,8 @@ export async function applyBackup(backup: Backup): Promise<void> {
   // after this restore so they come back regardless of where the backup was made.
   const targetProfile = activeProfileId();
   for (const [k, v] of Object.entries(backup.data)) {
-    if (!isPortable(k) || !isSecretKey(k)) continue;
+    // Settings secrets follow their blob's scope, so restoreSettingsBackup places them.
+    if (!isPortable(k) || !isSecretKey(k) || isSettingsSecretsKey(k)) continue;
     try {
       setSecret(secretKeyForProfile(k, targetProfile), v);
     } catch {
