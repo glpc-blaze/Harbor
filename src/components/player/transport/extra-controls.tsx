@@ -77,8 +77,9 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
     hotkey: HotkeyId,
     icon: ReactNode,
     onClick: (() => void) | undefined,
+    align?: "center" | "start" | "end",
   ) => (
-    <Tooltip label={withHotkey(label, hotkey)}>
+    <Tooltip label={withHotkey(label, hotkey)} align={align}>
       <Button onClick={onClick} ariaLabel={label} disabled={!onClick}>
         {icon}
       </Button>
@@ -93,6 +94,7 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
         "playerStart",
         <ChevronFirst size={s} strokeWidth={1.9} />,
         x?.jump ? () => x.jump?.to(0) : undefined,
+        "start",
       );
     case "jump-end":
       if (!x?.jump && !ctx.editing) return null;
@@ -101,6 +103,7 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
         "playerEnd",
         <ChevronLast size={s} strokeWidth={1.9} />,
         x?.jump ? () => x.jump?.to(Math.max(0, (x.jump?.durationSec ?? 0) - 0.5)) : undefined,
+        "end",
       );
     case "jump-digits":
       if (!x?.jump && !ctx.editing) return null;
