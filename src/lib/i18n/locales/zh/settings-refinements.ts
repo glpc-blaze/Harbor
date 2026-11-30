@@ -795,6 +795,9 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "清除 A-B 循环并正常继续播放。",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "点击任意快捷键即可更改。录入时按 Esc 取消。Shift 也会区分，因此 K 和 Shift+K 可以执行不同操作。",
+  "A-B loop": "A-B 循环",
+  "Start set": "已设起点",
+  "End set": "已设终点",
 };
 
 export default settingsRefinements;

@@ -849,6 +849,9 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "A-B ループを解除して通常どおり再生します。",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "ショートカットをクリックして変更します。入力中に Esc を押すとキャンセルします。Shift も区別されるため、K と Shift+K に別々の操作を割り当てられます。",
+  "A-B loop": "A-Bリピート",
+  "Start set": "開始点を設定",
+  "End set": "終了点を設定",
 };
 
 export default settingsRefinements;

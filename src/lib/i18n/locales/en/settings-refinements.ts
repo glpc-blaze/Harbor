@@ -852,6 +852,23 @@ const settingsRefinements: Record<string, string> = {
   "Clear the A-B loop and play on normally.": "Clear the A-B loop and play on normally.",
   "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
     "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.",
+  "Next frame": "Next frame",
+  "Previous frame": "Previous frame",
+  "Aspect ratio": "Aspect ratio",
+  Zoom: "Zoom",
+  "RTX Video HDR": "RTX Video HDR",
+  "RTX Video Super Resolution": "RTX Video Super Resolution",
+  "Sleep timer": "Sleep timer",
+  "End of episode": "End of episode",
+  "Interface scale": "Interface scale",
+  "A-B loop": "A-B loop",
+  "Start set": "Start set",
+  "End set": "End set",
+  Subtitles: "Subtitles",
+  On: "On",
+  Off: "Off",
+  Embedded: "Embedded",
+  Unknown: "Unknown",
 };
 
 export default settingsRefinements;

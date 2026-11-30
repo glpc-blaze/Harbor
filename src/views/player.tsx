@@ -1013,8 +1013,24 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     },
     [osdFlash],
   );
+  // The Anime4K badge already reports the mode, so the card only confirms a change while it is off.
+  const flashAnime4k = (on: boolean) => {
+    if (settings.playerAnime4kIndicator) return;
+    showActionFeedback({ icon: "upscale", title: "Anime4K", value: on ? t("On") : t("Off") });
+  };
+  // Ctrl+=, Ctrl+- and Ctrl+0 scale the interface app-wide; the player confirms the new scale.
+  const uiScaleSeen = useRef(settings.uiScale);
+  useEffect(() => {
+    if (uiScaleSeen.current === settings.uiScale) return;
+    uiScaleSeen.current = settings.uiScale;
+    showActionFeedback({
+      icon: "zoom",
+      title: t("Interface scale"),
+      value: `${Math.round(settings.uiScale * 100)}%`,
+    });
+  }, [settings.uiScale, showActionFeedback, t]);
 
-  const videoFill = useVideoFill(bridgeRef, src.url, playing);
+  const videoFill = useVideoFill(bridgeRef, src.url, playing, showActionFeedback);
   useLivePictureEq(bridgeRef, src.url);
   const anime4k = useAnime4k(
     bridgeRef,
@@ -1162,7 +1178,9 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
         showSyncToast("error", t("Anime4K isn't set up yet. Turn it on in Settings under Anime."));
         return;
       }
-      anime4k.setMode(anime4k.mode === "off" ? "auto" : "off");
+      const turningOn = anime4k.mode === "off";
+      anime4k.setMode(turningOn ? "auto" : "off");
+      flashAnime4k(turningOn);
     },
     onAnime4kOn: () => {
       if (!anime4k.available) {
@@ -1170,9 +1188,11 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
         return;
       }
       anime4k.setMode("auto");
+      flashAnime4k(true);
     },
     onAnime4kOff: () => {
       anime4k.setMode("off");
+      flashAnime4k(false);
     },
     onReloadSource: reloadSource,
     onRestartServer: restartStreamServer,
@@ -1541,7 +1561,6 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     volumeHudPosition: settings.playerVolumeHudPosition,
     speedIndicator,
     speedHudPosition: settings.playerSpeedHudPosition,
-    videoFillPill: videoFill.pill,
     actionIndicator: osd.state,
     cropMode: videoFill.mode,
     onCropMode: videoFill.setMode,

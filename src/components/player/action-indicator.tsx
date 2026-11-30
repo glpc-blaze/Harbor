@@ -1,17 +1,44 @@
 import {
   Activity,
+  Captions,
+  CaptionsOff,
   ChevronFirst,
   ChevronLast,
+  Crop,
   FastForward,
+  Moon,
   Pause,
   Play,
+  Repeat,
   Rewind,
+  ScanSearch,
+  SkipBack,
+  SkipForward,
+  Sparkles,
+  ZoomIn,
   type LucideIcon,
 } from "lucide-react";
 import { ThreeLiquidGlassSurface } from "@/components/ThreeLiquidGlassSurface";
 import { JAKARTA, type VolumeHudPosition } from "./volume-indicator";
 
-export type ActionIcon = "play" | "pause" | "rewind" | "forward" | "start" | "end" | "stats";
+export type ActionIcon =
+  | "play"
+  | "pause"
+  | "rewind"
+  | "forward"
+  | "start"
+  | "end"
+  | "stats"
+  | "frame-back"
+  | "frame-forward"
+  | "subtitles"
+  | "subtitles-off"
+  | "aspect"
+  | "zoom"
+  | "sleep"
+  | "upscale"
+  | "video"
+  | "loop";
 
 /** A short confirmation for a player action: an uppercase title and the state it reached. */
 export type ActionFeedback = { icon: ActionIcon; title: string; value: string };
@@ -26,6 +53,16 @@ const ICONS: Record<ActionIcon, LucideIcon> = {
   start: ChevronFirst,
   end: ChevronLast,
   stats: Activity,
+  "frame-back": SkipBack,
+  "frame-forward": SkipForward,
+  subtitles: Captions,
+  "subtitles-off": CaptionsOff,
+  aspect: Crop,
+  zoom: ZoomIn,
+  sleep: Moon,
+  upscale: Sparkles,
+  video: ScanSearch,
+  loop: Repeat,
 };
 
 // Same anchors as the volume card, centred by transform because this card grows with its label.
