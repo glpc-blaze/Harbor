@@ -811,6 +811,8 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "속도 팝업 위치",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "단축키나 속도 메뉴로 재생 속도를 바꿀 때 표시합니다.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "이 리모컨은 페어링되지 않았습니다. 컴퓨터의 Harbor 설정에서 QR 코드를 다시 스캔하세요.",
 };
 
 export default settingsRefinements;
