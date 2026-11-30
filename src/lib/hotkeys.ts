@@ -655,6 +655,29 @@ function bindingOverride(id: HotkeyId, overrides: Record<string, string>): strin
   return typeof override === "string" && override.length > 0 ? override : undefined;
 }
 
+/** Overrides for windows that run without SettingsProvider (PiP, video PiP), read from the settings mirror on each press. */
+export function storedHotkeyOverrides(): Record<string, string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("harbor.settings") ?? "{}") as {
+      hotkeys?: unknown;
+    };
+    const hotkeys = parsed.hotkeys;
+    return hotkeys && typeof hotkeys === "object" ? (hotkeys as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The player hotkey a press matches, for players outside the main view that reuse its keys. */
+export function matchPlayerKey(
+  e: KeyboardEvent,
+  overrides: Record<string, string>,
+  ids: readonly HotkeyId[],
+): HotkeyId | null {
+  const binding = eventToBinding(e);
+  return ids.find((id) => effectiveBinding(id, overrides) === binding) ?? null;
+}
+
 /** Global keys stay live inside the player, so the two scopes share one key space. */
 export function sharesKeys(a: HotkeyScope, b: HotkeyScope): boolean {
   return a === b || (a !== "Manga" && b !== "Manga");
