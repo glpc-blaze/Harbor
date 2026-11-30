@@ -822,6 +822,12 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Posisi pop-up kecepatan",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Tampilkan kecepatan putar saat Anda mengubahnya dengan pintasan atau menu kecepatan.",
+  "This theme's script is turned off": "Skrip tema ini dimatikan",
+  "This theme's script is running": "Skrip tema ini sedang berjalan",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Skrip tema mendapat akses penuh ke Harbor dan file Anda. Jalankan skrip hanya dari tema yang Anda percayai.",
+  "Run this theme's script": "Jalankan skrip tema ini",
+  "Turn off script": "Matikan skrip",
 };
 
 export default settingsRefinements;

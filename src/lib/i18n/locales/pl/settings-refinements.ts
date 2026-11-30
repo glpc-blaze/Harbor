@@ -826,6 +826,12 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Położenie wskaźnika prędkości",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Pokazuje prędkość odtwarzania, gdy zmieniasz ją skrótem lub w menu prędkości.",
+  "This theme's script is turned off": "Skrypt tego motywu jest wyłączony",
+  "This theme's script is running": "Skrypt tego motywu działa",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Skrypty motywów mają pełny dostęp do Harbor i Twoich plików. Uruchamiaj tylko skrypt z motywu, któremu ufasz.",
+  "Run this theme's script": "Uruchom skrypt tego motywu",
+  "Turn off script": "Wyłącz skrypt",
 };
 
 export default settingsRefinements;
