@@ -812,6 +812,7 @@ const settingsRefinements: Record<string, string> = {
     "थीम स्क्रिप्ट को Harbor और आपकी फ़ाइलों तक पूरी पहुँच मिलती है। केवल उसी थीम की स्क्रिप्ट चलाएँ जिस पर आपको भरोसा हो।",
   "Run this theme's script": "इस थीम की स्क्रिप्ट चलाएँ",
   "Turn off script": "स्क्रिप्ट बंद करें",
+  "Previous channel (Live TV)": "पिछला चैनल (लाइव TV)",
 };
 
 export default settingsRefinements;

@@ -832,6 +832,7 @@ const settingsRefinements: Record<string, string> = {
     "Tập lệnh chủ đề có toàn quyền truy cập Harbor và tệp của bạn. Chỉ chạy tập lệnh từ chủ đề bạn tin tưởng.",
   "Run this theme's script": "Chạy tập lệnh của chủ đề này",
   "Turn off script": "Tắt tập lệnh",
+  "Previous channel (Live TV)": "Kênh trước (TV trực tiếp)",
 };
 
 export default settingsRefinements;

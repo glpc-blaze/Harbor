@@ -76,9 +76,28 @@ test("a button whose action is unavailable is not shown, except in the layout ed
   assert.match(render(true), /disabled=""/);
 });
 
+test("lock and previous channel call their actions and only show when they can run", () => {
+  const { ExtraControl } = loadExtras();
+  const render = (id: "screen-lock" | "prev-channel", extras: object, editing = false) =>
+    renderToStaticMarkup(
+      React.createElement(ExtraControl, { id, ctx: { extras, editing, Button, iconSize: 22 } }),
+    );
+  assert.match(
+    render("screen-lock", { screenLock: () => {} }),
+    /data-tip="Lock player controls \[playerScreenLock\]"/,
+  );
+  assert.match(
+    render("prev-channel", { onPrevChannel: () => {} }),
+    /data-tip="Previous channel \[playerPrevChannel\]"/,
+  );
+  assert.equal(render("prev-channel", {}), "", "not on a film or episode");
+  assert.equal(render("screen-lock", {}), "", "not while the lock is turned off");
+  assert.match(render("prev-channel", {}, true), /disabled=""/);
+});
+
 test("the new buttons ship hidden in both layouts so no bar changes on update", () => {
   for (const config of [DEFAULT_DEFAULT_CONFIG, DEFAULT_STREMIO_CONFIG]) {
-    for (const id of ["reload-source", "restart-server"] as const) {
+    for (const id of ["reload-source", "restart-server", "screen-lock", "prev-channel"] as const) {
       const entry = config.controls.find((c) => c.id === id);
       assert.ok(entry, id);
       assert.equal(entry.hidden, true, id);

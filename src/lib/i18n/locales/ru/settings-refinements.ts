@@ -841,6 +841,7 @@ const settingsRefinements: Record<string, string> = {
     "Скрипты тем получают полный доступ к Harbor и вашим файлам. Запускайте только скрипт темы, которой доверяете.",
   "Run this theme's script": "Запустить скрипт этой темы",
   "Turn off script": "Отключить скрипт",
+  "Previous channel (Live TV)": "Предыдущий канал (Прямой эфир)",
 };
 
 export default settingsRefinements;

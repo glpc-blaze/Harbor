@@ -845,6 +845,7 @@ const settingsRefinements: Record<string, string> = {
     "Gli script dei temi hanno pieno accesso a Harbor e ai tuoi file. Esegui solo lo script di un tema di cui ti fidi.",
   "Run this theme's script": "Esegui lo script di questo tema",
   "Turn off script": "Disattiva script",
+  "Previous channel (Live TV)": "Canale precedente (TV in diretta)",
 };
 
 export default settingsRefinements;

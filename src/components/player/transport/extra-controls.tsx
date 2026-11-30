@@ -1,4 +1,4 @@
-import { RotateCw, ServerCog } from "lucide-react";
+import { History, Lock, RotateCw, ServerCog } from "lucide-react";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n";
 import type { HotkeyId } from "@/lib/hotkeys";
@@ -8,6 +8,8 @@ import type { PlayerExtras } from "./player-extras";
 import { Tooltip } from "./tooltip";
 
 export const EXTRA_CONTROL_IDS = [
+  "screen-lock",
+  "prev-channel",
   "reload-source",
   "restart-server",
 ] as const satisfies readonly PlayerControlId[];
@@ -53,6 +55,22 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
   );
 
   switch (id) {
+    case "screen-lock":
+      if (!x?.screenLock && !ctx.editing) return null;
+      return button(
+        t("Lock player controls"),
+        "playerScreenLock",
+        <Lock size={s} strokeWidth={1.9} />,
+        x?.screenLock,
+      );
+    case "prev-channel":
+      if (!x?.onPrevChannel && !ctx.editing) return null;
+      return button(
+        t("Previous channel"),
+        "playerPrevChannel",
+        <History size={s} strokeWidth={1.9} />,
+        x?.onPrevChannel,
+      );
     case "reload-source":
       if (!x?.onReloadSource && !ctx.editing) return null;
       return button(

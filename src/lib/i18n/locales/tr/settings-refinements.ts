@@ -843,6 +843,7 @@ const settingsRefinements: Record<string, string> = {
     "Tema betikleri Harbor'a ve dosyalarınıza tam erişim alır. Yalnızca güvendiğiniz bir temanın betiğini çalıştırın.",
   "Run this theme's script": "Bu temanın betiğini çalıştır",
   "Turn off script": "Betiği kapat",
+  "Previous channel (Live TV)": "Önceki kanal (Canlı TV)",
 };
 
 export default settingsRefinements;
