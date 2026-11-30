@@ -839,6 +839,16 @@ const settingsRefinements: Record<string, string> = {
     "テーマのスクリプトは Harbor とあなたのファイルに完全にアクセスできます。信頼できるテーマのスクリプトだけを実行してください。",
   "Run this theme's script": "このテーマのスクリプトを実行",
   "Turn off script": "スクリプトをオフにする",
+  "Cycle subtitles backward": "字幕を逆順に切り替え",
+  "Cycle through subtitle tracks in reverse order.": "字幕トラックを逆の順番で切り替えます。",
+  "Set loop start (A)": "ループ開始を設定 (A)",
+  "Mark where the A-B loop starts.": "A-B ループの開始位置を指定します。",
+  "Set loop end (B)": "ループ終了を設定 (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B ループの終了位置を指定します。以後、2 点間を繰り返し再生します。",
+  "Clear the A-B loop and play on normally.": "A-B ループを解除して通常どおり再生します。",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "ショートカットをクリックして変更します。入力中に Esc を押すとキャンセルします。Shift も区別されるため、K と Shift+K に別々の操作を割り当てられます。",
 };
 
 export default settingsRefinements;

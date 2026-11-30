@@ -10,6 +10,7 @@ import {
 import type { ActionFeedback } from "@/components/player/action-indicator";
 import { useT } from "@/lib/i18n";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
+import type { AbLoopState } from "./use-ab-loop";
 import { useClipRecorder } from "./use-clip-recorder";
 import { useFrameGrab } from "./use-frame-grab";
 import { useGifRecorder } from "./use-gif-recorder";
@@ -33,7 +34,7 @@ export function usePlayerHotkeys(params: {
   toggleFullscreen: () => void;
   togglePip: () => void;
   fullscreen: boolean;
-  cycleSubtitles: () => void;
+  cycleSubtitles: (direction: 1 | -1) => void;
   cycleAudio: () => void;
   onSubSize: (direction: 1 | -1) => void;
   canShowShortcuts: () => boolean;
@@ -59,6 +60,7 @@ export function usePlayerHotkeys(params: {
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
   onOsd?: (feedback: ActionFeedback) => void;
   onSpeedFeedback?: (rate: number) => void;
+  ab?: AbLoopState;
 }) {
   const {
     bridgeRef,
@@ -101,6 +103,7 @@ export function usePlayerHotkeys(params: {
     onVolumeFeedback,
     onOsd,
     onSpeedFeedback,
+    ab,
   } = params;
 
   const t = useT();
@@ -170,6 +173,9 @@ export function usePlayerHotkeys(params: {
     onVolumeFeedback,
     onOsd,
     onSpeedFeedback,
+    onLoopStart: quickToolsEnabled ? ab?.setA : undefined,
+    onLoopEnd: quickToolsEnabled ? ab?.setB : undefined,
+    onLoopClear: quickToolsEnabled ? ab?.clear : undefined,
   });
 
   return {
