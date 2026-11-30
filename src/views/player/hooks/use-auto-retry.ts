@@ -474,8 +474,7 @@ export function useAutoRetry(params: {
           if (!current()) return;
           if (ok) {
             console.warn("[player] decode error — retrying via p2p transcoding");
-            recoveryBridge.destroy();
-            bridgeRef.current = null;
+            // useBridgeLoad reloads this bridge once transcodedUrl changes; nothing would replace a destroyed one.
             setTranscodedUrl(buildTranscodedUrl(src.url));
           } else {
             retry();
