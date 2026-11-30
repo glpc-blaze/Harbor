@@ -821,6 +821,12 @@ const settingsRefinements: Record<string, string> = {
   "These computers paired with this Harbor and can send it titles with Play on.":
     "이 컴퓨터들은 이 Harbor와 페어링되어 Play on으로 작품을 보낼 수 있습니다.",
   "No computer has paired with this Harbor yet.": "아직 이 Harbor와 페어링한 컴퓨터가 없습니다.",
+  "This theme's script is turned off": "이 테마의 스크립트가 꺼져 있습니다",
+  "This theme's script is running": "이 테마의 스크립트가 실행 중입니다",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "테마 스크립트는 Harbor와 파일에 대한 모든 권한을 갖습니다. 신뢰하는 테마의 스크립트만 실행하세요.",
+  "Run this theme's script": "이 테마의 스크립트 실행",
+  "Turn off script": "스크립트 끄기",
 };
 
 export default settingsRefinements;

@@ -833,6 +833,12 @@ const settingsRefinements: Record<string, string> = {
     "これらのパソコンはこの Harbor とペアリング済みで、Play on でタイトルを送れます。",
   "No computer has paired with this Harbor yet.":
     "この Harbor とペアリングしたパソコンはまだありません。",
+  "This theme's script is turned off": "このテーマのスクリプトはオフです",
+  "This theme's script is running": "このテーマのスクリプトは実行中です",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "テーマのスクリプトは Harbor とあなたのファイルに完全にアクセスできます。信頼できるテーマのスクリプトだけを実行してください。",
+  "Run this theme's script": "このテーマのスクリプトを実行",
+  "Turn off script": "スクリプトをオフにする",
 };
 
 export default settingsRefinements;

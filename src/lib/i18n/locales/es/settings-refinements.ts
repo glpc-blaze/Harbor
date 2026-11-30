@@ -843,6 +843,12 @@ const settingsRefinements: Record<string, string> = {
     "Estos ordenadores se vincularon con este Harbor y pueden enviarle títulos con Play on.",
   "No computer has paired with this Harbor yet.":
     "Ningún ordenador se ha vinculado todavía con este Harbor.",
+  "This theme's script is turned off": "El script de este tema está desactivado",
+  "This theme's script is running": "El script de este tema se está ejecutando",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Los scripts de temas tienen acceso total a Harbor y a tus archivos. Ejecuta solo el script de un tema en el que confíes.",
+  "Run this theme's script": "Ejecutar el script de este tema",
+  "Turn off script": "Desactivar script",
 };
 
 export default settingsRefinements;

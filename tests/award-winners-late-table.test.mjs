@@ -50,11 +50,13 @@ function winnersFeed() {
           return { id: `tmdb:movie:${title}`, type: "movie", name: title, poster: "poster" };
         },
       },
+      "@/lib/safe-fetch": {
+        safeFetch: async () => {
+          throw new Error("hosted feed unavailable");
+        },
+      },
     },
     {
-      fetch: async () => {
-        throw new Error("hosted feed unavailable");
-      },
       localStorage: {
         getItem: (key) => stored.get(key) ?? null,
         setItem: (key, value) => stored.set(key, value),

@@ -847,6 +847,12 @@ const settingsRefinements: Record<string, string> = {
   "These computers paired with this Harbor and can send it titles with Play on.":
     "اقترنت هذه الحواسيب مع Harbor هذا ويمكنها إرسال عناوين إليه عبر Play on.",
   "No computer has paired with this Harbor yet.": "لم يقترن أي حاسوب مع Harbor هذا بعد.",
+  "This theme's script is turned off": "البرنامج النصي لهذا المظهر متوقف",
+  "This theme's script is running": "البرنامج النصي لهذا المظهر يعمل",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "تحصل البرامج النصية للمظاهر على وصول كامل إلى Harbor وملفاتك. لا تشغّل إلا برنامجًا نصيًا من مظهر تثق به.",
+  "Run this theme's script": "تشغيل البرنامج النصي لهذا المظهر",
+  "Turn off script": "إيقاف البرنامج النصي",
 };
 
 export default settingsRefinements;

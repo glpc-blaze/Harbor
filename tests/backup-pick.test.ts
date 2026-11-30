@@ -25,6 +25,8 @@ function loadBackup(overrides: Record<string, unknown>): BackupModule {
       restoreSettingsBackup: async () => {},
     },
     "@/lib/local-library": empty,
+    "@/lib/settings/secret-fields": { isSettingsSecretsKey: () => false },
+    "@/lib/iptv/url-credentials": { URL_SECRET_PLACEHOLDER: "***", hasUrlSecrets: () => false },
     ...overrides,
   };
   const source = readFileSync(new URL("../src/lib/backup.ts", import.meta.url), "utf8");

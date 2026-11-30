@@ -6,6 +6,7 @@ import {
   aniZipByTmdbTv,
   type AniZipMapping,
 } from "@/lib/providers/anizip";
+import { safeFetch } from "@/lib/safe-fetch";
 import { getAnimeCanonicalId, getAnimeCwId, notifyAnimeCwIds } from "@/lib/anime-cw-ids";
 import {
   animeTitleKeysGeneration,
@@ -51,7 +52,7 @@ async function kitsuTitles(kitsuId: number): Promise<Record<string, string> | nu
   const hit = kitsuTitlesCache.get(kitsuId);
   if (hit && Date.now() - hit.t < (hit.v ? KITSU_TITLES_TTL : KITSU_TITLES_MISS_TTL)) return hit.v;
   try {
-    const res = await fetch(`https://kitsu.io/api/edge/anime/${kitsuId}`, {
+    const res = await safeFetch(`https://kitsu.io/api/edge/anime/${kitsuId}`, {
       headers: { Accept: "application/vnd.api+json" },
     });
     const titles = res.ok

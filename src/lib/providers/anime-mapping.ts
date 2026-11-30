@@ -7,6 +7,7 @@ import {
   aniZipByTmdbTv,
   type AniZipMapping,
 } from "@/lib/providers/anizip";
+import { safeFetch } from "@/lib/safe-fetch";
 import {
   kitsuAnime,
   kitsuMainTvSeries,
@@ -77,7 +78,7 @@ async function armFromKitsu(kitsuId: number): Promise<ArmKitsuEntry | null> {
   if (existing) return existing;
   const p = (async () => {
     try {
-      const r = await fetch(`${ARM}?source=kitsu&id=${kitsuId}`, {
+      const r = await safeFetch(`${ARM}?source=kitsu&id=${kitsuId}`, {
         signal: AbortSignal.timeout(8_000),
       });
       if (!r.ok) return null;
@@ -122,7 +123,7 @@ export async function externalToKitsu(
   if (!lookup) {
     lookup = (async (): Promise<ExtLookup> => {
       try {
-        const r = await fetch(`${ARM}?source=${source}&id=${id}`, {
+        const r = await safeFetch(`${ARM}?source=${source}&id=${id}`, {
           signal: AbortSignal.timeout(8_000),
         });
         if (r.status === 404) return { value: null, unavailable: false };
@@ -189,7 +190,7 @@ export async function loadAnidbMaps(): Promise<AnidbMapCache> {
     // Avoid repeated downloads/parsing when storage is full or the provider fails.
     xmlRetryAfter = Date.now() + 60_000;
     try {
-      const r = await fetch(ANIME_LIST_URL, { signal: AbortSignal.timeout(15_000) });
+      const r = await safeFetch(ANIME_LIST_URL, { signal: AbortSignal.timeout(15_000) });
       if (!r.ok) return cached ?? { tvdb: {}, imdb: {}, t: 0 };
       const text = await r.text();
       const tvdb: Record<string, number> = {};
@@ -474,7 +475,7 @@ async function armSourceToMal(source: "anilist" | "anidb", id: number): Promise<
   if (existing) return existing;
   const p = (async () => {
     try {
-      const r = await fetch(`${ARM}?source=${source}&id=${id}`, {
+      const r = await safeFetch(`${ARM}?source=${source}&id=${id}`, {
         signal: AbortSignal.timeout(8_000),
       });
       if (!r.ok) return null;
