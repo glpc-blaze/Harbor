@@ -890,6 +890,9 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "Pulsa {key}",
   "Press a modifier + digit…": "Pulsa un modificador + dígito…",
   Developer: "Desarrollador",
+  "A-B loop": "Bucle A-B",
+  "Start set": "Inicio marcado",
+  "End set": "Final marcado",
 };
 
 export default settingsRefinements;

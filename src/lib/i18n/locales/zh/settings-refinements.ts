@@ -823,6 +823,9 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "按 {key}",
   "Press a modifier + digit…": "请按修饰键 + 数字…",
   Developer: "开发者",
+  "A-B loop": "A-B 循环",
+  "Start set": "已设起点",
+  "End set": "已设终点",
 };
 
 export default settingsRefinements;

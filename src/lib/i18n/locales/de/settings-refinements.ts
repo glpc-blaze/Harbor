@@ -897,6 +897,9 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "{key} drücken",
   "Press a modifier + digit…": "Zusatztaste + Ziffer drücken…",
   Developer: "Entwickler",
+  "A-B loop": "A-B-Schleife",
+  "Start set": "Start gesetzt",
+  "End set": "Ende gesetzt",
 };
 
 export default settingsRefinements;

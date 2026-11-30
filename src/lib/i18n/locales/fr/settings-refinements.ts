@@ -894,6 +894,9 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "Appuyez sur {key}",
   "Press a modifier + digit…": "Appuyez sur un modificateur + un chiffre…",
   Developer: "Développeur",
+  "A-B loop": "Boucle A-B",
+  "Start set": "Début défini",
+  "End set": "Fin définie",
 };
 
 export default settingsRefinements;

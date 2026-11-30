@@ -893,6 +893,9 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "اضغط {key}",
   "Press a modifier + digit…": "اضغط مفتاحًا مساعدًا + رقمًا…",
   Developer: "المطوّر",
+  "A-B loop": "حلقة A-B",
+  "Start set": "تم تعيين البداية",
+  "End set": "تم تعيين النهاية",
 };
 
 export default settingsRefinements;

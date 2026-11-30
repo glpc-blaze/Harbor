@@ -838,6 +838,8 @@ const settingsRefinements: Record<string, string> = {
     "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.",
   "Run this theme's script": "Run this theme's script",
   "Turn off script": "Turn off script",
+  "Reload source": "Reload source",
+  "Restart streaming server": "Restart streaming server",
   "Cycle subtitles backward": "Cycle subtitles backward",
   "Cycle through subtitle tracks in reverse order.":
     "Cycle through subtitle tracks in reverse order.",
@@ -882,6 +884,22 @@ const settingsRefinements: Record<string, string> = {
   Chat: "Chat",
   Off: "Off",
   Developer: "Developer",
+  "Next frame": "Next frame",
+  "Previous frame": "Previous frame",
+  "Aspect ratio": "Aspect ratio",
+  Zoom: "Zoom",
+  "RTX Video HDR": "RTX Video HDR",
+  "RTX Video Super Resolution": "RTX Video Super Resolution",
+  "Sleep timer": "Sleep timer",
+  "End of episode": "End of episode",
+  "Interface scale": "Interface scale",
+  "A-B loop": "A-B loop",
+  "Start set": "Start set",
+  "End set": "End set",
+  Subtitles: "Subtitles",
+  On: "On",
+  Embedded: "Embedded",
+  Unknown: "Unknown",
 };
 
 export default settingsRefinements;

@@ -79,6 +79,14 @@ import { TimeStart, TimeEnd } from "./time-display";
 import { WindowControlButtons } from "./window-control-buttons";
 import { IdentifySongButton } from "@/components/identify-song-button";
 import { TitleWordmark } from "./title-wordmark";
+import { ExtraControl, isExtraControl, type ExtraButtonStyle } from "./extra-controls";
+import type { PlayerExtras } from "./player-extras";
+
+const bigExtraButton: ExtraButtonStyle = ({ onClick, ariaLabel, active, disabled, children }) => (
+  <BigButton onClick={onClick} ariaLabel={ariaLabel} active={active} disabled={disabled}>
+    {children}
+  </BigButton>
+);
 
 export type ControlContext = {
   t?: (key: string, vars?: Record<string, string | number>) => string;
@@ -165,10 +173,20 @@ export type ControlContext = {
   onAnime4kMode?: (id: string) => void;
   anime4kAvailable?: boolean;
   homeServerQualityControl?: ReactNode;
+  extras?: PlayerExtras;
 };
 
 export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNode {
   const t = ctx.t ?? translate;
+  if (isExtraControl(id)) {
+    if (ctx.tight) return null;
+    return (
+      <ExtraControl
+        id={id}
+        ctx={{ extras: ctx.extras, editing: ctx.editing, Button: bigExtraButton, iconSize: 22 }}
+      />
+    );
+  }
   const state = getControlState(id, ctx);
   const iconUrl = getCustomIcon(ctx.customIcons, id, state);
   if (

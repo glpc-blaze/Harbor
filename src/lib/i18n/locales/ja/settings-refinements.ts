@@ -879,6 +879,9 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "{key} を押す",
   "Press a modifier + digit…": "修飾キー + 数字を押してください…",
   Developer: "開発者",
+  "A-B loop": "A-Bリピート",
+  "Start set": "開始点を設定",
+  "End set": "終了点を設定",
 };
 
 export default settingsRefinements;

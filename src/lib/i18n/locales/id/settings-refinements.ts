@@ -881,6 +881,9 @@ const settingsRefinements: Record<string, string> = {
   "Press {key}": "Tekan {key}",
   "Press a modifier + digit…": "Tekan pengubah + angka…",
   Developer: "Pengembang",
+  "A-B loop": "Pengulangan A-B",
+  "Start set": "Awal diatur",
+  "End set": "Akhir diatur",
 };
 
 export default settingsRefinements;

@@ -24,6 +24,7 @@ import {
 import { usePlayerNavigation } from "@/lib/view";
 import { useCastModalPlay } from "./use-cast-modal-play";
 import { useReportPlayerControlsInset } from "@/lib/player/controls-inset";
+import type { PlayerExtras } from "./transport/player-extras";
 
 export type TransportStremioProps = {
   snap: PlayerSnapshot;
@@ -88,6 +89,7 @@ export type TransportStremioProps = {
   onOpenDvr?: () => void;
   sleep?: import("@/views/player/hooks/use-sleep-timer").SleepTimerState;
   homeServerQualityControl?: import("react").ReactNode;
+  extras?: PlayerExtras;
 };
 
 export function TransportStremio(p: TransportStremioProps) {
@@ -153,6 +155,7 @@ export function TransportStremio(p: TransportStremioProps) {
     onOpenDvr,
     sleep,
     homeServerQualityControl,
+    extras,
   } = p;
 
   const playing = snap.status === "playing";
@@ -290,6 +293,7 @@ export function TransportStremio(p: TransportStremioProps) {
     onDownloadReset,
     onOpenDvr,
     homeServerQualityControl,
+    extras,
   };
 
   const renderSlot = (slot: PlayerSlot) =>
