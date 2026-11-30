@@ -191,6 +191,7 @@ function fixture(failNative = false) {
     "@/lib/storage-recovery": { setItemWithRecovery },
     "@/lib/settings/backup-restore": restore,
     "@/lib/settings/secret-fields": secretFields,
+    "@/lib/iptv/url-credentials": { URL_SECRET_PLACEHOLDER: "***", hasUrlSecrets: () => false },
     "@/lib/local-library": {},
   });
   const incoming = {
