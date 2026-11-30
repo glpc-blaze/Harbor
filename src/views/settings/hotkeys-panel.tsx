@@ -4,9 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   HOTKEYS,
   HOTKEY_MAP,
+  DIGIT_GROUP_OFF,
+  bindingsOverlap,
+  digitGroup,
+  digitModifier,
   effectiveBinding,
   eventToBinding,
-  formatBindingForDisplay,
+  formatHotkeyBinding,
   isModifierOnly,
   isTypingTarget,
   sharesKeys,
@@ -98,12 +102,13 @@ export function HotkeysPanel() {
       }
       if (DPAD_KEYCODES.has(e.keyCode)) return;
       if (isModifierOnly(e)) return;
-      const binding = eventToBinding(e);
+      const binding = digitGroup(capturing) ? digitModifier(e) : eventToBinding(e);
+      if (binding == null) return;
       const dupe = HOTKEYS.find(
         (h) =>
           h.id !== capturing &&
           sharesKeys(h.scope, HOTKEY_MAP[capturing].scope) &&
-          effectiveBinding(h.id, overrides) === binding,
+          bindingsOverlap(capturing, binding, h.id, effectiveBinding(h.id, overrides)),
       );
       if (dupe) {
         setConflict({ target: capturing, existing: dupe.id, binding });
@@ -210,7 +215,7 @@ export function HotkeysPanel() {
                         conflict={
                           conflict?.target === def.id
                             ? t("{key} is used for {action}. Press another key or cancel.", {
-                                key: formatBindingForDisplay(conflict.binding),
+                                key: formatHotkeyBinding(conflict.target, conflict.binding),
                                 action: t(HOTKEY_MAP[conflict.existing].label),
                               })
                             : undefined
@@ -597,10 +602,12 @@ function HotkeyRow({
         {isCapturing ? (
           <>
             <Keyboard size={18} strokeWidth={2.2} />
-            {t("Press a key…")}
+            {digitGroup(def.id) ? t("Press a modifier + digit…") : t("Press a key…")}
           </>
+        ) : digitGroup(def.id) && binding === DIGIT_GROUP_OFF ? (
+          t("Off")
         ) : (
-          formatBindingForDisplay(binding)
+          formatHotkeyBinding(def.id, binding)
         )}
       </button>
     </SettingRow>
