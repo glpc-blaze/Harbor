@@ -769,6 +769,8 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "速度弹窗位置",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "通过快捷键或速度菜单更改播放速度时显示当前速度。",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "此遥控器尚未配对。请在电脑上的 Harbor 设置中重新扫描二维码。",
   "This theme's script is turned off": "此主题的脚本已关闭",
   "This theme's script is running": "此主题的脚本正在运行",
   "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":

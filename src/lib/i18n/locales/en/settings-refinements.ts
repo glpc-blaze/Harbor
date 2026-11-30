@@ -822,6 +822,8 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Speed pop-up position",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Show the playback speed when you change it with a shortcut or the speed menu.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.",
   "This theme's script is turned off": "This theme's script is turned off",
   "This theme's script is running": "This theme's script is running",
   "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":

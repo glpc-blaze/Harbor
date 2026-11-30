@@ -826,6 +826,8 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Położenie wskaźnika prędkości",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Pokazuje prędkość odtwarzania, gdy zmieniasz ją skrótem lub w menu prędkości.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Ten pilot nie jest sparowany. Zeskanuj ponownie kod QR w ustawieniach Harbor na komputerze.",
   "This theme's script is turned off": "Skrypt tego motywu jest wyłączony",
   "This theme's script is running": "Skrypt tego motywu działa",
   "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
