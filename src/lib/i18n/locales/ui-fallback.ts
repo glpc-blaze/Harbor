@@ -37,6 +37,9 @@ const uiFallback: Record<string, string> = {
   "music.linked.mixHelp":
     "This generated Mix saves the current queue as a snapshot. Sync refreshes that snapshot; the lineup may change and does not include endless radio continuations. Local edits are overwritten. Unlink to keep them permanently.",
   "Status unavailable": "Status unavailable",
+  "Copy message": "Copy message",
+  Copy: "Copy",
+  Copied: "Copied",
   "Chat appearance": "Chat appearance",
   "Reset appearance": "Reset appearance",
   "Chat preview": "Chat preview",

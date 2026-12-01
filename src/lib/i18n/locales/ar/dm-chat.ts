@@ -1,4 +1,7 @@
 const dmChat: Record<string, string> = {
+  "Copy message": "نسخ الرسالة",
+  Copy: "نسخ",
+  Copied: "تم النسخ",
   "Status unavailable": "الحالة غير متاحة",
   "Chat appearance": "مظهر المحادثة",
   "Reset appearance": "استعادة المظهر الافتراضي",
