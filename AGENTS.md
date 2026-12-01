@@ -14,6 +14,12 @@
 - If a repository-wide check fails on untouched files, record the baseline and do not reformat or refactor unrelated files.
   Current formatting baseline: only generated and vendored content (`.json`, `public/`, `src/assets/`, `android-extension-compat/spec/`, `installer/ui/assets/`, `flatpak/`, `src-tauri/vendor/`) is unformatted; the CI format gate skips those paths.
 
+## Releases
+
+- A maintainer's `v*` tag runs `.github/workflows/tauri-build.yml`: it builds the Windows Shipyard installer, both macOS dmgs and updater archives, and the Linux x86_64 AppImage, then creates the GitHub release (or fills one written by hand) and uploads `latest.json`.
+- `latest.json` (`scripts/updater-manifest.mjs`) carries every updater signature inline plus an `installer` block for managed Windows installs. The tag's version must equal `src-tauri/tauri.conf.json`.
+- Updater artifacts are signed with the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets; their public half is `plugins.updater.pubkey`. A tag build without the key fails.
+
 ## Project Snapshot
 
 Harbor is a cross-platform Stremio client built with Tauri 2, React, TypeScript, Rust, and libmpv.
