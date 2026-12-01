@@ -27,6 +27,7 @@ import gameSourceAlerts from "./ar/game-source-alerts";
 import gameSims from "./ar/game-sims";
 import gameTarkov from "./ar/game-tarkov";
 import gameTft from "./ar/game-tft";
+import avatarUploads from "./ar/avatar-uploads";
 import gameEve from "./ar/game-eve";
 import gameOsrs from "./ar/game-osrs";
 import gameFfxiv from "./ar/game-ffxiv";
@@ -296,6 +297,7 @@ const ar: Record<string, string> = {
   "games.cache.refreshing": "جارٍ التحديث…",
   "games.cache.price": "افتح Steam للتحقق من السعر الحالي.",
   ...mediaStart,
+  ...avatarUploads,
   ...spooktober,
   ...videoCast,
   ...castStudio,
