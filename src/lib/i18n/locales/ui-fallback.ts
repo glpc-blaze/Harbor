@@ -429,6 +429,9 @@ const uiFallback: Record<string, string> = {
     "A regular expression Harbor tests against each stream title. Every stream that matches gets this badge.",
   "A rule watches for one kind of release and pings the channels you pick. Each rule fires on its own.":
     "A rule watches for one kind of release and pings the channels you pick. Each rule fires on its own.",
+  "Friends’ ratings on posters": "Friends’ ratings on posters",
+  "Show friends who rated a title without hovering.":
+    "Show friends who rated a title without hovering.",
   "A short hand-picked list, plus a box for pasting any badges.json link you were sent.":
     "A short hand-picked list, plus a box for pasting any badges.json link you were sent.",
   "A stream row in the play picker": "A stream row in the play picker",
