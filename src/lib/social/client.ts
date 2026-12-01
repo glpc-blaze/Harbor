@@ -91,3 +91,23 @@ export async function socialPut<T>(path: string, body?: Record<string, unknown>)
   );
   return unwrap<T>(r, isCurrent);
 }
+
+export async function socialUpload<T>(path: string, body: FormData): Promise<T> {
+  const isCurrent = captureSessionScope();
+  const response = await authenticatedFetch(
+    API + path,
+    { method: "POST", body, signal: AbortSignal.timeout(60000) },
+    fetch,
+  );
+  return unwrap<T>(response, isCurrent);
+}
+export async function socialImage(path: string, signal: AbortSignal): Promise<Blob> {
+  if (!/^\/social\/dm\/messages\/[a-zA-Z0-9_-]+\/image$/.test(path))
+    throw new Error("Invalid image reference");
+  const isCurrent = captureSessionScope();
+  const response = await authenticatedFetch(API + path, { headers: headers(false), signal }, fetch);
+  if (!response.ok) await unwrap(response, isCurrent);
+  const blob = await response.blob();
+  if (!isCurrent()) throw new Error("Account changed");
+  return blob;
+}

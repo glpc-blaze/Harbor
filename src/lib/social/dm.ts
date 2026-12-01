@@ -1,4 +1,4 @@
-import { socialDelete, socialGet, socialPatch, socialPost } from "./client";
+import { socialDelete, socialGet, socialPatch, socialPost, socialUpload } from "./client";
 
 export type DmPresence = "online" | "away" | "dnd" | "offline";
 
@@ -57,10 +57,31 @@ export type DmMessage = {
   reactions: DmReaction[];
   share?: DmShare;
   sender: DmSender | null;
+  image?: { url: string; width: number; height: number };
+  clientId?: string;
+  reply?: { id: string; body?: string; senderName?: string; deleted?: boolean };
+  delivery?: "queued" | "sending" | "sent" | "failed" | "uncertain";
 };
 
-export type DmInbox = { conversations: DmConversation[]; unread: number };
-export type DmMessagePage = { messages: DmMessage[]; nextCursor?: string; total: number };
+export type DmCapabilities = {
+  images?: boolean;
+  presence?: boolean;
+  replies?: boolean;
+  idempotentSend?: boolean;
+  readReceipts?: boolean;
+};
+export type DmInbox = {
+  conversations: DmConversation[];
+  unread: number;
+  capabilities?: DmCapabilities;
+  readReceipts?: boolean;
+};
+export type DmMessagePage = {
+  messages: DmMessage[];
+  nextCursor?: string;
+  total: number;
+  conversation?: DmConversation;
+};
 
 export type DmDirectoryUser = {
   id: string;
@@ -71,6 +92,10 @@ export type DmDirectoryUser = {
 };
 
 export type DmError = Error & { status?: number; code?: string; body?: unknown };
+
+export function setDmReadReceipts(readReceipts: boolean): Promise<void> {
+  return socialPatch("/social/dm/preferences", { readReceipts });
+}
 
 export async function listDmConversations(signal?: AbortSignal): Promise<DmInbox> {
   return socialGet<DmInbox>("/social/dm/conversations", signal);
@@ -120,10 +145,22 @@ export async function sendDmMessage(
   conversationId: string,
   body: string,
   share?: DmShare,
+  options?: { clientId?: string; replyToId?: string; image?: Blob },
 ): Promise<DmMessage> {
+  if (options?.image) {
+    const form = new FormData();
+    form.append("image", options.image, "image");
+    form.append("body", body);
+    if (options.clientId) form.append("clientId", options.clientId);
+    if (options.replyToId) form.append("replyToId", options.replyToId);
+    return socialUpload<DmMessage>(
+      `/social/dm/conversations/${encodeURIComponent(conversationId)}/images`,
+      form,
+    );
+  }
   return socialPost<DmMessage>(
     `/social/dm/conversations/${encodeURIComponent(conversationId)}/messages`,
-    { body, share: share || undefined },
+    { body, share: share || undefined, ...options },
   );
 }
 

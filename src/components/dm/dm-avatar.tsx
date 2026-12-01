@@ -1,5 +1,7 @@
-import { PRESENCE_META, type PresenceStatus } from "@/lib/social/presence";
+import { PRESENCE_META, verifiedProfilePresence } from "@/lib/social/presence";
+import { useProfileCardSummary } from "@/lib/social/profile-card-summary";
 import type { DmUser } from "@/lib/social/dm";
+import { useRef, useState } from "react";
 
 const SIZE = {
   sm: "h-8 w-8 text-[12px]",
@@ -12,19 +14,36 @@ export function DmAvatar({
   size = "md",
   showPresence = false,
 }: {
-  user: Pick<DmUser, "displayName" | "avatarUrl" | "presence"> | null;
+  user:
+    | (Pick<DmUser, "displayName" | "avatarUrl" | "presence"> & Partial<Pick<DmUser, "handle">>)
+    | null;
   size?: keyof typeof SIZE;
   showPresence?: boolean;
 }) {
-  const label = (user?.displayName || "?").trim().slice(0, 1).toUpperCase();
-  const presence = (user?.presence ?? "offline") as PresenceStatus;
+  const [failedImage, setFailedImage] = useState<string>();
+  const presenceRef = useRef<HTMLSpanElement>(null);
+  const { summary, failed } = useProfileCardSummary(
+    showPresence ? (user?.handle ?? "") : "",
+    presenceRef,
+  );
+  const name = (user?.displayName || "?").trim();
+  const label =
+    (typeof Intl.Segmenter === "function"
+      ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name)][0]?.segment
+      : Array.from(name)[0]
+    )?.toUpperCase() || "?";
+  const presence = failed ? undefined : verifiedProfilePresence(summary);
   return (
-    <span className={`relative inline-flex shrink-0 ${SIZE[size]}`}>
-      {user?.avatarUrl ? (
+    <span
+      ref={showPresence && user?.handle ? presenceRef : undefined}
+      className={`relative inline-flex shrink-0 ${SIZE[size]}`}
+    >
+      {user?.avatarUrl && failedImage !== user.avatarUrl ? (
         <img
           src={user.avatarUrl}
           alt=""
           loading="lazy"
+          onError={() => setFailedImage(user.avatarUrl)}
           className="h-full w-full rounded-full object-cover ring-1 ring-edge-soft"
           style={{ clipPath: "circle(50%)" }}
         />
@@ -33,7 +52,7 @@ export function DmAvatar({
           {label}
         </span>
       )}
-      {showPresence && (
+      {showPresence && presence && (
         <span
           aria-hidden
           className={`absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-canvas ${PRESENCE_META[presence].dot}`}
