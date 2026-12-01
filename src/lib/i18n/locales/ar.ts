@@ -17,6 +17,7 @@ import gameMetadataMatching from "./ar/game-metadata-matching";
 import gameAgeRatings from "./ar/game-age-ratings";
 import gameLibraryLinks from "./ar/game-library-links";
 import gameModHub from "./ar/game-mod-hub";
+import queueSubscriptions from "./ar/queue-subscriptions";
 import gameLibraryTitles from "./ar/game-library-titles";
 import gameStoreSearch from "./ar/game-store-search";
 import gameSteamShortcuts from "./ar/game-steam-shortcuts";
@@ -201,6 +202,7 @@ const ar: Record<string, string> = {
   ...gameFfxiv,
   ...gameOsrs,
   ...gameTarkov,
+  ...queueSubscriptions,
   ...gameModHub,
   ...gameSims,
   ...gameStardew,
