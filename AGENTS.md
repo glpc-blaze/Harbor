@@ -14,6 +14,10 @@
 - If a repository-wide check fails on untouched files, record the baseline and do not reformat or refactor unrelated files.
   Current formatting baseline: only generated and vendored content (`.json`, `public/`, `src/assets/`, `android-extension-compat/spec/`, `installer/ui/assets/`, `flatpak/`, `src-tauri/vendor/`) is unformatted; the CI format gate skips those paths.
 
+## Releases
+
+- Releases go out as GitHub releases built by `.github/workflows/tauri-build.yml` on a maintainer's `v*` tag. `scripts/release-beta.ps1` (`pnpm release:beta`/`release:stable`) only builds, verifies and signs a Shipyard installer locally for testing; nothing uploads to harborcommunity.site.
+
 ## Project Snapshot
 
 Harbor is a cross-platform Stremio client built with Tauri 2, React, TypeScript, Rust, and libmpv.
