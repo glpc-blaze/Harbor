@@ -3401,6 +3401,32 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Message preview toast",
+    section: "dmNotifications",
+    anchorTitle: "Direct message alerts",
+    keywords: [
+      "dm preview toast",
+      "direct message preview",
+      "message popup",
+      "sender message snippet",
+      "chat notification preview",
+      "معاينة الرسائل",
+    ],
+  },
+  {
+    label: "Message sound alert",
+    section: "dmNotifications",
+    anchorTitle: "Direct message alerts",
+    keywords: [
+      "dm sound",
+      "direct message sound",
+      "chat notification sound",
+      "message alert audio",
+      "dm chime",
+      "صوت الرسائل",
+    ],
+  },
+  {
     label: "Webhooks (Discord / Telegram)",
     section: "webhooks",
     keywords: [
@@ -8390,6 +8416,21 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "up next skip",
       "show hidden",
       "episode hiding",
+    ],
+  },
+  {
+    label: "Friends’ ratings on posters",
+    section: "library",
+    tab: "cards",
+    anchorTitle: "Hover preview",
+    keywords: [
+      "friends ratings on posters",
+      "friends rated titles",
+      "friend avatars",
+      "pfps on posters",
+      "friend profile pictures",
+      "poster friends",
+      "تقييمات الأصدقاء على الملصقات",
     ],
   },
   {
