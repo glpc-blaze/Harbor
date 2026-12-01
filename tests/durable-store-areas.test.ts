@@ -52,12 +52,14 @@ const AREAS: Record<string, string[]> = {
     "harbor.library.local.removed.v1",
     "harbor.hiddenepisodes.v1",
   ],
+  ratings: ["harbor.ratings.v1", "harbor.ratings.p2", "harbor.ratings.imports.v1"],
 };
 // Caches and per-device state next to them that must stay out of the file.
 const LOCAL_ONLY = [
   "harbor.watchlist.aggregate.v1.p1",
   "harbor.playback-online-source.v1.p1",
   "harbor.mangalists.migrated.v1",
+  "harbor.ratingposters.v1",
   "harbor.omdb.v1",
 ];
 
