@@ -364,6 +364,13 @@ const uiFallback: Record<string, string> = {
   "Resolving pages": "Resolving pages",
   "Match manga": "Match manga",
   "Choose a match, or select None to skip": "Choose a match, or select None to skip",
+  "Profile picture": "Profile picture",
+  "Preparing image…": "Preparing image…",
+  "Save photo": "Save photo",
+  "PNG, JPG, WebP, or GIF · up to 8 MB.": "PNG, JPG, WebP, or GIF · up to 8 MB.",
+  "Choose a PNG, JPG, WebP, or GIF image.": "Choose a PNG, JPG, WebP, or GIF image.",
+  "Choose an image smaller than 8 MB.": "Choose an image smaller than 8 MB.",
+  "That image is too large or could not be read.": "That image is too large or could not be read.",
   "Search title on {tracker}": "Search title on {tracker}",
   "Select this if you don't want to sync to {tracker}":
     "Select this if you don't want to sync to {tracker}",
