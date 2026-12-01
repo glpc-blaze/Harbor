@@ -15,6 +15,7 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { CenterNotif } from "@/lib/social/notifications";
 import type { PendingRequest } from "@/lib/social/friends";
+import { ReviewNotificationDetail } from "./review-notification";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
 
@@ -85,6 +86,19 @@ const TITLE_BY_KIND: Record<string, string> = {
 };
 
 export function notifTitle(notif: CenterNotif, t: Translate): string {
+  if (
+    (notif.kind === "review_reaction" || notif.kind === "review_comment") &&
+    typeof notif.data?.titleName === "string" &&
+    notif.data.titleName
+  ) {
+    const actor = notif.data.actor as { name?: string; handle?: string } | undefined;
+    return t(
+      notif.kind === "review_comment"
+        ? "{actor} commented on your review of {title}"
+        : "{actor} liked your review of {title}",
+      { actor: actor?.name || actor?.handle || t("Someone"), title: notif.data.titleName },
+    );
+  }
   if (notif.kind === "badge-received") {
     const name = badgeName(notif);
     if (name) return t("You earned the {name} badge", { name });
@@ -267,13 +281,24 @@ export function NotificationDetail({
   onBack,
   onOpenProfile,
   ownHandle,
+  onNavigate,
 }: {
   notif: CenterNotif;
   onBack: () => void;
   onOpenProfile: (handle: string) => void;
   ownHandle?: string | null;
+  onNavigate?: () => void;
 }) {
   const t = useT();
+  if (notif.kind === "review_reaction" || notif.kind === "review_comment")
+    return (
+      <ReviewNotificationDetail
+        key={notif.id}
+        notif={notif}
+        onOpenProfile={onOpenProfile}
+        onNavigate={onNavigate}
+      />
+    );
   const Icon = iconFor(notif.kind);
   const action = detailAction(notif, onBack, onOpenProfile, ownHandle, t);
   return (
