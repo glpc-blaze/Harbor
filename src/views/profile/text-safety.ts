@@ -45,11 +45,17 @@ export function segmentProfanity(text: string): TextSegment[] {
 
 export function looksLikeSpam(text: string): boolean {
   const trimmed = text.trim();
+  const emoji =
+    /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9#*]\uFE0F?\u20E3)[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]*$/u;
+  const plain = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(trimmed)]
+    .map(({ segment }) => (emoji.test(segment) ? "" : segment))
+    .join("");
+  if (trimmed && !plain.trim()) return false;
   if (trimmed.length < 2) return true;
-  if (/(.)\1{6,}/.test(trimmed)) return true;
-  const letters = trimmed.replace(/[^a-z]/gi, "");
+  if (/(.)\1{6,}/.test(plain)) return true;
+  const letters = plain.replace(/[^a-z]/gi, "");
   if (letters.length > 12 && letters === letters.toUpperCase()) return true;
-  const symbols = trimmed.replace(/[\p{L}\p{N}\s]/gu, "").length;
+  const symbols = plain.replace(/[\p{L}\p{N}\s]/gu, "").length;
   if (symbols > trimmed.length * 0.5) return true;
   return false;
 }
