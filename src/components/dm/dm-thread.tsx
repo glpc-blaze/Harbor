@@ -54,6 +54,7 @@ import { requestOpenProfile } from "@/lib/social/open-profile";
 import { UserHoverCard } from "@/views/profile/user-hover-card";
 import { DmAvatar } from "./dm-avatar";
 import { DmReactionPicker } from "./dm-reaction-picker";
+import { SharedTitleCard } from "@/components/shared-title-card";
 
 const PAGE = 30;
 const POLL_MS = 6_000;
@@ -92,6 +93,7 @@ const SHARE_ICON: Record<DmShare["type"], string> = {
 
 /** Renders a validated Harbor reference. It is a link, never remote HTML. */
 function ShareCard({ share }: { share: DmShare }) {
+  if (share.type === "title") return <SharedTitleCard title={share} />;
   const label =
     share.title ||
     (share.type === "profile"
