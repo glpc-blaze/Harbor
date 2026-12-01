@@ -43,6 +43,10 @@ function storageHarness() {
         durableSetItem: (key: string, value: string) => storage.setItem(key, value),
         syncDurableStore: () => {},
       },
+      "./durable-store": {
+        durableSetItem: (key: string, value: string) => storage.setItem(key, value),
+        syncDurableStore: () => {},
+      },
       "@/lib/nuvio/nuvio-sync": {
         isNuvioProviderActive: () => false,
         resolveNuvioProfileIndex: () => 1,

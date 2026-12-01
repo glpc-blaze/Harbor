@@ -38,11 +38,26 @@ const AREAS: Record<string, string[]> = {
     "harbor.manualwatched.fromremote.v1.p1",
     "harbor.manualwatched.v1.nuvio.2",
   ],
+  lists: [
+    "harbor.customlists.v1",
+    "harbor.customlists.v1.p2",
+    "harbor.mangalists.v1",
+    "harbor.collections.v1",
+    "harbor.collections.p2",
+    "harbor.favorites.v1.p1",
+    "harbor.mangafav.v1.p1",
+    "harbor.charfavorites.v1.p1",
+    "harbor.localcw.v1.p1",
+    "harbor.localcw.private.v1.p1",
+    "harbor.library.local.removed.v1",
+    "harbor.hiddenepisodes.v1",
+  ],
 };
 // Caches and per-device state next to them that must stay out of the file.
 const LOCAL_ONLY = [
   "harbor.watchlist.aggregate.v1.p1",
   "harbor.playback-online-source.v1.p1",
+  "harbor.mangalists.migrated.v1",
   "harbor.omdb.v1",
 ];
 
@@ -84,4 +99,16 @@ test("history: dismissing a watched mark reaches user-data.json", async () => {
   watched.dismissManualWatched("tt0903747");
   await store.flushDurableStore();
   assert.match(fileKeys()["harbor.manualwatched.dismissed.v1.p1"] ?? "", /tt0903747/);
+});
+
+test("lists: removing a local file from the library reaches user-data.json", async () => {
+  localStorage.clear();
+  await store.flushDurableStore();
+  const removals = await import("../src/lib/local-library/removals.ts");
+  removals.rememberLocalRemovals(["D:/Movies/Heat (1995).mkv"]);
+  await store.flushDurableStore();
+  assert.match(fileKeys()["harbor.library.local.removed.v1"] ?? "", /heat \(1995\)\.mkv/);
+  removals.clearLocalRemovals();
+  await store.flushDurableStore();
+  assert.equal(fileKeys()["harbor.library.local.removed.v1"], undefined);
 });
