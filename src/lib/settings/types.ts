@@ -502,6 +502,7 @@ export type Settings = {
   tvCardLogoPos: "center" | "bottomStart" | "bottomEnd" | "off";
   scrollUpTrailer: boolean;
   cardHoverShine: boolean;
+  showPosterFriendRatings: boolean;
   customHoverId: string;
   mdblistKey: string;
   auddKey: string;

@@ -32,6 +32,7 @@ import gameOsrs from "./ar/game-osrs";
 import gameFfxiv from "./ar/game-ffxiv";
 import gameFortnite from "./ar/game-fortnite";
 import gameSetup from "./ar/game-setup";
+import posterFriendRatings from "./ar/poster-friend-ratings";
 import torrentDialog from "./ar/torrent-dialog";
 import gameDownloadNotifications from "./ar/game-download-notifications";
 import gameDownloadCenter from "./ar/game-download-center";
@@ -299,6 +300,7 @@ const ar: Record<string, string> = {
   ...videoCast,
   ...castStudio,
   ...music,
+  ...posterFriendRatings,
   ...contextActionsFallback,
 
   ...ebookSources,

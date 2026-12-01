@@ -408,6 +408,7 @@ export const DEFAULT: Settings = {
   tvCardLogoPos: "bottomStart",
   scrollUpTrailer: false,
   cardHoverShine: false,
+  showPosterFriendRatings: true,
   customHoverId: "",
   mdblistKey: "",
   auddKey: "",
