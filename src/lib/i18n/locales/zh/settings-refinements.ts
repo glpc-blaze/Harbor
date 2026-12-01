@@ -839,6 +839,18 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "跳转到 {time}",
   "Start set": "已设起点",
   "End set": "已设终点",
+  "Disk cache": "磁盘缓存",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "将串流缓冲到磁盘上的文件夹，而不是内存。适合内存较小的电脑或大型 Remux。关闭时仍在内存中缓冲。",
+  "Cache streams on disk": "在磁盘上缓存串流",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv 会将缓冲的视频写入缓存文件夹，直到达到大小上限。Harbor 关闭时会清空该文件夹，关闭此选项时会将其删除。重新开始播放时生效。",
+  "Cache size limit": "缓存大小上限",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "单个视频缓存可使用的最大磁盘空间（前后合计）。",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "请选择剩余空间充足的驱动器。Harbor 只会在自己的子文件夹中写入。",
+  "Disk cache folder": "磁盘缓存文件夹",
 };
 
 export default settingsRefinements;

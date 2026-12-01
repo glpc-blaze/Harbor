@@ -6229,6 +6229,21 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Cache streams on disk",
+    section: "mpv",
+    tab: "network",
+    anchorTitle: "Disk cache",
+    keywords: [
+      "disk cache",
+      "cache on disk",
+      "playback cache folder",
+      "low memory",
+      "save ram",
+      "mpv cache",
+      "cache location",
+    ],
+  },
+  {
     label: "Audio downmix",
     section: "player",
     tab: "audio",

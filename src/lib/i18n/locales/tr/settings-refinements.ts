@@ -901,6 +901,18 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "{time} konumuna git",
   "Start set": "Başlangıç ayarlandı",
   "End set": "Bitiş ayarlandı",
+  "Disk cache": "Disk önbelleği",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Akışları bellek yerine diskteki bir klasörde arabelleğe al. Belleği az bilgisayarlarda veya büyük remux dosyalarında işe yarar. Kapalıyken arabellek bellekte kalır.",
+  "Cache streams on disk": "Akışları diskte önbelleğe al",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv arabelleğe alınan videoyu boyut sınırına kadar önbellek klasörüne yazar. Klasör Harbor kapanınca boşaltılır ve bu seçeneği kapattığınızda silinir. Oynatma yeniden başladığında uygulanır.",
+  "Cache size limit": "Önbellek boyutu sınırı",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Bir videonun önbelleği için kullanılan en fazla disk alanı, ileri ve geri.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Yeterli boş alanı olan bir sürücü seçin. Harbor yalnızca kendi alt klasörüne yazar.",
+  "Disk cache folder": "Disk önbelleği klasörü",
 };
 
 export default settingsRefinements;

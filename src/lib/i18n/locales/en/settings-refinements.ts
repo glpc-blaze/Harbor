@@ -918,6 +918,18 @@ const settingsRefinements: Record<string, string> = {
   On: "On",
   Embedded: "Embedded",
   Unknown: "Unknown",
+  "Disk cache": "Disk cache",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.",
+  "Cache streams on disk": "Cache streams on disk",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.",
+  "Cache size limit": "Cache size limit",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Maximum disk space used for one video's cache, ahead and behind.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Pick a drive with room to spare. Harbor only writes inside its own subfolder.",
+  "Disk cache folder": "Disk cache folder",
 };
 
 export default settingsRefinements;

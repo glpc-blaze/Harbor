@@ -895,6 +895,18 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "{time} へ移動",
   "Start set": "開始点を設定",
   "End set": "終了点を設定",
+  "Disk cache": "ディスクキャッシュ",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "ストリームをメモリではなくディスク上のフォルダーにバッファします。メモリの少ないコンピューターや大きなリマックスに便利です。オフの場合はメモリでバッファします。",
+  "Cache streams on disk": "ストリームをディスクにキャッシュ",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv はバッファした動画をサイズ上限までキャッシュフォルダーに書き込みます。フォルダーは Harbor の終了時に空になり、この設定をオフにすると削除されます。再生を再開したときに適用されます。",
+  "Cache size limit": "キャッシュサイズの上限",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "1 本の動画のキャッシュに使う最大ディスク容量 (前方と後方)。",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "空き容量に余裕のあるドライブを選んでください。Harbor は専用のサブフォルダー内にのみ書き込みます。",
+  "Disk cache folder": "ディスクキャッシュフォルダー",
 };
 
 export default settingsRefinements;
