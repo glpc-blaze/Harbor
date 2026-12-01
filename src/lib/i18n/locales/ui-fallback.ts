@@ -297,6 +297,23 @@ const uiFallback: Record<string, string> = {
   "Experimental access requires a Harbor account with a Tester, Moderator, Admin, or Dev badge.":
     "Experimental access requires a Harbor account with a Tester, Moderator, Admin, or Dev badge.",
   "Checking experimental builds…": "Checking experimental builds…",
+  Likes: "Likes",
+  Comments: "Comments",
+  "Most liked": "Most liked",
+  "Sort ratings": "Sort ratings",
+  "Open review discussion": "Open review discussion",
+  "Resume comment previews": "Resume comment previews",
+  "Pause comment previews": "Pause comment previews",
+  "Next comment": "Next comment",
+  "Review likes": "Review likes",
+  "Review comments": "Review comments",
+  "Open the same review discussion shown in Social Reviews.":
+    "Open the same review discussion shown in Social Reviews.",
+  "Quote on profile": "Quote on profile",
+  "Post a separate profile comment quoting this rating.":
+    "Post a separate profile comment quoting this rating.",
+  "Profile comments are hidden": "Profile comments are hidden",
+  "Profile comments": "Profile comments",
   "Experimental updates are enabled on this device.":
     "Experimental updates are enabled on this device.",
   "Experimental updates are off.": "Experimental updates are off.",

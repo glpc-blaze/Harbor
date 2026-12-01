@@ -22,6 +22,7 @@ import gameStoreSearch from "./ar/game-store-search";
 import gameSteamShortcuts from "./ar/game-steam-shortcuts";
 import gameGallery from "./ar/game-gallery";
 import gameStardew from "./ar/game-stardew";
+import profileReviews from "./ar/profile-reviews";
 import gamePokemon from "./ar/game-pokemon";
 import gameSourceAlerts from "./ar/game-source-alerts";
 import gameSims from "./ar/game-sims";
@@ -202,6 +203,7 @@ const ar: Record<string, string> = {
   ...gameSims,
   ...gameStardew,
   ...gameTft,
+  ...profileReviews,
   ...gameEve,
   ...warhammerUniverse,
   ...gameWow,
