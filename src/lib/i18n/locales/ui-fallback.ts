@@ -223,6 +223,23 @@ const uiFallback: Record<string, string> = {
     "Add videos, GIFs, or images from this computer. Videos loop with the sound off, and everything fills the screen.",
   "Nothing added yet. The default screensaver plays until you add one.":
     "Nothing added yet. The default screensaver plays until you add one.",
+  "Remove all": "Remove all",
+  "{count} show": "{count} show",
+  "Manage auto-added shows": "Manage auto-added shows",
+  "Auto-added shows": "Auto-added shows",
+  "{count} shows": "{count} shows",
+  "Could not save your changes. Try again.": "Could not save your changes. Try again.",
+  "New episodes are added while Harbor is open. Removing a show here keeps episodes already in your queue.":
+    "New episodes are added while Harbor is open. Removing a show here keeps episodes already in your queue.",
+  "Search auto-added shows": "Search auto-added shows",
+  "Select visible": "Select visible",
+  "Remove selected": "Remove selected",
+  "Select {title}": "Select {title}",
+  "Stop auto-adding new episodes": "Stop auto-adding new episodes",
+  "Auto-add new episodes to queue": "Auto-add new episodes to queue",
+  "No matching shows.": "No matching shows.",
+  "No shows are set to add new episodes automatically.":
+    "No shows are set to add new episodes automatically.",
   "Add video, GIF, or image": "Add video, GIF, or image",
   "Try it now": "Try it now",
   GIF: "GIF",
