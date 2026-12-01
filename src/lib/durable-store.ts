@@ -1,7 +1,19 @@
 import { invoke } from "@tauri-apps/api/core";
 
 // localStorage keys (and their `<key>.<profile>` or `<key>:<profile>` variants) also kept in user-data.json.
-export const DURABLE_PREFIXES = ["harbor.watchevents.v1"];
+export const DURABLE_PREFIXES = [
+  "harbor.watchevents.v1",
+  // Playback history, the watchlist (not its Stremio aggregate cache) and the manual watched-mark stores.
+  "harbor.playback-history.v1",
+  "harbor.watchlist.v1",
+  "harbor.manualwatched.v1",
+  "harbor.manualunwatched.v1",
+  "harbor.manualwatched.meta.v1",
+  "harbor.manualwatched.dismissed.v1",
+  "harbor.manualunwatched.at.v1",
+  "harbor.manualwatched.at.v1",
+  "harbor.manualwatched.fromremote.v1",
+];
 
 // Set once this WebView profile has been reconciled with user-data.json; without it the file's keys are restored.
 const MARKER_KEY = "harbor.durable-store.v1";

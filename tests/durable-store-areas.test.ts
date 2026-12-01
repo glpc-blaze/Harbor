@@ -1,0 +1,87 @@
+// @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
+import assert from "node:assert/strict";
+// @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
+import test from "node:test";
+import "./_localstorage-stub.ts";
+
+// A Rust user-data.json behind a fake Tauri bridge.
+let userDataFile: string | null = null;
+(globalThis as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = {
+  invoke: async (cmd: string, args: { content?: string }) => {
+    if (cmd === "user_data_read") return userDataFile;
+    if (cmd === "user_data_write") {
+      userDataFile = args.content ?? null;
+      return null;
+    }
+    throw new Error(`unexpected command ${cmd}`);
+  },
+  transformCallback: () => 0,
+};
+
+const store = await import("../src/lib/durable-store.ts");
+const recovery = await import("../src/lib/storage-recovery.ts");
+await store.loadDurableStore();
+const fileKeys = () => JSON.parse(userDataFile ?? "{}") as Record<string, string>;
+
+// Every stored key of one area, as an existing user has them in localStorage before the update.
+const AREAS: Record<string, string[]> = {
+  history: [
+    "harbor.playback-history.v1.p1",
+    "harbor.watchlist.v1.p1",
+    "harbor.watchlist.v1",
+    "harbor.manualwatched.v1.p1",
+    "harbor.manualunwatched.v1.p1",
+    "harbor.manualwatched.meta.v1.p1",
+    "harbor.manualwatched.dismissed.v1.p1",
+    "harbor.manualunwatched.at.v1.p1",
+    "harbor.manualwatched.at.v1.p1",
+    "harbor.manualwatched.fromremote.v1.p1",
+    "harbor.manualwatched.v1.nuvio.2",
+  ],
+};
+// Caches and per-device state next to them that must stay out of the file.
+const LOCAL_ONLY = [
+  "harbor.watchlist.aggregate.v1.p1",
+  "harbor.playback-online-source.v1.p1",
+  "harbor.omdb.v1",
+];
+
+for (const [area, keys] of Object.entries(AREAS)) {
+  test(`${area}: an existing user's data reaches user-data.json unchanged and comes back after a WebView wipe`, async () => {
+    localStorage.clear();
+    userDataFile = null;
+    const values = Object.fromEntries(keys.map((key, i) => [key, JSON.stringify({ key, i })]));
+    for (const [key, value] of Object.entries(values)) localStorage.setItem(key, value);
+    for (const key of LOCAL_ONLY) localStorage.setItem(key, "cache");
+    const first = await import(`../src/lib/durable-store.ts?first=${area}`);
+    await first.loadDurableStore();
+    assert.deepEqual(fileKeys(), values);
+    localStorage.clear();
+    const after = await import(`../src/lib/durable-store.ts?after=${area}`);
+    await after.loadDurableStore();
+    for (const [key, value] of Object.entries(values))
+      assert.equal(localStorage.getItem(key), value, key);
+    for (const key of LOCAL_ONLY) assert.equal(localStorage.getItem(key), null, key);
+  });
+
+  test(`${area}: quota recovery never prunes its keys`, () => {
+    for (const key of keys) assert.equal(store.isDurableKey(key), true, key);
+    localStorage.clear();
+    for (const key of keys) localStorage.setItem(key, "[]");
+    recovery.freeStorageSpace();
+    for (const key of keys) assert.equal(localStorage.getItem(key), "[]", key);
+  });
+}
+
+test("history: dismissing a watched mark reaches user-data.json", async () => {
+  localStorage.clear();
+  localStorage.setItem(
+    "harbor.profiles.v1",
+    JSON.stringify({ activeId: "p1", profiles: [{ id: "p1", isPrimary: true }] }),
+  );
+  await store.flushDurableStore();
+  const watched = await import("../src/lib/manual-watched.ts");
+  watched.dismissManualWatched("tt0903747");
+  await store.flushDurableStore();
+  assert.match(fileKeys()["harbor.manualwatched.dismissed.v1.p1"] ?? "", /tt0903747/);
+});
