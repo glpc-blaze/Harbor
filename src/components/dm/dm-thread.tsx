@@ -1,5 +1,6 @@
 import { DmReplyPreview } from "./dm-reply-preview";
 import { DmImage } from "./dm-image";
+import { DmCopyMessage, DmMessageText } from "./dm-message-content";
 import {
   useCallback,
   useEffect,
@@ -770,14 +771,7 @@ export function DmThread({
                             )}
                             {message.share && <ShareCard share={message.share} />}
                             {message.image && <DmImage image={message.image} visible={visible} />}
-                            {message.body && (
-                              <p
-                                dir="auto"
-                                className="whitespace-pre-wrap text-start [unicode-bidi:plaintext] [overflow-wrap:anywhere]"
-                              >
-                                {message.body}
-                              </p>
-                            )}
+                            {message.body && <DmMessageText text={message.body} />}
                           </>
                         )}
                       </div>
@@ -847,6 +841,9 @@ export function DmThread({
                           </button>
                         )}
                         {message.edited && !message.deleted && <span>{t("edited")}</span>}
+                        {!message.deleted && !editing && message.body && (
+                          <DmCopyMessage text={message.body} />
+                        )}
                         {!message.deleted &&
                           !editing &&
                           (!message.delivery || message.delivery === "sent") && (
