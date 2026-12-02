@@ -13,6 +13,7 @@ const SETTINGS_FOLDER_KEYS: &[&str] = &[
     "playbackCacheDir",
     "playerDiskCacheDir",
     "streamCacheDir",
+    "localSubtitleFolder",
 ];
 
 // One call never widens the scope by more than this many paths.

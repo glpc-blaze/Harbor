@@ -940,6 +940,8 @@ const settingsRefinements: Record<string, string> = {
     "Choose a folder to automatically load matching subtitles for movies and episodes.",
   "Subtitle folder": "Subtitle folder",
   "No folder selected": "No folder selected",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.",
 };
 
 export default settingsRefinements;

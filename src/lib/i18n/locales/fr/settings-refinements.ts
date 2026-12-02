@@ -932,6 +932,8 @@ const settingsRefinements: Record<string, string> = {
     "Choisissez un dossier pour charger automatiquement les sous-titres correspondant aux films et aux épisodes.",
   "Subtitle folder": "Dossier des sous-titres",
   "No folder selected": "Aucun dossier sélectionné",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor ne peut pas lire ce dossier, aucun sous-titre n'en sera donc chargé. Choisissez-le à nouveau ou un autre dossier.",
 };
 
 export default settingsRefinements;

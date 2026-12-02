@@ -904,6 +904,8 @@ const settingsRefinements: Record<string, string> = {
     "영화와 에피소드에 맞는 자막을 자동으로 불러올 폴더를 선택하세요.",
   "Subtitle folder": "자막 폴더",
   "No folder selected": "선택한 폴더 없음",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor가 이 폴더를 읽을 수 없어 여기서 자막을 불러오지 않습니다. 다시 선택하거나 다른 폴더를 선택하세요.",
 };
 
 export default settingsRefinements;

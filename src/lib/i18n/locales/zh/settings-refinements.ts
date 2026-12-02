@@ -861,6 +861,8 @@ const settingsRefinements: Record<string, string> = {
     "选择文件夹后，Harbor 会自动加载与电影和剧集匹配的字幕。",
   "Subtitle folder": "字幕文件夹",
   "No folder selected": "未选择文件夹",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor 无法读取此文件夹，因此不会从中加载字幕。请重新选择它或选择其他文件夹。",
 };
 
 export default settingsRefinements;

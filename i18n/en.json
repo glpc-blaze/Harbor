@@ -3979,6 +3979,7 @@
   "Harbor asks your addons for titles and descriptions in this language. The TV menus stay in English.": "Harbor asks your addons for titles and descriptions in this language. The TV menus stay in English.",
   "Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.": "Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.",
   "Harbor can open only HTTP or HTTPS destinations.": "Harbor can open only HTTP or HTTPS destinations.",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.": "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.",
   "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.": "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.",
   "Harbor cannot open links that include embedded credentials.": "Harbor cannot open links that include embedded credentials.",
   "Harbor caps playlists at 80 MB to stay responsive. Most providers offer a filtered URL with fewer channels.": "Harbor caps playlists at 80 MB to stay responsive. Most providers offer a filtered URL with fewer channels.",

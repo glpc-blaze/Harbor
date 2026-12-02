@@ -25,13 +25,21 @@ test("the desktop subtitle folder can be chosen, kept on cancel or error, and cl
   const root = createRoot(document.getElementById("root")!);
   let selection: string | null | Error = "/home/viewer/字幕";
   const options: Array<{ directory: boolean; recursive: boolean; defaultPath?: string }> = [];
+  const unreadable = new Set<string>();
   Object.defineProperty(dom.window.HTMLElement.prototype, "animate", { value: () => {} });
   Object.defineProperties(dom.window, {
     __TAURI_OS_PLUGIN_INTERNALS__: { value: { platform: "linux" } },
     __TAURI_INTERNALS__: {
       value: {
         metadata: { currentWindow: { label: "main" } },
-        invoke: async (name: string, args: { options: (typeof options)[number] }) => {
+        invoke: async (
+          name: string,
+          args: { options: (typeof options)[number]; path?: string },
+        ) => {
+          if (name === "plugin:fs|read_dir") {
+            if (unreadable.has(args.path!)) throw new Error("forbidden path");
+            return [];
+          }
           assert.equal(name, "plugin:dialog|open");
           options.push(args.options);
           if (selection instanceof Error) throw selection;
@@ -105,6 +113,17 @@ test("the desktop subtitle folder can be chosen, kept on cancel or error, and cl
     assert.equal(section().querySelector("bdi")?.textContent, "/home/viewer/字幕");
     assert.match(section().querySelector('[role="alert"]')!.textContent!, /Could not open/);
 
+    unreadable.add("D:\\Subs");
+    selection = "D:\\Subs";
+    await click("Change folder");
+    assert.match(section().querySelector('[role="alert"]')!.textContent!, /can't read this folder/);
+
+    unreadable.clear();
+    selection = "D:\\Other";
+    await click("Change folder");
+    assert.equal(section().querySelector('[role="alert"]'), null);
+
+    unreadable.add("D:\\Other");
     await click("Clear");
     assert.match(section().textContent!, /No folder selected/);
     assert.equal(section().querySelector('[role="alert"]'), null);

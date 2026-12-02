@@ -935,6 +935,8 @@ const settingsRefinements: Record<string, string> = {
     "Wähle einen Ordner aus, um passende Untertitel für Filme und Folgen automatisch zu laden.",
   "Subtitle folder": "Untertitelordner",
   "No folder selected": "Kein Ordner ausgewählt",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor kann diesen Ordner nicht lesen, daher werden keine Untertitel daraus geladen. Wähle ihn erneut oder einen anderen Ordner.",
 };
 
 export default settingsRefinements;

@@ -931,6 +931,8 @@ const settingsRefinements: Record<string, string> = {
     "اختر مجلدًا لتحميل الترجمات المطابقة للأفلام والحلقات تلقائيًا.",
   "Subtitle folder": "مجلد الترجمات",
   "No folder selected": "لم يتم اختيار مجلد",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "لا يستطيع Harbor قراءة هذا المجلد، لذا لن تُحمَّل منه أي ترجمات. اختره مرة أخرى أو اختر مجلدًا آخر.",
 };
 
 export default settingsRefinements;

@@ -923,6 +923,8 @@ const settingsRefinements: Record<string, string> = {
     "Filmler ve bölümlerle eşleşen altyazıları otomatik olarak yüklemek için bir klasör seçin.",
   "Subtitle folder": "Altyazı klasörü",
   "No folder selected": "Klasör seçilmedi",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor bu klasörü okuyamıyor, bu yüzden buradan altyazı yüklenmiyor. Klasörü yeniden seçin veya başka bir klasör seçin.",
 };
 
 export default settingsRefinements;

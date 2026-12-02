@@ -3975,6 +3975,7 @@
   "Harbor asks your addons for titles and descriptions in this language. The TV menus stay in English.": "Harbor 会以此语言向你的插件请求片名和描述。电视端菜单仍为英文。",
   "Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.": "Harbor 默认会屏蔽可疑文件和版本不符的资源。对于较老的剧集和冷门作品，此筛选有时过于严格。",
   "Harbor can open only HTTP or HTTPS destinations.": "Harbor 只能打开 HTTP 或 HTTPS 地址。",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.": "Harbor 无法读取此文件夹，因此不会从中加载字幕。请重新选择它或选择其他文件夹。",
   "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.": "Harbor 无法找到此电视的网络地址，因此无法在此使用手机接力。",
   "Harbor cannot open links that include embedded credentials.": "Harbor 无法打开包含嵌入式凭据的链接。",
   "Harbor caps playlists at 80 MB to stay responsive. Most providers offer a filtered URL with fewer channels.": "为确保流畅响应，Harbor 将播放列表大小限制为 80 MB。大多数提供商都可提供频道更少的筛选版 URL。",

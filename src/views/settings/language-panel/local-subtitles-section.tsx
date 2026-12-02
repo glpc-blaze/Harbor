@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
+import { readDir } from "@tauri-apps/plugin-fs";
 import { useT } from "@/lib/i18n";
 import { osClass } from "@/lib/platform";
 import { TOAST_POSITIONS, type ToastPosition } from "@/lib/toast-position";
@@ -30,6 +31,19 @@ export function LocalSubtitlesSection({
   const [pickerFailed, setPickerFailed] = useState(false);
   const platform = osClass();
   const available = platform !== "web" && platform !== "android";
+  const [unreadableFolder, setUnreadableFolder] = useState("");
+
+  useEffect(() => {
+    if (!available || !folder) return;
+    let active = true;
+    readDir(folder).then(
+      () => active && setUnreadableFolder(""),
+      () => active && setUnreadableFolder(folder),
+    );
+    return () => {
+      active = false;
+    };
+  }, [available, folder]);
 
   const pickFolder = async () => {
     setPicking(true);
@@ -81,6 +95,13 @@ export function LocalSubtitlesSection({
             </SButton>
           )}
         </SettingRow>
+      )}
+      {available && folder && unreadableFolder === folder && (
+        <p role="alert" className="px-4 pb-3 text-[15px] text-danger">
+          {t(
+            "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.",
+          )}
+        </p>
       )}
       {pickerFailed && (
         <p role="alert" className="px-4 pb-3 text-[15px] text-danger">

@@ -3975,6 +3975,7 @@
   "Harbor asks your addons for titles and descriptions in this language. The TV menus stay in English.": "Harbor가 애드온에 이 언어로 제목과 설명을 요청합니다. TV 메뉴는 영어로 유지됩니다.",
   "Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.": "Harbor는 기본적으로 의심스러운 파일과 작품이 일치하지 않는 릴리스를 차단합니다. 오래된 프로그램이나 특이한 제목에서는 이 기준이 너무 엄격할 수 있습니다.",
   "Harbor can open only HTTP or HTTPS destinations.": "Harbor에서는 HTTP 또는 HTTPS 주소만 열 수 있습니다.",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.": "Harbor가 이 폴더를 읽을 수 없어 여기서 자막을 불러오지 않습니다. 다시 선택하거나 다른 폴더를 선택하세요.",
   "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.": "Harbor에서 이 TV의 네트워크 주소를 찾을 수 없어 여기서는 휴대폰으로 넘길 수 없습니다.",
   "Harbor cannot open links that include embedded credentials.": "Harbor에서는 인증 정보가 포함된 링크를 열 수 없습니다.",
   "Harbor caps playlists at 80 MB to stay responsive. Most providers offer a filtered URL with fewer channels.": "Harbor는 원활한 작동을 위해 재생목록을 80 MB로 제한합니다. 대부분의 제공업체는 채널 수가 적은 필터링된 URL을 제공합니다.",

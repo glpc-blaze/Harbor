@@ -909,6 +909,8 @@ const settingsRefinements: Record<string, string> = {
     "Chọn một thư mục để tự động tải phụ đề phù hợp cho phim và tập phim.",
   "Subtitle folder": "Thư mục phụ đề",
   "No folder selected": "Chưa chọn thư mục",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor không thể đọc thư mục này nên sẽ không tải phụ đề nào từ đó. Hãy chọn lại hoặc chọn thư mục khác.",
 };
 
 export default settingsRefinements;

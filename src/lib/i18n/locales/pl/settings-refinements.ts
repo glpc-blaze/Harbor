@@ -922,6 +922,8 @@ const settingsRefinements: Record<string, string> = {
     "Wybierz folder, aby automatycznie wczytywać pasujące napisy do filmów i odcinków.",
   "Subtitle folder": "Folder napisów",
   "No folder selected": "Nie wybrano folderu",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor nie może odczytać tego folderu, więc nie załaduje z niego napisów. Wybierz go ponownie lub wybierz inny folder.",
 };
 
 export default settingsRefinements;

@@ -3828,6 +3828,7 @@
   "Harbor asks your addons for titles and descriptions in this language. The TV menus stay in English.": "O Harbor pede aos seus complementos títulos e descrições neste idioma. Os menus da TV continuam em inglês.",
   "Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.": "Por padrão, o Harbor bloqueia arquivos suspeitos e lançamentos incompatíveis. Para séries antigas e títulos incomuns, às vezes esse filtro é rigoroso demais.",
   "Harbor can open only HTTP or HTTPS destinations.": "O Harbor só pode abrir destinos HTTP ou HTTPS.",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.": "O Harbor não consegue ler esta pasta, então nenhuma legenda será carregada dela. Escolha-a novamente ou escolha outra pasta.",
   "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.": "O Harbor não encontra o endereço de rede desta TV, então a transferência para o celular não está disponível aqui.",
   "Harbor cannot open links that include embedded credentials.": "O Harbor não pode abrir links com credenciais incorporadas.",
   "Harbor caps playlists at 80 MB to stay responsive. Most providers offer a filtered URL with fewer channels.": "O Harbor limita playlists a 80 MB para manter a fluidez. A maioria dos provedores oferece uma URL filtrada com menos canais.",

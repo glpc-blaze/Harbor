@@ -889,6 +889,8 @@ const settingsRefinements: Record<string, string> = {
     "फ़िल्मों और एपिसोड के लिए मेल खाने वाले सबटाइटल अपने आप लोड करने के लिए एक फ़ोल्डर चुनें।",
   "Subtitle folder": "सबटाइटल फ़ोल्डर",
   "No folder selected": "कोई फ़ोल्डर नहीं चुना गया",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor यह फ़ोल्डर नहीं पढ़ सकता, इसलिए इससे कोई सबटाइटल लोड नहीं होगा। इसे फिर से चुनें या कोई दूसरा फ़ोल्डर चुनें।",
 };
 
 export default settingsRefinements;

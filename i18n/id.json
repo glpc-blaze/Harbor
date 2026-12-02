@@ -3975,6 +3975,7 @@
   "Harbor asks your addons for titles and descriptions in this language. The TV menus stay in English.": "Harbor meminta judul dan deskripsi dalam bahasa ini dari addon Anda. Menu TV tetap berbahasa Inggris.",
   "Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.": "Secara default, Harbor memblokir file mencurigakan dan rilis yang tidak cocok. Untuk acara lama dan judul yang tidak biasa, filter ini terkadang terlalu ketat.",
   "Harbor can open only HTTP or HTTPS destinations.": "Harbor hanya dapat membuka tujuan HTTP atau HTTPS.",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.": "Harbor tidak dapat membaca folder ini, jadi tidak ada subtitle yang dimuat darinya. Pilih lagi atau pilih folder lain.",
   "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.": "Harbor tidak dapat menemukan alamat jaringan TV ini, jadi pengalihan ke ponsel tidak tersedia di sini.",
   "Harbor cannot open links that include embedded credentials.": "Harbor tidak dapat membuka tautan yang menyertakan kredensial tertanam.",
   "Harbor caps playlists at 80 MB to stay responsive. Most providers offer a filtered URL with fewer channels.": "Harbor membatasi daftar putar hingga 80 MB agar tetap responsif. Sebagian besar penyedia menawarkan URL terfilter dengan lebih sedikit saluran.",

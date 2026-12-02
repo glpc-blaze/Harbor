@@ -3827,6 +3827,7 @@
   "Harbor asks your addons for titles and descriptions in this language. The TV menus stay in English.": "Harbor, eklentilerinizden başlık ve açıklamaları bu dilde ister. TV menüleri İngilizce kalır.",
   "Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.": "Harbor, şüpheli dosyaları ve eşleşmeyen sürümleri varsayılan olarak engeller. Eski diziler ve sıra dışı yapımlar için bu bazen fazla katı olabilir.",
   "Harbor can open only HTTP or HTTPS destinations.": "Harbor yalnızca HTTP veya HTTPS hedeflerini açabilir.",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.": "Harbor bu klasörü okuyamıyor, bu yüzden buradan altyazı yüklenmiyor. Klasörü yeniden seçin veya başka bir klasör seçin.",
   "Harbor cannot find this TV's network address, so the phone hand-off is unavailable here.": "Harbor bu TV'nin ağ adresini bulamıyor, bu nedenle telefona aktarma burada kullanılamıyor.",
   "Harbor cannot open links that include embedded credentials.": "Harbor, gömülü kimlik bilgileri içeren bağlantıları açamaz.",
   "Harbor caps playlists at 80 MB to stay responsive. Most providers offer a filtered URL with fewer channels.": "Harbor, akıcı çalışmayı sürdürmek için oynatma listelerini 80 MB ile sınırlar. Çoğu sağlayıcı daha az kanal içeren filtrelenmiş bir URL sunar.",

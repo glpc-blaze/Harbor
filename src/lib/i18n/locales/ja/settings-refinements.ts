@@ -917,6 +917,8 @@ const settingsRefinements: Record<string, string> = {
     "フォルダーを選択すると、映画やエピソードに対応する字幕を自動で読み込みます。",
   "Subtitle folder": "字幕フォルダー",
   "No folder selected": "フォルダーが選択されていません",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor はこのフォルダーを読み取れないため、ここから字幕は読み込まれません。もう一度選ぶか、別のフォルダーを選んでください。",
 };
 
 export default settingsRefinements;

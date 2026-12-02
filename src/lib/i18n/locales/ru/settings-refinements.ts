@@ -921,6 +921,8 @@ const settingsRefinements: Record<string, string> = {
     "Выберите папку, чтобы автоматически загружать подходящие субтитры к фильмам и сериям.",
   "Subtitle folder": "Папка субтитров",
   "No folder selected": "Папка не выбрана",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor не может прочитать эту папку, поэтому субтитры из неё не загружаются. Выберите её снова или другую папку.",
 };
 
 export default settingsRefinements;

@@ -923,6 +923,8 @@ const settingsRefinements: Record<string, string> = {
     "Escolha uma pasta para carregar automaticamente as legendas correspondentes a filmes e episódios.",
   "Subtitle folder": "Pasta de legendas",
   "No folder selected": "Nenhuma pasta selecionada",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "O Harbor não consegue ler esta pasta, então nenhuma legenda será carregada dela. Escolha-a novamente ou escolha outra pasta.",
 };
 
 export default settingsRefinements;
