@@ -31,6 +31,7 @@ import { createRequestScheduler } from "@/lib/request-scheduler";
 import { LocalDot } from "@/components/local-badge";
 import { Poster, useLocalizedPoster } from "./poster";
 import { RowCardWidthContext } from "./row";
+import { PosterFriendRatings } from "@/components/ratings/poster-friend-ratings";
 import { FriendReviewBadges } from "@/components/ratings/friend-review-badges";
 import { useHoverRatingPrefetch } from "@/lib/social/hover-rating-prefetch";
 import { useProfiledEffect } from "./profiled";
@@ -130,7 +131,12 @@ const PosterCard = memo(function PosterCard({
   });
   const cardStyle: CardHoverStyle =
     kids || !settings.hoverPreviewEnabled ? "none" : settings.cardHoverStyle;
-  useHoverRatingPrefetch(ref, meta.id, meta.type, !kids && settings.hoverPreviewEnabled);
+  useHoverRatingPrefetch(
+    ref,
+    meta.id,
+    meta.type,
+    !kids && settings.hoverPreviewEnabled && !settings.showPosterFriendRatings,
+  );
   const activeCustom = cardStyle === "custom" ? getCustomHover(settings.customHoverId) : null;
   const [hasPeeked, setHasPeeked] = useState(false);
   const inCardHover: CardHoverStyle =
@@ -711,25 +717,39 @@ const PosterCard = memo(function PosterCard({
           )}
         </div>
       </div>
-      {!settings.hidePosterTitles && (
-        <div className="flex min-h-9 flex-col justify-end">
-          <p
-            style={{ fontSize: `${(kids ? 15 : 13) * settings.cardTitleScale}px` }}
-            className={
-              kids
-                ? "line-clamp-2 text-[15px] font-bold leading-snug text-[#0e3a43]"
-                : `${reason && !kids ? "line-clamp-1" : "line-clamp-2"} text-[13px] font-medium leading-snug text-ink`
-            }
-          >
-            {preferredTitle || translatedTitle || meta.name}
-          </p>
-          {reason && !kids && (
-            <p
-              className="line-clamp-1 text-[11px] leading-tight text-ink-subtle"
-              title={reasonDetail}
+      {(!settings.hidePosterTitles || (!kids && settings.showPosterFriendRatings)) && (
+        <div data-poster-card-caption className="flex min-w-0 flex-col gap-1">
+          {!settings.hidePosterTitles && (
+            <div
+              className="flex min-h-9 flex-col justify-end"
+              style={
+                !kids && settings.showPosterFriendRatings
+                  ? { height: Math.max(36, 26 * settings.cardTitleScale * 1.375) }
+                  : undefined
+              }
             >
-              {reason}
-            </p>
+              <p
+                style={{ fontSize: `${(kids ? 15 : 13) * settings.cardTitleScale}px` }}
+                className={
+                  kids
+                    ? "line-clamp-2 text-[15px] font-bold leading-snug text-[#0e3a43]"
+                    : `${reason && !kids ? "line-clamp-1" : "line-clamp-2"} text-[13px] font-medium leading-snug text-ink`
+                }
+              >
+                {preferredTitle || translatedTitle || meta.name}
+              </p>
+              {reason && !kids && (
+                <p
+                  className="line-clamp-1 text-[11px] leading-tight text-ink-subtle"
+                  title={reasonDetail}
+                >
+                  {reason}
+                </p>
+              )}
+            </div>
+          )}
+          {!kids && settings.showPosterFriendRatings && (
+            <PosterFriendRatings metaId={meta.id} kind={meta.type} />
           )}
         </div>
       )}

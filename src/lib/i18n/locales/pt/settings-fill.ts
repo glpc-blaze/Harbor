@@ -129,8 +129,6 @@ const settingsFill: Record<string, string> = {
     "Ligue a chave acima e os endereços do controle pelo celular e do controle do leitor de mangá aparecem aqui.",
   "On a beta that's giving you trouble? Pick an earlier build below and run its installer over your current copy. Your library, settings, and downloads all stay put.":
     "Está tendo problemas com uma versão beta? Escolha uma versão anterior abaixo e execute o instalador dela sobre a sua cópia atual. Sua biblioteca, configurações e downloads continuam onde estão.",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Enquanto as atualizações beta estiverem ativadas, o Harbor volta a oferecer a versão mais recente na próxima verificação. Desative as atualizações beta acima para permanecer em uma versão anterior.",
   "Picture shaders run on the bundled mpv engine in the Harbor desktop app. They have no effect in the browser.":
     "Os shaders de imagem são executados no motor mpv integrado ao aplicativo Harbor para desktop. Eles não têm efeito no navegador.",
   "Download the desktop app to use shaders.": "Baixe o aplicativo para desktop para usar shaders.",

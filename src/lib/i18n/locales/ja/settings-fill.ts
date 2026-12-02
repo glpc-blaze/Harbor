@@ -122,8 +122,6 @@ const settingsFill: Record<string, string> = {
     "上のスイッチをオンにすると、スマートフォンリモコンとマンガリーダーリモコンのアドレスがここに表示されます。",
   "On a beta that's giving you trouble? Pick an earlier build below and run its installer over your current copy. Your library, settings, and downloads all stay put.":
     "ベータ版で問題が起きていますか？下から以前のビルドを選び、現在のアプリに上書きする形でインストーラーを実行してください。ライブラリ、設定、ダウンロードはすべてそのまま維持されます。",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "ベータアップデートがオンの間は、次回の確認時にHarborが最新ビルドを再び案内します。以前のビルドを使い続けるには、上でベータアップデートをオフにしてください。",
   "Picture shaders run on the bundled mpv engine in the Harbor desktop app. They have no effect in the browser.":
     "映像シェーダーは、Harborデスクトップアプリに同梱のmpvエンジンで動作します。ブラウザでは効果がありません。",
   "Download the desktop app to use shaders.":

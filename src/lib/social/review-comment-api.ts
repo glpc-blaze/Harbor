@@ -18,10 +18,12 @@ export type ReviewCommentPage = {
 export function loadReviewCommentPage(
   reviewId: string,
   cursor?: string,
+  signal?: AbortSignal,
 ): Promise<ReviewCommentPage> {
   const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : "";
   return socialGet<ReviewCommentPage>(
     `/social/reviews/${encodeURIComponent(reviewId)}/comments${query}`,
+    signal,
   );
 }
 

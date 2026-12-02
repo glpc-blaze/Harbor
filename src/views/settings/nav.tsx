@@ -11,7 +11,6 @@ import {
 import { settingsAnchor, type SectionId } from "./shared";
 import { TOP_GROUPS } from "./groups";
 import { markSectionSeen, useSettingsNew } from "./settings-new";
-import { useExperimentalAccess } from "@/lib/updater/experimental-access";
 import { useStreamPluginCount } from "@/lib/plugins";
 import { useInstallFeatures } from "@/lib/features/install";
 import { quickLibraryAvailable } from "@/lib/features/quick-library";
@@ -3183,12 +3182,6 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   },
 
   {
-    label: "Experimental builds",
-    section: "updates",
-    anchorTitle: "Experimental builds",
-    keywords: ["experimental", "developer builds", "test builds", "preview", "early fixes"],
-  },
-  {
     label: "Updates & rollback",
     section: "updates",
     anchorTitle: "Updates",
@@ -3398,6 +3391,32 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "disconnect",
       "top 250",
       "popular",
+    ],
+  },
+  {
+    label: "Message preview toast",
+    section: "dmNotifications",
+    anchorTitle: "Direct message alerts",
+    keywords: [
+      "dm preview toast",
+      "direct message preview",
+      "message popup",
+      "sender message snippet",
+      "chat notification preview",
+      "معاينة الرسائل",
+    ],
+  },
+  {
+    label: "Message sound alert",
+    section: "dmNotifications",
+    anchorTitle: "Direct message alerts",
+    keywords: [
+      "dm sound",
+      "direct message sound",
+      "chat notification sound",
+      "message alert audio",
+      "dm chime",
+      "صوت الرسائل",
     ],
   },
   {
@@ -6229,6 +6248,21 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Cache streams on disk",
+    section: "mpv",
+    tab: "network",
+    anchorTitle: "Disk cache",
+    keywords: [
+      "disk cache",
+      "cache on disk",
+      "playback cache folder",
+      "low memory",
+      "save ram",
+      "mpv cache",
+      "cache location",
+    ],
+  },
+  {
     label: "Audio downmix",
     section: "player",
     tab: "audio",
@@ -7845,23 +7879,6 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
-    label: "Get beta updates",
-    section: "updates",
-    anchorTitle: "Updates",
-    keywords: [
-      "join beta",
-      "join the beta",
-      "beta program",
-      "early access",
-      "beta channel",
-      "early builds",
-      "prerelease",
-      "beta opt in",
-      "nightly",
-      "back to stable",
-    ],
-  },
-  {
     label: "Roll back to an earlier build",
     section: "updates",
     anchorTitle: "Updates",
@@ -8390,6 +8407,21 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "up next skip",
       "show hidden",
       "episode hiding",
+    ],
+  },
+  {
+    label: "Friends’ ratings on posters",
+    section: "library",
+    tab: "cards",
+    anchorTitle: "Hover preview",
+    keywords: [
+      "friends ratings on posters",
+      "friends rated titles",
+      "friend avatars",
+      "pfps on posters",
+      "friend profile pictures",
+      "poster friends",
+      "تقييمات الأصدقاء على الملصقات",
     ],
   },
   {
@@ -11309,7 +11341,6 @@ setSettingsSearchVocabulary([
 
 export function useNavSearch(trimmed: string) {
   const t = useT();
-  const experimentalAccess = useExperimentalAccess();
   const features = useInstallFeatures();
   const gamesEnabled = features.games;
   const libraryEnabled = quickLibraryAvailable(features.games, features.music);
@@ -11336,7 +11367,6 @@ export function useNavSearch(trimmed: string) {
       (o) =>
         (o.feature !== "games" || gamesEnabled) &&
         (o.feature !== "library" || libraryEnabled) &&
-        (o.label !== "Experimental builds" || experimentalAccess) &&
         matchesSettingsSearch(
           trimmed,
           o.anchorTitle ? [o.label, o.anchorTitle] : [o.label],
@@ -11348,7 +11378,7 @@ export function useNavSearch(trimmed: string) {
         rankSettingsSearch(trimmed, a.label, a.keywords ?? []) -
         rankSettingsSearch(trimmed, b.label, b.keywords ?? []),
     );
-  }, [experimentalAccess, gamesEnabled, libraryEnabled, t, trimmed]);
+  }, [gamesEnabled, libraryEnabled, t, trimmed]);
   return { matches, optionMatches };
 }
 

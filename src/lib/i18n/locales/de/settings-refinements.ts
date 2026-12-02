@@ -913,6 +913,23 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Zu {time} springen",
   "Start set": "Start gesetzt",
   "End set": "Ende gesetzt",
+  "Checking GitHub for a newer build.": "Auf GitHub wird nach einer neueren Version gesucht.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor sucht auf GitHub nach neuen Versionen und installiert sie direkt über die vorhandene Version. Es wird nichts installiert, bevor du dich dafür entscheidest, und ein abgelehntes Update wird dir nie wieder angeboten.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor bietet bei der nächsten Suche erneut den neuesten Build an. Lehne dieses Update ab, um bei der früheren Version zu bleiben.",
+  "Disk cache": "Festplatten-Cache",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Streams in einem Ordner auf der Festplatte statt im Arbeitsspeicher puffern. Nützlich auf Computern mit wenig Arbeitsspeicher oder für große Remuxes. Aus puffert weiter im Arbeitsspeicher.",
+  "Cache streams on disk": "Streams auf der Festplatte zwischenspeichern",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv schreibt gepuffertes Video bis zur Größengrenze in den Cache-Ordner. Der Ordner wird beim Schließen von Harbor geleert und beim Ausschalten entfernt. Gilt beim nächsten Start der Wiedergabe.",
+  "Cache size limit": "Größengrenze des Caches",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Maximaler Speicherplatz für den Cache eines Videos, voraus und zurück.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Wähle ein Laufwerk mit genug freiem Platz. Harbor schreibt nur in seinen eigenen Unterordner.",
+  "Disk cache folder": "Ordner für den Festplatten-Cache",
 };
 
 export default settingsRefinements;

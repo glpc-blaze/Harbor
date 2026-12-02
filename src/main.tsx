@@ -9,6 +9,7 @@ import { getUiLanguage } from "@/lib/i18n/store";
 import { ensureUiLocale } from "@/lib/i18n/load-locale";
 import { applyOsDataset } from "@/lib/platform";
 import { loadSecrets } from "@/lib/secret-store";
+import { loadDurableStore } from "@/lib/durable-store";
 import { getInstallFeatures, loadInstallFeatures } from "@/lib/features/install";
 import { initSubtitleCache } from "@/lib/subtitles/subtitle-cache";
 import { CaptionsApp } from "@/views/captions-app";
@@ -319,6 +320,11 @@ async function mount() {
     2_000,
   );
   // Readers look the award table up synchronously, so the root waits for it like the reads above.
+  // Durable keys are restored into localStorage before any reader runs; a slow or failed read keeps today's data.
+  const durablePromise =
+    !isAuxWindow && !isRemote
+      ? withBootWatchdog("user-data", loadDurableStore(), 3_000)
+      : undefined;
   const awardsPromise = withBootWatchdog(
     "awards",
     bundledAwardsReady.then(() => startupMarkOnce("boot.awards-done")),
@@ -364,6 +370,7 @@ async function mount() {
     musicPromise,
     awardsPromise,
     fsScopePromise,
+    durablePromise,
   ]);
   if (themes.timedOut || themes.failed) markBootFallback("themes");
   if (locale.timedOut || locale.failed) markBootFallback("locale");

@@ -219,6 +219,7 @@ async function loadBackup(): Promise<typeof import("../src/lib/backup.ts")> {
     "@/lib/settings/backup-restore": await import("../src/lib/settings/backup-restore.ts"),
     "@/lib/settings/secret-fields": await import("../src/lib/settings/secret-fields.ts"),
     "@/lib/storage-recovery": await import("../src/lib/storage-recovery.ts"),
+    "@/lib/durable-store": { flushDurableStore: async () => {} },
     "@/lib/iptv/url-credentials": await import("../src/lib/iptv/url-credentials.ts"),
     "@/lib/local-library": {
       localLibraryReady: async () => {},

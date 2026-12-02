@@ -17,21 +17,25 @@ import gameMetadataMatching from "./ar/game-metadata-matching";
 import gameAgeRatings from "./ar/game-age-ratings";
 import gameLibraryLinks from "./ar/game-library-links";
 import gameModHub from "./ar/game-mod-hub";
+import queueSubscriptions from "./ar/queue-subscriptions";
 import gameLibraryTitles from "./ar/game-library-titles";
 import gameStoreSearch from "./ar/game-store-search";
 import gameSteamShortcuts from "./ar/game-steam-shortcuts";
 import gameGallery from "./ar/game-gallery";
 import gameStardew from "./ar/game-stardew";
+import profileReviews from "./ar/profile-reviews";
 import gamePokemon from "./ar/game-pokemon";
 import gameSourceAlerts from "./ar/game-source-alerts";
 import gameSims from "./ar/game-sims";
 import gameTarkov from "./ar/game-tarkov";
 import gameTft from "./ar/game-tft";
+import avatarUploads from "./ar/avatar-uploads";
 import gameEve from "./ar/game-eve";
 import gameOsrs from "./ar/game-osrs";
 import gameFfxiv from "./ar/game-ffxiv";
 import gameFortnite from "./ar/game-fortnite";
 import gameSetup from "./ar/game-setup";
+import posterFriendRatings from "./ar/poster-friend-ratings";
 import torrentDialog from "./ar/torrent-dialog";
 import gameDownloadNotifications from "./ar/game-download-notifications";
 import gameDownloadCenter from "./ar/game-download-center";
@@ -138,7 +142,6 @@ const ar: Record<string, string> = {
   "Age ratings and content notes when playback starts.":
     "التصنيف العمري وملاحظات المحتوى عند بدء التشغيل.",
   ...gameCommunity,
-  ...gamePokemon,
   ...torrentDialog,
   "nav.games": "الألعاب",
   "games.explore": "استكشف",
@@ -303,6 +306,12 @@ const ar: Record<string, string> = {
 
   ...ebookSources,
   ...uiFallback,
+  // Topic translations ui-fallback also defines in English go after it, or the English wins.
+  ...gamePokemon,
+  ...queueSubscriptions,
+  ...profileReviews,
+  ...avatarUploads,
+  ...posterFriendRatings,
   ...coverage,
   ...subtitles,
   ...settingsFill,
