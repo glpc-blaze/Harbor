@@ -1116,3 +1116,41 @@ pub async fn games_launch_steam(app_id: u32) -> Result<(), String> {
     tauri_plugin_opener::open_url(format!("steam://rungameid/{app_id}"), None::<&str>)
         .map_err(|_| "steam_launch_failed".into())
 }
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::*;
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            hydra_import::Request::decl(&cfg),
+            minecraft_catalog::Request::decl(&cfg),
+            source_public_files::Request::decl(&cfg),
+            source_public_files::batch::Request::decl(&cfg),
+            sims_mts::Request::decl(&cfg),
+            sims_lot51::Request::decl(&cfg),
+            sims_catalog::Request::decl(&cfg),
+            saves::SaveRequest::decl(&cfg),
+            wow_addon_reviews::Request::decl(&cfg),
+            cloud_files::Request::decl(&cfg),
+            cloud_files::LinkRequest::decl(&cfg),
+            cloud_files::AdPrepare::decl(&cfg),
+            cloud_files::AdRequest::decl(&cfg),
+            download_metadata::DownloadGame::decl(&cfg),
+            p2p::StartTorrent::decl(&cfg),
+            preparation_intake::Draft::decl(&cfg),
+            download_preparation::Engine::decl(&cfg),
+            download_preparation::Target::decl(&cfg),
+            download_preparation::Configure::decl(&cfg),
+            transfers::TorboxOrigin::decl(&cfg),
+            transfers::NewTransfer::decl(&cfg),
+            transfers::BatchFile::decl(&cfg),
+            transfers::NewBatch::decl(&cfg),
+            transfers::Relink::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("games-requests-ipc.ts", "src/games/mod.rs", &decls);
+    }
+}
