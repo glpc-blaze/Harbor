@@ -60,6 +60,32 @@ const AREAS: Record<string, string[]> = {
     "harbor.ebook.annotations.v1.p1.book-1",
   ],
   games: ["harbor.games.saved.v1:p1"],
+  preferences: [
+    "harbor.games.collections.v1:p1",
+    "harbor.games.steam-imports.v1:p1",
+    "harbor.games.presentation.v1:p1",
+    "harbor.games.custom.v1:p1",
+    "harbor.games.notes.v1:p1:game-1",
+    "harbor.installed-addons.p1",
+    "harbor.addons.disabled.p1",
+    "harbor.addonOrder",
+    "harbor.iptv.favorites.v2",
+    "harbor.iptv.pins.v1",
+    "harbor.iptv.groupPrefs.v1",
+    "harbor.iptv.countryPrefs.v1",
+    "harbor.sports.reminders.v1",
+    "harbor.sports.sources.v1",
+    "harbor.feed.saved",
+    "harbor.feed.blocked",
+    "harbor.pinnedcatalogs.v1",
+    "harbor.detailLayout",
+    "harbor.sub.presets.v1",
+    "harbor.custom-hover.v1",
+    "harbor.music.listening-profiles.v1",
+    "harbor.media-server.connections.v1",
+    "harbor.auto-download.v1",
+    "harbor.kids.learn.v1",
+  ],
 };
 // Caches and per-device state next to them that must stay out of the file.
 const LOCAL_ONLY = [
@@ -70,6 +96,10 @@ const LOCAL_ONLY = [
   "harbor.manga.match.mal.v2.p1",
   "harbor.ebook.progress.v1.p1.book-1.ch-1",
   "harbor.ebook.resume.v1.p1.book-1",
+  "harbor.feed.skipped",
+  "harbor.addonOrderBackups",
+  "harbor.addons.seeded.v1",
+  "harbor.media-server.token.v1",
   "harbor.omdb.v1",
 ];
 
