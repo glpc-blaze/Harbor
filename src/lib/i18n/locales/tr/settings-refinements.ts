@@ -918,6 +918,8 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "Yeterli boş alanı olan bir sürücü seçin. Harbor yalnızca kendi alt klasörüne yazar.",
   "Disk cache folder": "Disk önbelleği klasörü",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor bu kaynakta bu bölümün dosyasını bulamadı. Başka bir kaynak seçin.",
 };
 
 export default settingsRefinements;

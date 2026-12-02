@@ -912,6 +912,8 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "空き容量に余裕のあるドライブを選んでください。Harbor は専用のサブフォルダー内にのみ書き込みます。",
   "Disk cache folder": "ディスクキャッシュフォルダー",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "このソースにこのエピソードのファイルが見つかりませんでした。別のソースを選んでください。",
 };
 
 export default settingsRefinements;
