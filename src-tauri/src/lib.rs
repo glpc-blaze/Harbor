@@ -23,6 +23,8 @@ mod fonts;
 mod gamepad;
 mod http_fetch;
 mod http_redirect;
+#[cfg(test)]
+mod ipc_bindings;
 mod local_lib;
 mod log_privacy;
 mod media_server;
