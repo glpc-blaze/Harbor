@@ -197,6 +197,17 @@ const uiFallback: Record<string, string> = {
   "Watching an anime you already finished marks it as Rewatching and counts the rewatch, instead of resetting your progress.":
     "Watching an anime you already finished marks it as Rewatching and counts the rewatch, instead of resetting your progress.",
   "Turn on Sync watch progress first.": "Turn on Sync watch progress first.",
+  "This review is no longer available.": "This review is no longer available.",
+  "Spoiler hidden": "Spoiler hidden",
+  "Hide review": "Hide review",
+  "View review and reply": "View review and reply",
+  "View review": "View review",
+  "Show spoiler": "Show spoiler",
+  "Your review": "Your review",
+  "commented on your review": "commented on your review",
+  "liked your review": "liked your review",
+  "{actor} commented on your review of {title}": "{actor} commented on your review of {title}",
+  "{actor} liked your review of {title}": "{actor} liked your review of {title}",
   "Big Picture display": "Big Picture display",
   "Which monitor Big Picture opens on at startup.":
     "Which monitor Big Picture opens on at startup.",

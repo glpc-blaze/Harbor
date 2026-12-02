@@ -13,6 +13,7 @@ import gameLibraryManagement from "./ar/game-library-management";
 import gameHydraImport from "./ar/game-hydra-import";
 import gameStudioCatalog from "./ar/game-studio-catalog";
 import gameArtwork from "./ar/game-artwork";
+import reviewAlerts from "./ar/review-alerts";
 import gameCommunity from "./ar/game-community";
 import gameMetadataMatching from "./ar/game-metadata-matching";
 import gameAgeRatings from "./ar/game-age-ratings";
@@ -314,6 +315,7 @@ const ar: Record<string, string> = {
   ...profileReviews,
   ...avatarUploads,
   ...posterFriendRatings,
+  ...reviewAlerts,
   ...coverage,
   ...subtitles,
   ...settingsFill,
