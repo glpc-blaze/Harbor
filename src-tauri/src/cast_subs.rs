@@ -6,19 +6,23 @@ use std::time::Duration;
 use uuid::Uuid;
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct CastSub {
+    #[cfg_attr(test, ts(type = r#""external" | "embedded""#))]
     pub kind: String,
     #[serde(default)]
     pub url: Option<String>,
     #[serde(default)]
     pub src_index: Option<u32>,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional, type = r#""srt" | "ass" | "ssa" | "vtt""#))]
     pub format: Option<String>,
     #[serde(default)]
     pub off: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct CastSubStyle {
     #[serde(default = "default_font_size")]
     pub font_size: u32,
@@ -31,9 +35,11 @@ pub struct CastSubStyle {
     #[serde(default = "default_margin")]
     pub margin_y: u32,
     #[serde(default = "default_align")]
+    #[cfg_attr(test, ts(type = r#""left" | "center" | "right""#))]
     pub align_x: String,
     /// Draw the text on a translucent box instead of an outline.
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub background: bool,
 }
 
