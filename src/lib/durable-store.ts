@@ -25,6 +25,8 @@ export const DURABLE_PREFIXES = [
   "harbor.localcw.private.v1",
   "harbor.library.local.removed.v1",
   "harbor.hiddenepisodes.v1",
+  // Your ratings (harbor.ratings.v1, harbor.ratings.<profile> for separate profiles) and their import receipts.
+  "harbor.ratings",
 ];
 
 // Set once this WebView profile has been reconciled with user-data.json; without it the file's keys are restored.
