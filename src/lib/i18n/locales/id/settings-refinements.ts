@@ -897,6 +897,18 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Lompat ke {time}",
   "Start set": "Awal diatur",
   "End set": "Akhir diatur",
+  "Disk cache": "Cache disk",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Buffer stream di folder pada disk, bukan di memori. Berguna untuk komputer bermemori kecil atau remux besar. Jika mati, buffer tetap di memori.",
+  "Cache streams on disk": "Cache stream di disk",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv menulis video yang di-buffer ke folder cache hingga batas ukuran. Folder dikosongkan saat Harbor ditutup dan dihapus saat opsi ini dimatikan. Berlaku saat pemutaran dimulai ulang.",
+  "Cache size limit": "Batas ukuran cache",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Ruang disk maksimum untuk cache satu video, ke depan dan ke belakang.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Pilih drive dengan ruang yang cukup. Harbor hanya menulis di dalam subfoldernya sendiri.",
+  "Disk cache folder": "Folder cache disk",
 };
 
 export default settingsRefinements;

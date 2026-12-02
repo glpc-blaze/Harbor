@@ -906,6 +906,18 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Ir a {time}",
   "Start set": "Inicio marcado",
   "End set": "Final marcado",
+  "Disk cache": "Caché en disco",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Almacena los streams en una carpeta del disco en lugar de en memoria. Útil en equipos con poca memoria o para remuxes grandes. Desactivado, el búfer sigue en memoria.",
+  "Cache streams on disk": "Guardar streams en caché en el disco",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv escribe el vídeo almacenado en la carpeta de caché, hasta el límite de tamaño. La carpeta se vacía al cerrar Harbor y se elimina al desactivar esta opción. Se aplica al reiniciar la reproducción.",
+  "Cache size limit": "Límite de tamaño de la caché",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Espacio máximo en disco para la caché de un vídeo, por delante y por detrás.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Elige una unidad con espacio de sobra. Harbor solo escribe dentro de su propia subcarpeta.",
+  "Disk cache folder": "Carpeta de caché en disco",
 };
 
 export default settingsRefinements;

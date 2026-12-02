@@ -899,6 +899,18 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Перейти к {time}",
   "Start set": "Начало задано",
   "End set": "Конец задан",
+  "Disk cache": "Кэш на диске",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Буферизовать потоки в папке на диске, а не в памяти. Полезно на компьютерах с малым объёмом памяти или для больших ремуксов. Если выключено, буфер остаётся в памяти.",
+  "Cache streams on disk": "Кэшировать потоки на диске",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv записывает буферизованное видео в папку кэша до предела размера. Папка очищается при закрытии Harbor и удаляется, когда вы выключаете этот параметр. Применяется при перезапуске воспроизведения.",
+  "Cache size limit": "Предел размера кэша",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Максимальное место на диске для кэша одного видео, вперёд и назад.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Выберите диск с достаточным запасом места. Harbor пишет только в свою подпапку.",
+  "Disk cache folder": "Папка кэша на диске",
 };
 
 export default settingsRefinements;

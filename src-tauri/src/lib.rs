@@ -233,6 +233,7 @@ pub(crate) fn shutdown_services(app: &tauri::AppHandle) {
     discord_rp::shutdown(app);
     #[cfg(desktop)]
     external_player::shutdown();
+    temp_prune::clear_session_playback_cache();
     shutdown_stage(0);
 }
 
@@ -2202,6 +2203,7 @@ pub fn run() {
             temp_prune::temp_usage_bytes,
             temp_prune::temp_clear,
             temp_prune::cleanup_legacy_playback_cache,
+            temp_prune::clear_playback_disk_cache,
             download::download_start,
             download::download_cancel,
             download_files::download_file_info,

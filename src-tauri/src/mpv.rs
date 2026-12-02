@@ -54,6 +54,10 @@ pub struct MpvStartArgs {
     pub mac_edr: Option<bool>,
     pub is_live: Option<bool>,
     pub startup_profile: Option<String>,
+    /// Opt-in: buffer network streams to disk instead of RAM.
+    pub disk_cache: Option<bool>,
+    pub disk_cache_dir: Option<String>,
+    pub disk_cache_max_bytes: Option<u64>,
     pub headers: Option<HashMap<String, String>>,
     pub extra_options: Option<String>,
     pub renderer: Option<String>,
@@ -953,6 +957,69 @@ fn is_disk_cache_option(key: &str) -> bool {
     )
 }
 
+const DISK_CACHE_DEFAULT_BYTES: u64 = 5 * 1024 * 1024 * 1024;
+const DISK_CACHE_MIN_BYTES: u64 = 512 * 1024 * 1024;
+const DISK_CACHE_MAX_BYTES: u64 = 100 * 1024 * 1024 * 1024;
+
+#[derive(Debug, Clone, PartialEq)]
+struct DiskCachePlan {
+    dir: std::path::PathBuf,
+    max_bytes: u64,
+}
+
+fn disk_cache_plan(
+    args: &MpvStartArgs,
+    default_base: &std::path::Path,
+) -> Result<Option<DiskCachePlan>, String> {
+    if args.disk_cache != Some(true) || args.is_live == Some(true) {
+        return Ok(None);
+    }
+    let dir = crate::temp_prune::playback_cache_dir(default_base, args.disk_cache_dir.as_deref())?;
+    let max_bytes = args
+        .disk_cache_max_bytes
+        .unwrap_or(DISK_CACHE_DEFAULT_BYTES)
+        .clamp(DISK_CACHE_MIN_BYTES, DISK_CACHE_MAX_BYTES);
+    Ok(Some(DiskCachePlan { dir, max_bytes }))
+}
+
+// mpv deletes its cache file when playback closes; the sweeps before each start and on exit catch crash leftovers.
+fn disk_cache_properties(plan: Option<&DiskCachePlan>) -> Vec<(&'static str, String)> {
+    let Some(plan) = plan else {
+        return vec![("cache-on-disk", "no".to_string())];
+    };
+    let ahead = plan.max_bytes / 4 * 3;
+    vec![
+        ("demuxer-cache-dir", plan.dir.to_string_lossy().into_owned()),
+        ("cache-on-disk", "yes".to_string()),
+        ("demuxer-max-bytes", ahead.to_string()),
+        (
+            "demuxer-max-back-bytes",
+            (plan.max_bytes - ahead).to_string(),
+        ),
+        ("demuxer-readahead-secs", "1800".to_string()),
+        ("cache-secs", "1800".to_string()),
+    ]
+}
+
+fn apply_disk_cache(mpv: &Mpv, plan: Option<&DiskCachePlan>) {
+    for (key, value) in disk_cache_properties(plan) {
+        let result = if key == "demuxer-cache-dir" {
+            // mpv before 0.41 names the folder option cache-dir.
+            mpv.set_property(key, value.as_str())
+                .or_else(|_| mpv.set_property("cache-dir", value.as_str()))
+        } else {
+            mpv.set_property(key, value.as_str())
+        };
+        if let Err(error) = result {
+            eprintln!("[harbor::mpv] disk cache {key} rejected: {error:?}");
+            if key == "demuxer-cache-dir" {
+                let _ = mpv.set_property("cache-on-disk", "no");
+                return;
+            }
+        }
+    }
+}
+
 fn apply_extra_mpv_options(mpv: &Mpv, raw: &str) {
     for (key, value) in parse_extra_option_lines(raw) {
         if is_init_only_key(&key) {
@@ -1167,6 +1234,23 @@ pub async fn mpv_start(
         want_embed,
         embed_hwnd
     );
+    let disk_cache = match app.path().app_cache_dir() {
+        Ok(base) => disk_cache_plan(&args, &base),
+        Err(error) => Err(error.to_string()),
+    }
+    .and_then(|plan| match plan {
+        Some(plan) => {
+            crate::temp_prune::prepare_playback_cache_dir(&plan.dir)?;
+            crate::temp_prune::sweep_mpv_cache(plan.dir.clone());
+            crate::temp_prune::remember_playback_cache_dir(&plan.dir);
+            Ok(Some(plan))
+        }
+        None => Ok(None),
+    })
+    .unwrap_or_else(|error| {
+        eprintln!("[harbor::mpv] disk cache unavailable, buffering in RAM: {error}");
+        None
+    });
     let embed_hwnd_for_init = embed_hwnd.clone();
     let args_for_init = args.clone();
     let shader_cache_dir = app
@@ -1405,9 +1489,8 @@ pub async fn mpv_start(
     }
     #[cfg(windows)]
     fallback_missing_audio_device(&mpv);
-    // Keep network playback RAM-only even if an advanced option tried to
-    // re-enable mpv's disk cache above.
-    let _ = mpv.set_property("cache-on-disk", "no");
+    // Advanced options cannot touch the disk cache; only the opt-in setting turns it on, after them so its cap wins.
+    apply_disk_cache(&mpv, disk_cache.as_ref());
 
     if is_live {
         for (k, v) in [
@@ -5459,6 +5542,81 @@ mod event_backoff_tests {
 #[cfg(test)]
 mod extra_option_parser_tests {
     use super::parse_extra_option_lines;
+
+    fn start_args(extra: serde_json::Value) -> super::MpvStartArgs {
+        let mut base = serde_json::json!({ "url": "https://example.com/video.mkv" });
+        base.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        serde_json::from_value(base).unwrap()
+    }
+
+    #[test]
+    fn disk_cache_off_keeps_ram_only_and_blocks_overrides() {
+        use super::{disk_cache_plan, disk_cache_properties, is_disk_cache_option};
+        let base = std::env::temp_dir();
+        for args in [
+            start_args(serde_json::json!({})),
+            start_args(serde_json::json!({ "diskCache": false, "diskCacheDir": "W:/cache" })),
+            start_args(serde_json::json!({ "diskCache": true, "isLive": true })),
+        ] {
+            let plan = disk_cache_plan(&args, &base).unwrap();
+            assert_eq!(plan, None);
+            assert_eq!(
+                disk_cache_properties(plan.as_ref()),
+                vec![("cache-on-disk", "no".to_string())]
+            );
+        }
+        assert!(is_disk_cache_option("cache-on-disk"));
+        assert!(is_disk_cache_option("demuxer-cache-dir"));
+    }
+
+    #[test]
+    fn disk_cache_on_passes_folder_and_cap() {
+        use super::{disk_cache_plan, disk_cache_properties};
+        let base = std::env::temp_dir();
+        let custom = base.join("harbor-disk-cache-custom");
+        let args = start_args(serde_json::json!({
+            "diskCache": true,
+            "diskCacheDir": custom.to_string_lossy(),
+            "diskCacheMaxBytes": 8u64 * 1024 * 1024 * 1024,
+        }));
+        let plan = disk_cache_plan(&args, &base).unwrap().unwrap();
+        assert_eq!(plan.dir, custom.join("harbor-playback-cache"));
+        let props = disk_cache_properties(Some(&plan));
+        let get = |key: &str| {
+            props
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| v.clone())
+        };
+        assert_eq!(get("cache-on-disk").as_deref(), Some("yes"));
+        assert_eq!(
+            get("demuxer-cache-dir"),
+            Some(
+                custom
+                    .join("harbor-playback-cache")
+                    .to_string_lossy()
+                    .into_owned()
+            )
+        );
+        let ahead: u64 = get("demuxer-max-bytes").unwrap().parse().unwrap();
+        let back: u64 = get("demuxer-max-back-bytes").unwrap().parse().unwrap();
+        assert_eq!(ahead + back, 8 * 1024 * 1024 * 1024);
+        assert_eq!(props[0].0, "demuxer-cache-dir");
+
+        let default = disk_cache_plan(&start_args(serde_json::json!({ "diskCache": true })), &base)
+            .unwrap()
+            .unwrap();
+        assert_eq!(default.dir, base.join("mpv-cache"));
+        let tiny = start_args(serde_json::json!({ "diskCache": true, "diskCacheMaxBytes": 1 }));
+        assert_eq!(
+            disk_cache_plan(&tiny, &base).unwrap().unwrap().max_bytes,
+            512 * 1024 * 1024
+        );
+        let relative = start_args(serde_json::json!({ "diskCache": true, "diskCacheDir": "rel" }));
+        assert!(disk_cache_plan(&relative, &base).is_err());
+    }
 
     #[test]
     fn blocks_disk_cache_overrides_case_insensitively() {

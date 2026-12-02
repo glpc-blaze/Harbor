@@ -882,6 +882,18 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "{time}(으)로 이동",
   "Start set": "시작점 설정됨",
   "End set": "끝점 설정됨",
+  "Disk cache": "디스크 캐시",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "스트림을 메모리 대신 디스크의 폴더에 버퍼링합니다. 메모리가 적은 컴퓨터나 큰 리먹스에 유용합니다. 끄면 메모리에서 버퍼링합니다.",
+  "Cache streams on disk": "스트림을 디스크에 캐시",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv가 버퍼링된 동영상을 크기 제한까지 캐시 폴더에 기록합니다. Harbor를 닫으면 폴더가 비워지고 이 옵션을 끄면 삭제됩니다. 재생을 다시 시작할 때 적용됩니다.",
+  "Cache size limit": "캐시 크기 제한",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "동영상 하나의 캐시에 사용하는 최대 디스크 공간(앞뒤 포함).",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "여유 공간이 충분한 드라이브를 선택하세요. Harbor는 자체 하위 폴더 안에만 기록합니다.",
+  "Disk cache folder": "디스크 캐시 폴더",
 };
 
 export default settingsRefinements;

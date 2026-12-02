@@ -24,6 +24,7 @@ import { isSvpActiveForMedia } from "@/lib/player/svp-policy";
 import { ensureNativeMemory } from "@/lib/native-memory";
 import { isLocalEngineUrl } from "@/lib/stremio-server";
 import { withoutInitialBufferGate } from "@/lib/player/buffer-profile";
+import { mpvDiskCache } from "@/lib/player/disk-cache";
 import { pickBridge } from "../player-utils";
 
 function snapChangedIgnoringClock(a: PlayerSnapshot, b: PlayerSnapshot): boolean {
@@ -211,6 +212,7 @@ export function usePlayerBridge(params: {
             : null,
         separateCoverTaskbar: settings.playerSeparateCoverTaskbar,
         extraOptions: playerExtraOptions,
+        diskCache: mpvDiskCache(settings),
         getEmbedRect,
         external: externalMpv
           ? {
