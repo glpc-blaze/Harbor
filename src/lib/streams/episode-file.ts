@@ -31,15 +31,13 @@ export function episodeVariantMatch(text: string, season: number | null, episode
 export function matchEpisodeFileIndex(names: string[], hint: EpisodeHint | undefined): number {
   if (!hint || hint.season == null || hint.episode == null) return -1;
   const re = episodeFileRegex(hint.season, hint.episode);
-  let anyMatch = -1;
   for (let i = 0; i < names.length; i++) {
     const name = names[i] ?? "";
+    if (!VIDEO_EXT_RE.test(name)) continue;
     const span = parseEpisodeSpan(name);
-    if (!(span ? episodeSpanContains(span, hint.season, hint.episode) : re.test(name))) continue;
-    if (VIDEO_EXT_RE.test(name)) return i;
-    if (anyMatch < 0) anyMatch = i;
+    if (span ? episodeSpanContains(span, hint.season, hint.episode) : re.test(name)) return i;
   }
-  return anyMatch;
+  return -1;
 }
 
 export type EpisodeFilePick<T> =

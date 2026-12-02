@@ -105,3 +105,12 @@ test("an unconfirmed episode shows its own message instead of the raw code", () 
     "Harbor couldn't find this episode's file in this source. Pick another source.",
   );
 });
+
+test("a file that cannot be mapped shows its own message instead of the raw code", () => {
+  const error = playError("exact-file-unavailable");
+  assert.deepEqual(error, { kind: "play", code: "exact-file-unavailable" });
+  assert.equal(
+    translatePickerError((key) => key, error),
+    "Your debrid couldn't serve the selected file from this source. Pick another source.",
+  );
+});

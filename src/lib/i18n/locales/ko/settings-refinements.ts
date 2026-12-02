@@ -901,6 +901,8 @@ const settingsRefinements: Record<string, string> = {
   "Disk cache folder": "디스크 캐시 폴더",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "Harbor가 이 소스에서 이 에피소드의 파일을 찾지 못했습니다. 다른 소스를 선택하세요.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "디브리드 서비스가 이 소스에서 선택한 파일을 제공하지 못했습니다. 다른 소스를 선택하세요.",
 };
 
 export default settingsRefinements;
