@@ -2,16 +2,19 @@ import seekSteps from "./ar/seek-steps";
 import reviews from "./ar/reviews";
 import playOrders from "./ar/play-orders";
 import gameRomLibrary from "./ar/game-rom-library";
+import dmChat from "./ar/dm-chat";
 import gameNotes from "./ar/game-notes";
 import gameLibraryRefinements from "./ar/game-library-refinements";
 import gamePokemonUi from "./ar/game-pokemon-ui";
 import customArtwork from "./ar/custom-artwork";
 import gameAtlasDiscovery from "./ar/game-atlas-discovery";
+import sharedTitleCards from "./ar/shared-title-cards";
 import gameDiscoveryPicker from "./ar/game-discovery-picker";
 import gameLibraryManagement from "./ar/game-library-management";
 import gameHydraImport from "./ar/game-hydra-import";
 import gameStudioCatalog from "./ar/game-studio-catalog";
 import gameArtwork from "./ar/game-artwork";
+import reviewAlerts from "./ar/review-alerts";
 import gameCommunity from "./ar/game-community";
 import gameMetadataMatching from "./ar/game-metadata-matching";
 import gameAgeRatings from "./ar/game-age-ratings";
@@ -309,9 +312,12 @@ const ar: Record<string, string> = {
   // Topic translations ui-fallback also defines in English go after it, or the English wins.
   ...gamePokemon,
   ...queueSubscriptions,
+  ...dmChat,
   ...profileReviews,
   ...avatarUploads,
+  ...sharedTitleCards,
   ...posterFriendRatings,
+  ...reviewAlerts,
   ...coverage,
   ...subtitles,
   ...settingsFill,

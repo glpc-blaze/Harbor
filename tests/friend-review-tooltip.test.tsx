@@ -22,8 +22,13 @@ const dependencies: Record<string, unknown> = {
     UnratedReviewIcon: () => React.createElement("span"),
   },
   "@/components/hover-tooltip": {
-    HoverTooltip: ({ details, mark }: { details: React.ReactNode; mark: React.ReactNode }) =>
-      React.createElement("div", null, mark, details),
+    HoverTooltip: ({
+      details,
+      children,
+    }: {
+      details: React.ReactNode;
+      children: React.ReactNode;
+    }) => React.createElement("div", null, children, details),
   },
   "@/views/profile/profile-bits": { Avatar: () => React.createElement("span") },
   "@/components/icons/harbor-mark": { HarborMark },
@@ -57,9 +62,21 @@ test("rated and unrated hover descriptions share a centered gold Harbor icon at 
       renderToStaticMarkup(React.createElement(exports.FriendReviewBadges, { metaId: "fixture" })),
     );
     try {
-      const icon = dom.window.document.querySelector('svg[class*="eba018"]')!;
-      assert.ok(icon, "Harbor mark remains gold");
+      const icon = dom.window.document.querySelector('svg[class*="mx-auto"]')!;
+      assert.ok(icon, "Harbor mark uses gold");
       assert.match(icon.getAttribute("class")!, /mx-auto/);
+      assert.match(icon.getAttribute("class")!, /eba018/);
+      const badge = dom.window.document.querySelector("div[role=img]");
+      if (badge) {
+        const group = badge.firstElementChild!;
+        const score = group.firstElementChild!;
+        assert.match(score.className, /flex-col/);
+        assert.equal(score.firstElementChild?.tagName.toLowerCase(), "svg");
+        assert.match(score.firstElementChild?.getAttribute("class") ?? "", /size-3[.]5.*eba018/);
+        assert.equal(score.lastElementChild?.textContent, "8.0");
+        assert.ok(group.lastElementChild !== score, "avatars follow the score column");
+        assert.equal(group.getAttribute("dir"), "ltr");
+      }
       assert.match(icon.getAttribute("class")!, /h-5 w-5/);
       assert.equal(icon.parentElement?.className, "text-center");
     } finally {

@@ -235,11 +235,20 @@ async function readExperimentalManifest(path = "latest-experimental.json"): Prom
   }
 }
 
+// tauri-plugin-updater's Error::ReleaseNotFound, which it returns when the newest release has no latest.json (a 404).
+const RELEASE_NOT_FOUND = "Could not fetch a valid release JSON from the remote";
+
 // One feed for every build: the latest.json of the newest published GitHub release.
 async function checkLatestRelease(
   probe: HandoffProbe | null,
 ): Promise<{ candidate: UpdateHandle; release: LatestRelease } | null> {
-  const candidate = (await check({ timeout: 15_000 })) as UpdateHandle | null;
+  let candidate: UpdateHandle | null;
+  try {
+    candidate = (await check({ timeout: 15_000 })) as UpdateHandle | null;
+  } catch (error) {
+    if ((error instanceof Error ? error.message : String(error)) === RELEASE_NOT_FOUND) return null;
+    throw error;
+  }
   if (!candidate) return null;
   const notes = typeof candidate.body === "string" ? candidate.body : null;
   return {

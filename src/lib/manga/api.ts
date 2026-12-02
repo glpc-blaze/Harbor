@@ -1,3 +1,9 @@
+import {
+  isPortableMangaId,
+  portableMangaDetail,
+  portableMangaInfo,
+  mangaName,
+} from "./portable-title";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 import {
   activeMangaProvider,
@@ -364,6 +370,7 @@ export function searchMangaStream(
 }
 
 export function mangaDetail(id: string) {
+  if (isPortableMangaId(id)) return portableMangaDetail(id);
   return cached(
     "detail",
     id,
@@ -376,10 +383,79 @@ export function mangaDetail(id: string) {
   );
 }
 
+const portableMatches = new Map<string, { at: number; task: Promise<string | null> }>();
+
+async function portableChapters(
+  id: string,
+  opts?: { tries?: number; timeout?: number; refresh?: boolean },
+): Promise<MangaChapter[]> {
+  await ensureMangaSources();
+  if (!aggregateSubProviders().length) return [];
+  const key = JSON.stringify([
+    id,
+    activeMangaSourceId(),
+    suwayomiSourcesRevision(),
+    aggregateSubProviders().map((p) => p.id),
+  ]);
+  let hit = portableMatches.get(key);
+  if (!hit || opts?.refresh || Date.now() - hit.at > MIN) {
+    const task = (async () => {
+      const [detail, info] = await Promise.all([portableMangaDetail(id), portableMangaInfo(id)]);
+      if (!detail || !info) return null;
+      const names = new Set(
+        [detail.title, detail.altTitle, info?.title, ...(info?.altTitles ?? [])]
+          .filter((name): name is string => !!name)
+          .map(mangaName),
+      );
+      const hits = await searchMangaAcrossSources(info?.title || detail.title).catch(
+        () => [] as MangaSummary[],
+      );
+      for (const candidate of hits) {
+        if (
+          isPortableMangaId(candidate.id) ||
+          ![candidate.title, candidate.altTitle].some((name) => name && names.has(mangaName(name)))
+        )
+          continue;
+        const local = await mangaDetail(candidate.id).catch(() => null);
+        if (
+          !local ||
+          ![local.title, local.altTitle].some((name) => name && names.has(mangaName(name)))
+        )
+          continue;
+        if (detail.year && local.year && detail.year !== local.year) continue;
+        if (
+          local.author &&
+          info.authors.length &&
+          !info.authors.some((author) => mangaName(local.author!).includes(mangaName(author.name)))
+        )
+          continue;
+        return candidate.id;
+      }
+      return null;
+    })();
+    hit = { at: Date.now(), task };
+    if (portableMatches.size >= 100) portableMatches.delete(portableMatches.keys().next().value!);
+    portableMatches.set(key, hit);
+  }
+  const localId = await hit.task;
+  if (!localId) return [];
+  const chapters = await mangaChapters(localId, opts);
+  const routed = routeById(localId);
+  return routed
+    ? chapters.map((chapter) => ({
+        ...chapter,
+        id: chapter.id.startsWith(routed.provider.id + "::")
+          ? chapter.id
+          : `${routed.provider.id}::${chapter.id}`,
+      }))
+    : chapters;
+}
+
 export function mangaChapters(
   id: string,
   opts?: { tries?: number; timeout?: number; refresh?: boolean },
-) {
+): Promise<MangaChapter[]> {
+  if (isPortableMangaId(id)) return portableChapters(id, opts);
   return cached(
     "chapters",
     id,
@@ -393,6 +469,7 @@ export function mangaChapters(
 }
 
 export function resumeChapters(id: string): Promise<MangaChapter[]> {
+  if (isPortableMangaId(id)) return mangaChapters(id);
   // Resume only needs the copy the user was reading, not every source's copy
   // by title. The aggregate title search fans out to all providers and almost
   // always exceeds the resume timeout, which pushed Continue Reading back to
@@ -435,6 +512,11 @@ export async function streamChapters(
   onChunk: (chs: MangaChapter[]) => void,
   opts?: { refresh?: boolean },
 ): Promise<void> {
+  if (isPortableMangaId(id)) {
+    const chapters = await mangaChapters(id, opts).catch(() => [] as MangaChapter[]);
+    if (chapters.length) onChunk(chapters);
+    return;
+  }
   await ensureMangaSources();
   if (opts?.refresh) cache.delete(`${activeMangaSourceId()}|chapters.own|${id}`);
   const subs = aggregateSubProviders();

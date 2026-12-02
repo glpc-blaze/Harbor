@@ -191,9 +191,11 @@ export function ReviewDiscussion({
 export function ReviewComments({
   onCount,
   reviewId,
+  initialReplyTo,
 }: {
   onCount?: (count: number) => void;
   reviewId: string;
+  initialReplyTo?: string;
 }) {
   const t = useT();
   const signedIn = !!authToken();
@@ -204,7 +206,7 @@ export function ReviewComments({
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const [serverCount, setServerCount] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
-  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyingTo, setReplyingTo] = useState<string | null>(initialReplyTo ?? null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState("");
   const roots = useMemo(() => commentTree(comments), [comments]);
@@ -213,7 +215,19 @@ export function ReviewComments({
     let live = true;
     setState("loading");
     loadReviewCommentPage(reviewId)
-      .then((page) => {
+      .then(async (page) => {
+        const cursors = new Set<string>();
+        while (
+          live &&
+          initialReplyTo &&
+          !page.comments.some((comment) => comment.id === initialReplyTo) &&
+          page.nextCursor &&
+          !cursors.has(page.nextCursor)
+        ) {
+          cursors.add(page.nextCursor);
+          const next = await loadReviewCommentPage(reviewId, page.nextCursor);
+          page = { ...next, comments: [...page.comments, ...next.comments] };
+        }
         if (!live) return;
         const rows = (page.comments ?? []).map(fromReviewComment);
         setComments(rows);
@@ -227,7 +241,7 @@ export function ReviewComments({
     return () => {
       live = false;
     };
-  }, [reviewId, threadVersion]);
+  }, [reviewId, threadVersion, initialReplyTo]);
 
   useEffect(() => {
     if (state === "ready" || state === "empty") onCount?.(serverCount ?? comments.length);
