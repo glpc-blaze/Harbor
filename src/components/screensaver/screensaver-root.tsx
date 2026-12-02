@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { setScreensaverActive } from "@/lib/screensaver/state";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import { useBigPicture } from "@/lib/big-picture";
 import { useSettings } from "@/lib/settings";
@@ -136,6 +137,10 @@ export function ScreensaverRoot() {
     showing && !suppressed && (catBoat || halloween || !!customMedia || items.length > 0);
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
+  useLayoutEffect(() => {
+    setScreensaverActive(wantShow || mounted);
+  }, [wantShow, mounted]);
+  useEffect(() => () => setScreensaverActive(false), []);
   useEffect(() => {
     if (wantShow) {
       setMounted(true);

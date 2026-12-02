@@ -2,6 +2,7 @@ import seekSteps from "./ar/seek-steps";
 import reviews from "./ar/reviews";
 import playOrders from "./ar/play-orders";
 import gameRomLibrary from "./ar/game-rom-library";
+import dmChat from "./ar/dm-chat";
 import gameNotes from "./ar/game-notes";
 import gameLibraryRefinements from "./ar/game-library-refinements";
 import gamePokemonUi from "./ar/game-pokemon-ui";
@@ -310,6 +311,7 @@ const ar: Record<string, string> = {
   // Topic translations ui-fallback also defines in English go after it, or the English wins.
   ...gamePokemon,
   ...queueSubscriptions,
+  ...dmChat,
   ...profileReviews,
   ...avatarUploads,
   ...posterFriendRatings,
