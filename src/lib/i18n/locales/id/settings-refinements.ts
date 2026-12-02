@@ -914,6 +914,8 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "Pilih drive dengan ruang yang cukup. Harbor hanya menulis di dalam subfoldernya sendiri.",
   "Disk cache folder": "Folder cache disk",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor tidak menemukan file episode ini di sumber ini. Pilih sumber lain.",
 };
 
 export default settingsRefinements;

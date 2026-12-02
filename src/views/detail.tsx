@@ -3114,6 +3114,12 @@ function DetailContent({
                     onClick={() =>
                       requestShareToDm({
                         type: "title",
+                        mediaType:
+                          meta.type === "movie"
+                            ? "movie"
+                            : isAnime || meta.type === "anime"
+                              ? "anime"
+                              : "series",
                         id: meta.id,
                         title: title || meta.name,
                         poster: poster || undefined,

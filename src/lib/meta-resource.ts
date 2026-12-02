@@ -41,7 +41,11 @@ export async function resolveMeta(
   authKey: string | null,
   type: "movie" | "series",
   id: string,
-  options: { requireVideos?: boolean; preferAddons?: boolean } = {},
+  options: {
+    requireVideos?: boolean;
+    preferAddons?: boolean;
+    accept?: (meta: Meta) => boolean;
+  } = {},
 ): Promise<Meta | null> {
   const addonOnly = addonOnlyMetadata();
   const normalizedId = /^tmdb:\d+$/.test(id)
@@ -49,12 +53,14 @@ export async function resolveMeta(
     : id;
   const bareId = normalizedId.replace(/^tmdb:(?:movie|tv):/, "tmdb:");
   const candidateIds = [...new Set([id, normalizedId, bareId])];
-  const builtIn = () =>
-    addonOnly ? Promise.resolve(null) : cinemetaMeta(type, normalizedId, true).catch(() => null);
+  const accepted = (meta: Meta | null) =>
+    meta && (!options.accept || options.accept(meta)) ? meta : null;
+  const builtIn = async () =>
+    addonOnly ? null : accepted(await cinemetaMeta(type, normalizedId, true).catch(() => null));
   const cinemetaOff = !cinemetaEnabled();
 
   if (!cinemetaOff && !preferCustomMeta() && !options.preferAddons) {
-    const early = await cinemetaMeta(type, normalizedId).catch(() => null);
+    const early = accepted(await cinemetaMeta(type, normalizedId).catch(() => null));
     if (early?.poster) return early;
   }
 
@@ -72,7 +78,7 @@ export async function resolveMeta(
   for (const addon of candidates) {
     for (const candidateId of candidateIds) {
       if (!addonAccepts(addon, "meta", type, candidateId)) continue;
-      const found = await fetchAddonMeta(addon, type, candidateId);
+      const found = accepted(await fetchAddonMeta(addon, type, candidateId));
       if (!found) continue;
       const tagged = withOrigin(found, addon);
       result = result ? fillMissingMetadata(result, tagged) : tagged;

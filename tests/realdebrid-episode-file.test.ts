@@ -1,0 +1,104 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+import { isSeriesHint, pickEpisodeFile } from "../src/lib/streams/episode-file.ts";
+import { hashFromMagnet, magnetFromHash } from "../src/lib/debrid/types.ts";
+import { createLibraryCache } from "../src/lib/debrid/library-cache.ts";
+
+type RdFile = { id: number; path: string; bytes: number; selected: 0 | 1 };
+
+function fixture(files: RdFile[]) {
+  const requests: URL[] = [];
+  const bodies: string[] = [];
+  const mocks: Record<string, unknown> = {
+    "@/lib/streams/episode-file": { isSeriesHint, pickEpisodeFile },
+    "./types": { hashFromMagnet, magnetFromHash },
+    "./library-cache": { createLibraryCache },
+    "@/lib/safe-fetch": {
+      safeFetch: async (url: string, init?: { body?: string }) => {
+        const parsed = new URL(url);
+        requests.push(parsed);
+        if (init?.body) bodies.push(init.body);
+        let data: unknown;
+        if (parsed.pathname.endsWith("/torrents/addMagnet")) data = { id: "T1" };
+        else if (parsed.pathname.includes("/torrents/info/")) {
+          const links = files.filter((f) => f.selected === 1).map((f) => `https://rd/${f.id}`);
+          data = { id: "T1", status: "downloaded", files, links };
+        } else if (parsed.pathname.endsWith("/unrestrict/link")) {
+          data = { download: "https://cdn/file", filename: "file.mkv", filesize: 1 };
+        } else if (parsed.pathname.includes("/torrents/delete/")) {
+          return { ok: true, status: 204, json: async () => ({}) };
+        } else throw new Error(`Unexpected fixture path: ${parsed.pathname}`);
+        return { ok: true, status: 200, json: async () => data };
+      },
+    },
+  };
+  const compiled = ts.transpileModule(readFileSync("src/lib/debrid/realdebrid.ts", "utf8"), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  const exports: Record<string, any> = {};
+  new Function("require", "exports", "setTimeout", "clearTimeout", compiled)(
+    (id: string) => {
+      assert.ok(Object.hasOwn(mocks, id), `Unexpected dependency: ${id}`);
+      return mocks[id];
+    },
+    exports,
+    (fn: () => void) => {
+      queueMicrotask(fn);
+      return 1;
+    },
+    () => {},
+  );
+  return { client: exports.createRealDebrid("fixture-key"), requests, bodies };
+}
+
+const unrestricted = (requests: URL[]) =>
+  requests.some((url) => url.pathname.endsWith("/unrestrict/link"));
+
+test("a season pack without the requested episode is not unrestricted", async () => {
+  const f = fixture([
+    { id: 1, path: "/Show - 01.mkv", bytes: 1000, selected: 1 },
+    { id: 2, path: "/Show - 02.mkv", bytes: 5000, selected: 1 },
+    { id: 3, path: "/Show.S01E05.mkv", bytes: 1000, selected: 1 },
+  ]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    undefined,
+    new AbortController().signal,
+    {
+      season: 2,
+      episode: 5,
+    },
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "episode-unconfirmed");
+  assert.equal(unrestricted(f.requests), false);
+});
+
+test("a file index naming another episode is not unrestricted", async () => {
+  const f = fixture([
+    { id: 1, path: "/Show.S01E05.mkv", bytes: 1000, selected: 1 },
+    { id: 2, path: "/Show.S01E06.mkv", bytes: 1000, selected: 1 },
+  ]);
+  const result = await f.client.playableUrl("fixture-hash", 0, new AbortController().signal, {
+    season: 2,
+    episode: 5,
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "episode-unconfirmed");
+  assert.equal(unrestricted(f.requests), false);
+});
+
+test("the matching episode is unrestricted from its own link", async () => {
+  const f = fixture([
+    { id: 1, path: "/Show.S02E04.mkv", bytes: 1000, selected: 1 },
+    { id: 2, path: "/Show.S02E05.mkv", bytes: 1000, selected: 1 },
+  ]);
+  const result = await f.client.playableUrl("fixture-hash", 0, new AbortController().signal, {
+    season: 2,
+    episode: 5,
+  });
+  assert.equal(result.ok, true);
+  assert.equal(f.bodies.at(-1), new URLSearchParams({ link: "https://rd/2" }).toString());
+});
