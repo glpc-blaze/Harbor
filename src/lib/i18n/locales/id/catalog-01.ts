@@ -677,8 +677,6 @@ const catalog: Record<string, string> = {
   Checking: "Memeriksa",
   "Checking SVP installation...": "Memeriksa instalasi SVP...",
   "Checking availability": "Memeriksa ketersediaan",
-  "Checking harborcommunity.site for a newer build.":
-    "Memeriksa apakah ada build yang lebih baru di harborcommunity.site.",
   "Checking plots, cast, and scenes": "Memeriksa plot, pemeran, dan adegan",
   "Checking sources and audio": "Memeriksa sumber dan audio",
   "Checking the local SVP and VapourSynth installation...":

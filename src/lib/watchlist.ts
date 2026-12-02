@@ -16,6 +16,7 @@ import {
 import { stremioIdToSimklTarget } from "@/lib/simkl/ids";
 import { isAuthenticated as simklConnected } from "@/lib/simkl/session";
 import { setItemWithRecovery, freeStorageSpace } from "@/lib/storage-recovery";
+import { durableSetItem, syncDurableStore } from "@/lib/durable-store";
 import {
   ANIME_CLOUD_ID,
   cloudWriteId,
@@ -137,6 +138,7 @@ function migrateLegacy(): void {
       const perKey = KEY_PREFIX + pid;
       if (!localStorage.getItem(perKey)) localStorage.setItem(perKey, legacy);
       localStorage.removeItem(LEGACY_KEY);
+      syncDurableStore();
     }
     const legacyAgg = localStorage.getItem(LEGACY_AGG_KEY);
     if (legacyAgg) {
@@ -250,7 +252,7 @@ function read(): Map<string, LocalEntry> {
 function write(map: Map<string, LocalEntry>) {
   if (isNuvioProviderActive()) {
     try {
-      localStorage.setItem(storeKey(), JSON.stringify(Array.from(map.values())));
+      durableSetItem(storeKey(), JSON.stringify(Array.from(map.values())));
     } catch {}
     for (const s of subs) s();
     return;
@@ -419,7 +421,7 @@ export function setLocalWatchlistAcknowledged(input: WatchlistInput, on: boolean
     if (input.imdbId) map.delete(input.imdbId);
   }
   const payload = JSON.stringify([...map.values()]);
-  localStorage.setItem(key, payload);
+  durableSetItem(key, payload);
   if (localStorage.getItem(key) !== payload) throw new Error("The watchlist was not saved.");
   memoryFallback = null;
   for (const listener of subs) listener();

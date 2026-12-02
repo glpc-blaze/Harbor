@@ -7,11 +7,18 @@ function source(path: string): string {
   return readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 }
 
-test("friend avatars are confined to the hover preview or a peeked poster overlay", () => {
+test("friend avatars have an optional persistent poster row as well as hover previews", () => {
   const poster = source("components/pick-card.tsx");
   const tv = source("components/tv-card.tsx");
   assert.match(poster, /flex min-h-9 flex-col justify-end/);
-  assert.doesNotMatch(poster, /data-friend-review-row/);
+  const caption = poster.slice(poster.indexOf("data-poster-card-caption"));
+  assert.ok(
+    caption.indexOf("preferredTitle || translatedTitle || meta.name") <
+      caption.indexOf("<PosterFriendRatings"),
+    "pictures follow the title",
+  );
+  assert.match(caption, /height: Math.max\(36, 26 \* settings.cardTitleScale \* 1.375\)/);
+  assert.match(poster, /!kids && settings.showPosterFriendRatings &&[\s\S]*?<PosterFriendRatings/);
   assert.doesNotMatch(tv, /data-friend-review-row|<FriendReviewBadges/);
   assert.match(
     poster,
@@ -65,4 +72,14 @@ test("Peek defaults to on and existing disabled settings are migrated once", () 
     JSON.stringify({ ...settings, hoverPreviewEnabled: false }),
   );
   assert.equal(afterOptOut.settings.hoverPreviewEnabled, false);
+});
+
+test("poster friend ratings default on and preserve explicit opt-out", () => {
+  assert.equal(parseStoredSettings(null).settings.showPosterFriendRatings, true);
+  assert.equal(parseStoredSettings(JSON.stringify({})).settings.showPosterFriendRatings, true);
+  assert.equal(
+    parseStoredSettings(JSON.stringify({ showPosterFriendRatings: false })).settings
+      .showPosterFriendRatings,
+    false,
+  );
 });

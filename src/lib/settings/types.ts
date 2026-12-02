@@ -391,6 +391,11 @@ export type Settings = {
   streamCacheDir: string;
   /** Legacy custom mpv cache folder; only used to clean up old leftovers. */
   playbackCacheDir: string;
+  /** Opt-in: mpv buffers network streams on disk instead of RAM. */
+  playerDiskCache: boolean;
+  /** Parent folder for the disk cache; empty uses the app cache folder. */
+  playerDiskCacheDir: string;
+  playerDiskCacheMaxGb: number;
   remoteStreamServerUrl: string;
   remoteStreamServerStrict: boolean;
   castAlwaysTranscode: boolean;
@@ -502,6 +507,7 @@ export type Settings = {
   tvCardLogoPos: "center" | "bottomStart" | "bottomEnd" | "off";
   scrollUpTrailer: boolean;
   cardHoverShine: boolean;
+  showPosterFriendRatings: boolean;
   customHoverId: string;
   mdblistKey: string;
   auddKey: string;

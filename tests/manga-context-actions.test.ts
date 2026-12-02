@@ -133,6 +133,7 @@ async function fixture() {
     "./manga-favorites-context": load("src/lib/manga-favorites-context.ts", { react: React }),
     "react/jsx-runtime": jsxRuntime,
     "./profiles": profiles,
+    "./durable-store": { syncDurableStore: () => {} },
     "./storage-recovery": {
       setItemWithRecovery: (key: string, value: string) => {
         if (storageOk) localStorage.setItem(key, value);

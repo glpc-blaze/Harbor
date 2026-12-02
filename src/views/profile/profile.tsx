@@ -289,9 +289,8 @@ export function ProfileView({
     patchSummary({ ...summary, cardLayout: next });
     void socialPatch("/social/me/profile", { cardLayout: next }).catch(() => {});
   };
-  // Quoting a rating closes the ratings view, hands the rating to the comments composer and takes
-  // the viewer there, so the next thing they type replies to that review.
-  const commentOnRating = (rating: PublicRating) => {
+  // Profile quotations are separate from the canonical review discussion.
+  const quoteRatingOnProfile = (rating: PublicRating) => {
     if (!canCommentOnRating(layout)) return;
     setShowRatings(false);
     setQuoteSeed((prev) => ({
@@ -314,7 +313,9 @@ export function ProfileView({
         ratings={summary.ratings}
         isOwner={summary.isOwner}
         mutualHandle={mutualHandle}
-        onViewAll={() => setShowRatings(true)}
+        onViewAll={() => {
+          setShowRatings(true);
+        }}
         onImport={summary.isOwner ? () => setImportingRatings(true) : undefined}
         onOpenMeta={onOpenMeta}
       />
@@ -385,7 +386,9 @@ export function ProfileView({
         onViewAll={() => setExpanded("activity")}
         handle={handle}
         visibilityPrivate={!summary.isOwner && !summary.activityPublic}
-        onOpenRatings={() => setShowRatings(true)}
+        onOpenRatings={() => {
+          setShowRatings(true);
+        }}
       />
     ),
     comments: (
@@ -600,8 +603,8 @@ export function ProfileView({
               mutualHandle={mutualHandle}
               onOpenMeta={onOpenMeta}
               onClose={() => setShowRatings(false)}
-              onComment={viewerSignedIn ? commentOnRating : undefined}
-              commentDisabled={!canCommentOnRating(layout)}
+              onQuoteProfile={viewerSignedIn ? quoteRatingOnProfile : undefined}
+              quoteDisabled={!canCommentOnRating(layout)}
             />
           )}
           {importingRatings && (

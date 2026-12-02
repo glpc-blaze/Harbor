@@ -767,8 +767,6 @@ const catalog: Record<string, string> = {
     "Subtitle mana yang dipilih Harbor saat tersedia lebih dari satu.",
   "Which subtitle languages, in order?": "Bahasa subtitle, sesuai urutan?",
   "While auto-sync is on": "Saat sinkronisasi otomatis aktif",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Saat pembaruan beta aktif, Harbor akan kembali menawarkan build terbaru pada pemeriksaan berikutnya. Nonaktifkan pembaruan beta di atas agar tetap menggunakan build sebelumnya.",
   "While the world's asleep": "Saat dunia terlelap",
   "While you watch": "Saat Anda menonton",
   White: "Putih",

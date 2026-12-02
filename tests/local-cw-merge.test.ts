@@ -42,6 +42,12 @@ function harness(opts: { privateId?: string | null; nuvio?: boolean; activeId?: 
           getNuvioActiveSlot: () => 1,
         };
       }
+      if (name === "./durable-store") {
+        return {
+          durableSetItem: (key: string, value: string) => storage.setItem(key, value),
+          syncDurableStore: () => {},
+        };
+      }
       throw new Error(`Unexpected dependency ${name}`);
     },
     exports,

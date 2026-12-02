@@ -11,6 +11,8 @@
 // These are prefixes, and stop before any version stamp on purpose. Pinning a version means the
 // live cache silently stops being prunable the day its owner bumps it, which is how seven of
 // these were unreachable until now.
+import { isDurableKey, syncDurableStore } from "@/lib/durable-store";
+
 const PRUNABLE_PREFIXES = [
   // Only OMDb's rating and negative-result caches are rebuildable. The daily
   // request budget and key-validity state must survive recovery.
@@ -61,7 +63,9 @@ const PRUNABLE_PREFIXES = [
   "harbor.tvdbo.",
 ];
 
+// Quota recovery frees caches only, never durable user data, even if a cache prefix covers it.
 function isPrunable(key: string): boolean {
+  if (isDurableKey(key)) return false;
   return PRUNABLE_PREFIXES.some((p) => key.startsWith(p));
 }
 
@@ -158,12 +162,16 @@ function writeWithRecovery(key: string, value: string, throwNonQuota: boolean): 
 }
 
 export function setItemWithRecovery(key: string, value: string): boolean {
-  return writeWithRecovery(key, value, true).ok;
+  const stored = writeWithRecovery(key, value, true).ok;
+  if (stored && isDurableKey(key)) syncDurableStore();
+  return stored;
 }
 
 /** Same write path as setItemWithRecovery, with a safe reason instead of an exception. */
 export function setItemWithRecoveryDetailed(key: string, value: string): StorageWriteResult {
-  return writeWithRecovery(key, value, false);
+  const result = writeWithRecovery(key, value, false);
+  if (result.ok && isDurableKey(key)) syncDurableStore();
+  return result;
 }
 
 export function freeStorageSpace(): { freedBytes: number; pruned: string[] } {
