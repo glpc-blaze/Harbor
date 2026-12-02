@@ -54,6 +54,11 @@ const AREAS: Record<string, string[]> = {
   ],
   ratings: ["harbor.ratings.v1", "harbor.ratings.p2", "harbor.ratings.imports.v1"],
   manga: ["harbor.mangaread.v1.p1", "harbor.mangaread.chapters.v1.p1"],
+  bookmarks: [
+    "harbor.mangabookmarks.v1.p1",
+    "harbor.ebook.bookmarks.v1.p1.book-1",
+    "harbor.ebook.annotations.v1.p1.book-1",
+  ],
 };
 // Caches and per-device state next to them that must stay out of the file.
 const LOCAL_ONLY = [
@@ -61,7 +66,9 @@ const LOCAL_ONLY = [
   "harbor.playback-online-source.v1.p1",
   "harbor.mangalists.migrated.v1",
   "harbor.ratingposters.v1",
-  "harbor.manga.match.v1",
+  "harbor.manga.match.mal.v2.p1",
+  "harbor.ebook.progress.v1.p1.book-1.ch-1",
+  "harbor.ebook.resume.v1.p1.book-1",
   "harbor.omdb.v1",
 ];
 
