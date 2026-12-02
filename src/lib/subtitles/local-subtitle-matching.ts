@@ -96,8 +96,7 @@ function titlePatterns(media: LocalSubtitleMedia): RegExp[] {
 }
 
 function matchTitle(name: string, patterns: readonly RegExp[]): TitleMatch | undefined {
-  // A release-group tag can prefix the title. Try the original first for
-  // titles whose own spelling starts with a bracket.
+  // A release-group tag can prefix the title. Try the original first for titles whose own spelling starts with a bracket.
   const untagged = name.replace(RELEASE_GROUPS, "");
   for (const candidate of [name, untagged]) {
     const body = candidate.replace(SEPARATORS, "");
@@ -113,8 +112,7 @@ function matchTitle(name: string, patterns: readonly RegExp[]): TitleMatch | und
 }
 
 function languageTag(value: string): string | undefined {
-  // Only a real region/script suffix should be handed to normalizeLang, which
-  // also accepts arbitrary hyphenated text after a language code.
+  // Only a real region/script suffix should be handed to normalizeLang, which also accepts arbitrary hyphenated text after a language code.
   if (/[-_]/.test(value) && !/^[a-z]{2,3}[-_](?:[a-z]{2}|[a-z]{4}|\d{3})$/.test(value)) {
     return undefined;
   }
@@ -319,8 +317,7 @@ function matchEpisode(
 ): SubtitleEvidence | undefined {
   const nameToParse = (title?.suffix ?? name).replace(SEPARATORS, "");
   const noYear = withoutYear(nameToParse);
-  // A bare four-digit number can itself be an absolute episode. Only strip
-  // a year when it precedes a labeled episode.
+  // A bare four-digit number can itself be an absolute episode. Only strip a year when it precedes a labeled episode.
   const labeledEpisode =
     SEASON_EPISODE.test(noYear) || (/^[e第]/u.test(noYear) && EPISODE.test(noYear));
   const direct = episodeMatch(labeledEpisode ? noYear : nameToParse);
@@ -347,8 +344,7 @@ function matchEpisode(
     episode.season,
     SPECIAL_TAG.test(episode.suffix) ? 0 : undefined,
     ...Array.from(episode.suffix.matchAll(SEASON_TAG), (match) => Number(match[1])),
-    // SubSource sometimes assigns season 0 to regular anime packs. Explicit
-    // S00 or specials markers in the file or a local folder still count.
+    // SubSource sometimes assigns season 0 to regular anime packs. Explicit S00 or specials markers in the file or a local folder still count.
     ...folders.map((folder) =>
       anime && folder.subtitlePack && folder.season === 0 ? undefined : folder.season,
     ),
