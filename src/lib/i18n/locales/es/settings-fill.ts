@@ -451,8 +451,6 @@ const settingsFill: Record<string, string> = {
   "When you reopen a show you were already browsing, jump straight back to your spot (usually the episode list) instead of starting at the top. The jump happens before the page shows, so there is no flash.":
     "Cuando vuelvas a abrir una serie que ya estabas explorando, regresa directamente a donde estabas (por lo general, la lista de episodios) en lugar de comenzar desde arriba. El salto ocurre antes de que aparezca la página, así que no hay ningún parpadeo.",
   "Where it shows": "Dónde aparece",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Mientras las actualizaciones beta estén activadas, Harbor volverá a ofrecer la versión más reciente en la próxima comprobación. Desactívalas arriba para mantener una versión anterior.",
   "Who keeps the lights on, what Harbor is built on, and where to put money if you want to.":
     "Quién mantiene esto en marcha, en qué se basa Harbor y dónde aportar dinero si quieres.",
   "Who keeps this running": "Quién mantiene esto en marcha",

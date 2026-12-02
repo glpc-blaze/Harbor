@@ -882,6 +882,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "{time}(으)로 이동",
   "Start set": "시작점 설정됨",
   "End set": "끝점 설정됨",
+  "Checking GitHub for a newer build.": "GitHub에서 새 빌드를 확인하는 중입니다.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor는 GitHub에서 새 버전을 확인하고 현재 위치에 설치합니다. 사용자가 선택하기 전에는 아무것도 설치되지 않으며, 무시한 업데이트는 다시 알리지 않습니다.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor는 다음 확인 때 최신 빌드를 다시 제안합니다. 이전 빌드를 계속 사용하려면 그 업데이트를 무시하세요.",
   "Disk cache": "디스크 캐시",
   "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
     "스트림을 메모리 대신 디스크의 폴더에 버퍼링합니다. 메모리가 적은 컴퓨터나 큰 리먹스에 유용합니다. 끄면 메모리에서 버퍼링합니다.",

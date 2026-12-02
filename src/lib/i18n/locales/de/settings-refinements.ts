@@ -913,6 +913,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Zu {time} springen",
   "Start set": "Start gesetzt",
   "End set": "Ende gesetzt",
+  "Checking GitHub for a newer build.": "Auf GitHub wird nach einer neueren Version gesucht.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor sucht auf GitHub nach neuen Versionen und installiert sie direkt über die vorhandene Version. Es wird nichts installiert, bevor du dich dafür entscheidest, und ein abgelehntes Update wird dir nie wieder angeboten.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor bietet bei der nächsten Suche erneut den neuesten Build an. Lehne dieses Update ab, um bei der früheren Version zu bleiben.",
   "Disk cache": "Festplatten-Cache",
   "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
     "Streams in einem Ordner auf der Festplatte statt im Arbeitsspeicher puffern. Nützlich auf Computern mit wenig Arbeitsspeicher oder für große Remuxes. Aus puffert weiter im Arbeitsspeicher.",

@@ -867,6 +867,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "{time} पर जाएँ",
   "Start set": "शुरुआत सेट",
   "End set": "अंत सेट",
+  "Checking GitHub for a newer build.": "नए बिल्ड के लिए GitHub की जाँच हो रही है।",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor नए वर्ज़न के लिए GitHub की जाँच करता है और उन्हें सीधे इंस्टॉल कर देता है। आपके चुने बिना कुछ भी इंस्टॉल नहीं होता और खारिज किया गया अपडेट आपको फिर कभी परेशान नहीं करता।",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "अगली जाँच पर Harbor फिर से नवीनतम बिल्ड पेश करता है। पुराने बिल्ड पर बने रहने के लिए उस अपडेट को खारिज करें।",
   "Disk cache": "डिस्क कैश",
   "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
     "स्ट्रीम को मेमोरी के बजाय डिस्क के एक फ़ोल्डर में बफ़र करें। कम मेमोरी वाले कंप्यूटर या बड़े रीमक्स के लिए उपयोगी। बंद रहने पर बफ़रिंग मेमोरी में ही रहती है।",

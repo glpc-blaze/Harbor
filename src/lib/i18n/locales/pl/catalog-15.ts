@@ -219,8 +219,6 @@ const catalog15: Record<string, string> = {
     "Którą ścieżkę napisów wybiera Harbor, gdy dostępna jest więcej niż jedna.",
   "Which subtitle languages, in order?": "Które języki napisów i w jakiej kolejności?",
   "While auto-sync is on": "Gdy automatyczna synchronizacja jest włączona",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Gdy aktualizacje beta są włączone, Harbor ponownie zaproponuje najnowszą kompilację przy następnym sprawdzeniu. Wyłącz powyżej aktualizacje beta, aby pozostać przy wcześniejszej wersji.",
   "While the world's asleep": "Gdy świat śpi",
   "While you watch": "Podczas oglądania",
   White: "Biały",

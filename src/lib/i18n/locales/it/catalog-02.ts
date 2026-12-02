@@ -344,8 +344,6 @@ const catalog02: Record<string, string> = {
   Checking: "Controllo in corso",
   "Checking SVP installation...": "Verifica dell'installazione di SVP...",
   "Checking availability": "Verifica della disponibilità",
-  "Checking harborcommunity.site for a newer build.":
-    "Ricerca di una build più recente su harborcommunity.site.",
   "Checking plots, cast, and scenes": "Verifica di trame, cast e scene",
   "Checking sources and audio": "Verifica di sorgenti e audio",
   "Checking the local SVP and VapourSynth installation...":

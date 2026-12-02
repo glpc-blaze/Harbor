@@ -918,6 +918,11 @@ const settingsRefinements: Record<string, string> = {
   On: "On",
   Embedded: "Embedded",
   Unknown: "Unknown",
+  "Checking GitHub for a newer build.": "Checking GitHub for a newer build.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.",
   "Disk cache": "Disk cache",
   "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
     "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.",

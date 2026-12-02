@@ -839,6 +839,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "跳转到 {time}",
   "Start set": "已设起点",
   "End set": "已设终点",
+  "Checking GitHub for a newer build.": "正在检查 GitHub 上是否有新版本。",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor 会在 GitHub 上检查新版本并就地安装更新。只有在你选择后才会安装，忽略的更新也不会再次提醒。",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor 会在下次检查时再次提供最新版本。忽略该更新即可继续使用较早的版本。",
   "Disk cache": "磁盘缓存",
   "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
     "将串流缓冲到磁盘上的文件夹，而不是内存。适合内存较小的电脑或大型 Remux。关闭时仍在内存中缓冲。",

@@ -122,8 +122,6 @@ const settingsFill: Record<string, string> = {
     "Bật công tắc phía trên để địa chỉ điều khiển từ xa bằng điện thoại và điều khiển từ xa cho trình đọc manga xuất hiện tại đây.",
   "On a beta that's giving you trouble? Pick an earlier build below and run its installer over your current copy. Your library, settings, and downloads all stay put.":
     "Bản beta đang gây lỗi? Chọn một bản dựng cũ hơn bên dưới rồi chạy trình cài đặt đè lên bản hiện tại. Thư viện, cài đặt và nội dung tải xuống vẫn được giữ nguyên.",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Khi vẫn bật cập nhật beta, Harbor sẽ tiếp tục đề xuất bản dựng mới nhất ở lần kiểm tra tiếp theo. Tắt cập nhật beta ở trên để tiếp tục dùng bản cũ hơn.",
   "Picture shaders run on the bundled mpv engine in the Harbor desktop app. They have no effect in the browser.":
     "Shader hình ảnh chạy trên công cụ mpv tích hợp trong ứng dụng Harbor cho máy tính. Chúng không có tác dụng trong trình duyệt.",
   "Download the desktop app to use shaders.": "Tải ứng dụng máy tính để dùng shader.",
