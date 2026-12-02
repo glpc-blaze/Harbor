@@ -908,6 +908,18 @@ const settingsRefinements: Record<string, string> = {
     "Harbor cerca nuove versioni su GitHub e le installa direttamente. Non viene installato nulla finché non decidi tu e un aggiornamento ignorato non ti verrà più proposto.",
   "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
     "Harbor proporrà di nuovo la build più recente al prossimo controllo. Ignora quell'aggiornamento per restare sulla build precedente.",
+  "Disk cache": "Cache su disco",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Memorizza i flussi in una cartella sul disco invece che in memoria. Utile sui computer con poca memoria o per remux di grandi dimensioni. Se disattivato, il buffer resta in memoria.",
+  "Cache streams on disk": "Memorizza i flussi su disco",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv scrive il video bufferizzato nella cartella della cache, fino al limite di dimensione. La cartella viene svuotata alla chiusura di Harbor e rimossa quando disattivi questa opzione. Si applica al riavvio della riproduzione.",
+  "Cache size limit": "Limite di dimensione della cache",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Spazio massimo su disco per la cache di un video, avanti e indietro.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Scegli un'unità con spazio sufficiente. Harbor scrive solo nella propria sottocartella.",
+  "Disk cache folder": "Cartella della cache su disco",
 };
 
 export default settingsRefinements;

@@ -872,6 +872,18 @@ const settingsRefinements: Record<string, string> = {
     "Harbor नए वर्ज़न के लिए GitHub की जाँच करता है और उन्हें सीधे इंस्टॉल कर देता है। आपके चुने बिना कुछ भी इंस्टॉल नहीं होता और खारिज किया गया अपडेट आपको फिर कभी परेशान नहीं करता।",
   "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
     "अगली जाँच पर Harbor फिर से नवीनतम बिल्ड पेश करता है। पुराने बिल्ड पर बने रहने के लिए उस अपडेट को खारिज करें।",
+  "Disk cache": "डिस्क कैश",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "स्ट्रीम को मेमोरी के बजाय डिस्क के एक फ़ोल्डर में बफ़र करें। कम मेमोरी वाले कंप्यूटर या बड़े रीमक्स के लिए उपयोगी। बंद रहने पर बफ़रिंग मेमोरी में ही रहती है।",
+  "Cache streams on disk": "स्ट्रीम को डिस्क पर कैश करें",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv बफ़र किया गया वीडियो आकार सीमा तक कैश फ़ोल्डर में लिखता है। Harbor बंद होने पर फ़ोल्डर खाली हो जाता है और इसे बंद करने पर हटा दिया जाता है। प्लेबैक दोबारा शुरू होने पर लागू होता है।",
+  "Cache size limit": "कैश आकार सीमा",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "एक वीडियो के कैश के लिए अधिकतम डिस्क स्थान, आगे और पीछे दोनों।",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "पर्याप्त खाली जगह वाली ड्राइव चुनें। Harbor केवल अपने सबफ़ोल्डर के अंदर लिखता है।",
+  "Disk cache folder": "डिस्क कैश फ़ोल्डर",
 };
 
 export default settingsRefinements;
