@@ -235,6 +235,7 @@ function harness(
     launchFailure: false,
     probeMissing: false,
     checkFailure: false,
+    checkRejection: null as string | null,
     latest: null as ReturnType<typeof latestManifest> | null,
   };
   const recovery = {
@@ -318,6 +319,8 @@ function harness(
           calls.headers.push(init);
           if (config.nativeWait) await config.nativeWait;
           if (config.checkFailure) throw new Error("latest.json unavailable");
+          // The plugin's invoke rejects with the Rust error's message as a plain string.
+          if (config.checkRejection != null) throw config.checkRejection;
           if (config.nativeMissing) return null;
           const release = config.latest ?? latestManifest(options.platform ?? "windows-x86_64");
           return { ...handle, version: release.version, body: release.notes, rawJson: release };
@@ -1065,6 +1068,22 @@ test("the updates page offers no channel or experimental controls that need the 
 test("a failed latest.json check reports an error instead of claiming up to date", async () => {
   const h = harness();
   h.config.checkFailure = true;
+  await h.updater.checkForUpdate(true);
+  assert.equal(h.updater.useUpdate().status, "error");
+});
+
+test("a newest release without latest.json reads as up to date", async () => {
+  const h = harness();
+  h.config.checkRejection = "Could not fetch a valid release JSON from the remote";
+  await h.updater.checkForUpdate(true);
+  assert.equal(h.updater.useUpdate().status, "uptodate");
+  assert.equal(h.updater.useUpdate().error, null);
+});
+
+test("a network failure during the latest.json check still reports an error", async () => {
+  const h = harness();
+  h.config.checkRejection =
+    "error sending request for url (https://github.com/HarborCommunity/Harbor/releases/latest/download/latest.json)";
   await h.updater.checkForUpdate(true);
   assert.equal(h.updater.useUpdate().status, "error");
 });
