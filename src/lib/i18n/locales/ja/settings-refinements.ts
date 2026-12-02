@@ -914,6 +914,8 @@ const settingsRefinements: Record<string, string> = {
   "Disk cache folder": "ディスクキャッシュフォルダー",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "このソースにこのエピソードのファイルが見つかりませんでした。別のソースを選んでください。",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "デブリッドサービスがこのソースから選択したファイルを提供できませんでした。別のソースを選んでください。",
 };
 
 export default settingsRefinements;

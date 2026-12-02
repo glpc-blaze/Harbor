@@ -920,6 +920,8 @@ const settingsRefinements: Record<string, string> = {
   "Disk cache folder": "Disk önbelleği klasörü",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "Harbor bu kaynakta bu bölümün dosyasını bulamadı. Başka bir kaynak seçin.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Debrid hizmetiniz bu kaynaktan seçilen dosyayı sunamadı. Başka bir kaynak seçin.",
 };
 
 export default settingsRefinements;

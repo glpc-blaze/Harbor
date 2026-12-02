@@ -102,3 +102,33 @@ test("the matching episode is unrestricted from its own link", async () => {
   assert.equal(result.ok, true);
   assert.equal(f.bodies.at(-1), new URLSearchParams({ link: "https://rd/2" }).toString());
 });
+
+test("a movie index whose file has no link fails instead of unrestricting link 0", async () => {
+  const f = fixture([
+    { id: 1, path: "/Movie.mkv", bytes: 5000, selected: 1 },
+    { id: 2, path: "/Movie.Extras.mkv", bytes: 1000, selected: 0 },
+  ]);
+  const result = await f.client.playableUrl("fixture-hash", 1, new AbortController().signal);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
+  assert.equal(unrestricted(f.requests), false);
+});
+
+test("a movie index outside the file list fails instead of unrestricting link 0", async () => {
+  const f = fixture([{ id: 1, path: "/Movie.mkv", bytes: 5000, selected: 1 }]);
+  const result = await f.client.playableUrl("fixture-hash", 3, new AbortController().signal);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
+  assert.equal(unrestricted(f.requests), false);
+});
+
+test("a movie index maps to its own link among the selected files", async () => {
+  const f = fixture([
+    { id: 1, path: "/Movie.Part1.mkv", bytes: 5000, selected: 1 },
+    { id: 2, path: "/Movie.nfo", bytes: 1, selected: 0 },
+    { id: 3, path: "/Movie.Part2.mkv", bytes: 5000, selected: 1 },
+  ]);
+  const result = await f.client.playableUrl("fixture-hash", 2, new AbortController().signal);
+  assert.equal(result.ok, true);
+  assert.equal(f.bodies.at(-1), new URLSearchParams({ link: "https://rd/3" }).toString());
+});
