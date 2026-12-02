@@ -41,3 +41,20 @@ export function matchEpisodeFileIndex(names: string[], hint: EpisodeHint | undef
   }
   return anyMatch;
 }
+
+/**
+ * Addons sometimes send one file index for every episode of a season pack.
+ * When the file at `chosen` is named as a different episode and another file
+ * names the requested one, use that file. Otherwise keep the addon's choice.
+ */
+export function correctedEpisodeFileIndex(
+  names: string[],
+  chosen: number,
+  hint: EpisodeHint | undefined,
+): number {
+  if (!hint || hint.season == null || hint.episode == null) return chosen;
+  const span = parseEpisodeSpan(names[chosen] ?? "");
+  if (!span || episodeSpanContains(span, hint.season, hint.episode)) return chosen;
+  const match = matchEpisodeFileIndex(names, hint);
+  return match >= 0 ? match : chosen;
+}

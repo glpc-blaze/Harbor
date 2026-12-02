@@ -40,7 +40,11 @@ import {
   remoteStreamServerUrl,
 } from "@/lib/stremio-server";
 import type { ParsedStream, ScoredStream } from "./types";
-import { matchEpisodeFileIndex, type EpisodeHint } from "./episode-file";
+import {
+  correctedEpisodeFileIndex,
+  matchEpisodeFileIndex,
+  type EpisodeHint,
+} from "./episode-file";
 
 export type ResolveResult =
   | { ok: true; data: DirectLink; via: string; readiness?: LinkReadiness }
@@ -378,12 +382,12 @@ async function tryLocalEngine(
   try {
     if (added.files.length === 0 || signal.aborted) return null;
     const filename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
-    let chosenIdx = stream.fileIdx;
-    if (chosenIdx == null || chosenIdx < 0) {
-      const season = hint?.season ?? stream.season;
-      const episode = hint?.episode ?? stream.episode;
-      chosenIdx = selectEngineFileIdx(added.files, season, episode);
-    }
+    const chosenIdx = selectEngineFileIdx(
+      added.files,
+      hint?.season ?? stream.season,
+      hint?.episode ?? stream.episode,
+      stream.fileIdx,
+    );
     if (!(await torrentEngineSelect(added.info_hash, chosenIdx))) return null;
     if (signal.aborted) return null;
     const engineUrl = `${added.stream_base}/${added.info_hash.toLowerCase()}/${chosenIdx}`;
@@ -422,10 +426,7 @@ async function tryRemoteEngine(
     base,
   );
   if (!created || created.files.length === 0 || signal.aborted) return null;
-  let chosenIdx = stream.fileIdx;
-  if (chosenIdx == null || chosenIdx < 0) {
-    chosenIdx = selectEngineFileIdx(created.files, season, episode);
-  }
+  const chosenIdx = selectEngineFileIdx(created.files, season, episode, stream.fileIdx);
   const filename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
   return {
     url: buildTorrentStreamUrl({
@@ -486,13 +487,18 @@ function selectEngineFileIdx(
   files: TorrentFile[],
   season?: number | null,
   episode?: number | null,
+  addonIdx?: number | null,
 ): number {
+  const hint = { season: season ?? null, episode: episode ?? null };
+  if (addonIdx != null && addonIdx >= 0) {
+    const at = files.findIndex((f) => f.idx === addonIdx);
+    if (at < 0) return addonIdx;
+    const corrected = correctedEpisodeFileIndex(files.map((f) => f.name), at, hint);
+    return files[corrected].idx;
+  }
   const vids = files.filter(isVideoFile);
   const pool = vids.length > 0 ? vids : files;
-  const mi = matchEpisodeFileIndex(
-    pool.map((f) => f.name),
-    { season: season ?? null, episode: episode ?? null },
-  );
+  const mi = matchEpisodeFileIndex(pool.map((f) => f.name), hint);
   if (mi >= 0) return pool[mi].idx;
   const largest = pool.reduce((a, b) => (b.length > a.length ? b : a));
   return largest.idx;

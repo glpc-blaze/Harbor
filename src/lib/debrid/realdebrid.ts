@@ -1,6 +1,10 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { createLibraryCache } from "./library-cache";
-import { matchEpisodeFileIndex, type EpisodeHint } from "@/lib/streams/episode-file";
+import {
+  correctedEpisodeFileIndex,
+  matchEpisodeFileIndex,
+  type EpisodeHint,
+} from "@/lib/streams/episode-file";
 import {
   hashFromMagnet,
   magnetFromHash,
@@ -105,12 +109,15 @@ export function createRealDebrid(apiKey: string): DebridStore {
     let info: DebridResult<RdTorrentInfo> | null = null;
     let selected = false;
     let effIdx = fileIdx;
+    let checkedIdx = false;
     const ensureIdx = (files: RdFile[]): number | undefined => {
-      if (effIdx == null && hint) {
-        const mi = matchEpisodeFileIndex(
-          files.map((f) => f.path),
-          hint,
-        );
+      if (checkedIdx || files.length === 0) return effIdx;
+      checkedIdx = true;
+      const names = files.map((f) => f.path);
+      if (effIdx != null && files[effIdx]) {
+        effIdx = correctedEpisodeFileIndex(names, effIdx, hint);
+      } else if (effIdx == null && hint) {
+        const mi = matchEpisodeFileIndex(names, hint);
         if (mi >= 0) effIdx = mi;
       }
       return effIdx;

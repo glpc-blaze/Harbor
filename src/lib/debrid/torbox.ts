@@ -1,7 +1,11 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { createLibraryCache } from "./library-cache";
 import { dlog, dwarn } from "@/lib/debug";
-import { matchEpisodeFileIndex, type EpisodeHint } from "@/lib/streams/episode-file";
+import {
+  correctedEpisodeFileIndex,
+  matchEpisodeFileIndex,
+  type EpisodeHint,
+} from "@/lib/streams/episode-file";
 import {
   hashFromMagnet,
   magnetFromHash,
@@ -398,7 +402,10 @@ function pickTbFile(
   hint?: EpisodeHint,
 ): TbFile | null {
   if (files.length === 0) return null;
-  if (fileIdx != null && files[fileIdx]) return files[fileIdx];
+  if (fileIdx != null && files[fileIdx]) {
+    const names = files.map((f) => f.short_name ?? f.name ?? "");
+    return files[correctedEpisodeFileIndex(names, fileIdx, hint)];
+  }
   const videos = files.filter((f) =>
     VIDEO_EXTS.some((ext) => (f.short_name ?? f.name ?? "").toLowerCase().endsWith(ext)),
   );

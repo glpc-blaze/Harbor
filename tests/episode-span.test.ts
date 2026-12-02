@@ -6,7 +6,11 @@ import {
   parseEpisodeSpan,
 } from "../src/lib/episode-span.ts";
 import { parseFilename } from "../src/lib/local-library.ts";
-import { episodeVariantMatch, matchEpisodeFileIndex } from "../src/lib/streams/episode-file.ts";
+import {
+  correctedEpisodeFileIndex,
+  episodeVariantMatch,
+  matchEpisodeFileIndex,
+} from "../src/lib/streams/episode-file.ts";
 
 for (const filename of [
   "Show.S01E01E02.mkv",
@@ -75,4 +79,22 @@ test("containment and file selection include either covered episode", () => {
     0,
   );
   assert.equal(episodeSpanLabel(span), "S01E01–E02");
+});
+
+const seasonPack = [1, 2, 3, 4].map(
+  (e) => `The.Summer.I.Turned.Pretty.S02E0${e}.1080p.AMZN.WEBRip.x265-edge2020.mkv`,
+);
+
+test("a season-pack file index naming another episode is corrected", () => {
+  assert.equal(correctedEpisodeFileIndex(seasonPack, 0, { season: 2, episode: 3 }), 2);
+});
+
+test("a file index that names the requested episode is kept", () => {
+  assert.equal(correctedEpisodeFileIndex(seasonPack, 2, { season: 2, episode: 3 }), 2);
+});
+
+test("the addon file index is kept when no file names the requested episode", () => {
+  assert.equal(correctedEpisodeFileIndex(seasonPack, 0, { season: 1, episode: 15 }), 0);
+  assert.equal(correctedEpisodeFileIndex(["Show.Part.One.mkv"], 0, { season: 2, episode: 3 }), 0);
+  assert.equal(correctedEpisodeFileIndex(seasonPack, 0, undefined), 0);
 });
