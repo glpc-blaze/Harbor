@@ -84,22 +84,27 @@ pub struct ProxyState {
 }
 
 #[derive(Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct RegisterResult {
     pub session_id: String,
     pub url: String,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 #[serde(rename_all = "camelCase")]
 pub struct RegisterArgs {
     pub url: String,
     #[serde(default)]
     pub audio_url: Option<String>,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub headers: HashMap<String, String>,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub transcode: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional, type = "number"))]
     pub prebuffer_bytes: Option<usize>,
     #[serde(default)]
     pub profile: Option<TranscodeProfile>,
@@ -1724,5 +1729,23 @@ mod tests {
         assert!(!names_the_manifest(declared, "seg1.ts"));
 
         assert!(!names_the_manifest("https://host.tld", "anything"));
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::{RegisterArgs, RegisterResult};
+    use crate::transcode::TranscodeProfile;
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            RegisterArgs::decl(&cfg),
+            RegisterResult::decl(&cfg),
+            TranscodeProfile::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("stream-proxy-ipc.ts", "src/stream_proxy.rs", &decls);
     }
 }

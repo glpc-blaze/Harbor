@@ -7,18 +7,25 @@ use std::collections::HashMap;
 use std::os::windows::process::CommandExt;
 
 #[derive(Clone, Debug, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct TranscodeProfile {
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub fragmented_mp4: bool,
     #[serde(default = "default_max_height")]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub max_height: u32,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_h264: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_aac: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_stereo: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
     pub max_video_kbps: Option<u32>,
 }
 

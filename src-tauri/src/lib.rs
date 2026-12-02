@@ -23,6 +23,8 @@ mod fonts;
 mod gamepad;
 mod http_fetch;
 mod http_redirect;
+#[cfg(test)]
+mod ipc_bindings;
 mod local_lib;
 mod log_privacy;
 mod media_server;
@@ -1956,6 +1958,8 @@ pub fn run() {
             fs_scope::fs_scope_allow,
             settings_store::secrets_read,
             settings_store::secrets_write,
+            settings_store::user_data_read,
+            settings_store::user_data_write,
             media_server::media_server_request,
             proc_mem::harbor_process_memory,
             diagnostics::diagnostics_collect,
