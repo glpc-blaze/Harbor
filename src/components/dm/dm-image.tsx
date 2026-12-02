@@ -1,17 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ContextImageViewer } from "@/components/context-image-viewer";
 import { useT } from "@/lib/i18n";
 import { socialImage } from "@/lib/social/client";
-export function DmImage({ image }: { image: { url: string; width: number; height: number } }) {
+export function DmImage({
+  image,
+  visible = true,
+}: {
+  image: { url: string; width: number; height: number };
+  visible?: boolean;
+}) {
   const t = useT();
   const [url, setUrl] = useState<string>();
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [viewing, setViewing] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const label = t("Shared image");
+  const viewerImage = useMemo(() => (url ? { src: url, label } : null), [url, label]);
   const width = image.width > 0 ? image.width : 300;
   const height = image.height > 0 ? image.height : 300;
+  useEffect(() => {
+    if (!visible) setViewing(false);
+  }, [visible]);
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl: string | undefined;
     setUrl(undefined);
+    setViewing(false);
     setError(false);
     if (image.url.startsWith("blob:")) {
       setUrl(image.url);
@@ -40,15 +55,15 @@ export function DmImage({ image }: { image: { url: string; width: number; height
       }}
     >
       {url ? (
-        <a
-          href={url}
-          target="_blank"
-          rel="noreferrer"
+        <button
+          ref={trigger}
+          type="button"
+          onClick={() => setViewing(true)}
           aria-label={t("Open image")}
-          className="block size-full"
+          className="block size-full cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
         >
           <img src={url} alt={t("Shared image")} className="size-full object-contain" />
-        </a>
+        </button>
       ) : (
         <div role="status" className="grid min-h-24 place-items-center p-4 text-xs text-ink-muted">
           {error ? (
@@ -59,6 +74,14 @@ export function DmImage({ image }: { image: { url: string; width: number; height
             t("Loading image…")
           )}
         </div>
+      )}
+      {visible && viewing && viewerImage && (
+        <ContextImageViewer
+          image={viewerImage}
+          onClose={() => setViewing(false)}
+          returnFocus={trigger.current}
+          showZoomCursor={false}
+        />
       )}
     </div>
   );

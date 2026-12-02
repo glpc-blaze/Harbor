@@ -1,3 +1,5 @@
+import { sharedTitleForTransport } from "./shared-title-reference";
+import { captureSessionScope } from "@/lib/theme-auth";
 import { socialDelete, socialGet, socialPatch, socialPost, socialUpload } from "./client";
 
 export type DmPresence = "online" | "away" | "dnd" | "offline";
@@ -44,6 +46,7 @@ export type DmShare = {
   id: string;
   title?: string;
   poster?: string;
+  mediaType?: "movie" | "series" | "anime" | "manga";
 };
 
 export type DmMessage = {
@@ -59,7 +62,7 @@ export type DmMessage = {
   sender: DmSender | null;
   image?: { url: string; width: number; height: number };
   clientId?: string;
-  reply?: { id: string; body?: string; senderName?: string; deleted?: boolean };
+  reply?: { id: string; body?: string; senderName?: string; deleted?: boolean; share?: DmShare };
   delivery?: "queued" | "sending" | "sent" | "failed" | "uncertain";
 };
 
@@ -147,6 +150,9 @@ export async function sendDmMessage(
   share?: DmShare,
   options?: { clientId?: string; replyToId?: string; image?: Blob },
 ): Promise<DmMessage> {
+  const isCurrent = captureSessionScope();
+  const shared = await sharedTitleForTransport(share);
+  if (!isCurrent()) throw new Error("Account changed");
   if (options?.image) {
     const form = new FormData();
     form.append("image", options.image, "image");
@@ -160,7 +166,7 @@ export async function sendDmMessage(
   }
   return socialPost<DmMessage>(
     `/social/dm/conversations/${encodeURIComponent(conversationId)}/messages`,
-    { body, share: share || undefined, ...options },
+    { body, share: shared, ...options },
   );
 }
 

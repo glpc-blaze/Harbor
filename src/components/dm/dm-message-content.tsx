@@ -63,11 +63,13 @@ export function DmCopyMessage({ text }: { text: string }) {
         aria-busy={status === "copying"}
         aria-label={t("Copy message")}
         title={t(status === "copied" ? "Copied" : "Copy message")}
-        className="inline-flex min-h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 text-[11px] text-ink-muted hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+        className="grid size-7 shrink-0 place-items-center rounded-md text-ink-muted hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
       >
         {status === "copied" ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
-        <span aria-live="polite">{t(status === "copied" ? "Copied" : "Copy")}</span>
       </button>
+      <span role="status" className="sr-only">
+        {status === "copied" ? t("Copied") : ""}
+      </span>
       {status === "error" && (
         <span role="alert" className="text-danger">
           {t("Could not copy to the clipboard.")}

@@ -143,7 +143,24 @@ export function FriendReviewBadges({
           .join(" · ")}
         className="flex items-center"
       >
-        <span ref={badgeRef} className="inline-flex shrink-0 items-center">
+        <span
+          ref={badgeRef}
+          dir="ltr"
+          className="inline-flex shrink-0 items-center gap-2 rounded-full bg-elevated/80 px-3 py-1.5 ring-1 ring-edge-soft shadow-sm"
+        >
+          <span
+            className={
+              "inline-flex shrink-0 flex-col items-center gap-0.5" +
+              (shown.length ? " border-e border-edge-soft pe-2" : "")
+            }
+          >
+            <HarborMark className="size-3.5 shrink-0 text-[#eba018]" />
+            {averageScore !== null && (
+              <span className="text-[11px] font-semibold leading-none tabular-nums text-ink">
+                {averageScore.toFixed(1)}
+              </span>
+            )}
+          </span>
           {shown.length > 0 && (
             <span className="relative z-10 inline-flex shrink-0 items-center">
               {shown.map((mark, i) => (
@@ -166,17 +183,6 @@ export function FriendReviewBadges({
                   )}
                 </span>
               ))}
-            </span>
-          )}
-          {averageScore !== null && (
-            <span
-              className="inline-flex shrink-0 items-center rounded-full px-2 text-[12px] font-semibold leading-none tabular-nums text-ink"
-              style={{
-                height: avatarSize,
-                backgroundColor: "color-mix(in srgb, var(--color-ink) 20%, var(--color-canvas))",
-              }}
-            >
-              <span>{averageScore.toFixed(1)}</span>
             </span>
           )}
         </span>

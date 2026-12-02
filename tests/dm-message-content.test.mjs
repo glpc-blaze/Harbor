@@ -55,7 +55,10 @@ async function fixture(copy = async () => true) {
     dom,
     opens,
     copies,
-    render: async (element) => React.act(() => root.render(element)),
+    render: async (element) =>
+      React.act(async () => {
+        root.render(element);
+      }),
     close: async () => {
       await React.act(() => root.unmount());
       dom.window.close();
@@ -68,6 +71,83 @@ async function click(f, element, detail = 1) {
     element.dispatchEvent(new f.dom.window.MouseEvent("click", { bubbles: true, detail }));
   });
 }
+
+test("DM images open the Harbor viewer and close when the conversation is hidden", async () => {
+  const f = await fixture();
+  const { DmImage } = load("../src/components/dm/dm-image.tsx", {
+    react: React,
+    "react/jsx-runtime": jsx,
+    "@/components/context-image-viewer": {
+      ContextImageViewer: ({ image, onClose }) =>
+        React.createElement("button", { onClick: onClose, role: "dialog" }, image.src),
+    },
+    "@/lib/i18n": { useT: () => (text) => text },
+    "@/lib/social/client": {},
+  });
+  const image = { url: "blob:shared-image", width: 180, height: 100 };
+  const render = (visible) => f.render(React.createElement(DmImage, { image, visible }));
+  try {
+    await render(true);
+    const trigger = document.querySelector('button[aria-label="Open image"]');
+    assert.ok(trigger);
+    assert.equal(trigger.querySelector("svg"), null);
+    assert.equal(document.querySelector("a"), null);
+    await click(f, trigger);
+    assert.equal(document.querySelector('[role="dialog"]').textContent, image.url);
+    await render(false);
+    assert.equal(document.querySelector('[role="dialog"]'), null);
+    await render(true);
+    assert.equal(document.querySelector('[role="dialog"]'), null);
+  } finally {
+    await f.close();
+  }
+});
+
+test("DM title replies show a mini poster, the title and IMDb, and hide deleted shares", async () => {
+  const f = await fixture();
+  const { DmReplyPreview } = load("../src/components/dm/dm-reply-preview.tsx", {
+    react: React,
+    "react/jsx-runtime": jsx,
+    "lucide-react": { Film: () => null, Reply: () => null },
+    "@/components/icons/imdb-icon": { ImdbIcon: () => null },
+    "@/lib/auth": { readActiveStremioAuthKey: () => null },
+    "@/lib/i18n": { useT: () => (text) => text },
+    "@/lib/social/shared-title-metadata": {
+      loadSharedTitleMetadata: async ({ id }) => ({ meta: { id, imdbRating: "8.7" } }),
+    },
+  });
+  const reply = {
+    id: "original",
+    senderName: "Friend",
+    share: {
+      type: "title",
+      id: "tt123",
+      title: "فيلم English",
+      poster: "https://example.com/p.jpg",
+    },
+  };
+  let jumped = false;
+  try {
+    await f.render(
+      React.createElement(DmReplyPreview, {
+        reply,
+        onJump: () => {
+          jumped = true;
+        },
+      }),
+    );
+    assert.match(document.body.textContent, /Reply.*Friend.*فيلم English.*8.7/);
+    assert.equal(document.querySelector("img").getAttribute("src"), reply.share.poster);
+    await click(f, document.querySelector("button"));
+    assert.equal(jumped, true);
+    await f.render(React.createElement(DmReplyPreview, { reply: { ...reply, deleted: true } }));
+    assert.match(document.body.textContent, /Message deleted/);
+    assert.doesNotMatch(document.body.textContent, /فيلم English|8.7/);
+    assert.equal(document.querySelector("img"), null);
+  } finally {
+    await f.close();
+  }
+});
 
 test("DM text preserves mixed languages, emoji and line breaks while opening web links through Harbor", async () => {
   const f = await fixture();
@@ -138,10 +218,11 @@ test("Copy message copies the exact message and reports success or a retryable f
     await f.render(React.createElement(f.DmCopyMessage, { text }));
     await click(f, document.querySelector("button"));
     assert.deepEqual(f.copies, [text]);
-    assert.equal(document.querySelector("button").textContent, "Copied");
+    assert.equal(document.querySelector("[role=status]").textContent, "Copied");
     assert.equal(document.querySelector("button").disabled, false);
     await f.render(React.createElement(f.DmCopyMessage, { text: "Another message" }));
-    assert.equal(document.querySelector("button").textContent, "Copy");
+    assert.equal(document.querySelector("button").textContent, "");
+    assert.equal(document.querySelector("[role=status]").textContent, "");
     result = false;
     await click(f, document.querySelector("button"));
     assert.equal(
@@ -170,7 +251,7 @@ test("an old clipboard request cannot change the state of a different message", 
     assert.equal(document.querySelector("button").disabled, true);
     await f.render(React.createElement(f.DmCopyMessage, { text: "Second message" }));
     await React.act(async () => finish(true));
-    assert.equal(document.querySelector("button").textContent, "Copy");
+    assert.equal(document.querySelector("[role=status]").textContent, "");
     assert.equal(document.querySelector("button").disabled, false);
   } finally {
     await f.close();

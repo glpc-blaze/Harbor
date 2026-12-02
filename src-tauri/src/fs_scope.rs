@@ -11,6 +11,7 @@ const SETTINGS_FOLDER_KEYS: &[&str] = &[
     "gifDir",
     "clipDir",
     "playbackCacheDir",
+    "playerDiskCacheDir",
     "streamCacheDir",
 ];
 

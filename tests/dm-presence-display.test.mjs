@@ -89,3 +89,66 @@ test("DM avatar uses current profile liveness, never the raw saved DM preference
     dom.window.close();
   }
 });
+
+test("New Message shows verified presence even when a friend's saved preference is stale", async () => {
+  const dom = new JSDOM('<div id="root"></div>');
+  Object.assign(dom.window.HTMLElement.prototype, { attachEvent() {}, detachEvent() {} });
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  let summary;
+  const avatarStates = [];
+  const { DmNewMessage } = load("../src/components/dm/dm-new-message.tsx", {
+    react: React,
+    "react/jsx-runtime": jsx,
+    "lucide-react": {
+      ArrowLeft: () => null,
+      Loader2: () => null,
+      Search: () => null,
+      UserCheck: () => null,
+    },
+    "@/lib/i18n": { useT: () => (text) => text },
+    "@/lib/social/friends": {
+      fetchFriends: async () => [{ handle: "friend", alias: "Friend", presence: "dnd" }],
+    },
+    "@/lib/social/dm": {},
+    "@/lib/social/client": {},
+    "@/lib/social/profile-card-summary": {
+      useProfileCardSummary: (handle) => {
+        assert.equal(handle, "friend");
+        return { summary };
+      },
+    },
+    "@/lib/social/presence": presence,
+    "./dm-avatar": {
+      DmAvatar: ({ resolvedPresence }) => {
+        avatarStates.push(resolvedPresence);
+        return null;
+      },
+    },
+  });
+  const root = createRoot(document.getElementById("root"));
+  const render = () =>
+    React.act(async () =>
+      root.render(React.createElement(DmNewMessage, { onPick: () => {}, onCancel: () => {} })),
+    );
+  try {
+    await render();
+    assert.match(document.body.textContent, /@friend/);
+    assert.doesNotMatch(document.body.textContent, /Do not disturb|Offline|Online/);
+    assert.equal(avatarStates.at(-1), undefined);
+    summary = { online: false, status: "dnd" };
+    await render();
+    assert.match(document.body.textContent, /Offline/);
+    assert.equal(avatarStates.at(-1), "offline");
+    summary = { online: true, status: "away" };
+    await render();
+    assert.match(document.body.textContent, /Away/);
+    assert.equal(avatarStates.at(-1), "away");
+  } finally {
+    await React.act(() => root.unmount());
+    dom.window.close();
+  }
+});

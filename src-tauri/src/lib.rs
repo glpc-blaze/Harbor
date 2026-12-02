@@ -23,6 +23,8 @@ mod fonts;
 mod gamepad;
 mod http_fetch;
 mod http_redirect;
+#[cfg(test)]
+mod ipc_bindings;
 mod local_lib;
 mod log_privacy;
 mod media_server;
@@ -233,6 +235,7 @@ pub(crate) fn shutdown_services(app: &tauri::AppHandle) {
     discord_rp::shutdown(app);
     #[cfg(desktop)]
     external_player::shutdown();
+    temp_prune::clear_session_playback_cache();
     shutdown_stage(0);
 }
 
@@ -1955,6 +1958,8 @@ pub fn run() {
             fs_scope::fs_scope_allow,
             settings_store::secrets_read,
             settings_store::secrets_write,
+            settings_store::user_data_read,
+            settings_store::user_data_write,
             media_server::media_server_request,
             proc_mem::harbor_process_memory,
             diagnostics::diagnostics_collect,
@@ -2202,6 +2207,7 @@ pub fn run() {
             temp_prune::temp_usage_bytes,
             temp_prune::temp_clear,
             temp_prune::cleanup_legacy_playback_cache,
+            temp_prune::clear_playback_disk_cache,
             download::download_start,
             download::download_cancel,
             download_files::download_file_info,

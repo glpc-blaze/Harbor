@@ -900,6 +900,23 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Przejdź do {time}",
   "Start set": "Początek ustawiony",
   "End set": "Koniec ustawiony",
+  "Checking GitHub for a newer build.": "Sprawdzanie dostępności nowszej kompilacji w GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor sprawdza w GitHub dostępność nowych wersji i aktualizuje istniejącą instalację. Nic nie zostanie zainstalowane bez Twojej zgody, a odrzucona aktualizacja nie będzie ponownie wyświetlana.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Przy następnym sprawdzeniu Harbor ponownie zaproponuje najnowszą kompilację. Odrzuć tę aktualizację, aby zostać przy wcześniejszej wersji.",
+  "Disk cache": "Pamięć podręczna na dysku",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Buforuj strumienie w folderze na dysku zamiast w pamięci. Przydatne na komputerach z małą ilością pamięci lub przy dużych remuksach. Po wyłączeniu buforowanie odbywa się w pamięci.",
+  "Cache streams on disk": "Buforuj strumienie na dysku",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv zapisuje buforowane wideo w folderze pamięci podręcznej do limitu rozmiaru. Folder jest opróżniany po zamknięciu Harbor i usuwany po wyłączeniu tej opcji. Obowiązuje po ponownym uruchomieniu odtwarzania.",
+  "Cache size limit": "Limit rozmiaru pamięci podręcznej",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Maksymalne miejsce na dysku dla pamięci podręcznej jednego wideo, do przodu i do tyłu.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Wybierz dysk z zapasem miejsca. Harbor zapisuje tylko we własnym podfolderze.",
+  "Disk cache folder": "Folder pamięci podręcznej na dysku",
 };
 
 export default settingsRefinements;

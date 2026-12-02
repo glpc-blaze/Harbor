@@ -11,6 +11,7 @@ import {
   setSecret,
 } from "@/lib/secret-store";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
+import { flushDurableStore } from "@/lib/durable-store";
 import { isSettingsBackupBlob, restoreSettingsBackup } from "@/lib/settings/backup-restore";
 import { isSettingsSecretsKey } from "@/lib/settings/secret-fields";
 import { URL_SECRET_PLACEHOLDER, hasUrlSecrets as urlHasSecrets } from "@/lib/iptv/url-credentials";
@@ -585,5 +586,6 @@ export async function applyBackup(backup: Backup): Promise<void> {
     }
   }
   await flushSecrets();
+  await flushDurableStore();
   await restoreSettingsBackup(backup.data);
 }

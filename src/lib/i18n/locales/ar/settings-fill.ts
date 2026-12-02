@@ -131,8 +131,6 @@ const settingsFill: Record<string, string> = {
     "فعّل المفتاح أعلاه وستظهر هنا عناوين جهاز التحكم عبر الهاتف وجهاز التحكم بقارئ المانجا.",
   "On a beta that's giving you trouble? Pick an earlier build below and run its installer over your current copy. Your library, settings, and downloads all stay put.":
     "هل تواجه مشكلة في إصدار تجريبي؟ اختر إصدارًا أقدم أدناه وشغّل مثبّته فوق نسختك الحالية. تبقى مكتبتك وإعداداتك وتنزيلاتك جميعها كما هي.",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "أثناء تفعيل التحديثات التجريبية، يعرض Harbor أحدث إصدار مجددًا عند فحصه التالي. عطّل التحديثات التجريبية أعلاه للبقاء على إصدار أقدم.",
   "Picture shaders run on the bundled mpv engine in the Harbor desktop app. They have no effect in the browser.":
     "تعمل تظليلات الصورة على محرّك mpv المضمّن في تطبيق Harbor لسطح المكتب. ولا تأثير لها في المتصفّح.",
   "Download the desktop app to use shaders.": "نزّل تطبيق سطح المكتب لاستخدام التظليلات.",

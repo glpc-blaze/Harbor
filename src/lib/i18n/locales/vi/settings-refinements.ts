@@ -887,6 +887,23 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Chuyển đến {time}",
   "Start set": "Đã đặt điểm đầu",
   "End set": "Đã đặt điểm cuối",
+  "Checking GitHub for a newer build.": "Đang kiểm tra bản dựng mới hơn trên GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor kiểm tra phiên bản mới trên GitHub và cài đặt trực tiếp. Không có gì được cài đặt cho đến khi bạn chọn, và bản cập nhật đã bỏ qua sẽ không nhắc lại.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor sẽ đề xuất lại bản dựng mới nhất ở lần kiểm tra tiếp theo. Hãy bỏ qua bản cập nhật đó để giữ phiên bản trước.",
+  "Disk cache": "Bộ nhớ đệm trên đĩa",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Đệm luồng vào một thư mục trên đĩa thay vì bộ nhớ. Hữu ích cho máy ít bộ nhớ hoặc bản remux lớn. Khi tắt, việc đệm vẫn ở trong bộ nhớ.",
+  "Cache streams on disk": "Lưu đệm luồng trên đĩa",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv ghi video đã đệm vào thư mục bộ nhớ đệm, tối đa đến giới hạn dung lượng. Thư mục được dọn trống khi đóng Harbor và bị xóa khi bạn tắt tùy chọn này. Áp dụng từ lần phát tiếp theo.",
+  "Cache size limit": "Giới hạn dung lượng bộ nhớ đệm",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Dung lượng đĩa tối đa cho bộ nhớ đệm của một video, phía trước và phía sau.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Chọn ổ đĩa còn nhiều chỗ trống. Harbor chỉ ghi vào thư mục con của riêng nó.",
+  "Disk cache folder": "Thư mục bộ nhớ đệm trên đĩa",
 };
 
 export default settingsRefinements;

@@ -883,8 +883,6 @@ const catalog09: Record<string, string> = {
     "Quale sottotitolo sceglie Harbor quando ne è disponibile più di uno.",
   "Which subtitle languages, in order?": "Quali lingue dei sottotitoli, in ordine?",
   "While auto-sync is on": "Quando la sincronizzazione automatica è attiva",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Quando gli aggiornamenti beta sono attivi, Harbor ripropone la build più recente al controllo successivo. Disattivali qui sopra per restare su una build precedente.",
   "While the world's asleep": "Mentre il mondo dorme",
   "While you watch": "Mentre guardi",
   White: "Bianco",
