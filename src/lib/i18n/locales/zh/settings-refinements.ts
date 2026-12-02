@@ -858,6 +858,8 @@ const settingsRefinements: Record<string, string> = {
   "Disk cache folder": "磁盘缓存文件夹",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "Harbor 未能在此来源中找到这一集的文件。请选择其他来源。",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "你的 Debrid 服务无法从此来源提供所选文件。请选择其他来源。",
 };
 
 export default settingsRefinements;

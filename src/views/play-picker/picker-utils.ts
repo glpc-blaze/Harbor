@@ -532,6 +532,7 @@ export type PlayErrorCode =
   | "debrid-source-not-ready"
   | "debrid-queue-unsupported"
   | "episode-unconfirmed"
+  | "exact-file-unavailable"
   | "unknown-playback";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
@@ -563,6 +564,7 @@ const KNOWN_PLAY_ERROR_CODES: Record<string, true> = {
   "upstream-unavailable": true,
   aborted: true,
   "episode-unconfirmed": true,
+  "exact-file-unavailable": true,
 };
 
 export function playError(code: string): PickerError {
@@ -689,6 +691,10 @@ export function translatePickerError(t: Translate, error: PickerError): string {
       );
     case "debrid-queue-unsupported":
       return t("Your debrid service doesn't support queueing torrents from Harbor yet.");
+    case "exact-file-unavailable":
+      return t(
+        "Your debrid couldn't serve the selected file from this source. Pick another source.",
+      );
     case "episode-unconfirmed":
       return t("Harbor couldn't find this episode's file in this source. Pick another source.");
     case "unknown-playback":

@@ -182,6 +182,7 @@ export function createRealDebrid(apiKey: string): DebridStore {
     const idx = ensureIdx(info.data.files ?? []);
     if (!idx.ok) return { ok: false, code: idx.code, status: 0 };
     const linkIdx = pickLinkIndex(info.data.files, idx.idx, links.length);
+    if (linkIdx == null) return { ok: false, code: "exact-file-unavailable", status: 0 };
     const link = links[linkIdx];
 
     const u = await postForm<RdUnrestrict>("/unrestrict/link", { link }, signal);
@@ -287,14 +288,12 @@ function pickLinkIndex(
   files: RdFile[] | undefined,
   fileIdx: number | undefined,
   linkCount: number,
-): number {
-  if (!files || fileIdx == null) return 0;
-  const selected = files.filter((f) => f.selected === 1);
-  const target = files[fileIdx];
-  if (!target) return 0;
-  const offset = selected.findIndex((f) => f.id === target.id);
-  if (offset < 0) return 0;
-  return Math.min(offset, linkCount - 1);
+): number | null {
+  if (fileIdx == null) return 0;
+  const target = files?.[fileIdx];
+  if (!files || !target) return null;
+  const offset = files.filter((f) => f.selected === 1).findIndex((f) => f.id === target.id);
+  return offset >= 0 && offset < linkCount ? offset : null;
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
