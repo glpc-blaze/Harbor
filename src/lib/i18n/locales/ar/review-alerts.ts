@@ -1,4 +1,5 @@
 const reviewAlerts: Record<string, string> = {
+  "Your review": "مراجعتك",
   "This review is no longer available.": "لم تعد هذه المراجعة متاحة.",
   "Spoiler hidden": "تم إخفاء الحرق",
   "Hide review": "إخفاء المراجعة",

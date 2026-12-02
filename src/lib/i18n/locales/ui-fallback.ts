@@ -165,6 +165,7 @@ const uiFallback: Record<string, string> = {
   "View review and reply": "View review and reply",
   "View review": "View review",
   "Show spoiler": "Show spoiler",
+  "Your review": "Your review",
   "commented on your review": "commented on your review",
   "liked your review": "liked your review",
   "{actor} commented on your review of {title}": "{actor} commented on your review of {title}",
