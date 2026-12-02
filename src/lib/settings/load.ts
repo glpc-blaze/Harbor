@@ -451,6 +451,7 @@ export function parseStoredSettings(raw: string | null): {
       hoverPreviewEnabled:
         parsed._hoverPreviewOnByDefault !== true || parsed.hoverPreviewEnabled !== false,
       _hoverPreviewOnByDefault: true,
+      showPosterFriendRatings: parsed.showPosterFriendRatings !== false,
       searchTmdbTopMatch: parsed.searchTmdbTopMatch !== false,
       metadataAddonOrder: Array.isArray(parsed.metadataAddonOrder)
         ? [

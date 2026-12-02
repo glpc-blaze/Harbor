@@ -1,5 +1,6 @@
 import { cwProfileScope, privateCwProfileId } from "./cw-profile";
 import { isNuvioProviderActive, getNuvioActiveSlot } from "./active-profile-id";
+import { durableSetItem, syncDurableStore } from "./durable-store";
 
 const KEY_PREFIX = "harbor.localcw.v1.";
 const PRIVATE_PREFIX = "harbor.localcw.private.v1.";
@@ -115,6 +116,7 @@ function migrateLegacy(): void {
     const perKey = KEY_PREFIX + pid;
     if (!localStorage.getItem(perKey)) localStorage.setItem(perKey, legacy);
     localStorage.removeItem(LEGACY_KEY);
+    syncDurableStore();
   } catch {
     /* noop */
   }
@@ -138,7 +140,7 @@ function readAll(key: string): Record<string, LocalCwEntry> {
 function writeAll(key: string, all: Record<string, LocalCwEntry>, acknowledged = false): void {
   const previous = cache.get(key);
   try {
-    localStorage.setItem(key, JSON.stringify(all));
+    durableSetItem(key, JSON.stringify(all));
   } catch (error) {
     if (acknowledged) {
       if (previous) cache.set(key, previous);
@@ -434,6 +436,7 @@ export function clearAllNuvioLocalCw(): void {
       }
     }
     for (const k of toRemove) localStorage.removeItem(k);
+    syncDurableStore();
     cache.clear();
     emit();
   } catch {}

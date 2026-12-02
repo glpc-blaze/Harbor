@@ -36,12 +36,17 @@ export async function socialGet<T>(path: string, signal?: AbortSignal): Promise<
   return unwrap<T>(r, isCurrent);
 }
 
-export async function socialPost<T>(path: string, body?: Record<string, unknown>): Promise<T> {
+export async function socialPost<T>(
+  path: string,
+  body?: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
   const isCurrent = captureSessionScope();
   const r = await authenticatedFetch(
     `${API}${path}`,
     {
       method: "POST",
+      signal,
       headers: headers(!!body),
       body: body ? JSON.stringify(body) : undefined,
     },

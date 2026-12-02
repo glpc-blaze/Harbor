@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { durableSetItem } from "@/lib/durable-store";
 
 const KEY = "harbor.pinnedcatalogs.v1";
 const CAP = 12;
@@ -96,7 +97,7 @@ function load(): PinnedCatalog[] {
 function commit(next: PinnedCatalog[]) {
   cache = next.slice(0, CAP);
   try {
-    localStorage.setItem(KEY, JSON.stringify(cache));
+    durableSetItem(KEY, JSON.stringify(cache));
   } catch {}
   for (const s of subs) s();
 }

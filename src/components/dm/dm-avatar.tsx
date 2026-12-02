@@ -13,12 +13,14 @@ export function DmAvatar({
   user,
   size = "md",
   showPresence = false,
+  resolvedPresence,
 }: {
   user:
     | (Pick<DmUser, "displayName" | "avatarUrl" | "presence"> & Partial<Pick<DmUser, "handle">>)
     | null;
   size?: keyof typeof SIZE;
   showPresence?: boolean;
+  resolvedPresence?: DmUser["presence"];
 }) {
   const [failedImage, setFailedImage] = useState<string>();
   const presenceRef = useRef<HTMLSpanElement>(null);
@@ -32,7 +34,7 @@ export function DmAvatar({
       ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(name)][0]?.segment
       : Array.from(name)[0]
     )?.toUpperCase() || "?";
-  const presence = failed ? undefined : verifiedProfilePresence(summary);
+  const presence = resolvedPresence ?? (failed ? undefined : verifiedProfilePresence(summary));
   return (
     <span
       ref={showPresence && user?.handle ? presenceRef : undefined}

@@ -1,6 +1,7 @@
 import { isNuvioProviderActive } from "@/lib/active-profile-id";
 import { persistCritical } from "./storage-recovery";
 import { purgeGameNotes } from "./games/game-notes";
+import { syncDurableStore } from "./durable-store";
 import {
   createContext,
   useCallback,
@@ -166,6 +167,7 @@ function purgeProfileStorage(id: string): void {
   } catch {
     /* ignore */
   }
+  syncDurableStore();
 }
 
 /**

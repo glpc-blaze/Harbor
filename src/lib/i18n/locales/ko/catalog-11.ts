@@ -768,8 +768,6 @@ const catalog11: Record<string, string> = {
     "자막이 여러 개일 때 Harbor가 처음 선택할 자막입니다.",
   "Which subtitle languages, in order?": "자막 언어 우선순위",
   "While auto-sync is on": "자동 동기화가 켜져 있는 동안",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "베타 업데이트가 켜져 있으면 Harbor가 다음 확인 때 최신 빌드를 다시 제안합니다. 이전 버전을 계속 사용하려면 위에서 베타 업데이트를 끄세요.",
   "While the world's asleep": "세상이 잠든 사이",
   "While you watch": "시청 중",
   White: "흰색",

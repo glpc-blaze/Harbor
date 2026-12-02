@@ -132,7 +132,13 @@ async function fixture({
       }),
       readActiveStremioAuthKey: () => "fixture-auth",
     },
-    "@/lib/queue": { queueAdd: empty, queueIndexOf: () => -1, useQueue: () => [] },
+    "@/lib/queue": {
+      useQueueSubscriptions: () => [],
+      toggleQueueSubscription: () => {},
+      queueAdd: empty,
+      queueIndexOf: () => -1,
+      useQueue: () => [],
+    },
     "@/lib/queue-resolve-episode": { resolveQueueEpisode: async () => null },
     "@/hooks/use-queue-surface": { useQueueSurface: () => false },
     "@/lib/membership-operations": {
