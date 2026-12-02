@@ -144,7 +144,6 @@ const ar: Record<string, string> = {
     "التصنيف العمري وملاحظات المحتوى عند بدء التشغيل.",
   ...gameCommunity,
   ...torrentDialog,
-  ...dmChat,
   "nav.games": "الألعاب",
   "games.explore": "استكشف",
   "games.library": "المكتبة",
@@ -311,6 +310,7 @@ const ar: Record<string, string> = {
   // Topic translations ui-fallback also defines in English go after it, or the English wins.
   ...gamePokemon,
   ...queueSubscriptions,
+  ...dmChat,
   ...profileReviews,
   ...avatarUploads,
   ...posterFriendRatings,
