@@ -137,6 +137,15 @@ const uiFallback: Record<string, string> = {
   Backdrop: "Backdrop",
   "Episode and Seasons": "Episode and Seasons",
   "Search / Top Match": "Search / Top Match",
+  Synopsis: "Synopsis",
+  "No matching chapters are available on your sources.":
+    "No matching chapters are available on your sources.",
+  "Add a manga source to read chapters.": "Add a manga source to read chapters.",
+  "{count} seasons": "{count} seasons",
+  "Title details are unavailable. Try again later.":
+    "Title details are unavailable. Try again later.",
+  "{count} episodes": "{count} episodes",
+  "Chapter {chapter}": "Chapter {chapter}",
   "Addon and TMDB order used by search results and Top Match.":
     "Addon and TMDB order used by search results and Top Match.",
   "Show source labels on the detail page": "Show source labels on the detail page",

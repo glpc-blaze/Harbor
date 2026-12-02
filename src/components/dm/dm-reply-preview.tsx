@@ -1,6 +1,11 @@
+import { useEffect, useState } from "react";
 import { Film, Reply } from "lucide-react";
+import { ImdbIcon } from "@/components/icons/imdb-icon";
+import { readActiveStremioAuthKey } from "@/lib/auth";
+import type { Meta } from "@/lib/cinemeta";
 import { useT } from "@/lib/i18n";
 import type { DmMessage } from "@/lib/social/dm";
+import { loadSharedTitleMetadata } from "@/lib/social/shared-title-metadata";
 
 export function DmReplyPreview({
   reply,
@@ -11,7 +16,24 @@ export function DmReplyPreview({
 }) {
   const t = useT();
   const share = !reply.deleted && reply.share?.type === "title" ? reply.share : undefined;
-  const cover = share?.poster;
+  const { id, title, poster, mediaType } = share ?? {};
+  const [resolved, setResolved] = useState<{ id: string; meta: Meta }>();
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    void loadSharedTitleMetadata({ id, title, poster, mediaType }, readActiveStremioAuthKey())
+      .then((result) => {
+        if (active && result) setResolved({ id, meta: result.meta });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [id, title, poster, mediaType]);
+
+  const meta = resolved && resolved.id === id ? resolved.meta : undefined;
+  const cover = meta?.poster || poster;
+  const imdb = meta && (meta.id.startsWith("tt") || meta.imdb_id) ? meta.imdbRating : undefined;
   const content = (
     <>
       {share && (
@@ -37,9 +59,23 @@ export function DmReplyPreview({
           </span>
         </span>
         <span className="line-clamp-2 whitespace-pre-wrap [overflow-wrap:anywhere]" dir="auto">
-          {reply.deleted ? t("Message deleted") : share ? share.title || t("Title") : reply.body}
+          {reply.deleted
+            ? t("Message deleted")
+            : share
+              ? title || meta?.name || t("Title")
+              : reply.body}
         </span>
       </span>
+      {imdb && (
+        <span
+          className="inline-flex shrink-0 items-center gap-1 rounded-md bg-current/10 px-1.5 py-1 font-semibold tabular-nums"
+          dir="ltr"
+          aria-label={"IMDb " + imdb + "/10"}
+        >
+          <ImdbIcon className="h-3 w-auto" />
+          {imdb}
+        </span>
+      )}
     </>
   );
   const style =

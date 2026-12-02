@@ -8,6 +8,7 @@ import gameLibraryRefinements from "./ar/game-library-refinements";
 import gamePokemonUi from "./ar/game-pokemon-ui";
 import customArtwork from "./ar/custom-artwork";
 import gameAtlasDiscovery from "./ar/game-atlas-discovery";
+import sharedTitleCards from "./ar/shared-title-cards";
 import gameDiscoveryPicker from "./ar/game-discovery-picker";
 import gameLibraryManagement from "./ar/game-library-management";
 import gameHydraImport from "./ar/game-hydra-import";
@@ -314,6 +315,7 @@ const ar: Record<string, string> = {
   ...dmChat,
   ...profileReviews,
   ...avatarUploads,
+  ...sharedTitleCards,
   ...posterFriendRatings,
   ...reviewAlerts,
   ...coverage,
