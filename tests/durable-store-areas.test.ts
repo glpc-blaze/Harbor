@@ -59,6 +59,7 @@ const AREAS: Record<string, string[]> = {
     "harbor.ebook.bookmarks.v1.p1.book-1",
     "harbor.ebook.annotations.v1.p1.book-1",
   ],
+  games: ["harbor.games.saved.v1:p1"],
 };
 // Caches and per-device state next to them that must stay out of the file.
 const LOCAL_ONLY = [

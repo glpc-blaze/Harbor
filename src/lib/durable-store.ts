@@ -34,6 +34,8 @@ export const DURABLE_PREFIXES = [
   "harbor.mangabookmarks.v1",
   "harbor.ebook.bookmarks.v1",
   "harbor.ebook.annotations.v1",
+  // Saved games, keyed harbor.games.saved.v1:<profile>.
+  "harbor.games.saved.v1",
 ];
 
 // Set once this WebView profile has been reconciled with user-data.json; without it the file's keys are restored.
