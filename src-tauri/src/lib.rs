@@ -1956,6 +1956,8 @@ pub fn run() {
             fs_scope::fs_scope_allow,
             settings_store::secrets_read,
             settings_store::secrets_write,
+            settings_store::user_data_read,
+            settings_store::user_data_write,
             media_server::media_server_request,
             proc_mem::harbor_process_memory,
             diagnostics::diagnostics_collect,

@@ -1068,6 +1068,7 @@ test("backups neither enroll another device nor erase this device's channel or s
         flushSecrets: async () => {},
       },
       "@/lib/storage-recovery": h.recovery,
+      "@/lib/durable-store": { flushDurableStore: async () => {} },
       "@/lib/settings/backup-restore": {
         isSettingsBackupBlob: () => false,
         restoreSettingsBackup: async () => {},

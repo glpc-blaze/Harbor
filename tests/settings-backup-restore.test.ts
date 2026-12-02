@@ -189,6 +189,7 @@ function fixture(failNative = false) {
       flushSecrets: async () => {},
     },
     "@/lib/storage-recovery": { setItemWithRecovery },
+    "@/lib/durable-store": { flushDurableStore: async () => {} },
     "@/lib/settings/backup-restore": restore,
     "@/lib/settings/secret-fields": secretFields,
     "@/lib/iptv/url-credentials": { URL_SECRET_PLACEHOLDER: "***", hasUrlSecrets: () => false },
