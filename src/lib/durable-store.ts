@@ -69,6 +69,9 @@ export const DURABLE_PREFIXES = [
   "harbor.kids.learn.v1",
 ];
 
+// Exact keys, not prefixes: the profile roster the per-profile keys belong to and the onboarding flags (not harbor.onboarding.bp).
+const DURABLE_KEYS = ["harbor.profiles.v1", "harbor.onboarding"];
+
 // Set once this WebView profile has been reconciled with user-data.json; without it the file's keys are restored.
 const MARKER_KEY = "harbor.durable-store.v1";
 const WRITE_DELAY_MS = 300;
@@ -83,8 +86,9 @@ let lastWriteAt = -Infinity;
 let lastContent: string | null = null;
 
 export function isDurableKey(key: string): boolean {
-  return DURABLE_PREFIXES.some(
-    (p) => key === p || key.startsWith(`${p}.`) || key.startsWith(`${p}:`),
+  return (
+    DURABLE_KEYS.includes(key) ||
+    DURABLE_PREFIXES.some((p) => key === p || key.startsWith(`${p}.`) || key.startsWith(`${p}:`))
   );
 }
 
