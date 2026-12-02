@@ -13,6 +13,18 @@ export const DURABLE_PREFIXES = [
   "harbor.manualunwatched.at.v1",
   "harbor.manualwatched.at.v1",
   "harbor.manualwatched.fromremote.v1",
+  // Custom and manga lists, collections (harbor.collections.<profile> for separate profiles) and favorites.
+  "harbor.customlists.v1",
+  "harbor.mangalists.v1",
+  "harbor.collections",
+  "harbor.favorites.v1",
+  "harbor.mangafav.v1",
+  "harbor.charfavorites.v1",
+  // Local Continue Watching, the local files removed from the library and episodes hidden from a show.
+  "harbor.localcw.v1",
+  "harbor.localcw.private.v1",
+  "harbor.library.local.removed.v1",
+  "harbor.hiddenepisodes.v1",
 ];
 
 // Set once this WebView profile has been reconciled with user-data.json; without it the file's keys are restored.
