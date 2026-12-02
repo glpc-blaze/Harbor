@@ -21,3 +21,10 @@ test("emoji support preserves URL, length, cooldown and non-emoji spam checks", 
     assert.equal(looksLikeSpam(body), true, body);
   assert.equal(validateComment("  ", 0, COMMENT_COOLDOWN_MS), "empty");
 });
+
+test("subdivision flags work and emoji do not dilute the punctuation check", () => {
+  const scotland = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}";
+  assert.equal(validateComment(scotland, 0, COMMENT_COOLDOWN_MS), null);
+  assert.equal(looksLikeSpam("a.....😭😭"), true);
+  assert.equal(looksLikeSpam("a..... 😭😭"), true);
+});

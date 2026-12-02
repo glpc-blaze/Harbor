@@ -43,20 +43,22 @@ export function segmentProfanity(text: string): TextSegment[] {
   return out.length ? out : [{ text, masked: false }];
 }
 
+const EMOJI_GRAPHEME =
+  /^(?:\u{1F3F4}[\u{E0061}-\u{E007A}]+\u{E007F}|[0-9#*]\uFE0F?\u20E3|\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\p{Emoji_Modifier}\uFE0F]*(?:\u200D\p{Extended_Pictographic}[\p{Emoji_Modifier}\uFE0F]*)*)$/u;
+
 export function looksLikeSpam(text: string): boolean {
   const trimmed = text.trim();
-  const emoji =
-    /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}|[0-9#*]\uFE0F?\u20E3)[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\uFE0F\u200D]*$/u;
   const plain = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(trimmed)]
-    .map(({ segment }) => (emoji.test(segment) ? "" : segment))
-    .join("");
-  if (trimmed && !plain.trim()) return false;
+    .map(({ segment }) => (EMOJI_GRAPHEME.test(segment) ? "" : segment))
+    .join("")
+    .trim();
+  if (trimmed && !plain) return false;
   if (trimmed.length < 2) return true;
   if (/(.)\1{6,}/.test(plain)) return true;
   const letters = plain.replace(/[^a-z]/gi, "");
   if (letters.length > 12 && letters === letters.toUpperCase()) return true;
   const symbols = plain.replace(/[\p{L}\p{N}\s]/gu, "").length;
-  if (symbols > trimmed.length * 0.5) return true;
+  if (symbols > plain.length * 0.5) return true;
   return false;
 }
 
