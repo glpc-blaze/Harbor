@@ -40,11 +40,7 @@ import {
   remoteStreamServerUrl,
 } from "@/lib/stremio-server";
 import type { ParsedStream, ScoredStream } from "./types";
-import {
-  correctedEpisodeFileIndex,
-  matchEpisodeFileIndex,
-  type EpisodeHint,
-} from "./episode-file";
+import { correctedEpisodeFileIndex, matchEpisodeFileIndex, type EpisodeHint } from "./episode-file";
 
 export type ResolveResult =
   | { ok: true; data: DirectLink; via: string; readiness?: LinkReadiness }
@@ -493,12 +489,19 @@ function selectEngineFileIdx(
   if (addonIdx != null && addonIdx >= 0) {
     const at = files.findIndex((f) => f.idx === addonIdx);
     if (at < 0) return addonIdx;
-    const corrected = correctedEpisodeFileIndex(files.map((f) => f.name), at, hint);
+    const corrected = correctedEpisodeFileIndex(
+      files.map((f) => f.name),
+      at,
+      hint,
+    );
     return files[corrected].idx;
   }
   const vids = files.filter(isVideoFile);
   const pool = vids.length > 0 ? vids : files;
-  const mi = matchEpisodeFileIndex(pool.map((f) => f.name), hint);
+  const mi = matchEpisodeFileIndex(
+    pool.map((f) => f.name),
+    hint,
+  );
   if (mi >= 0) return pool[mi].idx;
   const largest = pool.reduce((a, b) => (b.length > a.length ? b : a));
   return largest.idx;
