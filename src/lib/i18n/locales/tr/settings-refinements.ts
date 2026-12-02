@@ -901,6 +901,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "{time} konumuna git",
   "Start set": "Başlangıç ayarlandı",
   "End set": "Bitiş ayarlandı",
+  "Checking GitHub for a newer build.": "Daha yeni bir derleme için GitHub kontrol ediliyor.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor, GitHub üzerinden yeni sürümleri kontrol eder ve mevcut kurulumun üzerine yükler. Siz onaylamadan hiçbir şey yüklenmez ve reddettiğiniz bir güncelleme için bir daha bildirim almazsınız.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor bir sonraki denetimde en yeni sürümü yeniden sunar. Önceki sürümde kalmak için o güncellemeyi kapatın.",
 };
 
 export default settingsRefinements;

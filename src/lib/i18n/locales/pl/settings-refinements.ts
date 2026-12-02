@@ -900,6 +900,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Przejdź do {time}",
   "Start set": "Początek ustawiony",
   "End set": "Koniec ustawiony",
+  "Checking GitHub for a newer build.": "Sprawdzanie dostępności nowszej kompilacji w GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor sprawdza w GitHub dostępność nowych wersji i aktualizuje istniejącą instalację. Nic nie zostanie zainstalowane bez Twojej zgody, a odrzucona aktualizacja nie będzie ponownie wyświetlana.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Przy następnym sprawdzeniu Harbor ponownie zaproponuje najnowszą kompilację. Odrzuć tę aktualizację, aby zostać przy wcześniejszej wersji.",
 };
 
 export default settingsRefinements;

@@ -909,6 +909,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "الانتقال إلى {time}",
   "Start set": "تم تعيين البداية",
   "End set": "تم تعيين النهاية",
+  "Checking GitHub for a newer build.": "يتحقّق من GitHub بحثًا عن إصدار أحدث.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "يتحقق Harbor من GitHub للبحث عن إصدارات جديدة ويثبتها في مكانها. لا يتم تثبيت أي شيء حتى تختار ذلك، ولن يزعجك إشعار التحديث المرفوض مرة أخرى.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "يعرض Harbor أحدث إصدار مجددًا عند فحصه التالي. تجاهل ذلك التحديث للبقاء على الإصدار الأقدم.",
 };
 
 export default settingsRefinements;

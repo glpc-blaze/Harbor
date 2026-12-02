@@ -887,6 +887,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Chuyển đến {time}",
   "Start set": "Đã đặt điểm đầu",
   "End set": "Đã đặt điểm cuối",
+  "Checking GitHub for a newer build.": "Đang kiểm tra bản dựng mới hơn trên GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor kiểm tra phiên bản mới trên GitHub và cài đặt trực tiếp. Không có gì được cài đặt cho đến khi bạn chọn, và bản cập nhật đã bỏ qua sẽ không nhắc lại.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor sẽ đề xuất lại bản dựng mới nhất ở lần kiểm tra tiếp theo. Hãy bỏ qua bản cập nhật đó để giữ phiên bản trước.",
 };
 
 export default settingsRefinements;

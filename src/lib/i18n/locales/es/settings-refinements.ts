@@ -906,6 +906,11 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Ir a {time}",
   "Start set": "Inicio marcado",
   "End set": "Final marcado",
+  "Checking GitHub for a newer build.": "Buscando una versión más reciente en GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor busca nuevas versiones en GitHub y las instala sobre la versión actual. No se instala nada hasta que tú lo decidas, y una actualización descartada no volverá a molestarte.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor volverá a ofrecer la versión más reciente en la próxima comprobación. Descarta esa actualización para mantener la versión anterior.",
 };
 
 export default settingsRefinements;

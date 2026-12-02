@@ -14,6 +14,11 @@
 - If a repository-wide check fails on untouched files, record the baseline and do not reformat or refactor unrelated files.
   Current formatting baseline: only generated and vendored content (`.json`, `public/`, `src/assets/`, `android-extension-compat/spec/`, `installer/ui/assets/`, `flatpak/`, `src-tauri/vendor/`) is unformatted; the CI format gate skips those paths.
 
+## Updates
+
+- The app reads `https://github.com/HarborCommunity/Harbor/releases/latest/download/latest.json` (`plugins.updater.endpoints`, `LATEST_MANIFEST_URL` in `src/lib/updater/release-links.ts`), so only a published, non-draft, non-prerelease release marked latest reaches users.
+- macOS and the Linux AppImage install the Tauri update in place. A Shipyard-managed Windows install stages the installer from the manifest's `installer.windows-x86_64` block (`src/lib/updater/latest-release.ts`). On Linux only an AppImage (`APPIMAGE` set, `appImage` in `handoff_probe`) shows the updater; `.deb` and Flatpak installs update through their package manager.
+
 ## Project Snapshot
 
 Harbor is a cross-platform Stremio client built with Tauri 2, React, TypeScript, Rust, and libmpv.
