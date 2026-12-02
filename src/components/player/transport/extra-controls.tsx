@@ -77,8 +77,9 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
     hotkey: HotkeyId,
     icon: ReactNode,
     onClick: (() => void) | undefined,
+    align?: "center" | "start" | "end",
   ) => (
-    <Tooltip label={withHotkey(label, hotkey)}>
+    <Tooltip label={withHotkey(label, hotkey)} align={align}>
       <Button onClick={onClick} ariaLabel={label} disabled={!onClick}>
         {icon}
       </Button>
@@ -93,6 +94,7 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
         "playerStart",
         <ChevronFirst size={s} strokeWidth={1.9} />,
         x?.jump ? () => x.jump?.to(0) : undefined,
+        "start",
       );
     case "jump-end":
       if (!x?.jump && !ctx.editing) return null;
@@ -101,6 +103,7 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
         "playerEnd",
         <ChevronLast size={s} strokeWidth={1.9} />,
         x?.jump ? () => x.jump?.to(Math.max(0, (x.jump?.durationSec ?? 0) - 0.5)) : undefined,
+        "end",
       );
     case "jump-digits":
       if (!x?.jump && !ctx.editing) return null;
@@ -385,12 +388,12 @@ function JumpDigits({ ctx }: { ctx: ExtraControlCtx }) {
       {open && jump && (
         <div
           role="menu"
-          className="absolute bottom-[calc(100%+12px)] left-1/2 z-30 w-[min(520px,calc(100vw-32px))] -translate-x-1/2 rounded-md bg-elevated p-2.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop"
+          className="absolute bottom-[calc(100%+6px)] left-1/2 z-30 flex max-h-[min(80vh,calc(100vh-48px))] w-[min(14rem,33vw)] -translate-x-1/2 flex-col overflow-hidden rounded-md bg-elevated p-2.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop"
         >
-          <div className="px-1 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-subtle">
+          <div className="shrink-0 px-1 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-subtle">
             {t("Jump through video 0-9")}
           </div>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-1">
             {jumpTargets(Math.floor(dur)).map((at, d) => (
               <button
                 key={d}
@@ -401,7 +404,7 @@ function JumpDigits({ ctx }: { ctx: ExtraControlCtx }) {
                   setOpen(false);
                 }}
                 aria-label={t("Jump to {time}", { time: fmtTime(at) })}
-                className="group relative aspect-video overflow-hidden rounded-md bg-canvas/70 ring-2 ring-transparent transition hover:ring-white/40"
+                className="group relative aspect-video shrink-0 overflow-hidden rounded-md bg-canvas/70 ring-2 ring-transparent transition hover:ring-white/40"
               >
                 <JumpFrame time={at} />
                 <kbd className="absolute start-1 top-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border border-white/15 bg-black/70 px-1 font-sans text-[11px] font-semibold text-white">
