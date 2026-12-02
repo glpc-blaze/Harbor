@@ -57,6 +57,39 @@ pub fn secrets_write(app: tauri::AppHandle, content: String) -> Result<(), Strin
     write_atomic(&secrets_path(&app)?, &content)
 }
 
+// Dev builds keep their own WebView storage, so they mirror it into their own file.
+const USER_DATA_FILE: &str = if cfg!(debug_assertions) {
+    "user-data.dev.json"
+} else {
+    "user-data.json"
+};
+
+fn user_data_path(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join(USER_DATA_FILE))
+}
+
+// Returned verbatim: the frontend decides what a corrupt file means, so Rust never discards one.
+fn read_user_data_file(path: &std::path::Path) -> Result<Option<String>, String> {
+    match std::fs::read_to_string(path) {
+        Ok(s) => Ok(Some(s)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+// Durable copy of the localStorage keys listed in src/lib/durable-store.ts, as one JSON object.
+#[tauri::command]
+pub fn user_data_read(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    read_user_data_file(&user_data_path(&app)?)
+}
+
+#[tauri::command]
+pub fn user_data_write(app: tauri::AppHandle, content: String) -> Result<(), String> {
+    write_atomic(&user_data_path(&app)?, &content)
+}
+
 #[cfg(all(desktop, feature = "music"))]
 pub(crate) fn secret_value(app: &tauri::AppHandle, key: &str) -> Result<Option<String>, String> {
     let Some(content) = secrets_read(app.clone())? else {
@@ -110,4 +143,49 @@ fn parse_bool_flag(json: &str, key: &str) -> bool {
         }
     }
     matches!(chars.next(), Some('t') | Some('T'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{read_user_data_file, write_atomic};
+
+    fn temp_dir(name: &str) -> std::path::PathBuf {
+        let base = std::env::var_os("HARBOR_TEST_ROOT")
+            .map(std::path::PathBuf::from)
+            .unwrap_or_else(std::env::temp_dir);
+        let dir = base.join(format!("harbor-user-data-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn user_data_missing_file_reads_as_none() {
+        let dir = temp_dir("missing");
+        assert_eq!(read_user_data_file(&dir.join("user-data.json")), Ok(None));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn user_data_write_then_read_round_trips_and_leaves_no_temp_file() {
+        let dir = temp_dir("roundtrip");
+        let path = dir.join("user-data.json");
+        let content = r#"{"harbor.watchevents.v1.p1":"[{\"id\":\"tt0903747\"}]"}"#;
+        write_atomic(&path, content).unwrap();
+        write_atomic(&path, content).unwrap();
+        assert_eq!(read_user_data_file(&path), Ok(Some(content.to_string())));
+        assert!(!path.with_extension("json.tmp").exists());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn user_data_corrupt_file_is_returned_unchanged_for_the_frontend_to_rebuild() {
+        let dir = temp_dir("corrupt");
+        let path = dir.join("user-data.json");
+        for corrupt in ["", "{\"harbor.watchevents.v1.p1\": \"[{\\\"id", "[1,2]"] {
+            std::fs::write(&path, corrupt).unwrap();
+            assert_eq!(read_user_data_file(&path), Ok(Some(corrupt.to_string())));
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

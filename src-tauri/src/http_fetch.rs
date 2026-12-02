@@ -423,12 +423,14 @@ pub struct HarborFetchArgs {
 }
 
 #[derive(Debug, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
 pub struct HarborFetchResponse {
     pub status: u16,
     pub ok: bool,
     pub body: String,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(test, ts(optional))]
     pub asset_path: Option<String>,
     pub content_type: Option<String>,
     pub headers: HashMap<String, String>,
@@ -1436,6 +1438,7 @@ fn is_cloudflare_challenge(status: u16, cf_mitigated: Option<&str>, body: &str) 
 }
 
 #[derive(Debug, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 #[serde(rename_all = "camelCase")]
 pub struct HarborUploadArgs {
     pub url: String,
@@ -1444,6 +1447,7 @@ pub struct HarborUploadArgs {
     pub content_type: Option<String>,
     pub data_base64: String,
     pub headers: Option<HashMap<String, String>>,
+    #[cfg_attr(test, ts(optional, type = "number"))]
     pub timeout_ms: Option<u64>,
 }
 
@@ -1969,5 +1973,18 @@ mod tests {
                 "{value} public ok"
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::{HarborFetchResponse, HarborUploadArgs};
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [HarborUploadArgs::decl(&cfg), HarborFetchResponse::decl(&cfg)];
+        crate::ipc_bindings::check("fetch-ipc.ts", "src/http_fetch.rs", &decls);
     }
 }

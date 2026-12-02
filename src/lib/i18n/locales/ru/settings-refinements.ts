@@ -899,6 +899,23 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Перейти к {time}",
   "Start set": "Начало задано",
   "End set": "Конец задан",
+  "Checking GitHub for a newer build.": "Проверка GitHub на наличие новой сборки.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor проверяет GitHub на наличие новых версий и устанавливает их на месте. Ничего не устанавливается без вашего согласия, а отклонённое обновление больше не напоминает о себе.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "При следующей проверке Harbor снова предложит самую новую сборку. Отклоните это обновление, чтобы остаться на более ранней версии.",
+  "Disk cache": "Кэш на диске",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Буферизовать потоки в папке на диске, а не в памяти. Полезно на компьютерах с малым объёмом памяти или для больших ремуксов. Если выключено, буфер остаётся в памяти.",
+  "Cache streams on disk": "Кэшировать потоки на диске",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv записывает буферизованное видео в папку кэша до предела размера. Папка очищается при закрытии Harbor и удаляется, когда вы выключаете этот параметр. Применяется при перезапуске воспроизведения.",
+  "Cache size limit": "Предел размера кэша",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Максимальное место на диске для кэша одного видео, вперёд и назад.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Выберите диск с достаточным запасом места. Harbor пишет только в свою подпапку.",
+  "Disk cache folder": "Папка кэша на диске",
 };
 
 export default settingsRefinements;
