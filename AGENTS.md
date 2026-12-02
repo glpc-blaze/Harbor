@@ -19,6 +19,13 @@
 - The app reads `https://github.com/HarborCommunity/Harbor/releases/latest/download/latest.json` (`plugins.updater.endpoints`, `LATEST_MANIFEST_URL` in `src/lib/updater/release-links.ts`), so only a published, non-draft, non-prerelease release marked latest reaches users.
 - macOS and the Linux AppImage install the Tauri update in place. A Shipyard-managed Windows install stages the installer from the manifest's `installer.windows-x86_64` block (`src/lib/updater/latest-release.ts`). On Linux only an AppImage (`APPIMAGE` set, `appImage` in `handoff_probe`) shows the updater; `.deb` and Flatpak installs update through their package manager.
 
+## Releases
+
+- A maintainer's `v*` tag runs `.github/workflows/tauri-build.yml`: it builds the Windows Shipyard installer, both macOS dmgs and updater archives, and the Linux x86_64 AppImage, then creates the GitHub release (or fills one written by hand) and uploads `latest.json`.
+- `latest.json` (`scripts/updater-manifest.mjs`) carries every updater signature inline plus an `installer` block for managed Windows installs. The tag's version must equal `src-tauri/tauri.conf.json`.
+- Updater artifacts are signed with the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets; their public half is `plugins.updater.pubkey`. A tag build without the key fails.
+- `scripts/release-beta.ps1` (`pnpm release:beta`/`release:stable`) only builds, verifies and signs a Shipyard installer locally for testing; nothing uploads to harborcommunity.site.
+
 ## Project Snapshot
 
 Harbor is a cross-platform Stremio client built with Tauri 2, React, TypeScript, Rust, and libmpv.
