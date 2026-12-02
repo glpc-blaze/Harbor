@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { setItemWithRecovery, freeStorageSpace } from "@/lib/storage-recovery";
+import { durableSetItem } from "@/lib/durable-store";
 import {
   mirrorMembershipSnapshot,
   readMembershipMirror,
@@ -154,7 +155,7 @@ export function setCollectionSharedWithResult(
   collection.updatedAt = Date.now();
   const payload = JSON.stringify(snapshot.containers);
   try {
-    localStorage.setItem(snapshot.key, payload);
+    durableSetItem(snapshot.key, payload);
   } catch {
     return { status: "error", reason: "storage-failed" } as const;
   }

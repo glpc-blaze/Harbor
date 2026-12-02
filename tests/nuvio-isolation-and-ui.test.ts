@@ -169,7 +169,7 @@ test("readActiveStremioAuthKey is blocked when Nuvio provider is active", () => 
 
 test("stremio-episode-watched is guarded against syncing in Nuvio mode", () => {
   const stremioEp = read("../src/lib/stremio-episode-watched.ts");
-  assert.match(stremioEp, /if \(isNuvioProviderActive\(\)\) return;/);
+  assert.match(stremioEp, /if \(isNuvioProviderActive\(\)\) return true;/);
 });
 
 test("mark-watched functions guard Stremio cloud writes against Nuvio mode", () => {

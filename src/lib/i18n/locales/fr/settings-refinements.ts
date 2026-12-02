@@ -808,6 +808,125 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "La barre latérale des paramètres utilise un jeu d'icônes distinct, qui n'a pas été dessiné par Abiyyu.",
   "Controller button glyphs:": "Symboles des boutons de manette :",
+  "Previous season": "Saison précédente",
+  "Next season": "Saison suivante",
+  "Jump to the next unwatched episode": "Aller au prochain épisode non vu",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Fait défiler la liste jusqu'au premier épisode non vu quand vous ouvrez une série ou changez de saison.",
+  "Loading releases…": "Chargement des sorties…",
+  "Checking {done} of {total} titles": "Vérification de {done} titres sur {total}",
+  "Undo skip": "Annuler le saut",
+  "Hide Undo skip": "Masquer « Annuler le saut »",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Revenir là où vous étiez avant le dernier saut, tant qu’« Annuler le saut » est affiché.",
+  "Skip intro / credits": "Passer l’intro / le générique",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Passer l’introduction, le récapitulatif, le générique ou la publicité en cours.",
+  "Auto-skip": "Passage automatique",
+  Recaps: "Récapitulatifs",
+  Credits: "Génériques de fin",
+  "Injected ads": "Publicités insérées",
+  "Scroll over the speed button to change speed":
+    "Faire défiler sur le bouton de vitesse pour changer la vitesse",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Molette vers le haut pour accélérer, vers le bas pour ralentir, selon le pas de vitesse ci-dessus.",
+  Resumed: "Reprise",
+  "Speed pop-up": "Indicateur de vitesse",
+  "Speed pop-up while watching": "Indicateur de vitesse pendant le visionnage",
+  "Speed pop-up position": "Position de l'indicateur de vitesse",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Affiche la vitesse de lecture quand vous la changez avec un raccourci ou le menu de vitesse.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Cette télécommande n'est pas associée. Scannez à nouveau le code QR dans les paramètres de Harbor sur votre ordinateur.",
+  "Pair {name} with this Harbor?": "Associer {name} à ce Harbor ?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Saisissez ce code sur cet ordinateur. N'associez que des ordinateurs de confiance.",
+  "Another computer": "Un autre ordinateur",
+  "Paired computers": "Ordinateurs associés",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Ces ordinateurs sont associés à ce Harbor et peuvent lui envoyer des titres avec Play on.",
+  "No computer has paired with this Harbor yet.":
+    "Aucun ordinateur n'est encore associé à ce Harbor.",
+  "This theme's script is turned off": "Le script de ce thème est désactivé",
+  "This theme's script is running": "Le script de ce thème est actif",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Les scripts de thème ont un accès complet à Harbor et à vos fichiers. N'exécutez que le script d'un thème en qui vous avez confiance.",
+  "Run this theme's script": "Exécuter le script de ce thème",
+  "Turn off script": "Désactiver le script",
+  "Previous channel (Live TV)": "Chaîne précédente (TV en direct)",
+  "Stop GIF recording": "Arrêter l’enregistrement du GIF",
+  "Save the last {n} seconds": "Enregistrer les {n} dernières secondes",
+  "Clip length": "Durée de l’extrait",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Nombre de secondes conservées par Enregistrer l’extrait vidéo, en remontant depuis la position actuelle.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Enregistre les dernières secondes de la vidéo, selon la durée de l’extrait, en extrait avec le son, avec ou sans sous-titres. Enregistré dans Pictures/Harbor.",
+  "Cycle subtitles backward": "Parcourir les sous-titres à rebours",
+  "Cycle through subtitle tracks in reverse order.":
+    "Parcourt les pistes de sous-titres dans l’ordre inverse.",
+  "Set loop start (A)": "Définir le début de la boucle (A)",
+  "Mark where the A-B loop starts.": "Marque le début de la boucle A-B.",
+  "Set loop end (B)": "Définir la fin de la boucle (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Marque la fin de la boucle A-B ; la lecture se répète ensuite entre les deux repères.",
+  "Clear the A-B loop and play on normally.": "Efface la boucle A-B et reprend la lecture normale.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Cliquez sur un raccourci pour le modifier. Appuyez sur Échap pendant la saisie pour annuler. Maj compte, donc K et Maj+K peuvent faire des choses différentes.",
+  "A-B loop": "Boucle A-B",
+  "Looping {a} – {b}": "Boucle {a} – {b}",
+  "Start set at {a}": "Début à {a}",
+  "Show stats": "Afficher les statistiques",
+  "Hide stats": "Masquer les statistiques",
+  "Open search": "Ouvrir la recherche",
+  "Open or close the search overlay.": "Ouvre ou ferme la recherche.",
+  "Next room": "Section suivante",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Passe à la section suivante de la barre latérale. Désactivé pendant la lecture.",
+  "Previous room": "Section précédente",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Passe à la section précédente de la barre latérale. Désactivé pendant la lecture.",
+  "Go to room 1-9": "Aller à la section 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Maintenez ce modificateur et appuyez sur 1-9 pour ouvrir cette section de la barre latérale. Pour le changer, appuyez sur un chiffre avec le modificateur voulu, ou sur Suppr pour le désactiver. Désactivé pendant la lecture.",
+  "Toggle window fullscreen": "Basculer la fenêtre en plein écran",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Fait remplir l’écran à la fenêtre de Harbor, ou la restaure.",
+  "Toggle memory monitor": "Afficher le moniteur de mémoire",
+  "Show or hide the memory and cache monitor.":
+    "Affiche ou masque le moniteur de mémoire et de cache.",
+  "Show test error page": "Afficher une page d’erreur de test",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Ouvre la page d’erreur de Harbor avec une erreur d’exemple pour vérifier son apparence.",
+  "Jump through video 0-9": "Naviguer dans la vidéo 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "Appuyez sur 0-9 pour aller à ce dixième de la vidéo (0 est le début, 5 le milieu). Pour le changer, appuyez sur un chiffre avec le modificateur voulu, ou sur Suppr pour le désactiver.",
+  "Write a chat message": "Écrire un message dans le chat",
+  "Open the watch-party chat box (in a Together room).":
+    "Ouvre la zone de chat de la séance partagée (dans un salon Together).",
+  "Enter or exit fullscreen while reading.": "Active ou quitte le plein écran pendant la lecture.",
+  "Press {key}": "Appuyez sur {key}",
+  "Press a modifier + digit…": "Appuyez sur un modificateur + un chiffre…",
+  Developer: "Développeur",
+  "Jump to {time}": "Aller à {time}",
+  "Start set": "Début défini",
+  "End set": "Fin définie",
+  "Checking GitHub for a newer build.": "Recherche d’une version plus récente sur GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor recherche les nouvelles versions sur GitHub et les installe directement. Rien n’est installé sans votre accord, et une mise à jour ignorée ne vous sera plus proposée.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor proposera de nouveau la version la plus récente à la prochaine vérification. Ignorez cette mise à jour pour rester sur la version antérieure.",
+  "Disk cache": "Cache sur disque",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Met les flux en mémoire tampon dans un dossier sur le disque plutôt qu’en mémoire. Utile sur les ordinateurs avec peu de mémoire ou pour les gros remux. Désactivé, la mise en tampon reste en mémoire.",
+  "Cache streams on disk": "Mettre les flux en cache sur le disque",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv écrit la vidéo mise en tampon dans le dossier du cache, jusqu’à la limite de taille. Le dossier est vidé à la fermeture de Harbor et supprimé quand vous désactivez cette option. S’applique au redémarrage de la lecture.",
+  "Cache size limit": "Limite de taille du cache",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Espace disque maximal utilisé pour le cache d’une vidéo, en avant et en arrière.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Choisissez un disque avec de la place. Harbor n’écrit que dans son propre sous-dossier.",
+  "Disk cache folder": "Dossier du cache sur disque",
   "Local subtitles": "Sous-titres locaux",
   "Choose a folder to automatically load matching subtitles for movies and episodes.":
     "Choisissez un dossier pour charger automatiquement les sous-titres correspondant aux films et aux épisodes.",

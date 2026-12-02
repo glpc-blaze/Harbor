@@ -8,6 +8,7 @@ import { DragStrip } from "@/components/drag-strip";
 import { Poster } from "@/components/poster";
 import { EpisodeReleaseCountdown } from "@/components/episode-release-countdown";
 import { formatAirDate } from "@/lib/dates";
+import { distinctAbsolute } from "@/lib/episode-absolute";
 import type { Meta } from "@/lib/cinemeta";
 import type { Episode } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
@@ -76,6 +77,7 @@ export function EpisodeStrip({
           stills,
           runtime: ep.runtime,
           airDate: ep.airDate,
+          absoluteNumber: ep.absoluteNumber,
           overview: ep.overview || undefined,
           rating: ep.imdbRating ?? ep.voteAverage ?? undefined,
           ratingIsImdb: ep.imdbRating != null,
@@ -116,9 +118,9 @@ export function EpisodeStrip({
       showSeason,
     ],
   );
-  const epByNumber = useMemo(() => {
-    const m = new Map<number, Episode>();
-    for (const e of episodes) m.set(e.episodeNumber, e);
+  const epByKey = useMemo(() => {
+    const m = new Map<string, Episode>();
+    for (const e of episodes) m.set(String(e.id), e);
     return m;
   }, [episodes]);
 
@@ -127,8 +129,8 @@ export function EpisodeStrip({
       <EpisodeGrid
         meta={meta}
         episodes={gridEpisodes}
-        progressFor={(g) => progressFor(epByNumber.get(g.number)!)}
-        spoilerFor={spoilerFor ? (g) => spoilerFor(epByNumber.get(g.number)!) : undefined}
+        progressFor={(g) => progressFor(epByKey.get(g.key)!)}
+        spoilerFor={spoilerFor ? (g) => spoilerFor(epByKey.get(g.key)!) : undefined}
         onContextMenu={onContextMenu}
         markRatingSeasons={markRatingSeasons}
       />
@@ -184,6 +186,7 @@ function EpisodeStripCard({
   const { settings } = useSettings();
   const ratingValue = ep.imdbRating ?? ep.voteAverage;
   const ratingIsImdb = ep.imdbRating != null;
+  const absolute = distinctAbsolute(ep.absoluteNumber, ep.orderNumber ?? ep.episodeNumber);
   const cardRef = useRef<HTMLDivElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
   const previewTimer = useRef<number | undefined>(undefined);
@@ -334,6 +337,7 @@ function EpisodeStripCard({
           </span>
           <span className="text-[11.5px] text-ink-subtle">
             S{ep.orderSeason ?? ep.seasonNumber} E{ep.orderNumber ?? ep.episodeNumber}
+            {absolute != null ? ` · ${t("Abs E{n}", { n: absolute })}` : ""}
             {ep.runtime ? ` · ${t("{n} min", { n: ep.runtime })}` : ""}
             {formatAirDate(ep.airDate) ? ` · ${formatAirDate(ep.airDate)}` : ""}
           </span>
@@ -401,6 +405,7 @@ function EpisodeStripCard({
                 stills: still ? [still] : [],
                 runtime: ep.runtime,
                 airDate: ep.airDate,
+                absoluteNumber: ep.absoluteNumber,
                 overview: ep.overview || undefined,
                 upcoming: isUpcomingDate(ep.airDate),
                 play: handlePlayClick,

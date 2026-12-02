@@ -19,6 +19,7 @@ import type { MonitorInfo } from "@/lib/monitors";
 import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { autoBufferProfile, formatMpvBytes, isBlockedDiskCacheOptionLine } from "./buffer-profile";
+import type { MpvDiskCache } from "./disk-cache";
 import { getTotalPhysBytes } from "@/lib/native-memory";
 import type { SubtitleLoadMetadata } from "@/lib/subtitles/types";
 import type { SubCue } from "@/lib/subtitles/parser";
@@ -157,6 +158,7 @@ export type MpvOptions = {
   renderer?: "gpu-next" | "gpu";
   forceYuv420p?: boolean;
   extraOptions?: string;
+  diskCache?: MpvDiskCache | null;
   separateDisplay?: MonitorInfo | null;
   separateCoverTaskbar?: boolean;
   getEmbedRect?: () => Promise<MpvRect | null> | MpvRect | null;
@@ -176,6 +178,7 @@ function mpvReuseConfigKey(options: MpvOptions | undefined, hdrToSdr: boolean): 
     renderer: options?.renderer ?? "gpu-next",
     forceYuv420p: options?.forceYuv420p === true,
     extraOptions: options?.extraOptions ?? "",
+    diskCache: options?.diskCache ?? null,
   });
 }
 
@@ -370,7 +373,8 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
     profile: "standard" | "high-bitrate",
     phase: BufferPhase,
   ) => {
-    if (hasCustomBufferPolicy(mpvOptions?.extraOptions)) return;
+    // The disk cache sets its own byte cap natively; the RAM phases would shrink it.
+    if (mpvOptions?.diskCache || hasCustomBufferPolicy(mpvOptions?.extraOptions)) return;
     await Promise.all(
       defaultVodBufferProperties(profile, phase).map(async ([name, value]) => {
         try {
@@ -1374,6 +1378,9 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
             macEdr: opts.macEdr === true,
             isLive: src.isLive === true,
             startupProfile: nextStartupProfile,
+            diskCache: opts.diskCache != null,
+            diskCacheDir: opts.diskCache?.dir || null,
+            diskCacheMaxBytes: opts.diskCache?.maxBytes ?? null,
             headers: src.headers ?? null,
             renderer: opts.renderer ?? "gpu-next",
             forceYuv420p: opts.forceYuv420p === true,

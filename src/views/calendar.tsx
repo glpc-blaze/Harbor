@@ -2,6 +2,7 @@ import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   SlidersHorizontal,
   Star,
 } from "lucide-react";
@@ -107,7 +108,7 @@ export function CalendarView({
   const { isConnected: traktConnected } = useTrakt();
   const { isConnected: simklConnected } = useSimkl();
 
-  const { items, loading, error } = useCalendarData({
+  const { items, loading, error, progress } = useCalendarData({
     source,
     authKey,
     traktConnected,
@@ -212,7 +213,7 @@ export function CalendarView({
   } else if (source === "library" && !authKey) {
     body = <NotSignedInState onSignIn={() => setShowAuth(true)} />;
   } else if (source === "all" && !settings.tmdbKey) {
-    body = <NoKeyState onSetup={() => openSettings("library")} />;
+    body = <NoKeyState onSetup={() => openSettings("library", "providers")} />;
   } else if (error) {
     body = <ErrorState message={error} />;
   } else if (loading && filtered.length === 0) {
@@ -256,6 +257,23 @@ export function CalendarView({
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {loading && source !== "games" && !error && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="me-1 flex h-10 items-center gap-2 rounded-full border border-edge-soft bg-elevated/30 px-4 text-[12.5px] font-semibold text-ink-muted"
+              >
+                <Loader2 size={14} strokeWidth={2.2} className="animate-spin text-accent" />
+                <span className="tabular-nums">
+                  {progress
+                    ? t("Checking {done} of {total} titles", {
+                        done: progress.done,
+                        total: progress.total,
+                      })
+                    : t("Loading releases…")}
+                </span>
+              </div>
+            )}
             <button
               onClick={goPrev}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-edge-soft text-ink-muted transition-colors hover:border-edge hover:text-ink"

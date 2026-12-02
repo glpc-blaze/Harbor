@@ -1,4 +1,4 @@
-import { authToken, currentAuthor } from "@/lib/theme-auth";
+import { authToken, captureSessionScope, currentAuthor } from "@/lib/theme-auth";
 import { removeAvatar, uploadAvatar } from "@/lib/social/avatar";
 
 const MARK_PREFIX = "harbor.avatar-synced.";
@@ -67,6 +67,7 @@ async function toWebp(src: string, size: number): Promise<Blob | null> {
 export async function pushAvatarToEcosystem(value: string | null): Promise<void> {
   const author = currentAuthor();
   if (!author || !authToken()) return;
+  const isCurrent = captureSessionScope();
   const key = value ? hash(value) : "none";
   const prev = readMark(author.id);
   if (prev === key) return;
@@ -74,7 +75,7 @@ export async function pushAvatarToEcosystem(value: string | null): Promise<void>
     if (prev === null) return;
     try {
       await removeAvatar();
-      writeMark(author.id, "none");
+      if (isCurrent()) writeMark(author.id, "none");
     } catch {
       void 0;
     }
@@ -84,9 +85,9 @@ export async function pushAvatarToEcosystem(value: string | null): Promise<void>
     const blob = value.startsWith("data:")
       ? await dataUrlToBlob(value)
       : await toWebp(value, UPLOAD_SIZE);
-    if (!blob) return;
+    if (!blob || !isCurrent()) return;
     await uploadAvatar(blob);
-    writeMark(author.id, key);
+    if (isCurrent()) writeMark(author.id, key);
   } catch {
     void 0;
   }

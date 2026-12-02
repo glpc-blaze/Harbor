@@ -1,3 +1,5 @@
+import * as episodeAbsolute from "../src/lib/episode-absolute.ts";
+import * as spoilers from "../src/lib/spoilers.ts";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
 import assert from "node:assert/strict";
 // @ts-expect-error Node test types are intentionally outside the browser-only tsconfig.
@@ -62,6 +64,7 @@ function harness(layout: "list" | "grid" | "strip", videos: NonNullable<Meta["vi
       manualWatchedState: () => undefined,
     },
     "@/components/poster": { Poster: "Poster" },
+    "@/lib/spoilers": spoilers,
     "@/lib/settings": {
       useSettings: () => ({ settings: { episodeLayout: layout, instantPlay: false }, update() {} }),
     },
@@ -82,6 +85,8 @@ function harness(layout: "list" | "grid" | "strip", videos: NonNullable<Meta["vi
     "./use-season-explorer": {
       useSeasonExplorerView: (options: any) => ({ items: options.items }),
     },
+    "./season-stepper": { SeasonStepper: "SeasonStepper" },
+    "./use-episode-auto-scroll": { useEpisodeAutoScroll: () => () => {} },
     "@/lib/providers/tvdb": { tvdbLangFromIso1: () => "eng" },
     "@/lib/providers/tmdb/tmdb-client": {
       tmdbLanguageIso: () => "en",
@@ -91,6 +96,7 @@ function harness(layout: "list" | "grid" | "strip", videos: NonNullable<Meta["vi
     "./helpers": { isUpcomingDate: () => false },
     "./episode-groups": groups,
     "@/lib/season-view-pref": seasonViewPref,
+    "@/lib/episode-absolute": episodeAbsolute,
     "./episode-rating-badge": { EpisodeRatingBadge: "EpisodeRatingBadge" },
     "./use-episode-imdb-ratings": { useEpisodeImdbRatings: () => new Map() },
     "@/lib/active-profile-id": { isNuvioProviderActive: () => false },

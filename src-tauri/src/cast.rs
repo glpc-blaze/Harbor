@@ -904,7 +904,7 @@ async fn load_dlna_rediscovering(
     start: Option<f64>,
     mime: Option<String>,
 ) -> Result<String, String> {
-    let first = dlna::load(control_url.clone(), url.to_string(), title.clone(), start, mime.clone(), false).await;
+    let first = dlna::load(control_url.clone(), url.to_string(), title.clone(), start, mime.clone(), false, None).await;
     let error = match first {
         Ok(()) => return Ok(control_url),
         Err(error) => error,
@@ -915,7 +915,7 @@ async fn load_dlna_rediscovering(
     }) else {
         return Err(error);
     };
-    dlna::load(fresh.clone(), url.to_string(), title, start, mime, false).await.map(|_| fresh)
+    dlna::load(fresh.clone(), url.to_string(), title, start, mime, false, None).await.map(|_| fresh)
 }
 
 /// Probes the source and prepares the subtitle once; every restart of this cast reuses both.
@@ -993,7 +993,9 @@ async fn start_converted(
         fast_seek,
         plan,
         stats: stats.clone(),
+        duration_sec: reload.probe.as_ref().map(|p| p.duration).filter(|d| *d > start),
     };
+    let seekable_sec = job.duration_sec.filter(|_| !reload.hls).map(|d| d - start);
     let registered = proxy.register_cast_job(job, &reload.host, reload.hls).await?;
     let stream_id = registered.session_id.clone();
     let extra = SessionExtra {
@@ -1010,7 +1012,7 @@ async fn start_converted(
         ("dlna" | "roku", None) => Err(format!("{} device missing its control URL", reload.kind)),
         ("dlna", Some(cu)) => {
             let mime = reload.hls.then(|| "application/vnd.apple.mpegurl".to_string());
-            let mut result = dlna::load(cu.clone(), registered.url.clone(), reload.title.clone(), Some(start), mime.clone(), true)
+            let mut result = dlna::load(cu.clone(), registered.url.clone(), reload.title.clone(), Some(start), mime.clone(), true, seekable_sec)
                 .await
                 .map(|_| cu.clone());
             if result.is_err() {
@@ -1019,7 +1021,7 @@ async fn start_converted(
                     Some(id) => dlna::rediscover(id).await,
                     None => None,
                 } {
-                    result = dlna::load(fresh.clone(), registered.url.clone(), reload.title.clone(), Some(start), mime, true)
+                    result = dlna::load(fresh.clone(), registered.url.clone(), reload.title.clone(), Some(start), mime, true, seekable_sec)
                         .await
                         .map(|_| fresh);
                 }
@@ -2343,7 +2345,7 @@ mod live_tv_tests {
             );
             eprintln!("[live-stream]   plan {:?}", plan.summary);
             let stats = SharedStats::default();
-            let job = CastJob { url: media.clone(), headers: HashMap::new(), seek_sec: 600.0, fast_seek: false, plan, stats: stats.clone() };
+            let job = CastJob { url: media.clone(), headers: HashMap::new(), seek_sec: 600.0, fast_seek: false, plan, stats: stats.clone(), duration_sec: None };
             let started = std::time::Instant::now();
             let registered = proxy.register_cast_job(job, "127.0.0.1", reload.hls).await.expect("register");
             let sample = if reload.hls {
@@ -2357,7 +2359,7 @@ mod live_tv_tests {
                 client.get(&seg_url).send().await.expect("segment").bytes().await.expect("segment body").to_vec()
             } else {
                 let mut response = client.get(&registered.url).send().await.expect("stream");
-                assert_eq!(response.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("video/mp2t"));
+                assert_eq!(response.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("video/mpeg"));
                 let mut bytes = Vec::new();
                 while bytes.len() < 6 * 1024 * 1024 {
                     match tokio::time::timeout(Duration::from_secs(30), response.chunk()).await {

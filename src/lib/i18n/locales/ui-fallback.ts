@@ -1,5 +1,18 @@
 // Newly introduced UI copy remains usable until each locale provides an override.
 const uiFallback: Record<string, string> = {
+  "music.lyrics.providers": "Lyrics providers",
+  "music.lyrics.primary": "Primary lyrics provider",
+  "music.lyrics.primaryHelp": "Used first for synchronized and plain lyrics.",
+  "music.lyrics.fallback": "Experimental fallback",
+  "music.lyrics.neteaseToggle": "Enable NetEase lyrics fallback",
+  "music.lyrics.neteaseHelp":
+    "Optional experimental fallback for missing or unsynced lyrics. Uses an unofficial third-party interface and sends track title and artist to NetEase. Availability may vary.",
+  "music.recovery.copyDiagnostics": "Copy playback diagnostics",
+  "music.recovery.diagnosticsCopied": "Playback diagnostics copied.",
+  "music.recovery.diagnosticsFailed":
+    "Could not copy diagnostics. If a report appears below, copy it manually.",
+  "music.recovery.diagnosticsCollecting": "Collecting playback diagnostics...",
+  "Continuous scrolling": "Continuous scrolling",
   "Search their ratings": "Search their ratings",
   "Other ratings": "Other ratings",
   "No other ratings yet.": "No other ratings yet.",
@@ -210,6 +223,23 @@ const uiFallback: Record<string, string> = {
     "Add videos, GIFs, or images from this computer. Videos loop with the sound off, and everything fills the screen.",
   "Nothing added yet. The default screensaver plays until you add one.":
     "Nothing added yet. The default screensaver plays until you add one.",
+  "Remove all": "Remove all",
+  "{count} show": "{count} show",
+  "Manage auto-added shows": "Manage auto-added shows",
+  "Auto-added shows": "Auto-added shows",
+  "{count} shows": "{count} shows",
+  "Could not save your changes. Try again.": "Could not save your changes. Try again.",
+  "New episodes are added while Harbor is open. Removing a show here keeps episodes already in your queue.":
+    "New episodes are added while Harbor is open. Removing a show here keeps episodes already in your queue.",
+  "Search auto-added shows": "Search auto-added shows",
+  "Select visible": "Select visible",
+  "Remove selected": "Remove selected",
+  "Select {title}": "Select {title}",
+  "Stop auto-adding new episodes": "Stop auto-adding new episodes",
+  "Auto-add new episodes to queue": "Auto-add new episodes to queue",
+  "No matching shows.": "No matching shows.",
+  "No shows are set to add new episodes automatically.":
+    "No shows are set to add new episodes automatically.",
   "Add video, GIF, or image": "Add video, GIF, or image",
   "Try it now": "Try it now",
   GIF: "GIF",
@@ -284,6 +314,23 @@ const uiFallback: Record<string, string> = {
   "Experimental access requires a Harbor account with a Tester, Moderator, Admin, or Dev badge.":
     "Experimental access requires a Harbor account with a Tester, Moderator, Admin, or Dev badge.",
   "Checking experimental builds…": "Checking experimental builds…",
+  Likes: "Likes",
+  Comments: "Comments",
+  "Most liked": "Most liked",
+  "Sort ratings": "Sort ratings",
+  "Open review discussion": "Open review discussion",
+  "Resume comment previews": "Resume comment previews",
+  "Pause comment previews": "Pause comment previews",
+  "Next comment": "Next comment",
+  "Review likes": "Review likes",
+  "Review comments": "Review comments",
+  "Open the same review discussion shown in Social Reviews.":
+    "Open the same review discussion shown in Social Reviews.",
+  "Quote on profile": "Quote on profile",
+  "Post a separate profile comment quoting this rating.":
+    "Post a separate profile comment quoting this rating.",
+  "Profile comments are hidden": "Profile comments are hidden",
+  "Profile comments": "Profile comments",
   "Experimental updates are enabled on this device.":
     "Experimental updates are enabled on this device.",
   "Experimental updates are off.": "Experimental updates are off.",
@@ -351,6 +398,13 @@ const uiFallback: Record<string, string> = {
   "Resolving pages": "Resolving pages",
   "Match manga": "Match manga",
   "Choose a match, or select None to skip": "Choose a match, or select None to skip",
+  "Profile picture": "Profile picture",
+  "Preparing image…": "Preparing image…",
+  "Save photo": "Save photo",
+  "PNG, JPG, WebP, or GIF · up to 8 MB.": "PNG, JPG, WebP, or GIF · up to 8 MB.",
+  "Choose a PNG, JPG, WebP, or GIF image.": "Choose a PNG, JPG, WebP, or GIF image.",
+  "Choose an image smaller than 8 MB.": "Choose an image smaller than 8 MB.",
+  "That image is too large or could not be read.": "That image is too large or could not be read.",
   "Search title on {tracker}": "Search title on {tracker}",
   "Select this if you don't want to sync to {tracker}":
     "Select this if you don't want to sync to {tracker}",
@@ -416,6 +470,9 @@ const uiFallback: Record<string, string> = {
     "A regular expression Harbor tests against each stream title. Every stream that matches gets this badge.",
   "A rule watches for one kind of release and pings the channels you pick. Each rule fires on its own.":
     "A rule watches for one kind of release and pings the channels you pick. Each rule fires on its own.",
+  "Friends’ ratings on posters": "Friends’ ratings on posters",
+  "Show friends who rated a title without hovering.":
+    "Show friends who rated a title without hovering.",
   "A short hand-picked list, plus a box for pasting any badges.json link you were sent.":
     "A short hand-picked list, plus a box for pasting any badges.json link you were sent.",
   "A stream row in the play picker": "A stream row in the play picker",

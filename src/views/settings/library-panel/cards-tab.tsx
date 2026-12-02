@@ -334,6 +334,13 @@ export function CardsTab() {
           </Nested>
         )}
         <ToggleRow
+          label={t("Friends’ ratings on posters")}
+          leading={<Eye size={18} strokeWidth={2} />}
+          sub={t("Show friends who rated a title without hovering.")}
+          value={baseSettings.showPosterFriendRatings}
+          onChange={(v) => update({ showPosterFriendRatings: v })}
+        />
+        <ToggleRow
           label={t("Poster shine on hover")}
           leading={<Sparkles size={18} strokeWidth={2} />}
           sub={t(

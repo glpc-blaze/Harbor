@@ -14,6 +14,13 @@ import musicPlaylists from "./music-playlists";
 import musicPossible from "./music-possible";
 import musicLegal from "./music-legal";
 const music: Record<string, string> = {
+  "music.lyrics.providers": "Lyrics providers",
+  "music.lyrics.primary": "Primary lyrics provider",
+  "music.lyrics.primaryHelp": "Used first for synchronized and plain lyrics.",
+  "music.lyrics.fallback": "Experimental fallback",
+  "music.lyrics.neteaseToggle": "Enable NetEase lyrics fallback",
+  "music.lyrics.neteaseHelp":
+    "Optional experimental fallback for missing or unsynced lyrics. Uses an unofficial third-party interface and sends track title and artist to NetEase. Availability may vary.",
   "music.linked.import": "Import from link",
   "music.linked.linkLabel": "YouTube Music playlist link or ID",
   "music.linked.importHelp":
@@ -457,6 +464,7 @@ const music: Record<string, string> = {
   "music.tab.forYou": "For you",
   "music.tab.explore": "Explore",
   "music.tab.library": "Library",
+  "music.tab.sources": "Sources",
   "music.hero.resumeKicker": "Pick up where you left off",
   "music.hero.resumeCta": "Resume",
   "music.hero.resumeAt": "{artist} on {source}, paused at {time}",
@@ -761,6 +769,11 @@ const music: Record<string, string> = {
   "music.spotifyBrowse.body":
     "Playback is paired and working. Browsing currently shares librespot's Spotify quota, which saturates often — sign in with your own Spotify app to give browsing its own quota. Playback stays paired.",
   "music.spotifyBrowse.action": "Use my own Spotify app",
+  "music.recovery.copyDiagnostics": "Copy playback diagnostics",
+  "music.recovery.diagnosticsCopied": "Playback diagnostics copied.",
+  "music.recovery.diagnosticsFailed":
+    "Could not copy diagnostics. If a report appears below, copy it manually.",
+  "music.recovery.diagnosticsCollecting": "Collecting playback diagnostics...",
   "music.recovery.title": "Playback help",
   "music.recovery.failed": "{source} couldn’t play this song",
   "music.recovery.skipping": "Skipping to the next song in {seconds}s",
@@ -787,6 +800,7 @@ const music: Record<string, string> = {
   "Lyrics earlier": "Lyrics earlier",
   "Lyrics later": "Lyrics later",
   "Finding lyrics": "Finding lyrics",
+  "Unsynced lyrics": "Unsynced lyrics",
   "No lyrics for this track": "No lyrics for this track",
   Karaoke: "Karaoke",
   "music.playlistTools.added": "Last added",

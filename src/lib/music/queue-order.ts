@@ -78,7 +78,7 @@ export class MusicQueueOrder {
       const position = at + step;
       if (position >= order.length && modes.repeat !== "all") break;
       const key = order[position % order.length];
-      if (key === currentKey) continue;
+      if (key === currentKey || (modes.repeat === "off" && this.visited.has(key))) continue;
       const track = byKey.get(key);
       if (track && !out.some((item) => queueTrackKey(item) === key)) out.push(track);
     }
@@ -163,6 +163,8 @@ export class MusicQueueOrder {
       }
       return remember(track);
     }
+    // A lone track under repeat-all has no other track to deal, so it follows itself.
+    if (modes.repeat === "all" && current && queue.length === 1) return remember(current);
     return remember(null);
   }
 }

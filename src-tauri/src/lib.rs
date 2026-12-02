@@ -10,6 +10,7 @@ mod binary_lookup;
 mod cast_hls;
 mod cast_subs;
 mod cast_transcode;
+mod child_pipe;
 #[cfg(desktop)]
 mod context_review;
 mod crash_report;
@@ -22,6 +23,8 @@ mod fonts;
 mod gamepad;
 mod http_fetch;
 mod http_redirect;
+#[cfg(test)]
+mod ipc_bindings;
 mod local_lib;
 mod log_privacy;
 mod media_server;
@@ -96,6 +99,8 @@ mod dlna;
 mod dvr;
 #[cfg(desktop)]
 mod external_player;
+#[cfg(desktop)]
+mod fs_scope;
 #[cfg(desktop)]
 mod fullscreen;
 #[cfg(all(desktop, feature = "games"))]
@@ -230,6 +235,7 @@ pub(crate) fn shutdown_services(app: &tauri::AppHandle) {
     discord_rp::shutdown(app);
     #[cfg(desktop)]
     external_player::shutdown();
+    temp_prune::clear_session_playback_cache();
     shutdown_stage(0);
 }
 
@@ -1181,6 +1187,7 @@ pub fn run() {
                 eprintln!("[harbor::crash-report] initialization failed: {error}");
             }
             thumb_cache::allow_asset_access(app.handle());
+            fs_scope::allow_saved_settings(app.handle());
             proc_guard::init();
             if !cfg!(feature = "context-review") {
                 proc_guard::reap_orphans();
@@ -1930,7 +1937,9 @@ pub fn run() {
             web_server::web_serve_stop,
             web_server::web_serve_status,
             web_server::remote_ws_broadcast,
+            web_server::remote_ws_send,
             web_server::remote_ws_client_count,
+            web_server::web_remote_token,
             anime4k::anime4k_download,
             anime4k::anime4k_dir,
             asr_model::asr_ensure_model,
@@ -1946,13 +1955,19 @@ pub fn run() {
             svp::svp_apply,
             settings_store::settings_read,
             settings_store::settings_write,
+            fs_scope::fs_scope_allow,
             settings_store::secrets_read,
             settings_store::secrets_write,
+            settings_store::user_data_read,
+            settings_store::user_data_write,
             media_server::media_server_request,
             proc_mem::harbor_process_memory,
             diagnostics::diagnostics_collect,
             diagnostics::diagnostics_cleanup,
             trailer::fetch_trailer,
+            trailer::search_trailer_videos,
+            trailer::inspect_trailer_video,
+            trailer::probe_trailer_edition,
             trailer::resolve_youtube_stream,
             profile_audio::resolve_profile_audio,
             #[cfg(feature = "music")]
@@ -2140,6 +2155,10 @@ pub fn run() {
             #[cfg(feature = "music")]
             music::music_engine_state,
             #[cfg(feature = "music")]
+            music::trace::music_playback_diagnostics,
+            #[cfg(feature = "music")]
+            music::trace::music_playback_startup_timeout,
+            #[cfg(feature = "music")]
             music::music_home_rows,
             #[cfg(feature = "music")]
             music::music_browse_connector,
@@ -2188,6 +2207,7 @@ pub fn run() {
             temp_prune::temp_usage_bytes,
             temp_prune::temp_clear,
             temp_prune::cleanup_legacy_playback_cache,
+            temp_prune::clear_playback_disk_cache,
             download::download_start,
             download::download_cancel,
             download_files::download_file_info,

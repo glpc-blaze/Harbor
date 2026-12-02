@@ -20,6 +20,12 @@ function harness() {
 
   new Function("require", "exports", compiled)((id: string) => {
     if (id === "@/lib/active-profile-id") return { activeProfileId: () => profile };
+    if (id === "@/lib/safe-fetch")
+      return {
+        safeFetch: async () => {
+          throw new Error("unexpected live request");
+        },
+      };
     if (id === "./session")
       return {
         getSession: () => ({ userName: username }),

@@ -450,6 +450,18 @@ test("late server probe cannot destroy a new player or select old transcoding", 
   assert.equal(h.render().transcodedUrl, null);
 });
 
+test("a same-source reload targets the stream playing now with headers only for src.url", () => {
+  for (const active of ["http://127.0.0.1:5000/s/swapped", null]) {
+    const h = recoveryHarness();
+    const headers = { Referer: "https://media.test/" };
+    h.render({ src: { ...h.params.src, headers }, activeUrlRef: { current: active } });
+    h.fail();
+    const load = h.bridge.loads.at(-1);
+    assert.equal(load?.url, active ?? "https://media.test/a.mkv");
+    assert.equal(load?.headers, active ? undefined : headers);
+  }
+});
+
 test("normal proxy recovery still loads the current source", async () => {
   const h = recoveryHarness();
   h.fail();
@@ -511,14 +523,16 @@ test("a rejected debrid request falls back only while its source is current", as
   }
 });
 
-test("server transcoding still activates for the current failed source", async () => {
+test("server transcoding activates for the current failed source and keeps its bridge", async () => {
   const h = recoveryHarness();
   h.render({ src: { ...h.params.src, url: "http://127.0.0.1:11470/a" } });
   h.fail();
   h.cycle();
   h.probes[0].resolve(true);
   await settle();
-  assert.equal(h.bridge.destroyed, 1);
+  // usePlayerBridge rebuilds only when its engine key changes, so the transcoded URL needs this bridge.
+  assert.equal(h.bridge.destroyed, 0);
+  assert.equal(h.bridgeRef.current, h.bridge);
   assert.equal(h.render().transcodedUrl, "transcode:http://127.0.0.1:11470/a");
 });
 

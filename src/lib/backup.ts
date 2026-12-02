@@ -11,6 +11,10 @@ import {
   setSecret,
 } from "@/lib/secret-store";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
+import { flushDurableStore } from "@/lib/durable-store";
+import { isSettingsBackupBlob, restoreSettingsBackup } from "@/lib/settings/backup-restore";
+import { isSettingsSecretsKey } from "@/lib/settings/secret-fields";
+import { URL_SECRET_PLACEHOLDER, hasUrlSecrets as urlHasSecrets } from "@/lib/iptv/url-credentials";
 import { localLibraryReady, readLocalLibrary, restoreLocalLibrary } from "@/lib/local-library";
 
 declare const __APP_VERSION__: string;
@@ -46,12 +50,7 @@ type BackupSection = {
   patterns: string[];
 };
 
-/**
- * How localStorage keys map to user-facing export sections.
- * Order matters: the first section whose pattern prefixes a key wins,
- * so `harbor.discover.libImported` (homeLayout) must be checked before
- * the broader `harbor.discover.` (feedDiscover).
- */
+/** How localStorage and secret keys map to user-facing export sections; the longest matching pattern wins. */
 export const BACKUP_SECTIONS: readonly BackupSection[] = [
   {
     key: "theme",
@@ -172,7 +171,7 @@ export const BACKUP_SECTIONS: readonly BackupSection[] = [
     label: "Xtream credentials",
     description: "Usernames and passwords for Xtream playlists.",
     warning: true,
-    patterns: [],
+    patterns: ["harbor.iptv.credentials.v1"],
   },
   {
     key: "feedDiscover",
@@ -232,12 +231,19 @@ export function isSectionKey(value: unknown): value is BackupSectionKey {
   return typeof value === "string" && (ALL_SECTION_KEYS as readonly string[]).includes(value);
 }
 
-/** The section a localStorage key belongs to; "other" is the catch-all. */
+/** The section a localStorage or secret key belongs to; "other" is the catch-all. */
 export function sectionOf(key: string): BackupSectionKey {
+  let best: BackupSectionKey = "other";
+  let bestLength = 0;
   for (const section of BACKUP_SECTIONS) {
-    if (section.patterns.some((p) => key.startsWith(p))) return section.key;
+    for (const p of section.patterns) {
+      if (p.length > bestLength && key.startsWith(p)) {
+        best = section.key;
+        bestLength = p.length;
+      }
+    }
   }
-  return "other";
+  return best;
 }
 
 export function backupSectionLabel(key: BackupSectionKey): string {
@@ -295,16 +301,20 @@ export async function buildBackup(selected?: BackupSectionKey[]): Promise<Backup
     await localLibraryReady();
     data["harbor.library.local.v1"] = JSON.stringify(readLocalLibrary());
   }
-  // Xtream playlists embed credentials in their URLs; when the Xtream
-  // credentials section is left out (but Live TV is exported), drop them so
-  // they never leave the device.
+  // Without the credentials section, playlists that need a login (Xtream or a redacted typed URL) are left out entirely.
   if (sectionSet?.has("iptv") && !sectionSet.has("iptvCredentials")) {
     const raw = data["harbor.iptv.playlists.v1"];
     if (raw != null) {
       try {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          const filtered = parsed.filter((p: { kind?: string }) => p?.kind !== "xtream");
+          const secretUrl = (v: unknown) =>
+            typeof v === "string" && (urlHasSecrets(v) || v.includes(URL_SECRET_PLACEHOLDER));
+          const needsLogin = (p: { kind?: string; url?: unknown; epgUrl?: unknown }) =>
+            p?.kind === "xtream" || secretUrl(p?.url) || secretUrl(p?.epgUrl);
+          const filtered = parsed.filter(
+            (p: { kind?: string; url?: unknown; epgUrl?: unknown }) => !needsLogin(p),
+          );
           if (filtered.length === 0) {
             delete data["harbor.iptv.playlists.v1"];
           } else {
@@ -489,7 +499,9 @@ function retargetProfileKeys(data: Record<string, string>): Record<string, strin
 }
 
 export async function applyBackup(backup: Backup): Promise<void> {
-  const data = retargetProfileKeys(backup.data);
+  const data = retargetProfileKeys(
+    Object.fromEntries(Object.entries(backup.data).filter(([key]) => !isSettingsBackupBlob(key))),
+  );
   const localLibrary = data["harbor.library.local.v1"];
   if (localLibrary != null) {
     restoreLocalLibrary(localLibrary);
@@ -534,9 +546,11 @@ export async function applyBackup(backup: Backup): Promise<void> {
   for (const [k, v] of entries) {
     try {
       if (!setItemWithRecovery(k, v)) {
+        if (k === PROFILES_STATE_KEY) throw new Error("Could not restore profile roster");
         console.warn(`[backup] storage refused "${k}" during restore`);
       }
     } catch (e) {
+      if (k === PROFILES_STATE_KEY) throw e;
       console.warn(`[backup] failed to restore "${k}"`, e);
     }
   }
@@ -544,7 +558,8 @@ export async function applyBackup(backup: Backup): Promise<void> {
   // after this restore so they come back regardless of where the backup was made.
   const targetProfile = activeProfileId();
   for (const [k, v] of Object.entries(backup.data)) {
-    if (!isPortable(k) || !isSecretKey(k)) continue;
+    // Settings secrets follow their blob's scope, so restoreSettingsBackup places them.
+    if (!isPortable(k) || !isSecretKey(k) || isSettingsSecretsKey(k)) continue;
     try {
       setSecret(secretKeyForProfile(k, targetProfile), v);
     } catch {
@@ -571,4 +586,6 @@ export async function applyBackup(backup: Backup): Promise<void> {
     }
   }
   await flushSecrets();
+  await flushDurableStore();
+  await restoreSettingsBackup(backup.data);
 }

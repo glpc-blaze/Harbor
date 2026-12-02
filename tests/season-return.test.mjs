@@ -1,3 +1,5 @@
+import * as episodeAbsolute from "../src/lib/episode-absolute.ts";
+import * as spoilers from "../src/lib/spoilers.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -49,6 +51,8 @@ test("Cinemeta episode grids restore the saved season after recreation", () => {
       useSyncExternalStore: () => 0,
     },
     "@/lib/season-view-pref": { getViewedSeason, setViewedSeason },
+    "@/lib/episode-absolute": episodeAbsolute,
+    "@/lib/spoilers": spoilers,
     "@/lib/settings": {
       useSettings: () => ({
         settings: { episodeLayout: "grid", showEpisodeRating: true, omdbKey: "test-key" },
@@ -58,6 +62,7 @@ test("Cinemeta episode grids restore the saved season after recreation", () => {
     "@/lib/i18n": { useT: () => (value) => value },
     "@/lib/manual-watched": {
       manualEpisodeKeys: () => ({ watched: new Set(), unwatched: new Set() }),
+      manualWatchedState: () => undefined,
     },
     "@/lib/local-library/use-series-play": { useLocalAwareSeriesPlay: () => () => {} },
     "@/lib/episode-progress": { resumeDefaultSeason: () => 1 },
@@ -76,6 +81,8 @@ test("Cinemeta episode grids restore the saved season after recreation", () => {
       },
     },
     "./use-episode-imdb-ratings": { useEpisodeImdbRatings: () => new Map([["3:1", 8.3]]) },
+    "./season-stepper": { SeasonStepper: () => null },
+    "./use-episode-auto-scroll": { useEpisodeAutoScroll: () => () => {} },
   });
   setViewedSeason("tt5071412", 3);
   const tree = CinemetaEpisodes({
@@ -122,6 +129,7 @@ test("TMDB season picker restores and persists selections across detail recreati
     "@/lib/omdb-season-queue": { selectOmdbSeasonsForOrder },
     "./use-episode-imdb-ratings": { useEpisodeImdbRatings: () => new Map() },
     "@/lib/season-view-pref": { getViewedSeason, setViewedSeason },
+    "@/lib/episode-absolute": episodeAbsolute,
     "@/lib/settings": {
       useSettings: () => ({
         settings: {
@@ -201,6 +209,8 @@ test("TMDB season picker restores and persists selections across detail recreati
     },
     "./series-episodes/use-mark-season": { useMarkSeason: () => () => {} },
     "./series-episodes/season-arc-picker": { SeasonArcPicker },
+    "./season-stepper": { SeasonStepper: () => null, pickerStepKeys: () => [] },
+    "./use-episode-auto-scroll": { useEpisodeAutoScroll: () => () => {} },
     "./helpers": { isNewSeason: () => false },
     "./episode-groups": {},
   };

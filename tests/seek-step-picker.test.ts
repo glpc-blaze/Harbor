@@ -42,8 +42,8 @@ test("each column writes the setting its own shortcut reads", () => {
   assert.match(btn, /update\(\{ seekForwardStepSec: s \}\)/);
   assert.match(btn, /update\(\{ seekBackStepShortSec: s \}\)/);
   assert.match(btn, /update\(\{ seekForwardStepShortSec: s \}\)/);
-  assert.match(keys, /seekStep\(-seekBackStepShortSec\)/);
-  assert.match(keys, /seekStep\(seekForwardStepShortSec\)/);
+  assert.match(keys, /seekBy\(-seekBackStepShortSec\)/);
+  assert.match(keys, /seekBy\(seekForwardStepShortSec\)/);
 });
 
 test("both columns offer the same presets and accept any step in range", () => {
@@ -85,7 +85,8 @@ test("speed down and up never move the rate the other way", () => {
   assert.equal(stepPlaybackRate(1, 0.25), 1.25);
   assert.equal(stepPlaybackRate(0.3, -0.25), 0.25, "stops at the lowest rate");
   assert.equal(stepPlaybackRate(0.1, -0.25), 0.1, "a slower slow speed is not raised");
-  assert.equal(stepPlaybackRate(2.9, 0.25), 3, "stops at the highest rate");
+  assert.equal(stepPlaybackRate(3, 0.25), 3.25, "reaches past the curated menu's 2x");
+  assert.equal(stepPlaybackRate(3.9, 0.25), 4, "stops at the highest custom preset");
   assert.equal(stepPlaybackRate(0.1, 0.25), 0.35);
 });
 
@@ -95,8 +96,8 @@ test("a shortcut with no key shows a dash", () => {
 });
 
 test("the long seek hotkeys read their own settings", () => {
-  assert.match(keys, /seekStep\(-seekBackStepLongSec\)/);
-  assert.match(keys, /seekStep\(seekForwardStepLongSec\)/);
+  assert.match(keys, /seekBy\(-seekBackStepLongSec\)/);
+  assert.match(keys, /seekBy\(seekForwardStepLongSec\)/);
 });
 
 test("the short column falls back to the shipped default", () => {

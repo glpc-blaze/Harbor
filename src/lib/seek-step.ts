@@ -18,6 +18,17 @@ export function sanitizeSeekStep(value: unknown, fallback: number): number {
   return isSeekStepSeconds(value) ? Math.round(value * 10) / 10 : fallback;
 }
 
+// Save video clip keeps whole seconds; mpv's back buffer bounds how far a clip can reach.
+export const CLIP_LENGTH_MIN_SEC = 5;
+export const CLIP_LENGTH_MAX_SEC = 120;
+export const CLIP_LENGTH_PRESETS = [10, 20, 30, 60] as const;
+
+export function sanitizeClipLength(value: unknown, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  const whole = Math.round(value);
+  return whole >= CLIP_LENGTH_MIN_SEC && whole <= CLIP_LENGTH_MAX_SEC ? whole : fallback;
+}
+
 /** The presets plus the current value, sorted, so a custom step stays visible. */
 export function seekStepChoices(
   current: number,
@@ -47,9 +58,9 @@ export function slowSpeedToggleRate(rate: number, slow: number): number {
   return Math.abs(rate - slow) < 0.001 ? 1 : slow;
 }
 
-// The range Speed down and Speed up step within.
+// The range Speed down and Speed up step within; the top is also the highest custom speed preset.
 export const PLAYBACK_RATE_MIN = 0.25;
-export const PLAYBACK_RATE_MAX = 3;
+export const PLAYBACK_RATE_MAX = 4;
 
 /** One Speed down (negative step) or Speed up press. A rate already outside
  *  the range (such as a slower slow speed) is never moved the other way. */

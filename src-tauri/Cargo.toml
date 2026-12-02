@@ -100,6 +100,7 @@ tokio-tungstenite = { version = "0.28", default-features = false, features = [
 gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
 libc = "0.2"
 socket2 = "0.5"
+if-addrs = "0.13"
 base64 = "0.22"
 sha2 = "0.10"
 sha1 = "0.10"
@@ -195,6 +196,7 @@ windows = { version = "0.62", features = [
   "Win32_System_SystemInformation",
   "Win32_System_LibraryLoader",
   "Win32_System_WinRT",
+  "UI_Notifications",
   "Win32_System_WinRT_Direct3D11",
   "Win32_System_WinRT_Graphics_Capture",
   "Win32_Graphics_Direct3D",
@@ -219,6 +221,7 @@ libpulse-binding = "2.30"
 
 
 [dev-dependencies]
+ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
 sevenz-rust2 = { version = "=0.20.2", default-features = false, features = ["compress"] }
 crc32fast = "1"
 tauri = { version = "2.12.0", features = ["test"] }

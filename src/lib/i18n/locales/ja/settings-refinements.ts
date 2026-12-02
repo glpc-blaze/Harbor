@@ -795,6 +795,123 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "設定のサイドバーには、Abiyyu が描いたものとは別のアイコンセットを使用しています。",
   "Controller button glyphs:": "コントローラーのボタンアイコン：",
+  "Previous season": "前のシーズン",
+  "Next season": "次のシーズン",
+  "Jump to the next unwatched episode": "次の未視聴エピソードへ移動",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "番組を開いたときやシーズンを切り替えたときに、最初の未視聴エピソードまでスクロールします。",
+  "Loading releases…": "リリースを読み込み中…",
+  "Checking {done} of {total} titles": "{total} 作品中 {done} 作品を確認中",
+  "Undo skip": "スキップを取り消す",
+  "Hide Undo skip": "「スキップを取り消す」を非表示",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "「スキップを取り消す」が表示されている間、直前のスキップの前の位置に戻ります。",
+  "Skip intro / credits": "イントロ / クレジットをスキップ",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "再生中のイントロ、あらすじ、クレジット、広告をスキップします。",
+  "Auto-skip": "自動スキップ",
+  Recaps: "あらすじ",
+  Credits: "クレジット",
+  "Injected ads": "挿入された広告",
+  "Scroll over the speed button to change speed": "速度ボタン上でスクロールして速度を変更",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "ホイールを上で速く、下で遅くします（上の速度ステップ刻み）。",
+  Resumed: "再開",
+  "Speed pop-up": "速度ポップアップ",
+  "Speed pop-up while watching": "視聴中の速度ポップアップ",
+  "Speed pop-up position": "速度ポップアップの位置",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "ショートカットや速度メニューで再生速度を変えたときに表示します。",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "このリモコンはペアリングされていません。パソコンの Harbor の設定にある QR コードをもう一度読み取ってください。",
+  "Pair {name} with this Harbor?": "{name} をこの Harbor とペアリングしますか？",
+  "Type this code on that computer. Only pair computers you trust.":
+    "そのパソコンでこのコードを入力してください。信頼できるパソコンだけをペアリングしてください。",
+  "Another computer": "別のパソコン",
+  "Paired computers": "ペアリング済みのパソコン",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "これらのパソコンはこの Harbor とペアリング済みで、Play on でタイトルを送れます。",
+  "No computer has paired with this Harbor yet.":
+    "この Harbor とペアリングしたパソコンはまだありません。",
+  "This theme's script is turned off": "このテーマのスクリプトはオフです",
+  "This theme's script is running": "このテーマのスクリプトは実行中です",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "テーマのスクリプトは Harbor とあなたのファイルに完全にアクセスできます。信頼できるテーマのスクリプトだけを実行してください。",
+  "Run this theme's script": "このテーマのスクリプトを実行",
+  "Turn off script": "スクリプトをオフにする",
+  "Previous channel (Live TV)": "前のチャンネル（ライブTV）",
+  "Stop GIF recording": "GIFの録画を停止",
+  "Save the last {n} seconds": "直前の{n}秒を保存",
+  "Clip length": "クリップの長さ",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "「動画クリップを保存」で、現在位置からさかのぼって保存する秒数です。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "動画の直前の数秒（クリップの長さで設定）を音声付きクリップとして保存します。字幕の有無を選べます。Pictures/Harbor に保存します。",
+  "Cycle subtitles backward": "字幕を逆順に切り替え",
+  "Cycle through subtitle tracks in reverse order.": "字幕トラックを逆の順番で切り替えます。",
+  "Set loop start (A)": "ループ開始を設定 (A)",
+  "Mark where the A-B loop starts.": "A-B ループの開始位置を指定します。",
+  "Set loop end (B)": "ループ終了を設定 (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B ループの終了位置を指定します。以後、2 点間を繰り返し再生します。",
+  "Clear the A-B loop and play on normally.": "A-B ループを解除して通常どおり再生します。",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "ショートカットをクリックして変更します。入力中に Esc を押すとキャンセルします。Shift も区別されるため、K と Shift+K に別々の操作を割り当てられます。",
+  "A-B loop": "A-Bリピート",
+  "Looping {a} – {b}": "{a} – {b} をリピート中",
+  "Start set at {a}": "開始点 {a}",
+  "Show stats": "統計を表示",
+  "Hide stats": "統計を非表示",
+  "Open search": "検索を開く",
+  "Open or close the search overlay.": "検索を開閉します。",
+  "Next room": "次のルーム",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "サイドバーの次のルームに移動します。プレーヤー表示中は無効です。",
+  "Previous room": "前のルーム",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "サイドバーの前のルームに移動します。プレーヤー表示中は無効です。",
+  "Go to room 1-9": "ルーム 1-9 に移動",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "この修飾キーを押しながら 1-9 を押すと、サイドバーのそのルームを開きます。変更するときは、使いたい修飾キーと任意の数字を押すか、Delete でオフにします。プレーヤー表示中は無効です。",
+  "Toggle window fullscreen": "ウィンドウの全画面表示を切り替え",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Harbor のウィンドウを全画面にするか、元に戻します。",
+  "Toggle memory monitor": "メモリモニターを切り替え",
+  "Show or hide the memory and cache monitor.":
+    "メモリとキャッシュのモニターを表示または非表示にします。",
+  "Show test error page": "テスト用エラーページを表示",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "サンプルのエラーで Harbor のエラーページを開き、表示を確認します。",
+  "Jump through video 0-9": "動画内ジャンプ 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "0-9 を押すと、動画のその 10 分の 1 の位置に移動します（0 は先頭、5 は中間）。変更するときは、使いたい修飾キーと任意の数字を押すか、Delete でオフにします。",
+  "Write a chat message": "チャットメッセージを書く",
+  "Open the watch-party chat box (in a Together room).":
+    "ウォッチパーティーのチャット欄を開きます（Together ルーム内）。",
+  "Enter or exit fullscreen while reading.": "読書中に全画面表示を切り替えます。",
+  "Press {key}": "{key} を押す",
+  "Press a modifier + digit…": "修飾キー + 数字を押してください…",
+  Developer: "開発者",
+  "Jump to {time}": "{time} へ移動",
+  "Start set": "開始点を設定",
+  "End set": "終了点を設定",
+  "Checking GitHub for a newer build.": "GitHubで新しいビルドを確認しています。",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "HarborはGitHubで新しいバージョンを確認し、アプリをそのまま更新します。選択するまで何もインストールされず、一度スキップした更新が再び表示されることもありません。",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "次回の確認時に、Harborは最新のビルドを再び提案します。以前のビルドを使い続けるには、その更新をスキップしてください。",
+  "Disk cache": "ディスクキャッシュ",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "ストリームをメモリではなくディスク上のフォルダーにバッファします。メモリの少ないコンピューターや大きなリマックスに便利です。オフの場合はメモリでバッファします。",
+  "Cache streams on disk": "ストリームをディスクにキャッシュ",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv はバッファした動画をサイズ上限までキャッシュフォルダーに書き込みます。フォルダーは Harbor の終了時に空になり、この設定をオフにすると削除されます。再生を再開したときに適用されます。",
+  "Cache size limit": "キャッシュサイズの上限",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "1 本の動画のキャッシュに使う最大ディスク容量 (前方と後方)。",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "空き容量に余裕のあるドライブを選んでください。Harbor は専用のサブフォルダー内にのみ書き込みます。",
+  "Disk cache folder": "ディスクキャッシュフォルダー",
   "Local subtitles": "ローカル字幕",
   "Choose a folder to automatically load matching subtitles for movies and episodes.":
     "フォルダーを選択すると、映画やエピソードに対応する字幕を自動で読み込みます。",

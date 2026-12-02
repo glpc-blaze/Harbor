@@ -1,6 +1,7 @@
 import { isNuvioProviderActive } from "@/lib/active-profile-id";
 import { persistCritical } from "./storage-recovery";
 import { purgeGameNotes } from "./games/game-notes";
+import { syncDurableStore } from "./durable-store";
 import {
   createContext,
   useCallback,
@@ -139,6 +140,10 @@ const PROFILE_KEY_PREFIXES = [
   "harbor.playback-history.v1.",
   "harbor.watchlist.v1.",
   "harbor.watchlist.aggregate.v1.",
+  "harbor.customlists.v1.",
+  "harbor.customlists.",
+  "harbor.mangalists.v1.",
+  "harbor.collections.",
   "harbor.installed-addons.",
   "harbor.addons.disabled.",
   "harbor.stremio.freshwatched.v1.",
@@ -162,6 +167,7 @@ function purgeProfileStorage(id: string): void {
   } catch {
     /* ignore */
   }
+  syncDurableStore();
 }
 
 /**

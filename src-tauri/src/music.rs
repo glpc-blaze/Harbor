@@ -20,6 +20,7 @@ mod rows;
 mod spotify;
 mod store;
 mod stream_probe;
+mod mpv_errors;
 pub(crate) mod trace;
 mod worker;
 mod worker_policy;
@@ -212,6 +213,7 @@ pub fn initialize(app: &tauri::AppHandle) -> Result<(), String> {
         .engine
         .initialize_audio(directory.join("music-audio.json"));
     state.spotify.initialize(app, directory.join("spotify"));
+    connectors::local::grant_saved_folder(app);
     worker::initialize(app)
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { getSeekHovering, subscribeSeekHovering } from "@/lib/player/playback-clock";
+import { jumpMarksVisible, subscribeJumpMarks } from "@/lib/player/jump-marks";
 import {
   CHROME_HIDE_MS_PAUSED,
   CHROME_HIDE_MS_PLAYING,
@@ -47,7 +48,8 @@ export function useChromeVisibility(params: {
     setChromeVisible(true);
     setChromeHidden(pipModeRef.current);
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    if (resizingUiRef.current || anyMenuOpenRef.current || getSeekHovering()) return;
+    if (resizingUiRef.current || anyMenuOpenRef.current || getSeekHovering() || jumpMarksVisible())
+      return;
     let wait =
       playingRef.current && !drawModeRef.current ? CHROME_HIDE_MS_PLAYING : CHROME_HIDE_MS_PAUSED;
     if (resumeHideRef.current) {
@@ -156,6 +158,20 @@ export function useChromeVisibility(params: {
         }
       }),
     [wakeChrome],
+  );
+
+  useEffect(
+    () =>
+      subscribeJumpMarks(() => {
+        if (jumpMarksVisible()) {
+          setChromeVisible(true);
+          setChromeHidden(pipModeRef.current);
+          if (hideTimer.current) window.clearTimeout(hideTimer.current);
+        } else {
+          wakeChrome();
+        }
+      }),
+    [wakeChrome, setChromeHidden],
   );
 
   const [anyMenuOpen, setAnyMenuOpen] = useState(false);

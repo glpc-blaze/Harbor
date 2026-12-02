@@ -27,6 +27,7 @@ export function useCalendarData({
   const [items, setItems] = useState<CalendarItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const prevSourceRef = useRef(source);
 
   if (prevSourceRef.current !== source) {
@@ -34,11 +35,19 @@ export function useCalendarData({
     setItems([]);
     setLoading(true);
     setError(null);
+    setProgress(null);
   }
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
+    setProgress(null);
+    const onProgress = (rows: CalendarItem[]) => {
+      if (!cancelled) setItems(rows);
+    };
+    const onCount = (done: number, total: number) => {
+      if (!cancelled && total > 0) setProgress({ done, total });
+    };
     const run = (p: Promise<CalendarItem[]>) => {
       setLoading(true);
       p.then((rows) => {
@@ -65,9 +74,8 @@ export function useCalendarData({
             fetchLibraryCalendar(authKey, year, month, {
               tmdbKey: settings.tmdbKey,
               includeTrakt: traktConnected,
-              onProgress: (rows) => {
-                if (!cancelled) setItems(rows);
-              },
+              onProgress,
+              onCount,
             }),
           ),
         );
@@ -84,7 +92,7 @@ export function useCalendarData({
         if (!simklConnected) return stop();
         return run(
           import("@/lib/calendar-sources").then(({ fetchSimklCalendar }) =>
-            fetchSimklCalendar(year, month, { tmdbKey: settings.tmdbKey }),
+            fetchSimklCalendar(year, month, { tmdbKey: settings.tmdbKey, onProgress, onCount }),
           ),
         );
       }
@@ -190,5 +198,5 @@ export function useCalendarData({
     return () => window.clearTimeout(timer);
   }, [simklConnected, year, month, source, loading]);
 
-  return { items, loading, error };
+  return { items, loading, error, progress };
 }

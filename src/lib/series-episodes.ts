@@ -532,6 +532,7 @@ export async function fetchAdjacentEpisodes(
     tvdbKey?: string;
     tvdbSeasonType?: string;
     kitsuStreamId?: string;
+    sourceMetaId?: string;
     imdbSeason?: number;
     imdbEpisode?: number;
     episodeEndOffset?: number;
@@ -539,6 +540,28 @@ export async function fetchAdjacentEpisodes(
     skip?: (season: number, episode: number, metaId?: string) => boolean;
   },
 ): Promise<Adjacent> {
+  // Native anime playback uses entry-relative coordinates, which may not match
+  // the configured generic episode provider's franchise-wide numbering.
+  const animeSeries =
+    animeSeriesFromStreamId(opts.kitsuStreamId) ??
+    (opts.sourceMetaId && isAnimeId(opts.sourceMetaId) ? opts.sourceMetaId : null) ??
+    (isAnimeId(meta.id) ? meta.id : null);
+  if (animeSeries) {
+    const eps = await getAnimeEpisodes(animeSeries);
+    const start = {
+      season: current.season,
+      episode: current.episode - (opts.episodeEndOffset ?? 0),
+    };
+    if (eps && animeCurrentIndex(eps, start, opts) >= 0) {
+      return animeAdjacent(animeSeries, eps, current, opts);
+    }
+    if (meta.id === animeSeries && meta.videos?.length) {
+      const embedded = addonVideos(meta.videos);
+      if (animeCurrentIndex(embedded, start, opts) >= 0) {
+        return animeAdjacent(animeSeries, embedded, current, opts);
+      }
+    }
+  }
   const configured = await configuredEpisodeSource(meta, opts);
   if (configured) {
     if (configured.kind === "addon") {
@@ -552,12 +575,6 @@ export async function fetchAdjacentEpisodes(
   if (addonOnlyMetadata() || preferCustomMeta())
     return computeAdjacent((await getAddonEpisodes(meta.id)) ?? [], current, opts.skip);
   const generation = mediaCacheGeneration();
-  const animeSeries = animeSeriesFromStreamId(opts.kitsuStreamId);
-  if (animeSeries) {
-    const eps = await getAnimeEpisodes(animeSeries);
-    if (eps) return animeAdjacent(animeSeries, eps, current, opts);
-  }
-
   if (meta.type !== "series" && !isAnimeId(meta.id)) return { prev: null, next: null };
 
   if (meta.id.startsWith("tt")) {
@@ -832,6 +849,33 @@ export async function fetchSeasonList(meta: Meta, opts: EpisodeSourceOptions): P
     return filterForeignAnimeSeasons(meta.id, null, deduped);
   }
   return uniqueAnimeSeasons(await getNonStandardEpisodes(meta));
+}
+
+function countBySeason(eps: PlayEpisode[] | null): Array<[number, number]> {
+  const counts = new Map<number, number>();
+  for (const e of eps ?? []) counts.set(e.season, (counts.get(e.season) ?? 0) + 1);
+  return [...counts];
+}
+
+// Regular-season episode counts, used to derive absolute numbers for providers that don't send them.
+export async function fetchSeasonEpisodeCounts(
+  meta: Meta,
+  opts: EpisodeSourceOptions,
+): Promise<Array<[number, number]>> {
+  if (meta.type !== "series" || isAnimeId(meta.id)) return [];
+  const configured = await configuredEpisodeSource(meta, opts);
+  if (configured?.kind === "addon") return countBySeason(configured.episodes);
+  if (configured?.kind === "tvdb")
+    return configured.order.seasons.map((s) => [s.seasonNumber, s.episodeCount]);
+  if (!configured && (addonOnlyMetadata() || preferCustomMeta()))
+    return countBySeason(await getAddonEpisodes(meta.id));
+  if (!configured && meta.id.startsWith("tt"))
+    return countBySeason(await loadCinemetaEpisodes(meta.id, opts.tmdbKey, opts.signal));
+  if (configured?.kind === "tmdb" || (parseTmdbTvId(meta.id) != null && opts.tmdbKey)) {
+    const detail = await tmdbDetails(opts.tmdbKey, meta).catch(() => null);
+    return (detail?.seasons ?? []).map((s) => [s.seasonNumber, s.episodeCount]);
+  }
+  return [];
 }
 
 export async function fetchSeasonEpisodes(

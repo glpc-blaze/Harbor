@@ -7,6 +7,7 @@ import { SettingRow } from "./kit";
 import { isTauri } from "./player-panel/internals";
 import { QualityProfile } from "./mpv-panel/profile";
 import { BufferSizeSection } from "./mpv-panel/buffer";
+import { DiskCacheSection } from "./mpv-panel/disk-cache";
 import { PictureDialsSection, ColorHdrSection } from "./mpv-panel/dials";
 import { AdvancedMpvSection } from "./mpv-panel/advanced";
 import { useSubTabs } from "./sub-tabs";
@@ -134,7 +135,12 @@ export function MpvPanel() {
           <ColorHdrSection />
         </>
       )}
-      {tab === "network" && <BufferSizeSection />}
+      {tab === "network" && (
+        <>
+          <BufferSizeSection />
+          {isTauri && <DiskCacheSection />}
+        </>
+      )}
       {tab === "advanced" && <AdvancedMpvSection />}
     </div>
   );

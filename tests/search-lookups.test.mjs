@@ -108,6 +108,7 @@ async function mountSearch(t, { settings = {}, hiddenTabs = {}, localAddons = []
       "@/lib/ebook/api": { searchEBooks: source("ebooks") },
       "@/lib/features/install": install,
       "@/lib/feed/tags": { MOVIE_GENRES: { Animation: 16 } },
+      "@/lib/hotkeys": { effectiveBinding: () => "ctrl+k", eventToBinding: () => "" },
       "@/lib/iptv/playlists-store": { usePlaylists: () => playlists },
       "@/lib/manga/api": { searchManga: source("manga") },
       "@/lib/metadata-addons": { orderedMetadataAddons: (addons) => addons },

@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n";
 import { useMenuSide } from "../menu-side";
 import { Tooltip } from "./tooltip";
 import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
+import { PLAYBACK_RATE_MAX, stepPlaybackRate } from "@/lib/seek-step";
 
 const CURATED_SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const CURATED_SLEEP_IDS = ["30", "60", "ep", "ep2"];
@@ -44,7 +45,28 @@ export function SpeedMenu({
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
   const { measure } = useMenuSide(wrap, 400);
+  const wheelRef = useRef({ rate, onRate, up: settings.speedUpStep, down: settings.speedDownStep });
+  useEffect(() => {
+    wheelRef.current = { rate, onRate, up: settings.speedUpStep, down: settings.speedDownStep };
+  });
+  const wheelEnabled = settings.playerSpeedWheel;
+  useEffect(() => {
+    const el = btnRef.current;
+    if (!el || !wheelEnabled) return;
+    // Native non-passive listener so the wheel never also changes volume on the stage behind.
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey || e.deltaY === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const { rate: cur, onRate: set, up, down } = wheelRef.current;
+      const next = stepPlaybackRate(cur, e.deltaY < 0 ? up : -down);
+      if (Math.abs(next - cur) > 0.001) set(next);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [wheelEnabled]);
   useEffect(() => {
     onOpenChange?.(open);
   }, [open, onOpenChange]);
@@ -103,7 +125,7 @@ export function SpeedMenu({
 
   const addSpeed = (raw: number) => {
     const v = Math.round(raw * 100) / 100;
-    if (!Number.isFinite(v) || v < 0.1 || v > 4) return false;
+    if (!Number.isFinite(v) || v < 0.1 || v > PLAYBACK_RATE_MAX) return false;
     if (CURATED_SPEEDS.includes(v) || settings.customPlaybackSpeeds.includes(v)) return false;
     update({ customPlaybackSpeeds: [...settings.customPlaybackSpeeds, v] });
     return true;
@@ -124,6 +146,7 @@ export function SpeedMenu({
     <div ref={wrap} className="relative">
       <Tooltip label={sleep ? t("Speed & sleep") : t("Playback speed")}>
         <button
+          ref={btnRef}
           onClick={() => {
             if (!open) measure();
             setOpen((o) => !o);

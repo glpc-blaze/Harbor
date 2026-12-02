@@ -348,6 +348,7 @@ test("production bulk watched and unwatch keep the primary IMDb storage coordina
       "@/lib/cw-dismiss": { undismissCw: () => {} },
       "@/lib/anilist/sync": {},
       "@/lib/mal/sync": {},
+      "@/lib/simkl/anime-marks": { pushSimklAnimeMarks: async () => {} },
       "@/lib/settings": { useSettings: () => ({ settings: {} }) },
       "../helpers": { airedOnly },
       "./anime-season-key": { animeSeasonKey },
@@ -413,6 +414,7 @@ test("PMDB resolver and targeted history preserve a verified single-season absol
     },
     "@/lib/providers/anime-mapping": {},
     "@/lib/providers/tmdb/tmdb-client": {},
+    "@/lib/settings/tmdb-key": { getTmdbKey: () => "" },
   });
   const target = await resolvePmdbEpisodeTarget("kitsu:43247", {
     season: 1,
