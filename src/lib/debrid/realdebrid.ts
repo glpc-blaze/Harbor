@@ -1,6 +1,6 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { createLibraryCache } from "./library-cache";
-import { matchEpisodeFileIndex, type EpisodeHint } from "@/lib/streams/episode-file";
+import { isSeriesHint, pickEpisodeFile, type EpisodeHint } from "@/lib/streams/episode-file";
 import {
   hashFromMagnet,
   magnetFromHash,
@@ -105,15 +105,21 @@ export function createRealDebrid(apiKey: string): DebridStore {
     let info: DebridResult<RdTorrentInfo> | null = null;
     let selected = false;
     let effIdx = fileIdx;
-    const ensureIdx = (files: RdFile[]): number | undefined => {
-      if (effIdx == null && hint) {
-        const mi = matchEpisodeFileIndex(
-          files.map((f) => f.path),
-          hint,
-        );
-        if (mi >= 0) effIdx = mi;
+    let idxChecked = false;
+    const ensureIdx = (
+      files: RdFile[],
+    ): { ok: true; idx: number | undefined } | { ok: false; code: string } => {
+      if (!idxChecked && isSeriesHint(hint)) {
+        const pick = pickEpisodeFile(files, fileIdx, hint, {
+          name: (f) => f.path,
+          size: (f) => f.bytes,
+          isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+        });
+        if (!pick.ok) return pick;
+        effIdx = files.indexOf(pick.file);
       }
-      return effIdx;
+      idxChecked = true;
+      return { ok: true, idx: effIdx };
     };
 
     for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
@@ -129,7 +135,12 @@ export function createRealDebrid(apiKey: string): DebridStore {
         return { ok: false, code: "magnet-error", status: 0 };
       }
       if ((status === "magnet_conversion" || status === "waiting_files_selection") && !selected) {
-        const fileIds = pickRdFiles(info.data.files, ensureIdx(info.data.files));
+        const idx = ensureIdx(info.data.files);
+        if (!idx.ok) {
+          await delEmpty(`/torrents/delete/${id}`, signal);
+          return { ok: false, code: idx.code, status: 0 };
+        }
+        const fileIds = pickRdFiles(info.data.files, idx.idx);
         if (fileIds.length === 0) {
           await delEmpty(`/torrents/delete/${id}`, signal);
           return { ok: false, code: "no-video-file", status: 0 };
@@ -168,7 +179,9 @@ export function createRealDebrid(apiKey: string): DebridStore {
 
     const links = info.data.links ?? [];
     if (links.length === 0) return { ok: false, code: "no-link", status: 0 };
-    const linkIdx = pickLinkIndex(info.data.files, ensureIdx(info.data.files ?? []), links.length);
+    const idx = ensureIdx(info.data.files ?? []);
+    if (!idx.ok) return { ok: false, code: idx.code, status: 0 };
+    const linkIdx = pickLinkIndex(info.data.files, idx.idx, links.length);
     const link = links[linkIdx];
 
     const u = await postForm<RdUnrestrict>("/unrestrict/link", { link }, signal);

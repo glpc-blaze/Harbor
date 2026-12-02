@@ -904,6 +904,8 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "Chọn ổ đĩa còn nhiều chỗ trống. Harbor chỉ ghi vào thư mục con của riêng nó.",
   "Disk cache folder": "Thư mục bộ nhớ đệm trên đĩa",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor không tìm thấy tệp của tập này trong nguồn này. Hãy chọn nguồn khác.",
 };
 
 export default settingsRefinements;
