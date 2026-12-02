@@ -1,3 +1,4 @@
+import { DmReplyPreview } from "./dm-reply-preview";
 import { DmImage } from "./dm-image";
 import {
   useCallback,
@@ -288,6 +289,10 @@ export function DmThread({
         dm.outbox.filter((message) => message.conversationId === conversationId),
       ).reverse(),
     [messages, dm.outbox, conversationId],
+  );
+  const messagesById = useMemo(
+    () => new Map(ordered.map((message) => [message.id, message])),
+    [ordered],
   );
   const hasMessages = ordered.length > 0;
   useEffect(() => {
@@ -657,6 +662,12 @@ export function DmThread({
               const showDay = dmDay(prev?.at) !== dmDay(message.at);
               const mine = message.mine;
               const editing = editingId === message.id;
+              const parent = message.reply && messagesById.get(message.reply.id);
+              const reply = message.reply && {
+                ...message.reply,
+                deleted: message.reply.deleted || parent?.deleted,
+                share: parent ? parent.share : message.reply.share,
+              };
               return (
                 <div key={message.clientId ?? message.id} id={`dm-message-${message.id}`}>
                   {showDay && (
@@ -747,26 +758,16 @@ export function DmThread({
                           <span className="italic opacity-70">{t("Message deleted")}</span>
                         ) : (
                           <>
-                            {message.reply && (
-                              <button
-                                type="button"
-                                className="mb-2 block w-full border-s-2 border-current/40 ps-2 text-start text-xs opacity-80"
-                                onClick={() => {
-                                  void openReply(message.reply!.id);
-                                }}
-                              >
-                                <span className="block font-semibold" dir="auto">
-                                  {message.reply.senderName || t("Reply")}
-                                </span>
-                                <span className="line-clamp-2 whitespace-pre-wrap" dir="auto">
-                                  {message.reply.deleted
-                                    ? t("Message deleted")
-                                    : message.reply.body}
-                                </span>
-                              </button>
+                            {reply && (
+                              <div className="mb-2">
+                                <DmReplyPreview
+                                  reply={reply}
+                                  onJump={() => void openReply(reply.id)}
+                                />
+                              </div>
                             )}
                             {message.share && <ShareCard share={message.share} />}
-                            {message.image && <DmImage image={message.image} />}
+                            {message.image && <DmImage image={message.image} visible={visible} />}
                             {message.body && (
                               <p
                                 dir="auto"
@@ -913,15 +914,16 @@ export function DmThread({
 
       <div className="shrink-0 border-t border-edge-soft p-2">
         {replying && (
-          <div className="mb-2 flex items-start gap-2 rounded-lg bg-elevated p-2 text-xs">
-            <div className="min-w-0 flex-1">
-              <span className="block font-semibold" dir="auto">
-                {replying.sender?.displayName ?? t("Reply")}
-              </span>
-              <span className="line-clamp-2" dir="auto">
-                {replying.body || replying.share?.title || (replying.image ? t("Image") : "")}
-              </span>
-            </div>
+          <div className="mb-2 flex items-center gap-2">
+            <DmReplyPreview
+              reply={{
+                id: replying.id,
+                senderName: replying.sender?.displayName,
+                body: replying.body || replying.share?.title || (replying.image ? t("Image") : ""),
+                share: replying.share,
+                deleted: replying.deleted,
+              }}
+            />
             <button
               type="button"
               title={t("Cancel reply")}

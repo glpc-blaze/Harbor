@@ -59,7 +59,7 @@ export type DmMessage = {
   sender: DmSender | null;
   image?: { url: string; width: number; height: number };
   clientId?: string;
-  reply?: { id: string; body?: string; senderName?: string; deleted?: boolean };
+  reply?: { id: string; body?: string; senderName?: string; deleted?: boolean; share?: DmShare };
   delivery?: "queued" | "sending" | "sent" | "failed" | "uncertain";
 };
 
