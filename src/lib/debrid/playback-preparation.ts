@@ -49,6 +49,7 @@ function preparationKey(
     clientId(debrid),
     hash,
     stream.fileIdx ?? "",
+    stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? "",
     hint?.season ?? "",
     hint?.episode ?? "",
   ].join("|");
