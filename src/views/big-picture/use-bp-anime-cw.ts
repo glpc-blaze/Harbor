@@ -11,6 +11,7 @@ import { isCwDismissed, useCwDismissVersion } from "@/lib/cw-dismiss";
 import { animeCwIdsVersion, subscribeAnimeCwIds } from "@/lib/anime-cw-ids";
 import { dedupeAnimeCw, warmCwAnimeIdentities } from "@/lib/cw-anime-identity";
 import { sortCwFinal } from "@/lib/cw-order";
+import { reconcileCompletedMovies } from "@/lib/cw-movie-completion";
 import { publishResumeStates } from "@/lib/hover-preview/store";
 import {
   listLocalCwMerged,
@@ -28,6 +29,7 @@ import {
   ANIME_CLOUD_ID,
   cwSortKey,
   isAnimeCwItem,
+  isCwAdvanceSource,
   isCwMember,
   library,
   type LibraryItem,
@@ -169,9 +171,9 @@ export function useBpAnimeCwBase(): BpAnimeCwBase {
     void cwVersion;
     void animeDetectVer;
     void animeIdsVersion;
-    const sorted = pool
-      .filter((i) => {
-        if (!isCwMember(i)) return false;
+    const sorted = reconcileCompletedMovies(pool)
+      .rows.filter((i) => {
+        if (!isCwMember(i) && !isCwAdvanceSource(i)) return false;
         if (!i.local && !isAnimeCwItem(i)) return false;
         if (isCwDismissed(i)) return false;
         return true;

@@ -212,6 +212,7 @@ import { discardIdleTrailerVideo } from "@/lib/trailer-video";
 import { resolveTrailerCandidates } from "@/lib/trailer-resolver";
 import { notifyTrackerStatusChanged } from "@/lib/tracker-status-events";
 import { SeriesEpisodes } from "./detail/series-episodes";
+import { nextEpisodeAfter } from "@/lib/series-episodes";
 import { CinemetaEpisodes } from "./detail/cinemeta-episodes";
 import { AnimeEpisodes } from "./detail/anime-episodes";
 import type { SeasonArt, SeasonArtSelection } from "./detail/anime-episodes/anime-season-art";
@@ -1185,6 +1186,8 @@ function DetailContent({
                   curSeasonObj.episodeCount > 0;
                 let nextSeason = latest.season;
                 let nextEpisode = latest.episode + 1;
+                // Only the season's episode count proves a next episode exists; at the finale or with an unknown count keep the finished checkpoint.
+                let hasNextEpisode = hasSeasonBoundary;
 
                 if (
                   hasSeasonBoundary &&
@@ -1194,28 +1197,33 @@ function DetailContent({
                   const nextSeasonObj = detail?.seasons?.find(
                     (s) => s.seasonNumber === latest.season! + 1,
                   );
-                  if (nextSeasonObj) {
+                  // A season summary without a known episode count does not prove its episode 1 exists yet.
+                  if (nextSeasonObj && (nextSeasonObj.episodeCount ?? 0) > 0) {
                     nextSeason = nextSeasonObj.seasonNumber;
                     nextEpisode = 1;
+                  } else {
+                    hasNextEpisode = false;
                   }
                 }
 
-                const immediateInProgress = matches.find(
-                  (m) => m.season === nextSeason && m.episode === nextEpisode,
-                );
-                if (
-                  immediateInProgress &&
-                  (immediateInProgress.progress_seconds || 0) <
-                    (immediateInProgress.duration_seconds || 1) * 0.9
-                ) {
-                  latest = immediateInProgress;
-                } else {
-                  latest = {
-                    ...latest,
-                    season: nextSeason,
-                    episode: nextEpisode,
-                    progress_seconds: 0,
-                  };
+                if (hasNextEpisode) {
+                  const immediateInProgress = matches.find(
+                    (m) => m.season === nextSeason && m.episode === nextEpisode,
+                  );
+                  if (
+                    immediateInProgress &&
+                    (immediateInProgress.progress_seconds || 0) <
+                      (immediateInProgress.duration_seconds || 1) * 0.9
+                  ) {
+                    latest = immediateInProgress;
+                  } else {
+                    latest = {
+                      ...latest,
+                      season: nextSeason,
+                      episode: nextEpisode,
+                      progress_seconds: 0,
+                    };
+                  }
                 }
               }
             }
@@ -2185,12 +2193,25 @@ function DetailContent({
       candidates.push(nuvioEpisodeProgress);
     }
 
+    const now = Date.now();
     const orderedVideos = (cinemetaFull?.videos ?? [])
-      .map((v) => ({ season: v.season ?? 1, episode: v.episode ?? v.number ?? 0 }))
-      .filter((v) => v.season >= 1 && v.episode >= 1)
+      .map((v) => ({
+        season: v.season ?? 1,
+        episode: v.episode ?? v.number ?? 0,
+        released: v.released ?? v.firstAired,
+      }))
+      .filter((v) => {
+        if (v.season < 1 || v.episode < 1) return false;
+        const at = v.released ? Date.parse(v.released) : NaN;
+        // An announced but unreleased episode is not resumable yet.
+        return !Number.isFinite(at) || at <= now;
+      })
+      .map(({ season, episode }) => ({ season, episode }))
       .sort((a, b) => a.season - b.season || a.episode - b.episode);
     const orderedFromDetail: Array<{ season: number; episode: number }> = [];
-    if (orderedVideos.length === 0 && detail?.seasons) {
+    // Counts are a fallback only when no video list exists; rebuilding from counts would bring back an unaired listed episode.
+    const hasVideoMetadata = (cinemetaFull?.videos?.length ?? 0) > 0;
+    if (!hasVideoMetadata && detail?.seasons) {
       for (const s of detail.seasons) {
         if (s.seasonNumber >= 1 && s.episodeCount) {
           for (let ep = 1; ep <= s.episodeCount; ep++) {
@@ -2266,7 +2287,7 @@ function DetailContent({
         if (highestWatchedIdx >= 0 && highestWatchedIdx + 1 < allOrdered.length) {
           return allOrdered[highestWatchedIdx + 1];
         }
-        return { season: top.season, episode: top.episode };
+        // A stored checkpoint missing from the metadata list (an S01E11 hint) is not playable; fall through to the metadata-backed branches.
       }
     }
 
@@ -2448,46 +2469,72 @@ function DetailContent({
           const tb = b.updated_at ? Date.parse(b.updated_at) : 0;
           return tb - ta;
         });
-        let matched = matches[0];
-        if (
-          matched &&
-          typeof matched.season === "number" &&
-          typeof matched.episode === "number" &&
-          matched.season >= 1 &&
-          matched.episode >= 1
-        ) {
+        const now = Date.now();
+        const hasVideoMetadata = (cinemetaFull?.videos?.length ?? 0) > 0;
+        const metadataEpisodes = (cinemetaFull?.videos ?? []).flatMap((video) => {
+          const season = video.season ?? 0;
+          const episode = video.episode ?? video.number ?? 0;
+          if (season < 1 || episode < 1) return [];
+          const releasedRaw = video.released ?? video.firstAired;
+          const released = releasedRaw ? Date.parse(releasedRaw) : NaN;
+          // An announced but unreleased episode is not playable yet.
+          return Number.isFinite(released) && released > now ? [] : [{ season, episode }];
+        });
+        const coordsOf = (row: (typeof matches)[number]) =>
+          typeof row.season === "number" &&
+          typeof row.episode === "number" &&
+          row.season >= 1 &&
+          row.episode >= 1
+            ? { season: row.season, episode: row.episode }
+            : null;
+        const isListed = (coords: { season: number; episode: number }) =>
+          !hasVideoMetadata ||
+          metadataEpisodes.some((e) => e.season === coords.season && e.episode === coords.episode);
+        // A cloud row can hint at a missing episode: with metadata only a released listed episode plays, without it only a row the user started.
+        let matched: (typeof matches)[number] | undefined;
+        if (hasVideoMetadata) {
+          matched = matches.find((row) => {
+            const coords = coordsOf(row);
+            return coords != null && isListed(coords) && (row.progress_seconds || 0) > 0;
+          });
+          matched ??= matches.find((row) => {
+            const coords = coordsOf(row);
+            return coords != null && isListed(coords);
+          });
+        } else {
+          matched = matches.find((row) => {
+            const coords = coordsOf(row);
+            return coords != null && (row.progress_seconds || 0) > 0;
+          });
+        }
+        let launchCoords = matched ? coordsOf(matched) : null;
+        if (matched && launchCoords) {
           const dur = matched.duration_seconds || 1;
           const isFinished = matched.progress_seconds > dur * 0.9;
           if (isFinished) {
-            const subsequent = matches.find((m) => {
-              if (
-                m.season == null ||
-                m.episode == null ||
-                matched.season == null ||
-                matched.episode == null
-              )
-                return false;
-              return (
-                m.season > matched.season ||
-                (m.season === matched.season && m.episode > matched.episode)
-              );
-            });
-            if (
-              subsequent &&
-              typeof subsequent.season === "number" &&
-              typeof subsequent.episode === "number"
-            ) {
-              matched = subsequent;
+            // Only the real episode list proves another episode exists; without it only a later row the user started may stand in, never episode + 1.
+            if (hasVideoMetadata) {
+              const next = nextEpisodeAfter(metadataEpisodes, launchCoords);
+              if (next) launchCoords = next;
             } else {
-              matched = { ...matched, episode: matched.episode + 1 };
+              const subsequent = matches.find((m) => {
+                const coords = coordsOf(m);
+                return (
+                  coords != null &&
+                  (coords.season > launchCoords!.season ||
+                    (coords.season === launchCoords!.season &&
+                      coords.episode > launchCoords!.episode)) &&
+                  (m.progress_seconds || 0) > 0
+                );
+              });
+              const next = subsequent ? coordsOf(subsequent) : null;
+              if (next) launchCoords = next;
             }
           }
-          const launchSeason = matched.season ?? 1;
-          const launchEpisode = matched.episode ?? 1;
           await launch({
-            season: launchSeason,
-            episode: launchEpisode,
-            name: episodeName(launchSeason, launchEpisode),
+            season: launchCoords.season,
+            episode: launchCoords.episode,
+            name: episodeName(launchCoords.season, launchCoords.episode),
           });
           return;
         }
@@ -2519,6 +2566,29 @@ function DetailContent({
           if (item) break;
         }
       }
+      // Last resort: the first released episode; a list with only future episodes has nothing playable, so air dates still apply.
+      const releasedNow = Date.now();
+      const firstReleased = (cinemetaFull?.videos ?? [])
+        .map((video) => ({
+          season: video.season ?? 0,
+          episode: video.episode ?? video.number ?? 0,
+          released: video.released ?? video.firstAired,
+        }))
+        .filter((video) => {
+          if (video.season < 1 || video.episode < 1) return false;
+          const at = video.released ? Date.parse(video.released) : NaN;
+          return !Number.isFinite(at) || at <= releasedNow;
+        })
+        .sort((a, b) => a.season - b.season || a.episode - b.episode)[0];
+      if (firstReleased) {
+        await launch({
+          season: firstReleased.season,
+          episode: firstReleased.episode,
+          name: episodeName(firstReleased.season, firstReleased.episode),
+        });
+        return;
+      }
+      if ((cinemetaFull?.videos?.length ?? 0) > 0) return;
       await launch({ season: 1, episode: 1, name: episodeName(1, 1) });
     },
     [

@@ -958,6 +958,22 @@ export async function fetchEpisodeList(
   return completeList(await getNonStandardEpisodes(meta), opts.requireComplete);
 }
 
+/** The first listed episode strictly after `from`, crossing seasons even when `from` is not listed; null at the finale. */
+export function nextEpisodeAfter(
+  eps: PlayEpisode[],
+  from: { season: number; episode: number },
+): PlayEpisode | null {
+  let best: PlayEpisode | null = null;
+  for (const e of eps) {
+    if (e.season < 1) continue;
+    const after = e.season > from.season || (e.season === from.season && e.episode > from.episode);
+    if (!after) continue;
+    if (!best || e.season < best.season || (e.season === best.season && e.episode < best.episode))
+      best = e;
+  }
+  return best;
+}
+
 export function nextUnwatchedAfter(
   eps: PlayEpisode[],
   from: { season: number; episode: number },

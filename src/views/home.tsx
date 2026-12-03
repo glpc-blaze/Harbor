@@ -86,9 +86,14 @@ import {
   warmCwAnimeIdentities,
 } from "@/lib/cw-anime-identity";
 import { sortCwFinal } from "@/lib/cw-order";
+import { isFurther } from "@/lib/cw-dedupe";
 import { buildCwShareSnapshot } from "@/lib/cw-share-snapshot";
 import { copyText } from "@/lib/clipboard-text";
-import { reconcileCompletedMovies, movieCompletionAliasWarmRows, isCompletedMovieCheckpoint } from "@/lib/cw-movie-completion";
+import {
+  reconcileCompletedMovies,
+  movieCompletionAliasWarmRows,
+  isCompletedMovieCheckpoint,
+} from "@/lib/cw-movie-completion";
 import { cwCacheOwnerKey } from "@/lib/cw-derived-caches";
 import {
   cwAnimeVersion,
@@ -105,6 +110,7 @@ import {
   cwSortKey,
   episodeFromVideoId,
   isAnimeCwItem,
+  isCwAdvanceSource,
   isCwMember,
   libraryIfChanged,
   type LibraryItem,
@@ -781,18 +787,34 @@ export function Home({
     if (isNuvioProvider) return;
     const pool = [
       ...(!hideSharedCw && settings.cwSources.library
-        ? items.filter((i) => !ANIME_CLOUD_ID.test(i._id)) : []),
+        ? items.filter((i) => !ANIME_CLOUD_ID.test(i._id))
+        : []),
       ...localCwItems.filter((i) => i.external !== "nuvio"),
     ];
-    if (!hideSharedCw) pool.push(...externalCw.filter((row) =>
-      row.external === "trakt" ? settings.cwSources.trakt :
-      row.external === "simkl" ? settings.cwSources.simkl :
-      row.external === "publicmetadb" ? settings.cwSources.publicmetadb : false));
+    if (!hideSharedCw)
+      pool.push(
+        ...externalCw.filter((row) =>
+          row.external === "trakt"
+            ? settings.cwSources.trakt
+            : row.external === "simkl"
+              ? settings.cwSources.simkl
+              : row.external === "publicmetadb"
+                ? settings.cwSources.publicmetadb
+                : false,
+        ),
+      );
     const candidates = movieCompletionAliasWarmRows(pool);
     if (candidates.length > 0)
       void warmCwAnimeIdentities(candidates, { tmdbKey: settings.tmdbKey }).catch(() => {});
-  }, [items, externalCw, localCwItems, hideSharedCw, isNuvioProvider,
-      settings.cwSources, settings.tmdbKey]);
+  }, [
+    items,
+    externalCw,
+    localCwItems,
+    hideSharedCw,
+    isNuvioProvider,
+    settings.cwSources,
+    settings.tmdbKey,
+  ]);
 
   const continueWatching = useMemo(() => {
     const disabledSources = new Set<string>();
@@ -810,6 +832,8 @@ export function Home({
         // Completion evidence from an enabled tracker must remain in the pool
         // until the older local/IMDb/TMDB checkpoint is reconciled.
         if (isCompletedMovieCheckpoint(i)) return true;
+        // A finished series checkpoint is advancement input, never a static card: keep it so the worker resolves it; display hides it meanwhile.
+        if (i.type === "series") return true;
         const offset = i.state?.timeOffset ?? 0;
         const dur = i.state?.duration ?? 0;
         if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
@@ -818,13 +842,39 @@ export function Home({
       return true;
     });
 
+    // Local checkpoints are a source too, since the Nuvio cloud row can lag: a further episode wins, a same-episode pause only when newer.
+    const eligibleExternal: LibraryItem[] = [];
+    const externalByKey = new Map<string, LibraryItem>();
+    for (const i of externalAllowed) {
+      // Only an eligible external checkpoint may suppress the local fallback; a dismissed or filtered row must not hide a valid local one.
+      if (isCwDismissed(i)) continue;
+      if (!isCwMember(i) && !isCwAdvanceSource(i)) continue;
+      if ((settings.animeOnlyInAnimeRoom || settings.hideContent.anime) && isAnimeCwItem(i))
+        continue;
+      eligibleExternal.push(i);
+      for (const key of [i._id, i._id.replace(/^(series|movie|tmdb):/, ""), ...(i.altIds ?? [])])
+        if (!externalByKey.has(key)) externalByKey.set(key, i);
+    }
+    const rankOf = (i: LibraryItem): number =>
+      (i.state?.season ?? 0) * 100000 + (i.state?.episode ?? 0);
+    const suppressedExternal = new Set<LibraryItem>();
+    const localSources = localCwItems.filter((i) => {
+      if (i.type !== "series" || (i.state?.timeOffset ?? 0) <= 0) return false;
+      const keys = [i._id, i._id.replace(/^(series|movie|tmdb):/, ""), ...(i.altIds ?? [])];
+      const ext = keys.map((key) => externalByKey.get(key)).find(Boolean);
+      if (!ext) return true;
+      const localWins = rankOf(i) > rankOf(ext) || (rankOf(i) === rankOf(ext) && isFurther(i, ext));
+      if (localWins) suppressedExternal.add(ext);
+      return localWins;
+    });
+    const effectiveExternal = eligibleExternal.filter((i) => !suppressedExternal.has(i));
     const cwBase = isNuvioProvider
-      ? externalAllowed
+      ? [...effectiveExternal, ...localSources]
       : hideSharedCw
         ? []
         : [
             ...(settings.cwSources.library ? items.filter((i) => !ANIME_CLOUD_ID.test(i._id)) : []),
-            ...externalAllowed.filter((i) => i.external !== "nuvio"),
+            ...effectiveExternal.filter((i) => i.external !== "nuvio"),
           ];
     // A finished movie must remain in the source pool long enough to veto an
     // OLDER incomplete checkpoint (including one under a verified IMDb/TMDB
@@ -832,13 +882,13 @@ export function Home({
     const cwPool = isNuvioProvider
       ? cwBase
       : [...cwBase, ...localCwItems.filter((i) => i.external !== "nuvio")];
-    const eligible = reconcileCompletedMovies(cwPool).rows
-      .filter(
+    const eligible = reconcileCompletedMovies(cwPool)
+      .rows.filter(
         (i) =>
           (i.type as string) !== "other" &&
           !i._id.startsWith("iptv:") &&
           !isCwDismissed(i) &&
-          isCwMember(i) &&
+          (isCwMember(i) || isCwAdvanceSource(i)) &&
           (!isNuvioProvider ? i.external !== "nuvio" : true) &&
           !((settings.animeOnlyInAnimeRoom || settings.hideContent.anime) && isAnimeCwItem(i)),
       )
@@ -916,6 +966,8 @@ export function Home({
         if (disabledSources.has(i.external)) return false;
         if (i.external === "simkl" || i.external === "trakt" || i.external === "publicmetadb") {
           if (i.upNext || i.waitingForAir || i.caughtUp) return true;
+          // Finished series checkpoints stay available as advancement inputs.
+          if (i.type === "series") return true;
           const offset = i.state?.timeOffset ?? 0;
           const dur = i.state?.duration ?? 0;
           if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
@@ -1027,15 +1079,24 @@ export function Home({
 
   const copyCurrentCw = useCallback(async (): Promise<boolean> => {
     const sources = {
-      library: !isNuvioProvider && !hideSharedCw && settings.cwSources.library
-        ? items.filter((item) => !ANIME_CLOUD_ID.test(item._id)) : [],
+      library:
+        !isNuvioProvider && !hideSharedCw && settings.cwSources.library
+          ? items.filter((item) => !ANIME_CLOUD_ID.test(item._id))
+          : [],
       local: isNuvioProvider ? [] : localCwItems.filter((item) => item.external !== "nuvio"),
       external: externalCw.filter((item) =>
-        item.external === "nuvio" ? isNuvioProvider :
-          !isNuvioProvider && !hideSharedCw &&
-          (item.external === "simkl" ? settings.cwSources.simkl :
-            item.external === "trakt" ? settings.cwSources.trakt :
-              item.external === "publicmetadb" ? settings.cwSources.publicmetadb : false)),
+        item.external === "nuvio"
+          ? isNuvioProvider
+          : !isNuvioProvider &&
+            !hideSharedCw &&
+            (item.external === "simkl"
+              ? settings.cwSources.simkl
+              : item.external === "trakt"
+                ? settings.cwSources.trakt
+                : item.external === "publicmetadb"
+                  ? settings.cwSources.publicmetadb
+                  : false),
+      ),
       manual: isNuvioProvider ? [] : manualWatchedLibraryItems(),
     };
     const snapshot = buildCwShareSnapshot({
@@ -1057,9 +1118,16 @@ export function Home({
     });
     return copyText(JSON.stringify(snapshot, null, 2));
   }, [
-    items, localCwItems, externalCw, continueWatching, cwItems,
-    isNuvioProvider, hideSharedCw, settings.cwSources,
-    settings.accountProvider, settings.cwPerProfile,
+    items,
+    localCwItems,
+    externalCw,
+    continueWatching,
+    cwItems,
+    isNuvioProvider,
+    hideSharedCw,
+    settings.cwSources,
+    settings.accountProvider,
+    settings.cwPerProfile,
   ]);
 
   useEffect(() => {

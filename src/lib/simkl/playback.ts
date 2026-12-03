@@ -90,7 +90,8 @@ function buildItem(
 
 async function toLibraryItem(raw: RawSession): Promise<LibraryItem | null> {
   const pct = Math.min(100, Math.max(0, raw.progress ?? 0));
-  if (pct < 1 || pct > 98) return null;
+  if (pct < 1) return null;
+  // Completed items are forwarded even at 100%: a finished series is the advancement seed and a finished movie is completion evidence.
   const when = raw.paused_at ?? raw.watched_at ?? new Date(0).toISOString();
 
   if (raw.movie) {
@@ -216,22 +217,29 @@ function dropLegacySimklPlaybackCache(): void {
 
 function isValidSimklPlaybackItem(item: LibraryItem): boolean {
   if (!item || item.external !== "simkl" || !item.state) return false;
-  if (item.upNext || item.waitingForAir) {
-    // A cached anchor must not outlive the same recency cap used for a live
-    // fetch; old Watching entries otherwise reappear from the offline cache.
-    const lastWatched = Date.parse(item.state.lastWatched ?? "");
+  const recent = (): boolean => {
+    const lastWatched = Date.parse(item.state?.lastWatched ?? "");
     return (
       Number.isFinite(lastWatched) &&
       lastWatched > 0 &&
       Date.now() - lastWatched <= SIMKL_WATCHING_MAX_AGE_MS
     );
+  };
+  if (item.upNext || item.waitingForAir) {
+    // A cached anchor keeps the live fetch's recency cap, or stale Watching entries would reappear from the offline cache.
+    return recent();
   }
   const offset = item.state.timeOffset ?? 0;
   const dur = item.state.duration ?? 0;
-  if (offset <= 0 || (item.state.flaggedWatched ?? 0) > 0) return false;
-  if (dur > 0 && offset / dur >= watchedThresholdForId(item._id, item.isAnime, 90) / 100)
-    return false;
-  return true;
+  const finishRatio = watchedThresholdForId(item._id, item.isAnime, 90) / 100;
+  // Keep a completed series checkpoint so the offline cache can still advance it; the display layer never renders it as a resume card.
+  const seriesCheckpoint =
+    item.type === "series" && (item.state.season ?? 0) >= 1 && (item.state.episode ?? 0) >= 1;
+  const completed = dur > 0 ? offset / dur >= finishRatio : (item.state.flaggedWatched ?? 0) > 0;
+  if (completed && (seriesCheckpoint || item.type === "movie")) return recent();
+  if (offset <= 0) return false;
+  if (dur > 0) return offset / dur < finishRatio;
+  return false;
 }
 
 export function readCachedSimklPlaybackItems(): LibraryItem[] {

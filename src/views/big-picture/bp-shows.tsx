@@ -24,7 +24,7 @@ const VISIBLE_ROWS = 60;
 
 export function BpShows({ onSelect }: { onSelect: (m: Meta) => void }) {
   const { rows, hero, runtimeTitleKeys, loading, failed, retry } = useBpShows();
-  const cwPool = useBpCwAdvance(useMobileCw(CW_POOL));
+  const cwPool = useBpCwAdvance(useMobileCw(CW_POOL, true));
   const cwReady = useMobileCwReady();
   const t = useBpT();
   const grid = useBpRowGrid();

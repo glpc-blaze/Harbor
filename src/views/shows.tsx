@@ -29,6 +29,7 @@ import { useSettings } from "@/lib/settings";
 import {
   ANIME_CLOUD_ID,
   isAnimeCwItem,
+  isCwAdvanceSource,
   isCwMember,
   library,
   type LibraryItem,
@@ -193,7 +194,7 @@ export function Shows({ active = true }: { active?: boolean }) {
           (i) =>
             i.type === "series" &&
             !ANIME_CLOUD_ID.test(i._id) &&
-            isCwMember(i) &&
+            (isCwMember(i) || isCwAdvanceSource(i)) &&
             !isCwDismissed(i),
         ),
       ).slice(0, 16),

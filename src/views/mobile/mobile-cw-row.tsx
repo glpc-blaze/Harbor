@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { providerMappedEpisode } from "@/lib/cw-anime-episode";
 import { resolveCwAnimeVideo } from "@/lib/cw-anime-video";
 import { dedupeCwItems } from "@/lib/cw-dedupe";
+import { isCompletedMovieCheckpoint, reconcileCompletedMovies } from "@/lib/cw-movie-completion";
 import { sortCwFinal } from "@/lib/cw-order";
 import { useInViewport } from "@/lib/visibility";
 import { anyProfileSharesStremioWith, useProfiles } from "@/lib/profiles";
@@ -39,7 +40,9 @@ import {
   cwSortKey,
   episodeFromVideoId,
   isAnimeCwItem,
+  isCwAdvanceSource,
   isCwMember,
+  isFinishedSeriesCheckpoint,
   library,
   libraryMetaType,
   type LibraryItem,
@@ -109,7 +112,7 @@ export function useMobileCwReady(): boolean {
   );
 }
 
-export function useMobileCw(limit = 14): LibraryItem[] {
+export function useMobileCw(limit = 14, includeAdvanceSources = false): LibraryItem[] {
   const { authKey } = useAuth();
   const { settings } = useSettings();
   const { activeProfile, profiles } = useProfiles();
@@ -195,6 +198,10 @@ export function useMobileCw(limit = 14): LibraryItem[] {
       if (hideSharedCw) return false;
       if (i.external === "simkl" || i.external === "trakt" || i.external === "publicmetadb") {
         if (i.upNext || i.waitingForAir || i.caughtUp) return true;
+        // Completed movie evidence must reach reconciliation before display.
+        if (isCompletedMovieCheckpoint(i)) return true;
+        // Finished series checkpoints must reach the Big Picture and mobile advancer; they stay hidden until their successor resolves.
+        if (i.type === "series") return true;
         const offset = i.state?.timeOffset ?? 0;
         const dur = i.state?.duration ?? 0;
         if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
@@ -211,22 +218,25 @@ export function useMobileCw(limit = 14): LibraryItem[] {
             ...(settings.cwSources.library ? items.filter((i) => !ANIME_CLOUD_ID.test(i._id)) : []),
             ...externalAllowed.filter((i) => i.external !== "nuvio"),
           ];
-    const merged = [
+    const merged = reconcileCompletedMovies([
       ...base,
       ...listLocalCwMerged(isNuvioProvider ? false : hideSharedCw)
-        .filter((e) => isNuvioProvider || localCwSourceEnabled(e, settings.cwSources))
+        // A zero-offset Nuvio row is a Next Up guess that only arrives through the verified external cache; local progress merges at once.
+        .filter((e) =>
+          isNuvioProvider ? e.positionMs > 0 : localCwSourceEnabled(e, settings.cwSources),
+        )
         .map((e) =>
           isNuvioProvider
             ? { ...localToLibraryItem(e), external: "nuvio" as const }
             : localToLibraryItem(e),
         ),
-    ]
-      .filter(
+    ])
+      .rows.filter(
         (i) =>
           (i.type as string) !== "other" &&
           !i._id.startsWith("iptv:") &&
           !isCwDismissed(i) &&
-          isCwMember(i) &&
+          (isCwMember(i) || (includeAdvanceSources && isCwAdvanceSource(i))) &&
           !(hideAnime && isAnimeCwItem(i)),
       )
       .map((i) => ({ i, k: cwSortKey(i) }))
@@ -240,6 +250,7 @@ export function useMobileCw(limit = 14): LibraryItem[] {
     dismissVersion,
     animeIdsVersion,
     limit,
+    includeAdvanceSources,
     hideAnime,
     hideSharedCw,
     activeProfile?.id,
@@ -300,7 +311,7 @@ export function MobileCwRow({
   onOpenDetail,
 }: {
   items: LibraryItem[];
-  onOpenDetail: (m: Meta) => void;
+  onOpenDetail: (m: Meta, episode?: { season: number; episode: number } | null) => void;
 }) {
   const t = useT();
   const { settings } = useSettings();
@@ -370,7 +381,7 @@ function MobileCwCard({
 }: {
   item: LibraryItem;
   logo?: string;
-  onOpenDetail: (m: Meta) => void;
+  onOpenDetail: (m: Meta, episode?: { season: number; episode: number } | null) => void;
   onDismiss: () => void;
 }) {
   const t = useT();
@@ -384,6 +395,12 @@ function MobileCwCard({
   const inView = useInViewport(cardRef);
   const ep = episodeInfo(item);
   const mapped = useMappedCwEpisode(item, ep, inView);
+  // Timers, caught-up cards and finished checkpoints are not playable resume targets; only in-progress or verified next-up cards are.
+  const playableEpisode =
+    ep && !item.caughtUp && !item.waitingForAir && !isFinishedSeriesCheckpoint(item)
+      ? { season: ep.season, episode: ep.episode }
+      : null;
+  const openDetail = () => onOpenDetail(meta, playableEpisode);
   const sub =
     item.type !== "movie" && ep
       ? isAnimeCwItem(item)
@@ -400,7 +417,7 @@ function MobileCwCard({
         <button
           type="button"
           ref={cardRef}
-          onClick={() => onOpenDetail(meta)}
+          onClick={openDetail}
           aria-label={t("View {title}", { title: item.name })}
           className="relative block aspect-[16/9] w-full overflow-hidden rounded-[16px] bg-surface text-start ring-1 ring-edge-soft/50 transition-transform duration-150 active:scale-[0.97]"
         >
@@ -468,7 +485,7 @@ function MobileCwCard({
       </div>
       <button
         type="button"
-        onClick={() => onOpenDetail(meta)}
+        onClick={openDetail}
         aria-label={t("View {title}", { title: item.name })}
         className="mt-1.5 line-clamp-1 w-full text-start text-[13px] font-medium text-ink-muted"
       >

@@ -420,6 +420,7 @@ function advanceHarness(
     "@/lib/nuvio/nuvio-client": { getNuvioAccountId: () => null },
     "@/lib/cw-display-snapshot": {
       cwDisplayOwnerKey: () => "dismiss-harness",
+      cwEpisodeListScope: () => "dismiss-harness",
       restoreCwDisplaySnapshot: () => ({ advanced: new Map(), removed: new Set(), extra: [] }),
       saveCwDisplaySnapshot: () => {},
     },

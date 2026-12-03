@@ -74,6 +74,7 @@ test("a synthetic TVDB slot never reads the page entry's own numbering", () => {
 test("the anime episode list shows rows Simkl has as watched", () => {
   const manualWatchedState = () => undefined;
   const progress = load("src/lib/episode-progress.ts", {
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
     "@/lib/manual-watched": {
       manualWatchedState,
       createManualWatchedReader: () => manualWatchedState,
@@ -123,6 +124,7 @@ test("the anime episode list shows rows Simkl has as watched", () => {
 
 test("a Simkl mark on a row mapped to other IMDb coordinates still shows as watched", () => {
   const progress = load("src/lib/episode-progress.ts", {
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
     "@/lib/manual-watched": {
       manualWatchedState: () => undefined,
       createManualWatchedReader: () => () => undefined,

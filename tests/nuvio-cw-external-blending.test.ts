@@ -302,7 +302,7 @@ test("Toggling Trakt progress OFF immediately drops cards synchronously", () => 
   assert.equal(cw[0]._id, "tt0903747", "Nuvio card must be preserved");
 });
 
-test("Simkl and Trakt in Nuvio mode exclude finished items while supporting in-progress and next up", async () => {
+test("Simkl and Trakt in Nuvio mode keep finished series as advance inputs while excluding unstarted items", async () => {
   const h = fixture(true, true);
   // Stale unstarted Simkl show without upNext (timeOffset: 0, upNext: false)
   const unstartedSimkl = {
@@ -341,8 +341,26 @@ test("Simkl and Trakt in Nuvio mode exclude finished items while supporting in-p
     ...makeItem("nuvio", "tt004", "Nuvio Next Up", 1, 2, "2026-10-22T12:00:00Z", 0, 1000),
     upNext: true,
   };
+  // A finished movie is movie-completion evidence, not an episode advance input.
+  const finishedMovie: LibraryItem = {
+    ...makeItem("simkl", "tt006", "Finished Movie", 1, 1, "2026-10-22T12:00:00Z", 950, 1000),
+    type: "movie",
+    state: {
+      ...makeItem("simkl", "tt006", "Finished Movie", 1, 1, "2026-10-22T12:00:00Z", 950, 1000)
+        .state!,
+      season: undefined,
+      episode: undefined,
+      video_id: undefined,
+    },
+  };
 
-  h.providers.simkl = async () => [unstartedSimkl, finishedSimkl, inProgressSimkl, simklNextUp];
+  h.providers.simkl = async () => [
+    unstartedSimkl,
+    finishedSimkl,
+    inProgressSimkl,
+    simklNextUp,
+    finishedMovie,
+  ];
   h.setNuvioItems([nuvioNextUp]);
 
   h.api.setExternalCwSources({ trakt: false, simkl: true, nuvio: true });
@@ -354,5 +372,12 @@ test("Simkl and Trakt in Nuvio mode exclude finished items while supporting in-p
   assert.ok(ids.has("tt003"), "In-progress Simkl card must be present");
   assert.ok(ids.has("tt005"), "Simkl next up card must be present");
   assert.ok(!ids.has("tt001"), "Unstarted non-upNext Simkl item must NOT enter Continue Watching");
-  assert.ok(!ids.has("tt002"), "Finished Simkl item must NOT enter Continue Watching");
+  assert.ok(
+    ids.has("tt002"),
+    "A finished series checkpoint must stay in the pool so the advancer can resolve its successor",
+  );
+  assert.ok(
+    ids.has("tt006"),
+    "A finished movie stays in the source pool as completion evidence; display eligibility drops it",
+  );
 });

@@ -200,7 +200,7 @@ test("Simkl prefers paused_at while retaining legacy watched_at compatibility", 
   );
 });
 
-test("Simkl still excludes unstarted and finished sessions", async () => {
+test("Simkl excludes only unstarted sessions; completed items stay as evidence", async () => {
   const h = playback(
     [0, 45, 99, 100].map((progress, index) => ({
       progress,
@@ -211,9 +211,56 @@ test("Simkl still excludes unstarted and finished sessions", async () => {
   const items = (await h.api.fetchSimklPlaybackItems()).items;
   assert.deepEqual(
     items.map((item) => item._id),
-    ["tt1234561"],
+    ["tt1234561", "tt1234562", "tt1234563"],
+    "a completed movie is completion evidence, not a display card",
   );
-  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes.length, 3);
+});
+
+test("Simkl keeps a finished series checkpoint as an advancement input", async () => {
+  const storage = new Map<string, string>();
+  const pausedAt = "2026-09-29T10:30:00.000Z";
+  const h = playback(
+    [
+      {
+        progress: 100,
+        paused_at: pausedAt,
+        show: { title: "Finished show", ids: { imdb: "tt1234567" } },
+        episode: { season: 1, episode: 4 },
+      },
+      {
+        progress: 95,
+        paused_at: pausedAt,
+        show: { title: "Nearly finished show", ids: { imdb: "tt7654321" } },
+        episode: { season: 2, episode: 6 },
+      },
+      {
+        progress: 100,
+        paused_at: pausedAt,
+        movie: { title: "Finished movie", ids: { imdb: "tt9999999" } },
+      },
+    ],
+    undefined,
+    { storage },
+  );
+  h.setSession({ username: "acct-a", accessToken: "a" });
+  const items = (await h.api.fetchSimklPlaybackItems()).items;
+  assert.deepEqual(
+    items.filter((item) => item.type === "series").map((item) => item.state?.video_id),
+    ["tt1234567:1:4", "tt7654321:2:6"],
+    "finished series stay for advancement",
+  );
+  assert.ok(
+    items.some((item) => item.type === "movie" && item._id === "tt9999999"),
+    "a finished movie stays as completion evidence",
+  );
+  const cached = h.api.readCachedSimklPlaybackItems();
+  assert.deepEqual(
+    cached.filter((item) => item.type === "series").map((item) => item.state?.video_id),
+    ["tt1234567:1:4", "tt7654321:2:6"],
+    "the offline cache must keep the same advancement inputs",
+  );
+  assert.ok(cached.some((item) => item.type === "movie" && item._id === "tt9999999"));
 });
 
 test("Simkl keeps the anime-native id and entry-relative coords for a mal-only node", async () => {
