@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { X } from "lucide-react";
 import { playerShortcutGroups } from "@/lib/player/shortcut-groups";
-import { createHotkeyMatcher, effectiveBinding, formatBindingForDisplay } from "@/lib/hotkeys";
+import {
+  createHotkeyMatcher,
+  effectiveBinding,
+  formatBindingForDisplay,
+  formatHotkeyBinding,
+} from "@/lib/hotkeys";
 import { useT } from "@/lib/i18n";
 import { tvFocus } from "@/lib/keyboard-navigation";
 import { useSettings } from "@/lib/settings";
@@ -123,7 +128,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
                           dir="ltr"
                           className="rounded-[6px] border border-edge-soft bg-elevated px-1.5 py-0.5 font-mono text-[11.5px] text-ink"
                         >
-                          {formatBindingForDisplay(item.binding)}
+                          {formatHotkeyBinding(item.id, item.binding)}
                         </kbd>
                       </dd>
                     </div>

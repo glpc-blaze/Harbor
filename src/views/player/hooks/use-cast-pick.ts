@@ -22,6 +22,7 @@ import type { RememberedDevice } from "@/lib/cast/device-settings";
 import { useDebridClients } from "@/lib/debrid/registry";
 import { t } from "@/lib/i18n";
 import type { PlayerBridge, PlayerSnapshot, TrackInfo } from "@/lib/player/bridge";
+import { readMpvEmbeddedAudioOrdinal } from "@/lib/player/mpv-properties";
 import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import type { Settings } from "@/lib/settings";
 import type { PlayerSrc } from "@/lib/view";
@@ -318,7 +319,14 @@ export function useCastPick(params: {
         resolveCastMedia(snap, castChoices, settings, device),
         swapped,
       );
-      const audioTrackOrdinal = media.audioTrackOrdinal;
+      // A snapshot that missed a track-list update shows no audio track selected; mpv still knows which one plays.
+      const followsPlayer =
+        !swapped &&
+        castChoices.audioChoice === "auto" &&
+        !snap.audioTracks.some((track) => track.selected);
+      const audioTrackOrdinal = followsPlayer
+        ? ((await readMpvEmbeddedAudioOrdinal()) ?? undefined)
+        : media.audioTrackOrdinal;
       const burnSub = media.subtitle;
       const forceTranscode = castNeedsConversion(resolved.kind, isLiveIptv, media, picture);
       // Any conversion (burning in subtitles, audio work, or one Harbor starts itself) keeps to

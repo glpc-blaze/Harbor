@@ -1585,8 +1585,6 @@ const personalization: Record<string, string> = {
   "Which audio and subtitle languages rank first in stream lists.":
     "Yayın listelerinde hangi ses ve altyazı dillerinin ilk sıralarda yer alacağı.",
   "Which order": "Sıralama",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "Beta güncellemeleri açıkken Harbor, bir sonraki denetiminde en yeni derlemeyi yeniden sunar. Önceki bir sürümde kalmak için yukarıdan beta güncellemelerini kapatın.",
   "While you watch": "İzlerken",
   "Who can join": "Kimler katılabilir?",
   "Who keeps the lights on, what Harbor is built on, and where to put money if you want to.":

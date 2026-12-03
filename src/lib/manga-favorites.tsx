@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useProfiles } from "./profiles";
 import { setItemWithRecoveryDetailed, type StorageWriteResult } from "./storage-recovery";
+import { syncDurableStore } from "./durable-store";
 import { setMangaInLibrary } from "./manga/api";
 import { dedupeMangaFavorites } from "./manga/favorites-cleanup";
 import { notifyMangaLibraryChanged } from "./manga/library-events";
@@ -262,4 +263,5 @@ export function removeMangaFavorites(pid: string): void {
   } catch {
     return;
   }
+  syncDurableStore();
 }

@@ -742,6 +742,124 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "设置侧边栏使用独立的图标集，并非由 Abiyyu 绘制。",
   "Controller button glyphs:": "控制器按钮图标：",
+  "Previous season": "上一季",
+  "Next season": "下一季",
+  "Jump to the next unwatched episode": "跳到下一集未看剧集",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "打开剧集或切换季时，将剧集列表滚动到第一集未看的剧集。",
+  "Loading releases…": "正在加载发布信息…",
+  "Checking {done} of {total} titles": "已检查 {done}/{total} 部作品",
+  "Undo skip": "撤销跳过",
+  "Hide Undo skip": "隐藏“撤销跳过”",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "在显示“撤销跳过”时，回到上一次跳过之前的位置。",
+  "Skip intro / credits": "跳过片头 / 片尾",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "跳过正在播放的片头、回顾、片尾或广告。",
+  "Auto-skip": "自动跳过",
+  Recaps: "回顾",
+  Credits: "片尾",
+  "Injected ads": "插入的广告",
+  "Scroll over the speed button to change speed": "在速度按钮上滚动以调整速度",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "向上滚动加快播放，向下滚动减慢播放，每次按上方的速度步长调整。",
+  Resumed: "已继续",
+  "Speed pop-up": "速度弹出框",
+  "Speed pop-up while watching": "观看时显示速度弹窗",
+  "Speed pop-up position": "速度弹窗位置",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "通过快捷键或速度菜单更改播放速度时显示当前速度。",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "此遥控器尚未配对。请在电脑上的 Harbor 设置中重新扫描二维码。",
+  "Pair {name} with this Harbor?": "要将 {name} 与此 Harbor 配对吗？",
+  "Type this code on that computer. Only pair computers you trust.":
+    "请在那台电脑上输入此代码。只与你信任的电脑配对。",
+  "Another computer": "另一台电脑",
+  "Paired computers": "已配对的电脑",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "这些电脑已与此 Harbor 配对，可以通过 Play on 向它发送作品。",
+  "No computer has paired with this Harbor yet.": "还没有电脑与此 Harbor 配对。",
+  "This theme's script is turned off": "此主题的脚本已关闭",
+  "This theme's script is running": "此主题的脚本正在运行",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "主题脚本可以完全访问 Harbor 和你的文件。只运行你信任的主题的脚本。",
+  "Run this theme's script": "运行此主题的脚本",
+  "Turn off script": "关闭脚本",
+  "Previous channel (Live TV)": "上一个频道（直播电视）",
+  "Stop GIF recording": "停止录制 GIF",
+  "Save the last {n} seconds": "保存最近 {n} 秒",
+  "Clip length": "片段时长",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "“保存视频片段”从当前位置往前保留的秒数。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "按片段时长保存视频最近的几秒，生成带声音的片段，可选择是否带字幕。保存到 Pictures/Harbor。",
+  "Cycle subtitles backward": "反向切换字幕",
+  "Cycle through subtitle tracks in reverse order.": "按相反顺序切换字幕轨道。",
+  "Set loop start (A)": "设置循环起点 (A)",
+  "Mark where the A-B loop starts.": "标记 A-B 循环的起点。",
+  "Set loop end (B)": "设置循环终点 (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "标记 A-B 循环的终点，之后在两点之间重复播放。",
+  "Clear the A-B loop and play on normally.": "清除 A-B 循环并正常继续播放。",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "点击任意快捷键即可更改。录入时按 Esc 取消。Shift 也会区分，因此 K 和 Shift+K 可以执行不同操作。",
+  "A-B loop": "A-B 循环",
+  "Looping {a} – {b}": "循环 {a} – {b}",
+  "Start set at {a}": "起点 {a}",
+  "Show stats": "显示统计信息",
+  "Hide stats": "隐藏统计信息",
+  "Open search": "打开搜索",
+  "Open or close the search overlay.": "打开或关闭搜索。",
+  "Next room": "下一个分区",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "转到侧边栏的下一个分区。播放器打开时不可用。",
+  "Previous room": "上一个分区",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "转到侧边栏的上一个分区。播放器打开时不可用。",
+  "Go to room 1-9": "转到分区 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "按住此修饰键并按 1-9 可打开侧边栏中的对应分区。修改时，按住想用的修饰键再按任意数字，或按 Delete 关闭。播放器打开时不可用。",
+  "Toggle window fullscreen": "切换窗口全屏",
+  "Make Harbor's window fill the screen, or restore it.": "让 Harbor 窗口铺满屏幕，或恢复原状。",
+  "Toggle memory monitor": "切换内存监视器",
+  "Show or hide the memory and cache monitor.": "显示或隐藏内存和缓存监视器。",
+  "Show test error page": "显示测试错误页",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "用示例错误打开 Harbor 的错误页，查看其外观。",
+  "Jump through video 0-9": "视频跳转 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "按 0-9 跳到视频的对应十分之一处（0 为开头，5 为中间）。修改时，按住想用的修饰键再按任意数字，或按 Delete 关闭。",
+  "Write a chat message": "写聊天消息",
+  "Open the watch-party chat box (in a Together room).":
+    "打开一起看的聊天框（在 Together 房间中）。",
+  "Enter or exit fullscreen while reading.": "阅读时进入或退出全屏。",
+  "Press {key}": "按 {key}",
+  "Press a modifier + digit…": "请按修饰键 + 数字…",
+  Developer: "开发者",
+  "Jump to {time}": "跳转到 {time}",
+  "Start set": "已设起点",
+  "End set": "已设终点",
+  "Checking GitHub for a newer build.": "正在检查 GitHub 上是否有新版本。",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor 会在 GitHub 上检查新版本并就地安装更新。只有在你选择后才会安装，忽略的更新也不会再次提醒。",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor 会在下次检查时再次提供最新版本。忽略该更新即可继续使用较早的版本。",
+  "Disk cache": "磁盘缓存",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "将串流缓冲到磁盘上的文件夹，而不是内存。适合内存较小的电脑或大型 Remux。关闭时仍在内存中缓冲。",
+  "Cache streams on disk": "在磁盘上缓存串流",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv 会将缓冲的视频写入缓存文件夹，直到达到大小上限。Harbor 关闭时会清空该文件夹，关闭此选项时会将其删除。重新开始播放时生效。",
+  "Cache size limit": "缓存大小上限",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "单个视频缓存可使用的最大磁盘空间（前后合计）。",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "请选择剩余空间充足的驱动器。Harbor 只会在自己的子文件夹中写入。",
+  "Disk cache folder": "磁盘缓存文件夹",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor 未能在此来源中找到这一集的文件。请选择其他来源。",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "你的 Debrid 服务无法从此来源提供所选文件。请选择其他来源。",
 };
 
 export default settingsRefinements;

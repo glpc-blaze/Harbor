@@ -153,6 +153,14 @@ export function DetailTab() {
 
         <SettingGroup label={t("Browsing")}>
           <ToggleRow
+            label={t("Jump to the next unwatched episode")}
+            sub={t(
+              "Scroll the episode list to the first episode you have not watched when you open a show or change season.",
+            )}
+            value={settings.episodeAutoScroll}
+            onChange={(v) => update({ episodeAutoScroll: v })}
+          />
+          <ToggleRow
             label={t("Show episode Jump button")}
             sub={t(
               "Show a floating shortcut to jump to an episode in long lists. Automatically hides during playback.",

@@ -257,7 +257,8 @@ test("a cast load tells the native side what the player knows of the picture", a
   const sent: Array<Record<string, unknown>> = [];
   const invoke = async (command: string, args: Record<string, unknown>) => {
     assert.equal(command, "cast_load");
-    sent.push(args);
+    assert.deepEqual(Object.keys(args), ["args"]);
+    sent.push(args.args as Record<string, unknown>);
     return { stream: "direct", summary: null };
   };
   const exports: { castLoad?: (opts: Record<string, unknown>) => Promise<{ ok: boolean }> } = {};

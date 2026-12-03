@@ -90,7 +90,7 @@ async fn find_python() -> Result<Python, String> {
         cmd.kill_on_drop(true);
         #[cfg(windows)]
         cmd.creation_flags(0x0800_0000);
-        if let Ok(Ok(output)) = tokio::time::timeout(Duration::from_secs(4), cmd.output()).await {
+        if let Ok(Ok(output)) = tokio::time::timeout(Duration::from_secs(4), crate::child_pipe::output(&mut cmd)).await {
             if output.status.success() && output.stdout.starts_with(b"3") {
                 return Ok(Python {
                     program: name.into(),
@@ -130,7 +130,7 @@ fn base_command(python: &Python) -> Command {
 }
 
 async fn output(mut cmd: Command, timeout_sec: u64) -> Result<std::process::Output, String> {
-    let result = tokio::time::timeout(Duration::from_secs(timeout_sec), cmd.output())
+    let result = tokio::time::timeout(Duration::from_secs(timeout_sec), crate::child_pipe::output(&mut cmd))
         .await
         .map_err(|_| "moonshine-worker-timeout")?
         .map_err(|_| "moonshine-worker-unavailable")?;

@@ -14,6 +14,7 @@ import {
 } from "@/lib/manual-watched";
 import { useHiddenEpisodes } from "@/lib/hidden-episodes";
 import type { Meta } from "@/lib/cinemeta";
+import { absoluteNumberFor, seasonOffsets } from "@/lib/episode-absolute";
 import { episodeSearchVideos } from "@/lib/episode-search";
 import { getEpisodeProgress, resumeDefaultSeason } from "@/lib/episode-progress";
 import { scrollToDataEp } from "@/lib/episode-scroll";
@@ -56,6 +57,8 @@ import { useSeriesTvdbStills } from "./series-episodes/use-series-tvdb-stills";
 import { TvdbOrderPanel } from "./series-episodes/tvdb-order-panel";
 import { SeasonExplorer } from "./season-explorer";
 import { useSeasonExplorerView } from "./use-season-explorer";
+import { SeasonStepper, pickerStepKeys } from "./season-stepper";
+import { useEpisodeAutoScroll, type AutoScrollTarget } from "./use-episode-auto-scroll";
 
 export function SeriesEpisodes({
   meta,
@@ -250,16 +253,23 @@ export function SeriesEpisodes({
     false,
     !!settings.tvdbKey,
   );
+  const offsets = useMemo(
+    () => seasonOffsets(seasons.map((s) => [s.seasonNumber, s.episodeCount] as const)),
+    [seasons],
+  );
   const enrichedEpisodes = useMemo(() => {
-    if (Object.keys(tvdbStills).length === 0) return enrichedBase;
+    const hasStills = Object.keys(tvdbStills).length > 0;
     return enrichedBase.map((ep) => {
-      if (ep.stillPath || ep.stillUrl) return ep;
+      const absoluteNumber =
+        ep.absoluteNumber ?? absoluteNumberFor(offsets, ep.seasonNumber, ep.episodeNumber);
+      const withAbs = absoluteNumber != null ? { ...ep, absoluteNumber } : ep;
+      if (!hasStills || ep.stillPath || ep.stillUrl) return withAbs;
       const img =
         tvdbStills[`s${ep.seasonNumber}e${ep.episodeNumber}`] ??
         tvdbStills[`abs${ep.episodeNumber}`];
-      return img ? { ...ep, stillUrl: img } : ep;
+      return img ? { ...withAbs, stillUrl: img } : withAbs;
     });
-  }, [enrichedBase, tvdbStills]);
+  }, [enrichedBase, tvdbStills, offsets]);
 
   const searchedSeasonCache = useRef<Map<number, Episode[]>>(new Map());
   const [searchedEpisodes, setSearchedEpisodes] = useState<Episode[]>([]);
@@ -539,6 +549,8 @@ export function SeriesEpisodes({
                 ? ep.overviewEnLanguage
                 : "und",
       };
+      const abs = arcActive ? undefined : ordering?.absByEpId.get(ep.id);
+      if (ep.absoluteNumber == null && abs != null) next = { ...next, absoluteNumber: abs };
       if (ep.imdbRating == null) {
         const r =
           orderedImdbRatings.get(`${ep.seasonNumber}:${ep.episodeNumber}`) ??
@@ -557,6 +569,8 @@ export function SeriesEpisodes({
     preferredVideos,
     metadataLanguage,
     tvId,
+    arcActive,
+    ordering,
   ]);
   const visibleOrderedEps = useMemo(
     () =>
@@ -574,14 +588,22 @@ export function SeriesEpisodes({
   const activeSeason = seasons.find((s) => s.seasonNumber === active);
 
   useEffect(() => {
-    if (scrolledRef.current) return;
+    if (settings.episodeAutoScroll || scrolledRef.current) return;
     if (resumeEpisode == null || resumeSeason == null || active !== resumeSeason) return;
     if (loading || enrichedEpisodes.length === 0) return;
     scrolledRef.current = true;
     scrollToDataEp(scrollRef.current, resumeEpisode, { center: true });
-  }, [resumeEpisode, resumeSeason, active, loading, enrichedEpisodes.length, scrollRef]);
+  }, [
+    settings.episodeAutoScroll,
+    resumeEpisode,
+    resumeSeason,
+    active,
+    loading,
+    enrichedEpisodes.length,
+    scrollRef,
+  ]);
 
-  const { progressByEp, spoilerFor, allWatched } = useEpisodeProgressMap({
+  const { progressByEp, nextUpEp, spoilerFor, allWatched } = useEpisodeProgressMap({
     episodes: enrichedEpisodes,
     metaId: meta.id,
     traktKey,
@@ -592,6 +614,57 @@ export function SeriesEpisodes({
     mwVersion,
     settings,
   });
+  const autoScrollTarget = useMemo<AutoScrollTarget>(() => {
+    // Manual watched marks live outside React; their version must recompute the target.
+    void mwVersion;
+    const list = altActive ? visibleOrderedEps : visibleEpisodes;
+    const idx = list.findIndex((ep) =>
+      altActive
+        ? !getEpisodeProgress(
+            meta.id,
+            ep.seasonNumber,
+            ep.episodeNumber,
+            ep.runtime,
+            traktKey,
+            traktWatched,
+            stremioWatched,
+            undefined,
+            simklWatched,
+            undefined,
+            undefined,
+            undefined,
+            pmdbWatched,
+          ).watched
+        : ep.episodeNumber === nextUpEp,
+    );
+    if (idx < 0) return null;
+    return { episode: list[idx].episodeNumber, first: idx === 0 };
+  }, [
+    altActive,
+    visibleOrderedEps,
+    visibleEpisodes,
+    nextUpEp,
+    meta.id,
+    traktKey,
+    traktWatched,
+    stremioWatched,
+    simklWatched,
+    pmdbWatched,
+    mwVersion,
+  ]);
+  const markPicked = useEpisodeAutoScroll({
+    scrollRef,
+    scopeKey: meta.id,
+    seasonKey: altActive ? `${source}:${picker.activeKey}` : String(active),
+    target: autoScrollTarget,
+    ready: altActive
+      ? !orderedLoading && visibleOrderedEps.length > 0
+      : !loading && visibleEpisodes.length > 0,
+  });
+  const selectSeason = (key: string) => {
+    markPicked();
+    picker.onSelect(key);
+  };
   const markSeason = useMarkSeason({ meta, active, enrichedEpisodes, simklConnected });
   const downloadEpisodes = useMemo(
     () =>
@@ -639,7 +712,7 @@ export function SeriesEpisodes({
           data={explorer}
           background={meta.background}
           activeKey={picker.activeKey}
-          onSelect={picker.onSelect}
+          onSelect={selectSeason}
         />
       )}
       <div data-scroll-anchor="detail-episodes" className="flex items-start justify-between gap-4">
@@ -696,23 +769,37 @@ export function SeriesEpisodes({
             }}
           />
           {panelActive ? (
-            <TvdbOrderPanel
-              items={explorer.items}
+            <SeasonStepper
+              keys={pickerStepKeys(picker.items)}
               activeKey={picker.activeKey}
-              onSelect={picker.onSelect}
-              orderTypes={orderTypesEff}
-              activeType={settings.tvdbSeasonType}
-              onSelectType={(v) => update({ tvdbSeasonType: v as typeof settings.tvdbSeasonType })}
-            />
-          ) : (
-            (picker.items.length > 1 || arcAvailable) && (
-              <SeasonArcPicker
+              onSelect={selectSeason}
+            >
+              <TvdbOrderPanel
                 items={explorer.items}
                 activeKey={picker.activeKey}
-                onSelect={picker.onSelect}
-                mode={arcAvailable ? mode : undefined}
-                onModeChange={arcAvailable ? setMode : undefined}
+                onSelect={selectSeason}
+                orderTypes={orderTypesEff}
+                activeType={settings.tvdbSeasonType}
+                onSelectType={(v) =>
+                  update({ tvdbSeasonType: v as typeof settings.tvdbSeasonType })
+                }
               />
+            </SeasonStepper>
+          ) : (
+            (picker.items.length > 1 || arcAvailable) && (
+              <SeasonStepper
+                keys={pickerStepKeys(picker.items)}
+                activeKey={picker.activeKey}
+                onSelect={selectSeason}
+              >
+                <SeasonArcPicker
+                  items={explorer.items}
+                  activeKey={picker.activeKey}
+                  onSelect={selectSeason}
+                  mode={arcAvailable ? mode : undefined}
+                  onModeChange={arcAvailable ? setMode : undefined}
+                />
+              </SeasonStepper>
             )
           )}
         </div>
@@ -780,6 +867,7 @@ export function SeriesEpisodes({
               videos={cinemetaVideos}
               season={active}
               imdbRatings={imdbRatings}
+              offsets={offsets}
               watchedFor={(ep) =>
                 getEpisodeProgress(
                   meta.id,

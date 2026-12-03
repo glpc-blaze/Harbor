@@ -18,6 +18,10 @@ export type HotkeyId =
   | "playerPip"
   | "playerSubtitleCycle"
   | "playerSubtitleCycleAlt"
+  | "playerSubtitleCycleBack"
+  | "playerLoopStart"
+  | "playerLoopEnd"
+  | "playerLoopClear"
   | "playerAudioCycle"
   | "playerSubSizeDown"
   | "playerSubSizeUp"
@@ -33,6 +37,8 @@ export type HotkeyId =
   | "playerRtxHdrToggle"
   | "playerRtxVsrToggle"
   | "playerCrop"
+  | "playerSkipSegment"
+  | "playerUndoSkip"
   | "playerPanscanUp"
   | "playerPanscanDown"
   | "playerScreenshot"
@@ -57,6 +63,16 @@ export type HotkeyId =
   | "globalUiScaleReset"
   | "globalSearchFocus"
   | "globalSettingsOpen"
+  | "globalSearchOverlay"
+  | "globalRoomNext"
+  | "globalRoomPrev"
+  | "globalRoomDigits"
+  | "globalWindowFullscreen"
+  | "globalMemoryMonitor"
+  | "globalTestError"
+  | "playerChatCompose"
+  | "playerJumpDigits"
+  | "mangaFullscreen"
   | "mangaMatch";
 
 export type HotkeyDef = {
@@ -84,6 +100,63 @@ export const HOTKEYS: HotkeyDef[] = [
     label: "Open settings",
     description: "Open Harbor's settings outside playback.",
     defaultBinding: "ctrl+s",
+  },
+  {
+    id: "globalSearchOverlay",
+    scope: "Global",
+    group: "Navigation",
+    label: "Open search",
+    description: "Open or close the search overlay.",
+    defaultBinding: "ctrl+k",
+  },
+  {
+    id: "globalRoomNext",
+    scope: "Global",
+    group: "Navigation",
+    label: "Next room",
+    description: "Go to the next room in the sidebar. Off while the player is open.",
+    defaultBinding: "ctrl+Tab",
+  },
+  {
+    id: "globalRoomPrev",
+    scope: "Global",
+    group: "Navigation",
+    label: "Previous room",
+    description: "Go to the previous room in the sidebar. Off while the player is open.",
+    defaultBinding: "ctrl+shift+Tab",
+  },
+  {
+    id: "globalRoomDigits",
+    scope: "Global",
+    group: "Navigation",
+    label: "Go to room 1-9",
+    description:
+      "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.",
+    defaultBinding: "ctrl",
+  },
+  {
+    id: "globalWindowFullscreen",
+    scope: "Global",
+    group: "Interface",
+    label: "Toggle window fullscreen",
+    description: "Make Harbor's window fill the screen, or restore it.",
+    defaultBinding: "F11",
+  },
+  {
+    id: "globalMemoryMonitor",
+    scope: "Global",
+    group: "Developer",
+    label: "Toggle memory monitor",
+    description: "Show or hide the memory and cache monitor.",
+    defaultBinding: "ctrl+shift+m",
+  },
+  {
+    id: "globalTestError",
+    scope: "Global",
+    group: "Developer",
+    label: "Show test error page",
+    description: "Open Harbor's error page with a sample error, to check how it looks.",
+    defaultBinding: "ctrl+shift+e",
   },
   {
     id: "globalUiScaleUp",
@@ -159,6 +232,22 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultBinding: "i",
   },
   {
+    id: "playerSkipSegment",
+    scope: "Player",
+    group: "Playback",
+    label: "Skip intro / credits",
+    description: "Skip the intro, recap, credits or ad that is playing now.",
+    defaultBinding: "k",
+  },
+  {
+    id: "playerUndoSkip",
+    scope: "Player",
+    group: "Playback",
+    label: "Undo skip",
+    description: "Jump back to where you were before the last skip, while Undo skip is showing.",
+    defaultBinding: "alt+k",
+  },
+  {
     id: "playerCrop",
     scope: "Player",
     group: "Playback",
@@ -205,7 +294,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Playback",
     label: "Save video clip",
     description:
-      "Save the last 30 seconds as a video clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.",
+      "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.",
     defaultBinding: "c",
   },
   {
@@ -331,6 +420,39 @@ export const HOTKEYS: HotkeyDef[] = [
     description: "Seek to the last half second.",
     defaultBinding: "End",
   },
+  {
+    id: "playerJumpDigits",
+    scope: "Player",
+    group: "Seeking",
+    label: "Jump through video 0-9",
+    description:
+      "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.",
+    defaultBinding: "none",
+  },
+  {
+    id: "playerLoopStart",
+    scope: "Player",
+    group: "Seeking",
+    label: "Set loop start (A)",
+    description: "Mark where the A-B loop starts.",
+    defaultBinding: "shift+i",
+  },
+  {
+    id: "playerLoopEnd",
+    scope: "Player",
+    group: "Seeking",
+    label: "Set loop end (B)",
+    description: "Mark where the A-B loop ends; playback then repeats between the two marks.",
+    defaultBinding: "shift+o",
+  },
+  {
+    id: "playerLoopClear",
+    scope: "Player",
+    group: "Seeking",
+    label: "Clear A-B loop",
+    description: "Clear the A-B loop and play on normally.",
+    defaultBinding: "shift+l",
+  },
 
   {
     id: "playerVolumeUp",
@@ -372,6 +494,14 @@ export const HOTKEYS: HotkeyDef[] = [
     label: "Cycle subtitles (alt)",
     description: "A second binding for the same action so muscle memory survives.",
     defaultBinding: "c",
+  },
+  {
+    id: "playerSubtitleCycleBack",
+    scope: "Player",
+    group: "Tracks",
+    label: "Cycle subtitles backward",
+    description: "Cycle through subtitle tracks in reverse order.",
+    defaultBinding: "shift+s",
   },
   {
     id: "playerAudioCycle",
@@ -437,6 +567,14 @@ export const HOTKEYS: HotkeyDef[] = [
     label: "Previous channel",
     description: "Jump back to the last live channel you watched (live TV only).",
     defaultBinding: "h",
+  },
+  {
+    id: "playerChatCompose",
+    scope: "Player",
+    group: "Navigation",
+    label: "Write a chat message",
+    description: "Open the watch-party chat box (in a Together room).",
+    defaultBinding: "t",
   },
 
   {
@@ -533,6 +671,14 @@ export const HOTKEYS: HotkeyDef[] = [
   },
 
   {
+    id: "mangaFullscreen",
+    scope: "Manga",
+    group: "Reader",
+    label: "Toggle fullscreen",
+    description: "Enter or exit fullscreen while reading.",
+    defaultBinding: "f",
+  },
+  {
     id: "mangaMatch",
     scope: "Manga",
     group: "Reader",
@@ -551,9 +697,10 @@ function bindingForKey(
   modifiers: { ctrl: boolean; shift: boolean; alt: boolean; meta: boolean },
 ): string {
   const mods: string[] = [];
+  // Letters are stored lowercase, so Caps Lock never changes a binding and Shift+K is its own key.
   const isLetter = key.length === 1 && /[a-zA-Z]/.test(key);
   if (modifiers.ctrl) mods.push("ctrl");
-  if (modifiers.shift && !isLetter) mods.push("shift");
+  if (modifiers.shift) mods.push("shift");
   if (modifiers.alt) mods.push("alt");
   if (modifiers.meta) mods.push("meta");
   if (key === " ") key = "Space";
@@ -568,6 +715,11 @@ export function eventToBinding(e: KeyboardEvent): string {
     alt: e.altKey,
     meta: e.metaKey,
   });
+}
+
+/** The binding a press would have without Shift, for actions that use Shift as a step-size modifier. */
+export function eventToUnshiftedBinding(e: KeyboardEvent): string {
+  return bindingForKey(e.key, { ctrl: e.ctrlKey, shift: false, alt: e.altKey, meta: e.metaKey });
 }
 
 export function isModifierOnly(e: KeyboardEvent): boolean {
@@ -595,8 +747,113 @@ function bindingOverride(id: HotkeyId, overrides: Record<string, string>): strin
   return typeof override === "string" && override.length > 0 ? override : undefined;
 }
 
+// Digit groups store only their modifier ("none", "ctrl", "ctrl+shift" or "off"); the digit comes from the key press.
+const DIGIT_GROUPS = new Set<HotkeyId>(["playerJumpDigits", "globalRoomDigits"]);
+export const DIGIT_GROUP_OFF = "off";
+const NO_MODIFIER = "none";
+
+export function digitGroup(id: HotkeyId): boolean {
+  return DIGIT_GROUPS.has(id);
+}
+
+/** The modifier a capture key press picks for a digit group, or null while only a modifier is held. */
+export function digitModifier(e: KeyboardEvent): string | null {
+  if (/^[0-9]$/.test(e.key) || /^Digit[0-9]$/.test(e.code ?? "")) {
+    const binding = bindingForKey("0", {
+      ctrl: e.ctrlKey,
+      shift: e.shiftKey,
+      alt: e.altKey,
+      meta: e.metaKey,
+    });
+    return binding === "0" ? NO_MODIFIER : binding.slice(0, -2);
+  }
+  if (e.key === "Delete" || e.key === "Backspace") return DIGIT_GROUP_OFF;
+  return null;
+}
+
+/** The digit 0-9 a press triggers for a digit group bound to `modifier`, or null. */
+export function digitFromEvent(e: KeyboardEvent, modifier: string): number | null {
+  if (!modifier || modifier === DIGIT_GROUP_OFF) return null;
+  const match = /^Digit([0-9])$/.exec(e.code ?? "") ?? /^([0-9])$/.exec(e.key);
+  if (!match) return null;
+  const binding = bindingForKey(match[1], {
+    ctrl: e.ctrlKey,
+    shift: e.shiftKey,
+    alt: e.altKey,
+    meta: e.metaKey,
+  });
+  const wanted = modifier === NO_MODIFIER ? match[1] : `${modifier}+${match[1]}`;
+  return binding === wanted ? Number(match[1]) : null;
+}
+
+function expand(id: HotkeyId, binding: string): string[] {
+  if (!binding || binding === DIGIT_GROUP_OFF) return [];
+  if (!digitGroup(id)) return [binding];
+  const digits = id === "globalRoomDigits" ? "123456789" : "0123456789";
+  return [...digits].map((d) => (binding === NO_MODIFIER ? d : `${binding}+${d}`));
+}
+
+/** Whether two bindings share a key press, counting each digit a digit group covers. */
+export function bindingsOverlap(
+  a: HotkeyId,
+  aBinding: string,
+  b: HotkeyId,
+  bBinding: string,
+): boolean {
+  const left = expand(a, aBinding);
+  return expand(b, bBinding).some((key) => left.includes(key));
+}
+
+/** Overrides for windows that run without SettingsProvider (PiP, video PiP), read from the settings mirror on each press. */
+export function storedHotkeyOverrides(): Record<string, string> {
+  try {
+    const parsed = JSON.parse(localStorage.getItem("harbor.settings") ?? "{}") as {
+      hotkeys?: unknown;
+    };
+    const hotkeys = parsed.hotkeys;
+    return hotkeys && typeof hotkeys === "object" ? (hotkeys as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The player hotkey a press matches, for players outside the main view that reuse its keys. */
+export function matchPlayerKey(
+  e: KeyboardEvent,
+  overrides: Record<string, string>,
+  ids: readonly HotkeyId[],
+): HotkeyId | null {
+  const binding = eventToBinding(e);
+  return ids.find((id) => effectiveBinding(id, overrides) === binding) ?? null;
+}
+
+/** Global keys stay live inside the player, so the two scopes share one key space. */
+export function sharesKeys(a: HotkeyScope, b: HotkeyScope): boolean {
+  return a === b || (a !== "Manga" && b !== "Manga");
+}
+
 export function effectiveBinding(id: HotkeyId, overrides: Record<string, string>): string {
-  return bindingOverride(id, overrides) ?? HOTKEY_MAP[id].defaultBinding;
+  const own = bindingOverride(id, overrides);
+  if (own) return own;
+  const def = HOTKEY_MAP[id];
+  // Digit groups run last in the player, so one digit taken by another action never disables the rest.
+  if (digitGroup(id)) return def.defaultBinding;
+  // A key the user picked for another action wins over a default, so a new default never steals it.
+  const claimed = Object.entries(overrides).some(
+    ([other, binding]) =>
+      other !== id &&
+      other in HOTKEY_MAP &&
+      sharesKeys(HOTKEY_MAP[other as HotkeyId].scope, def.scope) &&
+      bindingsOverlap(id, def.defaultBinding, other as HotkeyId, binding),
+  );
+  return claimed ? "" : def.defaultBinding;
+}
+
+export function formatHotkeyBinding(id: HotkeyId, binding: string): string {
+  if (!digitGroup(id)) return formatBindingForDisplay(binding);
+  if (!binding || binding === DIGIT_GROUP_OFF) return formatBindingForDisplay("");
+  const range = id === "globalRoomDigits" ? "1-9" : "0-9";
+  return binding === NO_MODIFIER ? range : `${formatBindingForDisplay(binding)} + ${range}`;
 }
 
 export function formatBindingForDisplay(binding: string): string {
@@ -682,7 +939,7 @@ function defaultBindingFallbacks(e: KeyboardEvent): string[] {
   if (!altGraph && e.key.length === 1 && e.key.charCodeAt(0) > 0x7f) {
     const letter = /^Key([A-Z])$/.exec(e.code);
     if (letter && /^\p{L}$/u.test(e.key)) {
-      add(letter[1], false);
+      add(letter[1], e.shiftKey);
     } else {
       const us = US_PUNCTUATION_BY_CODE[e.code];
       if (us) add(e.shiftKey ? us[1] : us[0], e.shiftKey);
@@ -713,10 +970,11 @@ export function createHotkeyMatcher(
   );
   if (exactMatchExists) return matchesExact;
 
-  return (id) =>
-    isEligible(id) &&
-    !bindingOverride(id, overrides) &&
-    fallbacks.includes(HOTKEY_MAP[id].defaultBinding);
+  return (id) => {
+    if (!isEligible(id) || bindingOverride(id, overrides)) return false;
+    const binding = effectiveBinding(id, overrides);
+    return !!binding && fallbacks.includes(binding);
+  };
 }
 
 export function findHotkeyMatch(

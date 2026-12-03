@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { safeFetch } from "@/lib/safe-fetch";
 import { useSettings } from "./settings";
 
 const TMDB = "https://api.themoviedb.org/3";
@@ -61,7 +62,7 @@ async function fetchPopular(key: string): Promise<RankMaps | null> {
   if (!key) return null;
   const pages = await Promise.all(
     Array.from({ length: PAGES }, (_, i) => i + 1).map((p) =>
-      fetch(`${TMDB}/person/popular?api_key=${key}&page=${p}`)
+      safeFetch(`${TMDB}/person/popular?api_key=${key}&page=${p}`)
         .then((r) => (r.ok ? r.json() : null))
         .catch(() => null),
     ),

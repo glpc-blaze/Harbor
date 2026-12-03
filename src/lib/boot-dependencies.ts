@@ -1,6 +1,13 @@
 import { startupMarkOnce } from "@/lib/startup-trace";
 
-export type BootDependency = "features" | "secrets" | "themes" | "locale" | "music" | "awards";
+export type BootDependency =
+  | "features"
+  | "secrets"
+  | "themes"
+  | "locale"
+  | "music"
+  | "awards"
+  | "user-data";
 
 export type BootDependencyState = "ok" | "timed-out" | "failed" | "fallback";
 

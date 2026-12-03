@@ -1,8 +1,4 @@
-/**
- * A host who plays the next title from the end screen keeps the room (it does
- * not send host-leaving) while the picker finds a stream. If that never leads
- * to a player (Back from the picker, no streams), the room still has to be told.
- */
+/** A host moving the room to the next title; if no player follows, the room still has to be told. */
 export type HostMove = "idle" | "armed" | "picking";
 export type HostMoveStep = { state: HostMove; teardown: boolean };
 
@@ -24,6 +20,7 @@ export function nextHostMove(
 
 let current: HostMove = "idle";
 let armedAt = 0;
+let armedFrom: string | null = null;
 const listeners = new Set<() => void>();
 
 export function getHostMove(): HostMove {
@@ -32,8 +29,13 @@ export function getHostMove(): HostMove {
 export function hostMoveArmedFor(now = Date.now()): number {
   return now - armedAt;
 }
-export function setHostMove(next: HostMove): void {
+/** The playback key of the player the move started from; that player closing is not an arrival. */
+export function hostMoveArmedFrom(): string | null {
+  return armedFrom;
+}
+export function setHostMove(next: HostMove, fromPlaybackKey: string | null = null): void {
   if (next === "armed") armedAt = Date.now();
+  armedFrom = next === "armed" ? fromPlaybackKey : null;
   if (next === current) return;
   current = next;
   for (const l of listeners) l();

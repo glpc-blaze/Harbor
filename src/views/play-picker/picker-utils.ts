@@ -6,6 +6,7 @@ import {
   sourceBadge,
   type BadgeKind,
 } from "@/components/format-badge";
+import { safeFetch } from "@/lib/safe-fetch";
 import type { Meta } from "@/lib/cinemeta";
 import { addonOnlyMetadata } from "@/lib/metadata-policy";
 import type { Rejection } from "@/lib/streams/trust";
@@ -25,7 +26,7 @@ export async function cinemetaImdbFallback(
   const targetYear = releaseInfo ? parseInt(releaseInfo, 10) : null;
   const url = `https://v3-cinemeta.strem.io/catalog/${type}/top/search=${encodeURIComponent(name)}.json`;
   try {
-    const res = await fetch(url);
+    const res = await safeFetch(url);
     if (!res.ok) return null;
     const data = (await res.json()) as {
       metas?: Array<{ id: string; name: string; releaseInfo?: string }>;
@@ -530,6 +531,8 @@ export type PlayErrorCode =
   | "stream-proxy-start-failed"
   | "debrid-source-not-ready"
   | "debrid-queue-unsupported"
+  | "episode-unconfirmed"
+  | "exact-file-unavailable"
   | "unknown-playback";
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string;
@@ -560,6 +563,8 @@ const KNOWN_PLAY_ERROR_CODES: Record<string, true> = {
   "traffic-limit": true,
   "upstream-unavailable": true,
   aborted: true,
+  "episode-unconfirmed": true,
+  "exact-file-unavailable": true,
 };
 
 export function playError(code: string): PickerError {
@@ -686,6 +691,12 @@ export function translatePickerError(t: Translate, error: PickerError): string {
       );
     case "debrid-queue-unsupported":
       return t("Your debrid service doesn't support queueing torrents from Harbor yet.");
+    case "exact-file-unavailable":
+      return t(
+        "Your debrid couldn't serve the selected file from this source. Pick another source.",
+      );
+    case "episode-unconfirmed":
+      return t("Harbor couldn't find this episode's file in this source. Pick another source.");
     case "unknown-playback":
       return error.detail;
   }
