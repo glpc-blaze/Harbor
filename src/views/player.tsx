@@ -639,13 +639,13 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   const playFromEndScreen = useCallback(
     (meta: Parameters<typeof openPicker>[0]) => {
       stayInRoomRef.current = true;
-      if (inRoom && isHost) setHostMove("armed");
+      if (inRoom && isHost) setHostMove("armed", playbackKey(src.meta.id, src.episode));
       void closePlayer().finally(() => {
         stayInRoomRef.current = false;
         openPicker(meta, undefined, { autoPlay: true });
       });
     },
-    [closePlayer, openPicker, inRoom, isHost],
+    [closePlayer, openPicker, inRoom, isHost, src.meta.id, src.episode],
   );
   const endScreen = useEndScreen({
     src,

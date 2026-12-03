@@ -3,10 +3,12 @@ import {
   HOST_MOVE_ARM_MS,
   getHostMove,
   hostMoveArmedFor,
+  hostMoveArmedFrom,
   nextHostMove,
   setHostMove,
   subscribeHostMove,
 } from "@/lib/together/host-move";
+import { playbackKey } from "@/lib/together/client";
 import { useTogether } from "@/lib/together/provider";
 import { useView } from "@/lib/view";
 
@@ -20,7 +22,12 @@ export function TogetherHostMoveGuard() {
   useEffect(() => {
     if (move === "idle") return;
     const step = () => {
-      const next = nextHostMove(getHostMove(), { picker, player }, hostMoveArmedFor());
+      // closePlayer awaits its teardown before exitPlayback, so the old player is still up when armed.
+      const arrived =
+        player && playbackKey(player.meta.id, player.episode) !== hostMoveArmedFrom()
+          ? player
+          : null;
+      const next = nextHostMove(getHostMove(), { picker, player: arrived }, hostMoveArmedFor());
       setHostMove(next.state);
       if (!next.teardown || !isHost) return;
       publishState({

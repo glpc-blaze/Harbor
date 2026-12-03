@@ -24,6 +24,7 @@ export function nextHostMove(
 
 let current: HostMove = "idle";
 let armedAt = 0;
+let armedFrom: string | null = null;
 const listeners = new Set<() => void>();
 
 export function getHostMove(): HostMove {
@@ -32,8 +33,13 @@ export function getHostMove(): HostMove {
 export function hostMoveArmedFor(now = Date.now()): number {
   return now - armedAt;
 }
-export function setHostMove(next: HostMove): void {
+/** The playback key of the player the move started from; that player closing is not an arrival. */
+export function hostMoveArmedFrom(): string | null {
+  return armedFrom;
+}
+export function setHostMove(next: HostMove, fromPlaybackKey: string | null = null): void {
   if (next === "armed") armedAt = Date.now();
+  armedFrom = next === "armed" ? fromPlaybackKey : null;
   if (next === current) return;
   current = next;
   for (const l of listeners) l();
