@@ -266,6 +266,32 @@ test("guest commands sent while disconnected go out once the room is back", () =
   );
 });
 
+test("a state held back after a sync is not published into the next room", () => {
+  const h = harness();
+  h.client.join("ABC123");
+  h.joined();
+  h.client.suppressOutgoingFor(1400);
+  h.client.publishState({
+    mediaId: "tt1",
+    mediaTitle: "Old room",
+    episode: null,
+    posterUrl: null,
+    positionSeconds: 42,
+    playing: true,
+    updatedAt: 100000,
+    updatedBy: "self",
+    hostClientId: null,
+  });
+  h.client.leave();
+  h.client.join("XYZ789");
+  h.joined();
+  h.advance(2000);
+  assert.deepEqual(
+    h.sockets.at(-1)!.sent.filter((m) => m.t === "state"),
+    [],
+  );
+});
+
 test("a command queued while offline never reaches a room joined afterwards", () => {
   const h = harness();
   h.client.join("ABC123");
@@ -312,4 +338,35 @@ test("while something plays the connection is pinged every 5 s and a silent one 
   h.advance(5_000);
   assert.equal(socket.readyState, 3, "a silent socket is closed and replaced");
   h.client.setActivePlayback(null);
+});
+
+test("host sample and start times are sent in relay time", () => {
+  const h = harness();
+  h.client.join("ABC123");
+  const socket = h.sockets.at(-1)!;
+  socket.open();
+  socket.message({
+    t: "joined",
+    participants: [{ id: "self", name: "Fixture" }],
+    hostClientId: "self",
+    state: null,
+    started: true,
+    srvAt: 105000,
+  });
+  h.client.publishState({
+    mediaId: "tt1",
+    mediaTitle: null,
+    episode: null,
+    posterUrl: null,
+    positionSeconds: 1,
+    playing: true,
+    sampledAt: 100000,
+    playAt: 101000,
+    updatedAt: 100000,
+    updatedBy: "self",
+    hostClientId: null,
+  });
+  const sent = socket.sent.find((m) => m.t === "state").state;
+  assert.equal(sent.sampledAt, 105000);
+  assert.equal(sent.playAt, 106000);
 });
