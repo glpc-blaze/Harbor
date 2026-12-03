@@ -1,8 +1,4 @@
-/**
- * A host who plays the next title from the end screen keeps the room (it does
- * not send host-leaving) while the picker finds a stream. If that never leads
- * to a player (Back from the picker, no streams), the room still has to be told.
- */
+/** A host moving the room to the next title; if no player follows, the room still has to be told. */
 export type HostMove = "idle" | "armed" | "picking";
 export type HostMoveStep = { state: HostMove; teardown: boolean };
 
