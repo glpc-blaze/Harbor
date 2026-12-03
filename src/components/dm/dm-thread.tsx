@@ -45,6 +45,7 @@ import {
   sendDmMessage,
   hideDmConversation,
   retryDmMessage,
+  discardDmMessage,
   acknowledgeDmMessages,
   rememberDmConversation,
 } from "@/lib/social/dm-store";
@@ -417,6 +418,17 @@ export function DmThread({
       if (!alive.current) return;
       setActionError(friendlyError(err));
     }
+  };
+
+  const retry = (message: DmMessage, allowDuplicate: boolean) => {
+    setActionError(null);
+    void retryDmMessage(message.clientId!, { allowDuplicate })
+      .then((saved) => {
+        if (alive.current) setMessages((prev) => mergeMessages(prev, [saved]));
+      })
+      .catch((error: unknown) => {
+        if (alive.current) setActionError(friendlyError(error));
+      });
   };
 
   const chooseImage = (file: File | undefined) => {
@@ -820,25 +832,40 @@ export function DmThread({
                             )}
                           </span>
                         )}
-                        {(message.delivery === "failed" ||
-                          (message.delivery === "uncertain" && dm.capabilities.idempotentSend)) && (
-                          <button
-                            type="button"
-                            title={t("Retry message")}
-                            aria-label={t("Retry message")}
-                            onClick={() => {
-                              void retryDmMessage(message.clientId!)
-                                .then((saved) => {
-                                  if (alive.current)
-                                    setMessages((prev) => mergeMessages(prev, [saved]));
-                                })
-                                .catch((error: unknown) => {
-                                  if (alive.current) setActionError(friendlyError(error));
-                                });
-                            }}
-                          >
-                            <RotateCcw size={13} />
-                          </button>
+                        {(message.delivery === "failed" || message.delivery === "uncertain") && (
+                          <>
+                            {message.delivery === "uncertain" && !dm.capabilities.idempotentSend ? (
+                              <button
+                                type="button"
+                                title={t(
+                                  "This message may already have been delivered. Sending it again can post it twice.",
+                                )}
+                                className="flex items-center gap-0.5 rounded-md px-1 hover:bg-elevated hover:text-ink"
+                                onClick={() => retry(message, true)}
+                              >
+                                <RotateCcw size={11} aria-hidden />
+                                {t("Send anyway")}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                title={t("Retry message")}
+                                aria-label={t("Retry message")}
+                                onClick={() => retry(message, false)}
+                              >
+                                <RotateCcw size={13} />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              title={t("Discard message")}
+                              aria-label={t("Discard message")}
+                              className="grid h-5 w-5 place-items-center rounded-full hover:bg-elevated hover:text-danger"
+                              onClick={() => discardDmMessage(message.clientId!)}
+                            >
+                              <X size={11} aria-hidden />
+                            </button>
+                          </>
                         )}
                         {message.edited && !message.deleted && <span>{t("edited")}</span>}
                         {!message.deleted && !editing && message.body && (

@@ -40,5 +40,9 @@ const dmChat: Record<string, string> = {
   Failed: "فشل الإرسال",
   Sent: "تم الإرسال",
   "Sending…": "جارٍ الإرسال…",
+  "Send anyway": "أرسل على أي حال",
+  "Discard message": "تجاهل الرسالة",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "ربما تم تسليم هذه الرسالة بالفعل. قد يؤدي إرسالها مرة أخرى إلى نشرها مرتين.",
 };
 export default dmChat;

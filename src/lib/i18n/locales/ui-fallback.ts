@@ -77,6 +77,10 @@ const uiFallback: Record<string, string> = {
   Failed: "Failed",
   Sent: "Sent",
   "Sending…": "Sending…",
+  "Send anyway": "Send anyway",
+  "Discard message": "Discard message",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "This message may already have been delivered. Sending it again can post it twice.",
   "music.linked.mixSyncConfirm":
     "Replace this playlist with the Mix's current queue snapshot? The lineup may change. Local additions, removals, reordering and title edits will be overwritten.",
   "music.linked.source": "Linked to YouTube Music",
@@ -3797,6 +3801,12 @@ const uiFallback: Record<string, string> = {
   "{name} resumed": "{name} resumed",
   "{name} skipped to {time}": "{name} skipped to {time}",
   "{name} skipped": "{name} skipped",
+  Reactions: "Reactions",
+  " · loading": " · loading",
+  " · {n}s behind": " · {n}s behind",
+  " · {n}s ahead": " · {n}s ahead",
+  "−{n}s": "−{n}s",
+  "+{n}s": "+{n}s",
 };
 
 export default uiFallback;

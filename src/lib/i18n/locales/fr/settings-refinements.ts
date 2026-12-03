@@ -938,6 +938,10 @@ const settingsRefinements: Record<string, string> = {
     "Harbor n'a pas trouvé le fichier de cet épisode dans cette source. Choisissez une autre source.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "Votre service debrid n'a pas pu fournir le fichier sélectionné de cette source. Choisissez une autre source.",
+  "Send anyway": "Envoyer quand même",
+  "Discard message": "Supprimer le message",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Ce message a peut-être déjà été distribué. Le renvoyer peut le publier deux fois.",
 };
 
 export default settingsRefinements;

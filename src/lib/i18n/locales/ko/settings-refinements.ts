@@ -910,6 +910,10 @@ const settingsRefinements: Record<string, string> = {
     "Harbor가 이 소스에서 이 에피소드의 파일을 찾지 못했습니다. 다른 소스를 선택하세요.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "디브리드 서비스가 이 소스에서 선택한 파일을 제공하지 못했습니다. 다른 소스를 선택하세요.",
+  "Send anyway": "그래도 보내기",
+  "Discard message": "메시지 삭제",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "이 메시지는 이미 전달되었을 수 있습니다. 다시 보내면 두 번 게시될 수 있습니다.",
 };
 
 export default settingsRefinements;

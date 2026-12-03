@@ -193,13 +193,14 @@ async function drainOutgoing(conversationId: string): Promise<void> {
   draining.set(conversationId, owner);
   try {
     for (;;) {
+      // Failed and uncertain bubbles wait for the user; later messages keep sending.
       const entry = [...outgoing.values()].find(
         (item) =>
           item.message.conversationId === conversationId &&
           item.isCurrent() &&
-          item.message.delivery !== "failed",
+          item.message.delivery === "queued",
       );
-      if (!entry || entry.message.delivery === "uncertain") return;
+      if (!entry) return;
       updateOutgoing(entry, { delivery: "sending" });
       try {
         const saved = await sendStoredDmMessage(
@@ -225,7 +226,6 @@ async function drainOutgoing(conversationId: string): Promise<void> {
         const definite = status !== undefined && status >= 400 && status < 500 && status !== 408;
         updateOutgoing(entry, { delivery: definite ? "failed" : "uncertain" });
         entry.reject(error);
-        if (!definite) return;
       }
     }
   } finally {
@@ -236,9 +236,9 @@ async function drainOutgoing(conversationId: string): Promise<void> {
         (entry) =>
           entry.isCurrent() &&
           entry.message.conversationId === conversationId &&
-          entry.message.delivery !== "failed",
+          entry.message.delivery === "queued",
       );
-      if (next?.message.delivery === "queued") void drainOutgoing(conversationId);
+      if (next) void drainOutgoing(conversationId);
     }
   }
 }
@@ -301,12 +301,18 @@ export function sendDmMessage(
   });
 }
 
-export function retryDmMessage(clientId: string): Promise<DmMessage> {
+/** Without idempotentSend an uncertain retry can post twice, so the caller must accept that risk. */
+export function retryDmMessage(
+  clientId: string,
+  options: { allowDuplicate?: boolean } = {},
+): Promise<DmMessage> {
   const entry = outgoing.get(clientId);
+  const delivery = entry?.message.delivery;
   if (
     !entry ||
     !entry.isCurrent() ||
-    (entry.message.delivery !== "failed" && !state.capabilities.idempotentSend)
+    (delivery !== "failed" && delivery !== "uncertain") ||
+    (delivery === "uncertain" && !state.capabilities.idempotentSend && !options.allowDuplicate)
   )
     return Promise.reject(
       new Error("Refresh the conversation to check delivery before sending again."),
@@ -317,6 +323,19 @@ export function retryDmMessage(clientId: string): Promise<DmMessage> {
     updateOutgoing(entry, { delivery: "queued" });
     void drainOutgoing(entry.message.conversationId);
   });
+}
+
+export function discardDmMessage(clientId: string): void {
+  const entry = outgoing.get(clientId);
+  if (
+    !entry ||
+    !entry.isCurrent() ||
+    (entry.message.delivery !== "failed" && entry.message.delivery !== "uncertain")
+  )
+    return;
+  if (entry.preview) URL.revokeObjectURL(entry.preview);
+  outgoing.delete(clientId);
+  setState({ outbox: state.outbox.filter((message) => message.clientId !== clientId) });
 }
 
 export function acknowledgeDmMessages(messages: DmMessage[]): void {
@@ -332,7 +351,6 @@ export function acknowledgeDmMessages(messages: DmMessage[]): void {
       if (entry.preview) URL.revokeObjectURL(entry.preview);
       outgoing.delete(message.clientId!);
       entry.resolve(saved);
-      if (entry.message.delivery === "uncertain") void drainOutgoing(message.conversationId);
     }
   }
   if (acknowledged.length)

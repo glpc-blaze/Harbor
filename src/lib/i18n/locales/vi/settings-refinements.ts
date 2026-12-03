@@ -915,6 +915,10 @@ const settingsRefinements: Record<string, string> = {
     "Harbor không tìm thấy tệp của tập này trong nguồn này. Hãy chọn nguồn khác.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "Dịch vụ debrid của bạn không thể cung cấp tệp đã chọn từ nguồn này. Hãy chọn nguồn khác.",
+  "Send anyway": "Vẫn gửi",
+  "Discard message": "Bỏ tin nhắn",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Tin nhắn này có thể đã được gửi đến. Gửi lại có thể khiến nó bị đăng hai lần.",
 };
 
 export default settingsRefinements;
