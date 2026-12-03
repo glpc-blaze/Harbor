@@ -906,6 +906,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "선택한 폴더 없음",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "Harbor가 이 폴더를 읽을 수 없어 여기서 자막을 불러오지 않습니다. 다시 선택하거나 다른 폴더를 선택하세요.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor가 이 소스에서 이 에피소드의 파일을 찾지 못했습니다. 다른 소스를 선택하세요.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "디브리드 서비스가 이 소스에서 선택한 파일을 제공하지 못했습니다. 다른 소스를 선택하세요.",
 };
 
 export default settingsRefinements;

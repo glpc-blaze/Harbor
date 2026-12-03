@@ -202,6 +202,7 @@ export function NotificationCenter({ trigger = true }: { trigger?: boolean } = {
                   notif={detail}
                   onBack={() => setDetail(null)}
                   onOpenProfile={toProfile}
+                  onNavigate={() => setOpen(false)}
                   ownHandle={currentAuthor()?.handle}
                 />
               ) : (

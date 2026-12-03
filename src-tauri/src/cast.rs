@@ -6,7 +6,7 @@ use rust_cast::{
     },
     CastDevice, ChannelMessage,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::str::FromStr;
@@ -588,31 +588,62 @@ fn wants_hls(kind: &str, options: &CastOptions) -> bool {
     kind != "dlna" || options.stream_format == "hls"
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields = nullable))]
+pub struct CastLoadArgs {
+    pub host: String,
+    pub port: u16,
+    pub url: String,
+    pub title: Option<String>,
+    pub poster: Option<String>,
+    pub content_type: Option<String>,
+    pub start_time_sec: Option<f64>,
+    #[cfg_attr(test, ts(optional = nullable, type = r#""chromecast" | "dlna" | "roku" | "airplay""#))]
+    pub kind: Option<String>,
+    pub control_url: Option<String>,
+    pub headers: Option<HashMap<String, String>>,
+    pub transcode: Option<bool>,
+    pub profile: Option<TranscodeProfile>,
+    pub subtitle: Option<CastSub>,
+    pub sub_style: Option<CastSubStyle>,
+    pub audio_only: Option<bool>,
+    pub audio_track_ordinal: Option<u32>,
+    pub audio_start_paused: Option<bool>,
+    pub options: Option<CastOptions>,
+    pub device_id: Option<String>,
+    pub source_width: Option<u32>,
+    pub source_height: Option<u32>,
+}
+
 #[tauri::command]
 pub async fn cast_load(
     proxy_state: tauri::State<'_, ProxyState>,
-    host: String,
-    port: u16,
-    url: String,
-    title: Option<String>,
-    poster: Option<String>,
-    content_type: Option<String>,
-    start_time_sec: Option<f64>,
-    kind: Option<String>,
-    control_url: Option<String>,
-    headers: Option<std::collections::HashMap<String, String>>,
-    transcode: Option<bool>,
-    profile: Option<TranscodeProfile>,
-    subtitle: Option<CastSub>,
-    sub_style: Option<CastSubStyle>,
-    audio_only: Option<bool>,
-    audio_track_ordinal: Option<u32>,
-    audio_start_paused: Option<bool>,
-    options: Option<CastOptions>,
-    device_id: Option<String>,
-    source_width: Option<u32>,
-    source_height: Option<u32>,
+    args: CastLoadArgs,
 ) -> Result<CastLoadInfo, String> {
+    let CastLoadArgs {
+        host,
+        port,
+        url,
+        title,
+        poster,
+        content_type,
+        start_time_sec,
+        kind,
+        control_url,
+        headers,
+        transcode,
+        profile,
+        subtitle,
+        sub_style,
+        audio_only,
+        audio_track_ordinal,
+        audio_start_paused,
+        options,
+        device_id,
+        source_width,
+        source_height,
+    } = args;
     let kind_str = kind.unwrap_or_else(|| "chromecast".into());
     let _operation = TRANSPORT_OPS.lock().await;
     let control_url = required_control_url(&kind_str, control_url)?;
@@ -2505,5 +2536,27 @@ mod live_tv_tests {
         }
         proxy.stop_all_hls().await;
         assert!(failures.is_empty(), "{failures:#?}");
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::CastLoadArgs;
+    use crate::cast_subs::{CastSub, CastSubStyle};
+    use crate::cast_transcode::CastOptions;
+    use crate::transcode::TranscodeProfile;
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            CastLoadArgs::decl(&cfg),
+            CastOptions::decl(&cfg),
+            CastSub::decl(&cfg),
+            CastSubStyle::decl(&cfg),
+            TranscodeProfile::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("cast-ipc.ts", "src/cast.rs", &decls);
     }
 }

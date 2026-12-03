@@ -1,7 +1,11 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { createLibraryCache } from "./library-cache";
 import { dlog, dwarn } from "@/lib/debug";
-import { matchEpisodeFileIndex, type EpisodeHint } from "@/lib/streams/episode-file";
+import {
+  pickEpisodeFile,
+  type EpisodeFilePick,
+  type EpisodeHint,
+} from "@/lib/streams/episode-file";
 import {
   hashFromMagnet,
   magnetFromHash,
@@ -154,7 +158,9 @@ export function createAllDebrid(apiKey: string): DebridStore {
         continue;
       }
       if (entry.statusCode === READY_STATUS_CODE) {
-        chosenLink = pickAdLink(entry.links ?? [], fileIdx, hint);
+        const pick = pickAdLink(entry.links ?? [], fileIdx, hint);
+        if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
+        chosenLink = pick.file;
         break;
       }
       if (TERMINAL_FAIL_STATUS.has(entry.statusCode)) {
@@ -284,19 +290,12 @@ function pickAdLink(
   links: AdMagnetLink[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
-): AdMagnetLink | null {
-  if (links.length === 0) return null;
-  if (fileIdx != null && links[fileIdx]) return links[fileIdx];
-  const videos = links.filter((l) =>
-    VIDEO_EXTS.some((ext) => l.filename.toLowerCase().endsWith(ext)),
-  );
-  const pool = videos.length > 0 ? videos : links;
-  const mi = matchEpisodeFileIndex(
-    pool.map((l) => l.filename),
-    hint,
-  );
-  if (mi >= 0) return pool[mi];
-  return pool.slice().sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[0];
+): EpisodeFilePick<AdMagnetLink> {
+  return pickEpisodeFile(links, fileIdx, hint, {
+    name: (l) => l.filename,
+    size: (l) => l.size ?? 0,
+    isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+  });
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {

@@ -911,6 +911,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "Chưa chọn thư mục",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "Harbor không thể đọc thư mục này nên sẽ không tải phụ đề nào từ đó. Hãy chọn lại hoặc chọn thư mục khác.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor không tìm thấy tệp của tập này trong nguồn này. Hãy chọn nguồn khác.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Dịch vụ debrid của bạn không thể cung cấp tệp đã chọn từ nguồn này. Hãy chọn nguồn khác.",
 };
 
 export default settingsRefinements;

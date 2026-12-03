@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { CastLoadArgs } from "@/lib/generated/cast-ipc";
 
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -162,7 +163,7 @@ export async function castLoad(opts: {
 }): Promise<{ ok: boolean; error: string | null; info?: CastLoadInfo | null }> {
   if (!isTauri) return { ok: false, error: "Casting requires the desktop build." };
   try {
-    const info = await invoke<CastLoadInfo | null>("cast_load", {
+    const args: CastLoadArgs = {
       host: opts.host,
       port: opts.port,
       url: opts.url,
@@ -184,7 +185,8 @@ export async function castLoad(opts: {
       deviceId: opts.deviceId ?? null,
       sourceWidth: opts.sourceWidth ?? null,
       sourceHeight: opts.sourceHeight ?? null,
-    });
+    };
+    const info = await invoke<CastLoadInfo | null>("cast_load", { args });
     return { ok: true, error: null, info: info ?? null };
   } catch (e) {
     return { ok: false, error: e instanceof Error ? e.message : String(e) };

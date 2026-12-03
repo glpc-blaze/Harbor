@@ -863,6 +863,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "未选择文件夹",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "Harbor 无法读取此文件夹，因此不会从中加载字幕。请重新选择它或选择其他文件夹。",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor 未能在此来源中找到这一集的文件。请选择其他来源。",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "你的 Debrid 服务无法从此来源提供所选文件。请选择其他来源。",
 };
 
 export default settingsRefinements;

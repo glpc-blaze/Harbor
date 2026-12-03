@@ -937,6 +937,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "Kein Ordner ausgewählt",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "Harbor kann diesen Ordner nicht lesen, daher werden keine Untertitel daraus geladen. Wähle ihn erneut oder einen anderen Ordner.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor konnte die Datei dieser Folge in dieser Quelle nicht finden. Wähle eine andere Quelle.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Dein Debrid-Dienst konnte die ausgewählte Datei aus dieser Quelle nicht bereitstellen. Wähle eine andere Quelle.",
 };
 
 export default settingsRefinements;

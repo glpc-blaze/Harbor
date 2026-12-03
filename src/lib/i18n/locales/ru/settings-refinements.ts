@@ -923,6 +923,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "Папка не выбрана",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "Harbor не может прочитать эту папку, поэтому субтитры из неё не загружаются. Выберите её снова или другую папку.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor не нашёл файл этого эпизода в этом источнике. Выберите другой источник.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Ваш debrid-сервис не смог отдать выбранный файл из этого источника. Выберите другой источник.",
 };
 
 export default settingsRefinements;

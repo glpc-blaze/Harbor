@@ -4,8 +4,11 @@ import { SETTINGS_SECRETS_PREFIX } from "./settings/secret-fields";
 
 // Xtream logins by playlist id; global like the playlists list itself, so a restore never retargets it to a profile.
 export const IPTV_CREDENTIALS_KEY = "harbor.iptv.credentials.v1";
+// Mirror of each harbor.auth.<profile> Stremio session, kept by stremio-session.ts; never exported in backups.
+export const STREMIO_SESSION_SECRET_PREFIX = "harbor.stremio.session.v1";
 
 const SECRET_PREFIXES = [
+  STREMIO_SESSION_SECRET_PREFIX,
   "harbor.lastfm.v1",
   "harbor.sports.api-sports.v1",
   "harbor.simkl.session.v1",
@@ -69,6 +72,7 @@ function recordSecretsWrite(error: string | null): void {
  * else still batches.
  */
 const IMMEDIATE_KEY_PREFIXES = [
+  STREMIO_SESSION_SECRET_PREFIX,
   "harbor.lastfm.v1",
   "harbor.sports.api-sports.v1",
   "harbor.simkl.session.v1",
@@ -199,6 +203,11 @@ function markSettled(): void {
   const listeners = Array.from(settledListeners);
   settledListeners.clear();
   for (const fn of listeners) fn();
+}
+
+/** True once loadSecrets reached secrets.json; false before that and off Tauri, where secrets live in localStorage. */
+export function secretsInNativeStore(): boolean {
+  return rustAvailable;
 }
 
 /** True once loadSecrets has finished, so getSecret answers from the persisted store (or its browser fallback). */

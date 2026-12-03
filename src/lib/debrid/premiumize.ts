@@ -1,7 +1,11 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { createLibraryCache } from "./library-cache";
 import { dlog, dwarn } from "@/lib/debug";
-import { matchEpisodeFileIndex, type EpisodeHint } from "@/lib/streams/episode-file";
+import {
+  pickEpisodeFile,
+  type EpisodeFilePick,
+  type EpisodeHint,
+} from "@/lib/streams/episode-file";
 import {
   hashFromMagnet,
   magnetFromHash,
@@ -118,8 +122,9 @@ export function createPremiumize(apiKey: string): DebridStore {
     if (content.length === 0) {
       return { ok: false, code: "not-cached", status: 0, raw: { hash: hashFromMagnet(magnet) } };
     }
-    const file = pickPmFile(content, fileIdx, hint);
-    if (!file) return { ok: false, code: "no-video-file", status: 0 };
+    const pick = pickPmFile(content, fileIdx, hint);
+    if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
+    const file = pick.file;
     const url =
       file.transcode_status === "finished" && file.stream_link ? file.stream_link : file.link;
     if (!url) return { ok: false, code: "no-link", status: 0 };
@@ -200,19 +205,12 @@ function pickPmFile(
   content: PmFile[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
-): PmFile | null {
-  if (content.length === 0) return null;
-  if (fileIdx != null && content[fileIdx]) return content[fileIdx];
-  const videos = content.filter((f) =>
-    VIDEO_EXTS.some((ext) => (f.path ?? "").toLowerCase().endsWith(ext)),
-  );
-  const pool = videos.length > 0 ? videos : content;
-  const mi = matchEpisodeFileIndex(
-    pool.map((f) => f.path ?? ""),
-    hint,
-  );
-  if (mi >= 0) return pool[mi];
-  return pool.slice().sort((a, b) => Number(b.size ?? 0) - Number(a.size ?? 0))[0];
+): EpisodeFilePick<PmFile> {
+  return pickEpisodeFile(content, fileIdx, hint, {
+    name: (f) => f.path ?? "",
+    size: (f) => Number(f.size ?? 0),
+    isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+  });
 }
 
 type PmEnvelope = {

@@ -919,6 +919,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "フォルダーが選択されていません",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "Harbor はこのフォルダーを読み取れないため、ここから字幕は読み込まれません。もう一度選ぶか、別のフォルダーを選んでください。",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "このソースにこのエピソードのファイルが見つかりませんでした。別のソースを選んでください。",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "デブリッドサービスがこのソースから選択したファイルを提供できませんでした。別のソースを選んでください。",
 };
 
 export default settingsRefinements;

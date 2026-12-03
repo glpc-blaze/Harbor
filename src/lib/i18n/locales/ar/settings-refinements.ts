@@ -933,6 +933,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "لم يتم اختيار مجلد",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "لا يستطيع Harbor قراءة هذا المجلد، لذا لن تُحمَّل منه أي ترجمات. اختره مرة أخرى أو اختر مجلدًا آخر.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "لم يتمكن Harbor من العثور على ملف هذه الحلقة في هذا المصدر. اختر مصدرًا آخر.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "لم تتمكن خدمة الديبريد من تقديم الملف المحدد من هذا المصدر. اختر مصدرًا آخر.",
 };
 
 export default settingsRefinements;

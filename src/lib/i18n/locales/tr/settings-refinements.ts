@@ -925,6 +925,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "Klasör seçilmedi",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "Harbor bu klasörü okuyamıyor, bu yüzden buradan altyazı yüklenmiyor. Klasörü yeniden seçin veya başka bir klasör seçin.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor bu kaynakta bu bölümün dosyasını bulamadı. Başka bir kaynak seçin.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Debrid hizmetiniz bu kaynaktan seçilen dosyayı sunamadı. Başka bir kaynak seçin.",
 };
 
 export default settingsRefinements;

@@ -76,3 +76,14 @@ test("containment and file selection include either covered episode", () => {
   );
   assert.equal(episodeSpanLabel(span), "S01E01–E02");
 });
+
+test("file selection never returns a subtitle or other non-video match", () => {
+  assert.equal(
+    matchEpisodeFileIndex(["Show.S02E03.srt", "Show.S02E04.mkv"], { season: 2, episode: 3 }),
+    -1,
+  );
+  assert.equal(
+    matchEpisodeFileIndex(["Show.S02E03.srt", "Show.S02E03.mkv"], { season: 2, episode: 3 }),
+    1,
+  );
+});

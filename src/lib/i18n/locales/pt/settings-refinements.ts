@@ -925,6 +925,10 @@ const settingsRefinements: Record<string, string> = {
   "No folder selected": "Nenhuma pasta selecionada",
   "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
     "O Harbor não consegue ler esta pasta, então nenhuma legenda será carregada dela. Escolha-a novamente ou escolha outra pasta.",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "O Harbor não encontrou o arquivo deste episódio nesta fonte. Escolha outra fonte.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Seu serviço debrid não conseguiu fornecer o arquivo selecionado desta fonte. Escolha outra fonte.",
 };
 
 export default settingsRefinements;
