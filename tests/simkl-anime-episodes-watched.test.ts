@@ -114,3 +114,33 @@ test("the anime episode list shows rows Simkl has as watched", () => {
   assert.equal(map.progressFor(row(2)).watched, false);
   assert.equal(map.progressFor(sequel).watched, true);
 });
+
+test("a Simkl mark on a row mapped to other IMDb coordinates still shows as watched", () => {
+  const progress = load("src/lib/episode-progress.ts", {
+    "@/lib/manual-watched": {
+      manualWatchedState: () => undefined,
+      createManualWatchedReader: () => () => undefined,
+    },
+    "@/lib/publicmetadb/watched-order": { pmdbUsesAbsoluteOrder: () => false },
+    "@/lib/resume": {
+      lastPlayedEpisode: () => null,
+      readResumeEntry: () => null,
+      createResumeReader: () => () => null,
+    },
+  });
+  const result = progress.getEpisodeProgress(
+    "kitsu:11",
+    1,
+    7,
+    null,
+    "tt1",
+    new Set(),
+    undefined,
+    undefined,
+    new Set(["1:7"]),
+    undefined,
+    2,
+    3,
+  );
+  assert.equal(result.watched, true);
+});
