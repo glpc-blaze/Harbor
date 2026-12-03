@@ -918,6 +918,10 @@ const settingsRefinements: Record<string, string> = {
     "Harbor tidak menemukan file episode ini di sumber ini. Pilih sumber lain.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "Layanan debrid Anda tidak dapat menyajikan file yang dipilih dari sumber ini. Pilih sumber lain.",
+  "Send anyway": "Kirim saja",
+  "Discard message": "Buang pesan",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Pesan ini mungkin sudah terkirim. Mengirimnya lagi dapat membuatnya terkirim dua kali.",
 };
 
 export default settingsRefinements;
