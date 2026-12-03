@@ -1,0 +1,22 @@
+#!/usr/bin/env node
+// Usage: node scripts/release-assets.mjs <owner/name> <tag> <asset-name>... prints the release's markdown download table.
+const [repo, tag, ...names] = process.argv.slice(2);
+if (!repo || !tag || !names.length) {
+  console.error("usage: node scripts/release-assets.mjs <owner/name> <tag> <asset-name>...");
+  process.exit(1);
+}
+
+const base = `https://github.com/${repo}/releases/download/${encodeURIComponent(tag)}`;
+const ROWS = [
+  ["Windows (x64)", "Harbor Shipyard installer", /^harbor-shipyard-v.+-windows\.exe$/],
+  ["macOS (Apple silicon)", "Disk image", /_macos-apple-silicon-aarch64\.dmg$/],
+  ["macOS (Intel)", "Disk image", /_macos-intel-x64\.dmg$/],
+  ["Linux (x86_64)", "AppImage", /_amd64\.AppImage$/],
+];
+
+const lines = ["| Platform | Download |", "| --- | --- |"];
+for (const [platform, label, re] of ROWS) {
+  const file = names.find((name) => re.test(name));
+  if (file) lines.push(`| ${platform} | [${label}](${base}/${encodeURIComponent(file)}) |`);
+}
+console.log(lines.join("\n"));

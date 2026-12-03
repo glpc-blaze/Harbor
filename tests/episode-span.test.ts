@@ -98,3 +98,14 @@ test("the addon file index is kept when no file names the requested episode", ()
   assert.equal(correctedEpisodeFileIndex(["Show.Part.One.mkv"], 0, { season: 2, episode: 3 }), 0);
   assert.equal(correctedEpisodeFileIndex(seasonPack, 0, undefined), 0);
 });
+
+test("file selection never returns a subtitle or other non-video match", () => {
+  assert.equal(
+    matchEpisodeFileIndex(["Show.S02E03.srt", "Show.S02E04.mkv"], { season: 2, episode: 3 }),
+    -1,
+  );
+  assert.equal(
+    matchEpisodeFileIndex(["Show.S02E03.srt", "Show.S02E03.mkv"], { season: 2, episode: 3 }),
+    1,
+  );
+});

@@ -897,6 +897,27 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Lompat ke {time}",
   "Start set": "Awal diatur",
   "End set": "Akhir diatur",
+  "Checking GitHub for a newer build.": "Memeriksa apakah ada build yang lebih baru di GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor memeriksa versi baru di GitHub dan menginstalnya langsung. Tidak ada yang diinstal sampai Anda memilihnya, dan pembaruan yang diabaikan tidak akan mengganggu Anda lagi.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor akan kembali menawarkan build terbaru pada pemeriksaan berikutnya. Abaikan pembaruan itu untuk tetap memakai build sebelumnya.",
+  "Disk cache": "Cache disk",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Buffer stream di folder pada disk, bukan di memori. Berguna untuk komputer bermemori kecil atau remux besar. Jika mati, buffer tetap di memori.",
+  "Cache streams on disk": "Cache stream di disk",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv menulis video yang di-buffer ke folder cache hingga batas ukuran. Folder dikosongkan saat Harbor ditutup dan dihapus saat opsi ini dimatikan. Berlaku saat pemutaran dimulai ulang.",
+  "Cache size limit": "Batas ukuran cache",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Ruang disk maksimum untuk cache satu video, ke depan dan ke belakang.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Pilih drive dengan ruang yang cukup. Harbor hanya menulis di dalam subfoldernya sendiri.",
+  "Disk cache folder": "Folder cache disk",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor tidak menemukan file episode ini di sumber ini. Pilih sumber lain.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Layanan debrid Anda tidak dapat menyajikan file yang dipilih dari sumber ini. Pilih sumber lain.",
 };
 
 export default settingsRefinements;

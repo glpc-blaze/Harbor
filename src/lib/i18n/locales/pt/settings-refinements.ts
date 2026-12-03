@@ -901,6 +901,27 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "Ir para {time}",
   "Start set": "Início definido",
   "End set": "Fim definido",
+  "Checking GitHub for a newer build.": "Verificando GitHub em busca de uma build mais recente.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "O Harbor verifica o GitHub em busca de novas versões e as instala no local. Nada é instalado até você decidir, e uma atualização dispensada nunca mais incomoda.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "O Harbor volta a oferecer a build mais recente na próxima verificação. Dispense essa atualização para continuar na build anterior.",
+  "Disk cache": "Cache em disco",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Armazena os streams em uma pasta no disco em vez da memória. Útil em computadores com pouca memória ou para remuxes grandes. Desativado, o buffer continua na memória.",
+  "Cache streams on disk": "Armazenar streams em cache no disco",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "O mpv grava o vídeo em buffer na pasta de cache, até o limite de tamanho. A pasta é esvaziada quando o Harbor fecha e removida quando você desativa esta opção. Vale quando a reprodução reinicia.",
+  "Cache size limit": "Limite de tamanho do cache",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Espaço máximo em disco para o cache de um vídeo, à frente e atrás.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Escolha uma unidade com espaço de sobra. O Harbor só grava dentro da própria subpasta.",
+  "Disk cache folder": "Pasta do cache em disco",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "O Harbor não encontrou o arquivo deste episódio nesta fonte. Escolha outra fonte.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Seu serviço debrid não conseguiu fornecer o arquivo selecionado desta fonte. Escolha outra fonte.",
 };
 
 export default settingsRefinements;

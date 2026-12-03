@@ -47,7 +47,16 @@ function harness() {
   };
   let persisted: LocalEntry[] = [];
   const createLibrary = () => {
-    const removals = load("src/lib/local-library/removals.ts", {}, storage);
+    const removals = load(
+      "src/lib/local-library/removals.ts",
+      {
+        "@/lib/durable-store": {
+          durableSetItem: (key: string, value: string) => storage.setItem(key, value),
+          syncDurableStore: () => {},
+        },
+      },
+      storage,
+    );
     const library = load(
       "src/lib/local-library.ts",
       {

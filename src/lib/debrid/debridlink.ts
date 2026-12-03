@@ -2,8 +2,8 @@ import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { createLibraryCache } from "./library-cache";
 import { dlog, dwarn } from "@/lib/debug";
 import {
-  correctedEpisodeFileIndex,
-  matchEpisodeFileIndex,
+  pickEpisodeFile,
+  type EpisodeFilePick,
   type EpisodeHint,
 } from "@/lib/streams/episode-file";
 import {
@@ -171,8 +171,9 @@ export function createDebridLink(apiKey: string): DebridStore {
       };
     }
 
-    const file = pickDlFile(info.files ?? [], fileIdx, hint);
-    if (!file) return { ok: false, code: "no-video-file", status: 0 };
+    const pick = pickDlFile(info.files ?? [], fileIdx, hint);
+    if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
+    const file = pick.file;
     if (!file.downloadUrl) return { ok: false, code: "no-link", status: 0 };
 
     return {
@@ -276,22 +277,12 @@ function pickDlFile(
   files: DlFile[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
-): DlFile | null {
-  if (files.length === 0) return null;
-  if (fileIdx != null && files[fileIdx]) {
-    const names = files.map((f) => f.name ?? "");
-    return files[correctedEpisodeFileIndex(names, fileIdx, hint)];
-  }
-  const videos = files.filter((f) =>
-    VIDEO_EXTS.some((ext) => (f.name ?? "").toLowerCase().endsWith(ext)),
-  );
-  const pool = videos.length > 0 ? videos : files;
-  const mi = matchEpisodeFileIndex(
-    pool.map((f) => f.name ?? ""),
-    hint,
-  );
-  if (mi >= 0) return pool[mi];
-  return pool.slice().sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[0] ?? null;
+): EpisodeFilePick<DlFile> {
+  return pickEpisodeFile(files, fileIdx, hint, {
+    name: (f) => f.name ?? "",
+    size: (f) => f.size ?? 0,
+    isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+  });
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {

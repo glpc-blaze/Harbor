@@ -2,16 +2,19 @@ import seekSteps from "./ar/seek-steps";
 import reviews from "./ar/reviews";
 import playOrders from "./ar/play-orders";
 import gameRomLibrary from "./ar/game-rom-library";
+import dmChat from "./ar/dm-chat";
 import gameNotes from "./ar/game-notes";
 import gameLibraryRefinements from "./ar/game-library-refinements";
 import gamePokemonUi from "./ar/game-pokemon-ui";
 import customArtwork from "./ar/custom-artwork";
 import gameAtlasDiscovery from "./ar/game-atlas-discovery";
+import sharedTitleCards from "./ar/shared-title-cards";
 import gameDiscoveryPicker from "./ar/game-discovery-picker";
 import gameLibraryManagement from "./ar/game-library-management";
 import gameHydraImport from "./ar/game-hydra-import";
 import gameStudioCatalog from "./ar/game-studio-catalog";
 import gameArtwork from "./ar/game-artwork";
+import reviewAlerts from "./ar/review-alerts";
 import gameCommunity from "./ar/game-community";
 import gameMetadataMatching from "./ar/game-metadata-matching";
 import gameAgeRatings from "./ar/game-age-ratings";
@@ -142,7 +145,6 @@ const ar: Record<string, string> = {
   "Age ratings and content notes when playback starts.":
     "التصنيف العمري وملاحظات المحتوى عند بدء التشغيل.",
   ...gameCommunity,
-  ...gamePokemon,
   ...torrentDialog,
   "nav.games": "الألعاب",
   "games.explore": "استكشف",
@@ -202,12 +204,10 @@ const ar: Record<string, string> = {
   ...gameFfxiv,
   ...gameOsrs,
   ...gameTarkov,
-  ...queueSubscriptions,
   ...gameModHub,
   ...gameSims,
   ...gameStardew,
   ...gameTft,
-  ...profileReviews,
   ...gameEve,
   ...warhammerUniverse,
   ...gameWow,
@@ -301,16 +301,23 @@ const ar: Record<string, string> = {
   "games.cache.refreshing": "جارٍ التحديث…",
   "games.cache.price": "افتح Steam للتحقق من السعر الحالي.",
   ...mediaStart,
-  ...avatarUploads,
   ...spooktober,
   ...videoCast,
   ...castStudio,
   ...music,
-  ...posterFriendRatings,
   ...contextActionsFallback,
 
   ...ebookSources,
   ...uiFallback,
+  // Topic translations ui-fallback also defines in English go after it, or the English wins.
+  ...gamePokemon,
+  ...queueSubscriptions,
+  ...dmChat,
+  ...profileReviews,
+  ...avatarUploads,
+  ...sharedTitleCards,
+  ...posterFriendRatings,
+  ...reviewAlerts,
   ...coverage,
   ...subtitles,
   ...settingsFill,

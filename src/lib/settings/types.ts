@@ -322,6 +322,15 @@ export type Settings = {
   togetherCfDeployed: boolean;
   togetherShareCursors: boolean;
   togetherGuestsPick: boolean;
+  /** Host's room starts by itself, after a short cancellable countdown, once everyone is ready. */
+  togetherAutoStart: boolean;
+  /** Only the host can play, pause and seek in the host's room. */
+  togetherHostOnlyControls: boolean;
+  /**
+   * What the host's room does when someone's connection drops: keep playing
+   * (default), pause and wait in rooms of up to 3 people, or always wait.
+   */
+  togetherDropPolicy: "keep-playing" | "auto" | "always";
   togetherChatHistoryOpen: boolean;
   discordRichPresence: boolean;
   discordHideTitle: boolean;
@@ -391,6 +400,11 @@ export type Settings = {
   streamCacheDir: string;
   /** Legacy custom mpv cache folder; only used to clean up old leftovers. */
   playbackCacheDir: string;
+  /** Opt-in: mpv buffers network streams on disk instead of RAM. */
+  playerDiskCache: boolean;
+  /** Parent folder for the disk cache; empty uses the app cache folder. */
+  playerDiskCacheDir: string;
+  playerDiskCacheMaxGb: number;
   remoteStreamServerUrl: string;
   remoteStreamServerStrict: boolean;
   castAlwaysTranscode: boolean;

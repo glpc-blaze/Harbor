@@ -9,6 +9,8 @@ import { getUiLanguage } from "@/lib/i18n/store";
 import { ensureUiLocale } from "@/lib/i18n/load-locale";
 import { applyOsDataset } from "@/lib/platform";
 import { loadSecrets } from "@/lib/secret-store";
+import { loadDurableStore } from "@/lib/durable-store";
+import { restoreStremioSessions } from "@/lib/stremio-session";
 import { getInstallFeatures, loadInstallFeatures } from "@/lib/features/install";
 import { initSubtitleCache } from "@/lib/subtitles/subtitle-cache";
 import { CaptionsApp } from "@/views/captions-app";
@@ -319,6 +321,11 @@ async function mount() {
     2_000,
   );
   // Readers look the award table up synchronously, so the root waits for it like the reads above.
+  // Durable keys are restored into localStorage before any reader runs; a slow or failed read keeps today's data.
+  const durablePromise =
+    !isAuxWindow && !isRemote
+      ? withBootWatchdog("user-data", loadDurableStore(), 3_000)
+      : undefined;
   const awardsPromise = withBootWatchdog(
     "awards",
     bundledAwardsReady.then(() => startupMarkOnce("boot.awards-done")),
@@ -364,6 +371,7 @@ async function mount() {
     musicPromise,
     awardsPromise,
     fsScopePromise,
+    durablePromise,
   ]);
   if (themes.timedOut || themes.failed) markBootFallback("themes");
   if (locale.timedOut || locale.failed) markBootFallback("locale");
@@ -371,6 +379,8 @@ async function mount() {
   if (awards.timedOut || awards.failed) markBootFallback("awards");
   const secretsUnavailable = secrets.timedOut || secrets.failed;
   if (secretsUnavailable) startupMarkOnce("boot.secrets.unavailable");
+  // Needs both the restored roster and secrets.json, so it runs after their reads and before any reader.
+  if (!isAuxWindow && !isRemote) restoreStremioSessions();
   startupMarkOnce("boot.critical-done");
   // Retry queued Refract watches only from the regular app window.
   if (!isHdrOverlay && !isModal && !isCaptions && !isPip && !isVideoPip && !isDjDeck && !isRemote) {

@@ -882,6 +882,27 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "{time}(으)로 이동",
   "Start set": "시작점 설정됨",
   "End set": "끝점 설정됨",
+  "Checking GitHub for a newer build.": "GitHub에서 새 빌드를 확인하는 중입니다.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor는 GitHub에서 새 버전을 확인하고 현재 위치에 설치합니다. 사용자가 선택하기 전에는 아무것도 설치되지 않으며, 무시한 업데이트는 다시 알리지 않습니다.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor는 다음 확인 때 최신 빌드를 다시 제안합니다. 이전 빌드를 계속 사용하려면 그 업데이트를 무시하세요.",
+  "Disk cache": "디스크 캐시",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "스트림을 메모리 대신 디스크의 폴더에 버퍼링합니다. 메모리가 적은 컴퓨터나 큰 리먹스에 유용합니다. 끄면 메모리에서 버퍼링합니다.",
+  "Cache streams on disk": "스트림을 디스크에 캐시",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv가 버퍼링된 동영상을 크기 제한까지 캐시 폴더에 기록합니다. Harbor를 닫으면 폴더가 비워지고 이 옵션을 끄면 삭제됩니다. 재생을 다시 시작할 때 적용됩니다.",
+  "Cache size limit": "캐시 크기 제한",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "동영상 하나의 캐시에 사용하는 최대 디스크 공간(앞뒤 포함).",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "여유 공간이 충분한 드라이브를 선택하세요. Harbor는 자체 하위 폴더 안에만 기록합니다.",
+  "Disk cache folder": "디스크 캐시 폴더",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor가 이 소스에서 이 에피소드의 파일을 찾지 못했습니다. 다른 소스를 선택하세요.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "디브리드 서비스가 이 소스에서 선택한 파일을 제공하지 못했습니다. 다른 소스를 선택하세요.",
 };
 
 export default settingsRefinements;

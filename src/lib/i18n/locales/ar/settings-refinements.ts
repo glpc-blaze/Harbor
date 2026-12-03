@@ -909,6 +909,27 @@ const settingsRefinements: Record<string, string> = {
   "Jump to {time}": "الانتقال إلى {time}",
   "Start set": "تم تعيين البداية",
   "End set": "تم تعيين النهاية",
+  "Checking GitHub for a newer build.": "يتحقّق من GitHub بحثًا عن إصدار أحدث.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "يتحقق Harbor من GitHub للبحث عن إصدارات جديدة ويثبتها في مكانها. لا يتم تثبيت أي شيء حتى تختار ذلك، ولن يزعجك إشعار التحديث المرفوض مرة أخرى.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "يعرض Harbor أحدث إصدار مجددًا عند فحصه التالي. تجاهل ذلك التحديث للبقاء على الإصدار الأقدم.",
+  "Disk cache": "ذاكرة التخزين المؤقت على القرص",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "خزّن البث مؤقتًا في مجلد على القرص بدلًا من الذاكرة. مفيد للحواسيب قليلة الذاكرة أو لملفات الريمكس الكبيرة. عند الإيقاف يبقى التخزين المؤقت في الذاكرة.",
+  "Cache streams on disk": "تخزين البث مؤقتًا على القرص",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "يكتب mpv الفيديو المخزّن مؤقتًا في مجلد التخزين المؤقت حتى حد الحجم. يُفرَّغ المجلد عند إغلاق Harbor ويُحذف عند إيقاف هذا الخيار. يسري عند إعادة بدء التشغيل.",
+  "Cache size limit": "حد حجم التخزين المؤقت",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "أقصى مساحة على القرص لتخزين فيديو واحد مؤقتًا، للأمام وللخلف.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "اختر محركًا فيه مساحة كافية. لا يكتب Harbor إلا داخل مجلده الفرعي الخاص.",
+  "Disk cache folder": "مجلد ذاكرة التخزين المؤقت على القرص",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "لم يتمكن Harbor من العثور على ملف هذه الحلقة في هذا المصدر. اختر مصدرًا آخر.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "لم تتمكن خدمة الديبريد من تقديم الملف المحدد من هذا المصدر. اختر مصدرًا آخر.",
 };
 
 export default settingsRefinements;

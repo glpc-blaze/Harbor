@@ -17,8 +17,10 @@ use tokio::sync::OnceCell;
 /// back to the default instead of failing the cast.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct CastOptions {
     /// 720p | 1080p | 1080p-hq | 4k | original
+    #[cfg_attr(test, ts(type = r#""720p" | "1080p" | "1080p-hq" | "4k" | "original""#))]
     pub quality: String,
     /// Convert even when the receiver could take the source as it is.
     pub force_conversion: bool,
@@ -29,14 +31,19 @@ pub struct CastOptions {
     /// Seeks restart at the nearest keyframe instead of the exact frame: faster, up to ~2 s early.
     pub fast_seek: bool,
     /// auto | on | off
+    #[cfg_attr(test, ts(type = r#""auto" | "on" | "off""#))]
     pub tonemap: String,
     /// none | auto | always
+    #[cfg_attr(test, ts(type = r#""none" | "auto" | "always""#))]
     pub deinterlace: String,
     /// default | 16:9 | 4:3 | 21:9 | fill
+    #[cfg_attr(test, ts(type = r#""default" | "16:9" | "4:3" | "21:9" | "fill""#))]
     pub aspect: String,
     /// auto | ts | hls
+    #[cfg_attr(test, ts(type = r#""auto" | "ts" | "hls""#))]
     pub stream_format: String,
     /// stereo | surround | original
+    #[cfg_attr(test, ts(type = r#""stereo" | "surround" | "original""#))]
     pub audio_mode: String,
     /// Percent added to the volume: 0, 25, 50, 100.
     pub volume_boost: u32,

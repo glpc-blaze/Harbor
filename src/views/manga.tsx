@@ -1,4 +1,5 @@
 import { MediaStartPage } from "@/components/media-start-page";
+import { isPortableMangaId } from "@/lib/manga/portable-title";
 import { ArrowDownToLine, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { CoverImg } from "@/components/cover-img";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -182,7 +183,9 @@ export function MangaView() {
     return () => setChromeHidden(false);
   }, [mode.screen, setChromeHidden]);
 
-  if (!settings.mangaEnabled) {
+  const portablePage =
+    (mode.screen === "detail" || mode.screen === "reader") && isPortableMangaId(mode.mangaId);
+  if (!settings.mangaEnabled && !portablePage) {
     return <EnableGate onEnable={() => update({ mangaEnabled: true })} />;
   }
 
@@ -212,7 +215,7 @@ export function MangaView() {
     );
   }
 
-  if (!hasAnyMangaSource()) {
+  if (!hasAnyMangaSource() && !portablePage) {
     const bootState = mangaSourcesState();
     if (bootState === "loading") return <MangaBootstrap />;
     if (bootState === "error") {

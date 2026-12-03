@@ -51,6 +51,7 @@ import { startupMarkOnce } from "@/lib/startup-trace";
 import { MiddleClickScroll } from "@/lib/use-middle-click-scroll";
 import { exitWindowFullscreenOnPlayerClose, toggleWindowFullscreen } from "@/lib/fullscreen-state";
 import { flushCloudSync } from "@/views/player/hooks/use-stremio-sync";
+import { flushDurableStore } from "@/lib/durable-store";
 import { startWriteQueueFlusher } from "@/lib/stremio-write-queue";
 import { expungeLeachedNuvioItemsFromStremio } from "@/lib/stremio";
 import {
@@ -97,6 +98,8 @@ import { TogetherChatToast } from "@/components/together-chat-toast";
 import { TogetherCursors } from "@/components/together-cursors";
 import { TogetherHostLeavingPrompt } from "@/components/together-host-leaving-prompt";
 import { TogetherInviteToast } from "@/components/together-invite-toast";
+import { TogetherHostMoveGuard } from "@/components/together-host-move-guard";
+import { TogetherRejoinToast } from "@/components/together-rejoin-toast";
 import { TogetherSummonToast } from "@/components/together-summon-toast";
 import { TogetherParticipantLeftToast } from "@/components/together-participant-left-toast";
 import { AnilistSyncToast } from "@/components/anilist/anilist-sync-toast";
@@ -591,6 +594,8 @@ export function App({ onReady }: { onReady?: () => void }) {
                                                         </Suspense>
                                                       )}
                                                       <TogetherInviteToast />
+                                                      <TogetherHostMoveGuard />
+                                                      <TogetherRejoinToast />
                                                       <TogetherFloater />
                                                       <TogetherHostLeavingPrompt />
                                                       <TogetherSummonToast />
@@ -1404,6 +1409,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
         await Promise.all([
           flushCloudSync().catch(() => {}),
           flushPendingTorrentRemovals().catch(() => {}),
+          flushDurableStore(),
         ]);
         const { invoke } = await import("@tauri-apps/api/core");
         await invoke("harbor_flush_done").catch(() => {});
