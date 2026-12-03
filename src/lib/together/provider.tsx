@@ -31,6 +31,8 @@ import type {
   RemoteCursor,
 } from "./provider-types";
 import { createCommandSender } from "./seek-coalesce";
+import { clearSavedRoom, type SavedRoom } from "./rejoin";
+import { useRejoinOffer } from "./use-rejoin-offer";
 import {
   clearInviteParams,
   emitTogetherInvite,
@@ -108,6 +110,10 @@ type TogetherValue = {
   sendStatus: (phase: ParticipantSyncPhase) => void;
   /** The media key playing in this window, or null; see TogetherClient.setActivePlayback. */
   setActivePlayback: (key: string | null) => void;
+  /** A room the previous session was in (after a crash or restart), offered once. */
+  rejoinOffer: SavedRoom | null;
+  acceptRejoin: () => void;
+  dismissRejoin: () => void;
   modalOpen: boolean;
   modalOwner: string | null;
   openModal: (owner: string) => void;
@@ -332,6 +338,7 @@ export function TogetherProvider({ children }: { children: ReactNode }) {
 
   const leaveSession = useCallback(() => {
     setChat([]);
+    clearSavedRoom();
     clientRef.current?.leave();
   }, []);
 
@@ -471,6 +478,27 @@ export function TogetherProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Closing the app or page is leaving, not a dropped connection: say so, so a
+  // room that waits for people who drop doesn't hold for someone who quit. The
+  // saved room stays, so a restart can still offer to rejoin.
+  useEffect(() => {
+    const onPageHide = (e: PageTransitionEvent) => {
+      if (!e.persisted) clientRef.current?.leave();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    return () => window.removeEventListener("pagehide", onPageHide);
+  }, []);
+  const joinFromRejoin = useCallback((room: string) => {
+    setChat([]);
+    clientRef.current?.join(room);
+  }, []);
+  const { rejoinOffer, acceptRejoin, dismissRejoin } = useRejoinOffer({
+    relayUrl,
+    snapshot,
+    pendingInvite,
+    join: joinFromRejoin,
+  });
+
   const sendStatus = useCallback((phase: ParticipantSyncPhase) => {
     clientRef.current?.sendStatus(phase);
   }, []);
@@ -529,6 +557,9 @@ export function TogetherProvider({ children }: { children: ReactNode }) {
       onIncomingState,
       sendStatus,
       setActivePlayback,
+      rejoinOffer,
+      acceptRejoin,
+      dismissRejoin,
       modalOpen,
       modalOwner,
       openModal,
@@ -581,6 +612,9 @@ export function TogetherProvider({ children }: { children: ReactNode }) {
       onIncomingState,
       sendStatus,
       setActivePlayback,
+      rejoinOffer,
+      acceptRejoin,
+      dismissRejoin,
       modalOpen,
       modalOwner,
       openModal,
