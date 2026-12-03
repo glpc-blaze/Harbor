@@ -327,6 +327,8 @@ export function parseStoredSettings(raw: string | null): {
       parsed.gameAgeRatingAgency = DEFAULT.gameAgeRatingAgency;
     if (typeof parsed.togetherAutoStart !== "boolean")
       parsed.togetherAutoStart = DEFAULT.togetherAutoStart;
+    if (typeof parsed.togetherHostOnlyControls !== "boolean")
+      parsed.togetherHostOnlyControls = DEFAULT.togetherHostOnlyControls;
     if (!["keep-playing", "auto", "always"].includes(parsed.togetherDropPolicy as string))
       parsed.togetherDropPolicy = DEFAULT.togetherDropPolicy;
     if (parsed.aiSearchProvider !== "groq" && parsed.aiSearchProvider !== "openrouter") {
