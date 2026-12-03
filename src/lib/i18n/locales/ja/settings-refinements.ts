@@ -916,6 +916,10 @@ const settingsRefinements: Record<string, string> = {
     "このソースにこのエピソードのファイルが見つかりませんでした。別のソースを選んでください。",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "デブリッドサービスがこのソースから選択したファイルを提供できませんでした。別のソースを選んでください。",
+  "Send anyway": "それでも送信",
+  "Discard message": "メッセージを破棄",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "このメッセージはすでに届いている可能性があります。もう一度送信すると二重に投稿されることがあります。",
 };
 
 export default settingsRefinements;

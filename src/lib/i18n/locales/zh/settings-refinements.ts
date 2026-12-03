@@ -860,6 +860,10 @@ const settingsRefinements: Record<string, string> = {
     "Harbor 未能在此来源中找到这一集的文件。请选择其他来源。",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "你的 Debrid 服务无法从此来源提供所选文件。请选择其他来源。",
+  "Send anyway": "仍然发送",
+  "Discard message": "丢弃消息",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "这条消息可能已经送达。再次发送可能会导致重复发布。",
 };
 
 export default settingsRefinements;

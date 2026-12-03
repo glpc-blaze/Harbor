@@ -922,6 +922,10 @@ const settingsRefinements: Record<string, string> = {
     "Harbor bu kaynakta bu bölümün dosyasını bulamadı. Başka bir kaynak seçin.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "Debrid hizmetiniz bu kaynaktan seçilen dosyayı sunamadı. Başka bir kaynak seçin.",
+  "Send anyway": "Yine de gönder",
+  "Discard message": "Mesajı at",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Bu mesaj zaten iletilmiş olabilir. Yeniden göndermek mesajın iki kez paylaşılmasına neden olabilir.",
 };
 
 export default settingsRefinements;
