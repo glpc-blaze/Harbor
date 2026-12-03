@@ -283,9 +283,16 @@ function AnimeEpisodeStripCard({
             {ep.filler && <FillerBadge />}
           </span>
           <span className="text-[11.5px] text-ink-subtle">
-            {showSeason ? `S${seasonNumber} · E${episodeNumber}` : `E${episodeNumber}`}
-            {ep.length ? ` · ${t("{n} min", { n: ep.length })}` : ""}
-            {upcoming && ep.airdate ? ` · ${formatAirDate(ep.airdate)}` : ""}
+            {[
+              showSeason ? `S${seasonNumber} · E${episodeNumber}` : `E${episodeNumber}`,
+              ep.absoluteNumber && ep.absoluteNumber !== episodeNumber
+                ? t("Abs E{n}", { n: ep.absoluteNumber })
+                : null,
+              ep.length ? t("{n} min", { n: ep.length }) : null,
+              formatAirDate(ep.airdate) || null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </button>
         <AnimeReviewsButton meta={parentMeta ?? meta} ep={ep} />

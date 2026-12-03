@@ -55,6 +55,7 @@ import { useTmdbImdbId } from "@/lib/providers/tmdb";
 import { useIsFavorite } from "@/lib/media-favorites";
 import { MyListSubmenu } from "./context-menu/my-list-submenu";
 import { useSettings } from "@/lib/settings";
+import { toggleQueueSubscription, useQueueSubscriptions } from "@/lib/queue";
 import { DropShowConfirmModal } from "@/components/drop-show-confirm-modal";
 import { getAnimeCanonicalId, getAnimeCwId } from "@/lib/anime-cw-ids";
 import { useCanDropShow } from "@/lib/drop-show-eligibility";
@@ -133,6 +134,7 @@ const VIEW_LABELS: Record<ViewSummonable, string> = {
 };
 
 export function ContextMenu() {
+  const subscriptions = useQueueSubscriptions();
   const { state, close: closeCurrent, completeClose, open } = useContextMenu();
   const queueSurface = useQueueSurface();
   const queueMenuRef = useRef(state);
@@ -582,86 +584,122 @@ export function ContextMenu() {
         />,
       );
     }
+    const queueActions: import("@/lib/context-actions").ContextAction[] = [];
     if (queueSurface && organizedMedia && (!episodeScope || targetEpisode)) {
       const exactTarget = meta.type === "movie" || !!targetEpisode;
       const queued = exactTarget && queueIndexOf(meta, targetEpisode) >= 0;
-
-      items.push(
-        <Item
-          key="add-to-queue"
-          icon={
-            queued ? <Check size={14} strokeWidth={2} /> : <ListPlus size={14} strokeWidth={2} />
-          }
-          label={queued ? t("In your watching queue") : t("Add to watching queue")}
-          accent={queued}
-          disabled={queued}
-          onClick={async () => {
-            if (exactTarget) {
-              queueAdd(meta, targetEpisode);
-              close();
-              return;
-            }
-
-            const session = state.session;
-            const profile = captureMembershipProfile();
-            const requestAuthKey = authKey;
-            const privateOnly =
-              appSettings.cwPerProfile && anyProfileSharesStremioWith(activeProfile, profiles);
-
-            const isCurrent = () => {
-              const current = queueMenuRef.current;
-              return (
-                current?.session === session &&
-                current.phase === "open" &&
-                current.target.isValid?.() !== false &&
-                isMembershipProfileCurrent(profile) &&
-                readActiveStremioAuthKey() === requestAuthKey
-              );
-            };
-
-            const assertCurrent = () => {
-              if (!isCurrent()) {
-                throw new Error("The queue request is no longer active.");
-              }
-            };
-
-            assertCurrent();
-
-            let libraryItem: LibraryItem | null = null;
-            const anime = meta.type === "anime" || ANIME_CLOUD_ID.test(meta.id);
-
-            if (!privateOnly && !anime && requestAuthKey && appSettings.cwSources.library) {
-              const libraryId = cloudWriteId(meta.id, targetImdb ?? null, !!targetImdb);
-
-              if (libraryId) {
-                libraryItem = await libraryGetOneStrict(requestAuthKey, libraryId);
-                assertCurrent();
-              }
-            }
-
-            const episode = await resolveQueueEpisode({
-              meta,
-              imdbId: targetImdb,
-              tmdbKey: appSettings.tmdbKey,
-              libraryItem,
-              privateOnly,
-              isCurrent,
-            });
-
-            assertCurrent();
-
-            if (!episode) {
-              throw new Error(
-                "Could not find an episode to add. Open the title and choose an episode.",
-              );
-            }
-
-            queueAdd(meta, episode);
+      queueActions.push({
+        id: "queue:add",
+        label: t(queued ? "In your watching queue" : "Add to watching queue"),
+        icon: <ListPlus size={14} />,
+        disabled: queued,
+        active: queued,
+        run: async () => {
+          if (exactTarget) {
+            queueAdd(meta, targetEpisode);
             close();
+            return;
+          }
+
+          const session = state.session;
+          const profile = captureMembershipProfile();
+          const requestAuthKey = authKey;
+          const privateOnly =
+            appSettings.cwPerProfile && anyProfileSharesStremioWith(activeProfile, profiles);
+
+          const isCurrent = () => {
+            const current = queueMenuRef.current;
+            return (
+              current?.session === session &&
+              current.phase === "open" &&
+              current.target.isValid?.() !== false &&
+              isMembershipProfileCurrent(profile) &&
+              readActiveStremioAuthKey() === requestAuthKey
+            );
+          };
+
+          const assertCurrent = () => {
+            if (!isCurrent()) {
+              throw new Error("The queue request is no longer active.");
+            }
+          };
+
+          assertCurrent();
+
+          let libraryItem: LibraryItem | null = null;
+          const anime = meta.type === "anime" || ANIME_CLOUD_ID.test(meta.id);
+
+          if (!privateOnly && !anime && requestAuthKey && appSettings.cwSources.library) {
+            const libraryId = cloudWriteId(meta.id, targetImdb ?? null, !!targetImdb);
+
+            if (libraryId) {
+              libraryItem = await libraryGetOneStrict(requestAuthKey, libraryId);
+              assertCurrent();
+            }
+          }
+
+          const episode = await resolveQueueEpisode({
+            meta,
+            imdbId: targetImdb,
+            tmdbKey: appSettings.tmdbKey,
+            libraryItem,
+            privateOnly,
+            isCurrent,
+          });
+
+          assertCurrent();
+
+          if (!episode) {
+            throw new Error(
+              "Could not find an episode to add. Open the title and choose an episode.",
+            );
+          }
+
+          queueAdd(meta, episode);
+          close();
+        },
+      });
+    }
+    if (queueSurface && (meta.type === "series" || meta.type === "anime")) {
+      const subscribed = subscriptions.some((entry) => entry.meta.id === meta.id);
+      queueActions.push({
+        id: "queue:auto-add",
+        label: t("Auto-add new episodes to queue"),
+        icon: <ListPlus size={14} />,
+        checked: subscribed,
+        run: () => {
+          toggleQueueSubscription(meta);
+        },
+      });
+    }
+    if (queueSurface && organizedMedia) {
+      queueActions.push({
+        id: "queue:manage",
+        label: t("Manage auto-added shows"),
+        icon: <ListPlus size={14} />,
+        run: () => {
+          window.dispatchEvent(new Event("harbor:queue-subscriptions-open"));
+        },
+      });
+    }
+    if (queueActions.length)
+      items.push(
+        <ActionItems
+          key="queue-options"
+          source={{
+            actions: () => [
+              {
+                id: "queue:options",
+                label: t("Watching queue"),
+                icon: <ListPlus size={14} />,
+                children: queueActions,
+              },
+            ],
+            isValid: state.target.isValid,
           }}
+          onClose={close}
         />,
       );
-    }
     if (!state.target.player && (meta.type === "movie" || meta.type === "series")) {
       items.push(
         <Item

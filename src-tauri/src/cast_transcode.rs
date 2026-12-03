@@ -17,8 +17,10 @@ use tokio::sync::OnceCell;
 /// back to the default instead of failing the cast.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct CastOptions {
     /// 720p | 1080p | 1080p-hq | 4k | original
+    #[cfg_attr(test, ts(type = r#""720p" | "1080p" | "1080p-hq" | "4k" | "original""#))]
     pub quality: String,
     /// Convert even when the receiver could take the source as it is.
     pub force_conversion: bool,
@@ -29,14 +31,19 @@ pub struct CastOptions {
     /// Seeks restart at the nearest keyframe instead of the exact frame: faster, up to ~2 s early.
     pub fast_seek: bool,
     /// auto | on | off
+    #[cfg_attr(test, ts(type = r#""auto" | "on" | "off""#))]
     pub tonemap: String,
     /// none | auto | always
+    #[cfg_attr(test, ts(type = r#""none" | "auto" | "always""#))]
     pub deinterlace: String,
     /// default | 16:9 | 4:3 | 21:9 | fill
+    #[cfg_attr(test, ts(type = r#""default" | "16:9" | "4:3" | "21:9" | "fill""#))]
     pub aspect: String,
     /// auto | ts | hls
+    #[cfg_attr(test, ts(type = r#""auto" | "ts" | "hls""#))]
     pub stream_format: String,
     /// stereo | surround | original
+    #[cfg_attr(test, ts(type = r#""stereo" | "surround" | "original""#))]
     pub audio_mode: String,
     /// Percent added to the volume: 0, 25, 50, 100.
     pub volume_boost: u32,
@@ -1406,9 +1413,25 @@ pub struct CastJob {
     pub fast_seek: bool,
     pub plan: CastPlan,
     pub stats: SharedStats,
+    /// The title's length when known; a DLNA renderer may then time-seek the MPEG-TS stream.
+    pub duration_sec: Option<f64>,
 }
 
 impl CastJob {
+    /// The same conversion started `offset` seconds later, with a burned subtitle kept on the clock it was shifted for.
+    pub fn starting_later(&self, offset: f64) -> CastJob {
+        let mut job = self.clone();
+        job.seek_sec += offset;
+        if offset > 0.0 {
+            if let Some(i) = job.plan.output.iter().position(|arg| arg == "-vf") {
+                if let Some(vf) = job.plan.output.get_mut(i + 1).filter(|vf| vf.contains("subtitles=")) {
+                    *vf = format!("setpts=PTS+{}/TB,{vf},setpts=PTS-STARTPTS", ffmpeg_number(offset));
+                }
+            }
+        }
+        job
+    }
+
     /// FFmpeg arguments up to and including the input.
     pub fn input_args(&self, throttle: bool, caps: &FfmpegCaps) -> Vec<String> {
         let mut args: Vec<String> = ["-hide_banner", "-nostdin", "-loglevel", "warning", "-progress", "pipe:2", "-stats_period", "1"]
@@ -1699,6 +1722,7 @@ mod tests {
             fast_seek: true,
             plan: plan(None, &CastOptions::default(), &FfmpegCaps::default()),
             stats: SharedStats::default(),
+            duration_sec: None,
         };
         let args = job.input_args(true, &FfmpegCaps::default()).join(" ");
         assert!(!args.contains("-user_agent") && !args.contains("-reconnect"), "{args}");

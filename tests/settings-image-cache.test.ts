@@ -162,6 +162,29 @@ test("uncached legacy seek defaults remain live when their separate values chang
   }
 });
 
+test("one malformed language or webhook entry keeps the rest of the saved settings", () => {
+  const f = fixture();
+  f.data.set(
+    "harbor.settings",
+    f.complete({
+      seekForwardStepSec: 15,
+      preferredSubLangs: ["en", null, 7, "el"],
+      preferredAudioLangs: ["ja", null],
+      webhookRules: [null, "rule", { id: "kept", channels: { discord: true } }],
+    }),
+  );
+  const loaded = f.settings.loadStoredSettings();
+  assert.equal(loaded.seekForwardStepSec, 15);
+  assert.deepEqual(loaded.preferredSubLangs, ["English", "Greek"]);
+  assert.deepEqual(loaded.preferredAudioLangs, ["Japanese"]);
+  assert.deepEqual(
+    loaded.webhookRules.map((rule) => [rule.id, rule.channels]),
+    [["kept", { discord: true, telegram: false, desktop: false }]],
+  );
+  f.data.set("harbor.settings", f.complete({ seekForwardStepSec: 15, preferredSubLangs: "en" }));
+  assert.equal(f.settings.loadStoredSettings().seekForwardStepSec, 15);
+});
+
 test("unfinished playlist migration rechecks current lists and retries failed adoption", () => {
   const f = fixture();
   f.data.set("harbor.settings", JSON.stringify({ showPlaylistsTab: false }));

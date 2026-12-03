@@ -36,7 +36,11 @@ type Api = {
     }>,
     year: number,
     month: number,
-    opts: { tmdbKey: string; onProgress?: (items: CalendarRow[]) => void },
+    opts: {
+      tmdbKey: string;
+      onProgress?: (items: CalendarRow[]) => void;
+      onCount?: (done: number, total: number) => void;
+    },
   ) => Promise<CalendarRow[]>;
 };
 
@@ -426,6 +430,27 @@ test("library resolution publishes partial rows before the slowest batch finishe
   releaseMovie();
   const final = await pending;
   assert.equal(final.length, 2);
+});
+
+test("library resolution counts every saved title it checks", async () => {
+  const api = load();
+  const counts: Array<[number, number]> = [];
+  await api.resolveSavedCalendar(
+    [
+      { id: "tt500", type: "series", name: "Series", mtime: 3, temp: false },
+      { id: "tt501", type: "series", name: "Other series", mtime: 2, temp: false },
+      { id: "tt502", type: "movie", name: "Movie", mtime: 1, temp: false },
+    ],
+    CURRENT_YEAR,
+    CURRENT_MONTH,
+    { tmdbKey: "", onCount: (done, total) => counts.push([done, total]) },
+  );
+  assert.deepEqual(counts[0], [0, 3]);
+  assert.deepEqual(
+    counts.map(([done]) => done),
+    [0, 1, 2, 3],
+  );
+  assert.ok(counts.every(([, total]) => total === 3));
 });
 
 test("library anime dates follow the exact second-season AniList schedule", async () => {

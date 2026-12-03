@@ -2,6 +2,7 @@ import { malRequest } from "./client";
 import { activeProfileId } from "@/lib/active-profile-id";
 import { getSession, subscribeSession } from "./session";
 import type { MalListStatus } from "./types";
+import { safeFetch } from "@/lib/safe-fetch";
 
 // Share list-status reads across the details button, overflow menu and
 // episode-progress hooks. Failed reads are never cached.
@@ -46,7 +47,7 @@ function leadingInt(value: string): number | null {
 
 async function anilistToMal(anilistId: number): Promise<number | null> {
   try {
-    const res = await fetch("https://graphql.anilist.co", {
+    const res = await safeFetch("https://graphql.anilist.co", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({

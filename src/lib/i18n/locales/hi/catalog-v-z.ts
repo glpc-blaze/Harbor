@@ -372,8 +372,6 @@ const catalogVZ: Record<string, string> = {
     "एक से ज़्यादा उपलब्ध होने पर Harbor कौन-सा सबटाइटल चुनता है।",
   "Which subtitle languages, in order?": "सबटाइटल भाषाएँ किस क्रम में हों?",
   "While auto-sync is on": "जब ऑटो-सिंक चालू हो",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "बीटा अपडेट चालू रहने पर, Harbor अगली जाँच में फिर से सबसे नया बिल्ड पेश करेगा। पुराने बिल्ड पर बने रहने के लिए ऊपर बीटा अपडेट बंद करें।",
   "While the world's asleep": "जब दुनिया सो रही हो",
   "While you watch": "जब आप देख रहे हों",
   White: "सफ़ेद",

@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Search, UserCheck } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { fetchFriends, type Friend } from "@/lib/social/friends";
-import { searchDmUsers, type DmDirectoryUser, type DmPresence } from "@/lib/social/dm";
+import { searchDmUsers, type DmDirectoryUser } from "@/lib/social/dm";
 import { socialGet } from "@/lib/social/client";
+import { useProfileCardSummary } from "@/lib/social/profile-card-summary";
+import { PRESENCE_META, presenceStatusLabel, verifiedProfilePresence } from "@/lib/social/presence";
 import { DmAvatar } from "./dm-avatar";
 
 type Candidate = {
@@ -12,7 +14,6 @@ type Candidate = {
   displayName: string;
   avatarUrl?: string;
   verified?: boolean;
-  presence?: DmPresence;
   isFriend?: boolean;
 };
 
@@ -22,7 +23,6 @@ function fromFriend(f: Friend): Candidate {
     handle: f.handle,
     displayName: f.alias || f.handle,
     avatarUrl: f.avatarUrl,
-    presence: f.presence,
     isFriend: true,
   };
 }
@@ -234,52 +234,79 @@ export function DmNewMessage({
             )}
             <ul className="space-y-0.5">
               {rows.map((c) => (
-                <li key={c.handle}>
-                  <button
-                    type="button"
-                    disabled={!!picking}
-                    onClick={() => void pick(c)}
-                    title={t("Message {name}", { name: c.displayName })}
-                    className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors hover:bg-elevated disabled:opacity-60"
-                  >
-                    <DmAvatar
-                      user={{
-                        displayName: c.displayName,
-                        avatarUrl: c.avatarUrl,
-                        presence: c.presence,
-                      }}
-                      showPresence
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate text-[13.5px] font-medium text-ink">
-                          {c.displayName}
-                        </span>
-                        {c.isFriend && (
-                          <span
-                            title={t("Friend")}
-                            role="img"
-                            aria-label={t("Friend")}
-                            className="inline-flex shrink-0 text-accent"
-                          >
-                            <UserCheck size={13} aria-hidden />
-                          </span>
-                        )}
-                      </span>
-                      <span className="block truncate text-[11.5px] text-ink-subtle">
-                        @{c.handle}
-                      </span>
-                    </span>
-                    {picking === c.handle && (
-                      <Loader2 size={15} className="animate-spin text-ink-subtle" aria-hidden />
-                    )}
-                  </button>
-                </li>
+                <CandidateRow
+                  key={c.handle}
+                  candidate={c}
+                  pending={!!picking}
+                  busy={picking === c.handle}
+                  onPick={() => void pick(c)}
+                />
               ))}
             </ul>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+function CandidateRow({
+  candidate: c,
+  pending,
+  busy,
+  onPick,
+}: {
+  candidate: Candidate;
+  pending: boolean;
+  busy: boolean;
+  onPick: () => void;
+}) {
+  const t = useT();
+  const ref = useRef<HTMLLIElement>(null);
+  const { summary, failed } = useProfileCardSummary(c.handle, ref);
+  const presence = failed ? undefined : verifiedProfilePresence(summary);
+  return (
+    <li ref={ref}>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={onPick}
+        title={t("Message {name}", { name: c.displayName })}
+        className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors hover:bg-elevated disabled:opacity-60"
+      >
+        <DmAvatar
+          user={{
+            displayName: c.displayName,
+            avatarUrl: c.avatarUrl,
+          }}
+          showPresence
+          resolvedPresence={presence}
+        />
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[13.5px] font-medium text-ink">{c.displayName}</span>
+            {c.isFriend && (
+              <span
+                title={t("Friend")}
+                role="img"
+                aria-label={t("Friend")}
+                className="inline-flex shrink-0 text-accent"
+              >
+                <UserCheck size={13} aria-hidden />
+              </span>
+            )}
+          </span>
+          <span className="flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-ink-subtle">
+            <bdi>@{c.handle}</bdi>
+            {presence && (
+              <span className={PRESENCE_META[presence].text}>
+                · {t(presenceStatusLabel(presence))}
+              </span>
+            )}
+          </span>
+        </span>
+        {busy && <Loader2 size={15} className="animate-spin text-ink-subtle" aria-hidden />}
+      </button>
+    </li>
   );
 }

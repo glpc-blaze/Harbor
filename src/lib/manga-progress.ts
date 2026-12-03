@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useProfiles } from "./profiles";
 import { persistCritical } from "./storage-recovery";
+import { syncDurableStore } from "./durable-store";
 import { queueSuwayomiProgress } from "./manga/sources/suwayomi/progress-bridge";
 
 export type MangaProgressEntry = {
@@ -92,6 +93,7 @@ export function removeMangaProgress(pid: string): void {
   } catch {
     return;
   }
+  syncDurableStore();
   notify();
 }
 

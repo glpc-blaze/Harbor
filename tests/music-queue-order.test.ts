@@ -19,6 +19,12 @@ function seeded(seed: number) {
   };
 }
 
+test("a single track ends under shuffle and repeats only with repeat all", () => {
+  const order = new MusicQueueOrder();
+  assert.equal(order.next([QUEUE[0]], 0, ON, true), null);
+  assert.equal(order.next([QUEUE[0]], 0, ON_ALL, true), QUEUE[0]);
+});
+
 test("with shuffle off the preview is simply what comes next", () => {
   const order = new MusicQueueOrder();
   assert.deepEqual(

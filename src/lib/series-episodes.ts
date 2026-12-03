@@ -851,6 +851,33 @@ export async function fetchSeasonList(meta: Meta, opts: EpisodeSourceOptions): P
   return uniqueAnimeSeasons(await getNonStandardEpisodes(meta));
 }
 
+function countBySeason(eps: PlayEpisode[] | null): Array<[number, number]> {
+  const counts = new Map<number, number>();
+  for (const e of eps ?? []) counts.set(e.season, (counts.get(e.season) ?? 0) + 1);
+  return [...counts];
+}
+
+// Regular-season episode counts, used to derive absolute numbers for providers that don't send them.
+export async function fetchSeasonEpisodeCounts(
+  meta: Meta,
+  opts: EpisodeSourceOptions,
+): Promise<Array<[number, number]>> {
+  if (meta.type !== "series" || isAnimeId(meta.id)) return [];
+  const configured = await configuredEpisodeSource(meta, opts);
+  if (configured?.kind === "addon") return countBySeason(configured.episodes);
+  if (configured?.kind === "tvdb")
+    return configured.order.seasons.map((s) => [s.seasonNumber, s.episodeCount]);
+  if (!configured && (addonOnlyMetadata() || preferCustomMeta()))
+    return countBySeason(await getAddonEpisodes(meta.id));
+  if (!configured && meta.id.startsWith("tt"))
+    return countBySeason(await loadCinemetaEpisodes(meta.id, opts.tmdbKey, opts.signal));
+  if (configured?.kind === "tmdb" || (parseTmdbTvId(meta.id) != null && opts.tmdbKey)) {
+    const detail = await tmdbDetails(opts.tmdbKey, meta).catch(() => null);
+    return (detail?.seasons ?? []).map((s) => [s.seasonNumber, s.episodeCount]);
+  }
+  return [];
+}
+
 export async function fetchSeasonEpisodes(
   meta: Meta,
   season: number,

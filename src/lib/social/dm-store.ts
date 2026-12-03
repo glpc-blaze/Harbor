@@ -5,10 +5,12 @@ import {
   openDmConversation as openConversation,
   sendDmMessage as sendMessage,
   hideDmConversation as hideConversation,
+  setDmReadReceipts,
   type DmConversation,
   type DmLastMessage,
   type DmMessage,
   type DmShare,
+  type DmCapabilities,
 } from "./dm";
 
 export type DmState = {
@@ -17,6 +19,9 @@ export type DmState = {
   unread: number;
   loading: boolean;
   error: string | null;
+  outbox: DmMessage[];
+  capabilities: DmCapabilities;
+  readReceipts: boolean;
 };
 
 export type DmIncoming = {
@@ -32,6 +37,9 @@ let state: DmState = {
   unread: 0,
   loading: false,
   error: null,
+  outbox: [],
+  capabilities: {},
+  readReceipts: true,
 };
 const listeners = new Set<() => void>();
 const incomingListeners = new Set<(event: DmIncoming) => void>();
@@ -112,13 +120,14 @@ export async function openDmConversation(userId: string): Promise<DmConversation
   return conversation;
 }
 
-export async function sendDmMessage(
+async function sendStoredDmMessage(
   conversationId: string,
   body: string,
   share?: DmShare,
+  options?: { clientId?: string; replyToId?: string; image?: Blob },
 ): Promise<DmMessage> {
   const isCurrent = captureSessionScope();
-  const message = await sendMessage(conversationId, body, share);
+  const message = await sendMessage(conversationId, body, share, options);
   if (!isCurrent()) return message;
   inboxVersion++;
   const conversation = dmConversationById(conversationId);
@@ -137,6 +146,223 @@ export async function sendDmMessage(
   }
   void refreshDm({ silent: true, afterMutation: true });
   return message;
+}
+
+type Outgoing = {
+  image?: Blob;
+  preview?: string;
+  message: DmMessage;
+  replyToId?: string;
+  isCurrent: () => boolean;
+  resolve: (message: DmMessage) => void;
+  reject: (error: unknown) => void;
+};
+const outgoing = new Map<string, Outgoing>();
+const draining = new Map<string, object>();
+
+function updateOutgoing(entry: Outgoing, patch: Partial<DmMessage>) {
+  entry.message = { ...entry.message, ...patch };
+  let afterAcknowledged = false;
+  let at = Date.parse(entry.message.at);
+  setState({
+    outbox: state.outbox.map((message) => {
+      if (message.clientId === entry.message.clientId) {
+        afterAcknowledged = patch.delivery === "sent";
+        return entry.message;
+      }
+      if (
+        afterAcknowledged &&
+        message.conversationId === entry.message.conversationId &&
+        message.delivery !== "sent"
+      ) {
+        // Keep queued bubbles behind the acknowledgement even with clock skew.
+        at = Math.max(at + 1, Date.parse(message.at));
+        const next = { ...message, at: new Date(at).toISOString() };
+        const pending = message.clientId ? outgoing.get(message.clientId) : undefined;
+        if (pending) pending.message = next;
+        return next;
+      }
+      return message;
+    }),
+  });
+}
+
+async function drainOutgoing(conversationId: string): Promise<void> {
+  if (draining.has(conversationId)) return;
+  const owner = {};
+  draining.set(conversationId, owner);
+  try {
+    for (;;) {
+      const entry = [...outgoing.values()].find(
+        (item) =>
+          item.message.conversationId === conversationId &&
+          item.isCurrent() &&
+          item.message.delivery !== "failed",
+      );
+      if (!entry || entry.message.delivery === "uncertain") return;
+      updateOutgoing(entry, { delivery: "sending" });
+      try {
+        const saved = await sendStoredDmMessage(
+          conversationId,
+          entry.message.body,
+          entry.message.share,
+          { clientId: entry.message.clientId, replyToId: entry.replyToId, image: entry.image },
+        );
+        if (!entry.isCurrent()) {
+          entry.reject(new Error("Account changed"));
+          return;
+        }
+        updateOutgoing(entry, { ...saved, clientId: entry.message.clientId, delivery: "sent" });
+        if (entry.preview) URL.revokeObjectURL(entry.preview);
+        outgoing.delete(entry.message.clientId!);
+        entry.resolve(saved);
+      } catch (error) {
+        if (!entry.isCurrent()) {
+          entry.reject(error);
+          return;
+        }
+        const status = (error as { status?: number }).status;
+        const definite = status !== undefined && status >= 400 && status < 500 && status !== 408;
+        updateOutgoing(entry, { delivery: definite ? "failed" : "uncertain" });
+        entry.reject(error);
+        if (!definite) return;
+      }
+    }
+  } finally {
+    // An old account's request must not release a newer account's sender.
+    if (draining.get(conversationId) === owner) {
+      draining.delete(conversationId);
+      const next = [...outgoing.values()].find(
+        (entry) =>
+          entry.isCurrent() &&
+          entry.message.conversationId === conversationId &&
+          entry.message.delivery !== "failed",
+      );
+      if (next?.message.delivery === "queued") void drainOutgoing(conversationId);
+    }
+  }
+}
+
+export function sendDmMessage(
+  conversationId: string,
+  body: string,
+  share?: DmShare,
+  reply?: DmMessage,
+  image?: { file: File; preview: string },
+): Promise<DmMessage> {
+  const clientId = crypto.randomUUID();
+  const author = currentAuthor();
+  if (!author) return Promise.reject(new Error("Sign in to send messages."));
+  const message: DmMessage = {
+    id: `pending:${clientId}`,
+    clientId,
+    conversationId,
+    body,
+    share,
+    mine: true,
+    at: new Date(
+      Math.max(
+        Date.now(),
+        Date.parse(dmConversationById(conversationId)?.at ?? "") + 1 || 0,
+        ...state.outbox.map((row) => Date.parse(row.at) + 1),
+      ),
+    ).toISOString(),
+    reactions: [],
+    sender: author
+      ? {
+          id: author.id,
+          handle: author.handle ?? "",
+          displayName: author.username || author.handle || "",
+        }
+      : null,
+    image: image ? { url: image.preview, width: 0, height: 0 } : undefined,
+    delivery: "queued",
+    reply: reply
+      ? {
+          id: reply.id,
+          body: reply.body,
+          senderName: reply.sender?.displayName,
+          deleted: reply.deleted,
+        }
+      : undefined,
+  };
+  return new Promise((resolve, reject) => {
+    outgoing.set(clientId, {
+      image: image?.file,
+      preview: image?.preview,
+      message,
+      replyToId: reply?.id,
+      isCurrent: captureSessionScope(),
+      resolve,
+      reject,
+    });
+    setState({ outbox: [...state.outbox, message] });
+    void drainOutgoing(conversationId);
+  });
+}
+
+export function retryDmMessage(clientId: string): Promise<DmMessage> {
+  const entry = outgoing.get(clientId);
+  if (
+    !entry ||
+    !entry.isCurrent() ||
+    (entry.message.delivery !== "failed" && !state.capabilities.idempotentSend)
+  )
+    return Promise.reject(
+      new Error("Refresh the conversation to check delivery before sending again."),
+    );
+  return new Promise((resolve, reject) => {
+    entry.resolve = resolve;
+    entry.reject = reject;
+    updateOutgoing(entry, { delivery: "queued" });
+    void drainOutgoing(entry.message.conversationId);
+  });
+}
+
+export function acknowledgeDmMessages(messages: DmMessage[]): void {
+  const ids = new Set(messages.map((message) => message.clientId).filter(Boolean));
+  const serverIds = new Set(messages.map((message) => message.id));
+  const acknowledged = state.outbox.filter(
+    (message) => ids.has(message.clientId) || serverIds.has(message.id),
+  );
+  for (const message of acknowledged) {
+    const entry = message.clientId ? outgoing.get(message.clientId) : undefined;
+    const saved = messages.find((row) => row.clientId === message.clientId);
+    if (entry && saved) {
+      if (entry.preview) URL.revokeObjectURL(entry.preview);
+      outgoing.delete(message.clientId!);
+      entry.resolve(saved);
+      if (entry.message.delivery === "uncertain") void drainOutgoing(message.conversationId);
+    }
+  }
+  if (acknowledged.length)
+    setState({
+      outbox: state.outbox.filter(
+        (message) => !ids.has(message.clientId) && !serverIds.has(message.id),
+      ),
+    });
+}
+
+export async function saveDmReadReceipts(readReceipts: boolean): Promise<void> {
+  const isCurrent = captureSessionScope();
+  await setDmReadReceipts(readReceipts);
+  if (isCurrent()) {
+    inboxVersion++;
+    setState({
+      readReceipts,
+      conversations: state.conversations.map((row) => ({ ...row, otherReadAt: undefined })),
+    });
+    await refreshDm({ silent: true, afterMutation: true });
+  }
+}
+
+export function rememberDmConversation(conversation: DmConversation): void {
+  openedConversations.set(conversation.id, conversation);
+  setState({
+    conversations: state.conversations.map((row) =>
+      row.id === conversation.id ? conversation : row,
+    ),
+  });
 }
 
 export async function hideDmConversation(conversationId: string): Promise<{ ok: boolean }> {
@@ -178,6 +404,12 @@ function detectIncoming(rows: DmConversation[]): void {
 }
 
 function resetDmSession(): void {
+  for (const entry of outgoing.values()) {
+    if (entry.preview) URL.revokeObjectURL(entry.preview);
+    entry.reject(new Error("Account changed"));
+  }
+  outgoing.clear();
+  draining.clear();
   inboxVersion++;
   inboxController?.abort();
   inboxController = null;
@@ -192,6 +424,9 @@ function resetDmSession(): void {
     unread: 0,
     loading: false,
     error: null,
+    outbox: [],
+    capabilities: {},
+    readReceipts: true,
   });
 }
 
@@ -240,7 +475,15 @@ export async function refreshDm(
       const unread = Number(res.unread) || 0;
       detectIncoming(conversations);
       initialLoaded = true;
-      setState({ authed: true, conversations, unread, loading: false, error: null });
+      setState({
+        authed: true,
+        conversations,
+        unread,
+        loading: false,
+        error: null,
+        capabilities: res.capabilities ?? {},
+        readReceipts: res.readReceipts !== false,
+      });
     })
     .catch((err: unknown) => {
       if (signal.aborted || !isCurrent() || version !== inboxVersion) return;

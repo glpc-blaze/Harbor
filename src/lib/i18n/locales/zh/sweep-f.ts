@@ -939,8 +939,6 @@ const sweepF: Record<string, string> = {
   "Which end of the poster the score chip rides on.": "评分标签位于海报的哪一侧。",
   "Which line sits where while both are on screen.": "两行同时显示时各自所在的位置。",
   "Which order": "排序方式",
-  "While beta updates are on, Harbor offers the newest build again on its next check. Turn beta updates off above to stay on an earlier one.":
-    "开启 Beta 更新后，Harbor 会在下次检查更新时再次提供最新构建版本。若要停留在较早版本，请在上方关闭 Beta 更新。",
   "While the world's asleep": "当世界沉睡时",
   "While you watch": "观看时",
   White: "白色",

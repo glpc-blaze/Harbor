@@ -768,6 +768,126 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "सेटिंग्स के साइडबार में एक अलग आइकन सेट इस्तेमाल होता है, जिसे Abiyyu ने नहीं बनाया है।",
   "Controller button glyphs:": "कंट्रोलर के बटन चिह्न:",
+  "Previous season": "पिछला सीज़न",
+  "Next season": "अगला सीज़न",
+  "Jump to the next unwatched episode": "अगले न देखे गए एपिसोड पर जाएँ",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "कोई शो खोलने या सीज़न बदलने पर एपिसोड सूची को पहले न देखे गए एपिसोड तक स्क्रॉल करें।",
+  "Loading releases…": "रिलीज़ लोड हो रही हैं…",
+  "Checking {done} of {total} titles": "{total} में से {done} टाइटल जाँचे गए",
+  "Undo skip": "स्किप पूर्ववत करें",
+  "Hide Undo skip": "“स्किप पूर्ववत करें” छिपाएँ",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "जब तक “स्किप पूर्ववत करें” दिख रहा है, पिछले स्किप से पहले वाली जगह पर वापस जाएँ।",
+  "Skip intro / credits": "इंट्रो / क्रेडिट स्किप करें",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "अभी चल रहा इंट्रो, रीकैप, क्रेडिट या विज्ञापन स्किप करें।",
+  "Auto-skip": "ऑटो-स्किप",
+  Recaps: "रीकैप",
+  Credits: "क्रेडिट",
+  "Injected ads": "डाले गए विज्ञापन",
+  "Scroll over the speed button to change speed": "स्पीड बदलने के लिए स्पीड बटन पर स्क्रॉल करें",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "व्हील ऊपर करने से प्लेबैक तेज़ और नीचे करने से धीमा होता है, ऊपर दिए स्पीड स्टेप के अनुसार।",
+  Resumed: "फिर से शुरू",
+  "Speed pop-up": "स्पीड पॉप-अप",
+  "Speed pop-up while watching": "देखते समय स्पीड पॉप-अप",
+  "Speed pop-up position": "स्पीड पॉप-अप की स्थिति",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "शॉर्टकट या स्पीड मेन्यू से प्लेबैक स्पीड बदलने पर उसे दिखाएँ।",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "यह रिमोट पेयर नहीं है। अपने कंप्यूटर पर Harbor की सेटिंग्स में QR कोड फिर से स्कैन करें।",
+  "Pair {name} with this Harbor?": "{name} को इस Harbor के साथ पेयर करें?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "यह कोड उस कंप्यूटर पर लिखें। केवल भरोसेमंद कंप्यूटर ही पेयर करें।",
+  "Another computer": "दूसरा कंप्यूटर",
+  "Paired computers": "पेयर किए गए कंप्यूटर",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "ये कंप्यूटर इस Harbor के साथ पेयर हैं और Play on से इसे टाइटल भेज सकते हैं।",
+  "No computer has paired with this Harbor yet.":
+    "अभी तक किसी कंप्यूटर ने इस Harbor के साथ पेयर नहीं किया है।",
+  "This theme's script is turned off": "इस थीम की स्क्रिप्ट बंद है",
+  "This theme's script is running": "इस थीम की स्क्रिप्ट चल रही है",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "थीम स्क्रिप्ट को Harbor और आपकी फ़ाइलों तक पूरी पहुँच मिलती है। केवल उसी थीम की स्क्रिप्ट चलाएँ जिस पर आपको भरोसा हो।",
+  "Run this theme's script": "इस थीम की स्क्रिप्ट चलाएँ",
+  "Turn off script": "स्क्रिप्ट बंद करें",
+  "Previous channel (Live TV)": "पिछला चैनल (लाइव TV)",
+  "Stop GIF recording": "GIF रिकॉर्डिंग रोकें",
+  "Save the last {n} seconds": "पिछले {n} सेकंड सेव करें",
+  "Clip length": "क्लिप की लंबाई",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "वीडियो क्लिप सेव करें मौजूदा जगह से पीछे गिनते हुए कितने सेकंड रखता है।",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "वीडियो के आख़िरी सेकंड (क्लिप की लंबाई के अनुसार) ऑडियो सहित क्लिप के रूप में सेव करें, सबटाइटल के साथ या बिना। Pictures/Harbor में सेव होता है।",
+  "Cycle subtitles backward": "सबटाइटल पीछे की ओर बदलें",
+  "Cycle through subtitle tracks in reverse order.": "सबटाइटल ट्रैक उल्टे क्रम में बदलें।",
+  "Set loop start (A)": "लूप की शुरुआत सेट करें (A)",
+  "Mark where the A-B loop starts.": "A-B लूप कहाँ से शुरू हो, यह चिह्नित करें।",
+  "Set loop end (B)": "लूप का अंत सेट करें (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B लूप कहाँ खत्म हो, यह चिह्नित करें; फिर प्लेबैक दोनों चिह्नों के बीच दोहराया जाता है।",
+  "Clear the A-B loop and play on normally.": "A-B लूप हटाएँ और सामान्य रूप से चलाते रहें।",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "किसी भी शॉर्टकट को बदलने के लिए उस पर क्लिक करें। कैप्चर के दौरान रद्द करने के लिए Esc दबाएँ। Shift गिना जाता है, इसलिए K और Shift+K अलग काम कर सकते हैं।",
+  "A-B loop": "A-B लूप",
+  "Looping {a} – {b}": "लूप {a} – {b}",
+  "Start set at {a}": "शुरुआत {a} पर",
+  "Show stats": "आँकड़े दिखाएँ",
+  "Hide stats": "आँकड़े छिपाएँ",
+  "Open search": "खोज खोलें",
+  "Open or close the search overlay.": "खोज खोलें या बंद करें।",
+  "Next room": "अगला सेक्शन",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "साइडबार के अगले सेक्शन पर जाएँ। प्लेयर खुला होने पर बंद।",
+  "Previous room": "पिछला सेक्शन",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "साइडबार के पिछले सेक्शन पर जाएँ। प्लेयर खुला होने पर बंद।",
+  "Go to room 1-9": "सेक्शन 1-9 पर जाएँ",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "यह मॉडिफ़ायर दबाए रखकर 1-9 दबाएँ, ताकि साइडबार का वह सेक्शन खुले। बदलने के लिए, अपने चुने मॉडिफ़ायर के साथ कोई अंक दबाएँ, या बंद करने के लिए Delete दबाएँ। प्लेयर खुला होने पर बंद।",
+  "Toggle window fullscreen": "विंडो फ़ुलस्क्रीन टॉगल करें",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Harbor की विंडो को पूरी स्क्रीन पर करें, या वापस लाएँ।",
+  "Toggle memory monitor": "मेमोरी मॉनिटर टॉगल करें",
+  "Show or hide the memory and cache monitor.": "मेमोरी और कैश मॉनिटर दिखाएँ या छिपाएँ।",
+  "Show test error page": "परीक्षण त्रुटि पेज दिखाएँ",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Harbor का त्रुटि पेज एक नमूना त्रुटि के साथ खोलें, ताकि उसका रूप जाँच सकें।",
+  "Jump through video 0-9": "वीडियो में जाएँ 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "वीडियो के उस दसवें हिस्से पर जाने के लिए 0-9 दबाएँ (0 शुरुआत है, 5 बीच)। बदलने के लिए, अपने चुने मॉडिफ़ायर के साथ कोई अंक दबाएँ, या बंद करने के लिए Delete दबाएँ।",
+  "Write a chat message": "चैट संदेश लिखें",
+  "Open the watch-party chat box (in a Together room).":
+    "वॉच-पार्टी का चैट बॉक्स खोलें (Together रूम में)।",
+  "Enter or exit fullscreen while reading.": "पढ़ते समय फ़ुलस्क्रीन चालू या बंद करें।",
+  "Press {key}": "{key} दबाएँ",
+  "Press a modifier + digit…": "मॉडिफ़ायर + अंक दबाएँ…",
+  Developer: "डेवलपर",
+  "Jump to {time}": "{time} पर जाएँ",
+  "Start set": "शुरुआत सेट",
+  "End set": "अंत सेट",
+  "Checking GitHub for a newer build.": "नए बिल्ड के लिए GitHub की जाँच हो रही है।",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor नए वर्ज़न के लिए GitHub की जाँच करता है और उन्हें सीधे इंस्टॉल कर देता है। आपके चुने बिना कुछ भी इंस्टॉल नहीं होता और खारिज किया गया अपडेट आपको फिर कभी परेशान नहीं करता।",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "अगली जाँच पर Harbor फिर से नवीनतम बिल्ड पेश करता है। पुराने बिल्ड पर बने रहने के लिए उस अपडेट को खारिज करें।",
+  "Disk cache": "डिस्क कैश",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "स्ट्रीम को मेमोरी के बजाय डिस्क के एक फ़ोल्डर में बफ़र करें। कम मेमोरी वाले कंप्यूटर या बड़े रीमक्स के लिए उपयोगी। बंद रहने पर बफ़रिंग मेमोरी में ही रहती है।",
+  "Cache streams on disk": "स्ट्रीम को डिस्क पर कैश करें",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv बफ़र किया गया वीडियो आकार सीमा तक कैश फ़ोल्डर में लिखता है। Harbor बंद होने पर फ़ोल्डर खाली हो जाता है और इसे बंद करने पर हटा दिया जाता है। प्लेबैक दोबारा शुरू होने पर लागू होता है।",
+  "Cache size limit": "कैश आकार सीमा",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "एक वीडियो के कैश के लिए अधिकतम डिस्क स्थान, आगे और पीछे दोनों।",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "पर्याप्त खाली जगह वाली ड्राइव चुनें। Harbor केवल अपने सबफ़ोल्डर के अंदर लिखता है।",
+  "Disk cache folder": "डिस्क कैश फ़ोल्डर",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor को इस स्रोत में इस एपिसोड की फ़ाइल नहीं मिली। कोई दूसरा स्रोत चुनें।",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "आपकी डेब्रिड सेवा इस स्रोत से चुनी गई फ़ाइल नहीं दे सकी। कोई दूसरा स्रोत चुनें।",
 };
 
 export default settingsRefinements;

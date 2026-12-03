@@ -63,7 +63,7 @@ test("stremio watched sync modules never write to cloud in Nuvio mode", () => {
     /if \(isNuvioProviderActive\(\)\) return Promise\.resolve\(true\);/,
   );
   assert.match(stremioWatchedSync, /export async function setEpisodesWatchedStremio/);
-  assert.match(stremioWatchedSync, /if \(isNuvioProviderActive\(\)\) return false;/);
+  assert.match(stremioWatchedSync, /if \(isNuvioProviderActive\(\)\) return null;/);
 });
 
 test("watchlist sync with Stremio is disabled in Nuvio mode", () => {

@@ -6,6 +6,8 @@ import * as React from "react";
 import * as jsxRuntime from "react/jsx-runtime";
 import { createRoot } from "react-dom/client";
 import ts from "typescript";
+import "./_localstorage-stub.ts";
+import * as themeJsConsent from "../src/lib/theme-js-consent.ts";
 
 function load(file: string, dependencies: Record<string, unknown>) {
   const output = ts.transpileModule(
@@ -26,7 +28,7 @@ function load(file: string, dependencies: Record<string, unknown>) {
   return exports;
 }
 
-type Look = { id: string; css: string; js: string; html: string };
+type Look = { id: string; css: string; js: string; html: string; origin?: "imported" };
 
 async function fixture(looks: Look[]) {
   const dom = new JSDOM("<div id='root'></div>", { url: "https://fixture.invalid" });
@@ -64,6 +66,7 @@ async function fixture(looks: Look[]) {
         return () => libraryListeners.delete(listener);
       },
     },
+    "@/lib/theme-js-consent": themeJsConsent,
   }) as { CustomCodeMount: React.ComponentType };
   const root = createRoot(document.getElementById("root")!);
   const render = () => React.act(() => root.render(React.createElement(CustomCodeMount)));
@@ -430,6 +433,31 @@ test("a change of the user's own script leaves the nodes of a look alone", async
     assert.equal(homeButton(), before);
     before.click();
     assert.deepEqual(f.heard, ["look"], "nobody starts the look's script again");
+  } finally {
+    await f.close();
+  }
+});
+
+test("an imported look keeps its HTML but runs its script only after the user allows it", async () => {
+  const imported: Look = {
+    ...rail(),
+    id: "user:imported",
+    js: listens("imported"),
+    origin: "imported",
+  };
+  const f = await fixture([imported]);
+  try {
+    homeButton().click();
+    assert.deepEqual(f.heard, [], "the script must not run before consent");
+    assert.ok(f.overlay().querySelector("#look-rail"), "the HTML still applies");
+
+    await React.act(() => themeJsConsent.grantThemeJsConsent(imported));
+    homeButton().click();
+    assert.deepEqual(f.heard, ["imported"]);
+
+    await React.act(() => themeJsConsent.revokeThemeJsConsent(imported.id));
+    homeButton().click();
+    assert.deepEqual(f.heard, ["imported"], "turning it off stops the script");
   } finally {
     await f.close();
   }

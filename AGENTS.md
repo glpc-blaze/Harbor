@@ -12,7 +12,19 @@
 - Test platform-specific changes on the affected platform when possible.
 - Do not leave warnings or errors introduced by the task unresolved.
 - If a repository-wide check fails on untouched files, record the baseline and do not reformat or refactor unrelated files.
-  Current formatting baseline: only generated and vendored content (`.json`, `public/`, `src/assets/`, `android-extension-compat/spec/`, `installer/ui/assets/`, `flatpak/`, `src-tauri/vendor/`) is unformatted; the CI format gate skips those paths.
+  Current formatting baseline: only generated and vendored content (`.json`, `public/`, `src/assets/`, `android-extension-compat/spec/`, `installer/ui/assets/`, `flatpak/`, `src-tauri/vendor/`, `src/lib/generated/`) is unformatted; the CI format gate skips those paths.
+
+## Updates
+
+- The app reads `https://github.com/HarborCommunity/Harbor/releases/latest/download/latest.json` (`plugins.updater.endpoints`, `LATEST_MANIFEST_URL` in `src/lib/updater/release-links.ts`), so only a published, non-draft, non-prerelease release marked latest reaches users. A latest release without `latest.json` reads as up to date: the plugin's `ReleaseNotFound` error is matched by `RELEASE_NOT_FOUND` in `src/lib/updater/use-update.ts`, and every other check error is still shown.
+- macOS and the Linux AppImage install the Tauri update in place. A Shipyard-managed Windows install stages the installer from the manifest's `installer.windows-x86_64` block (`src/lib/updater/latest-release.ts`). On Linux only an AppImage (`APPIMAGE` set, `appImage` in `handoff_probe`) shows the updater; `.deb` and Flatpak installs update through their package manager.
+
+## Releases
+
+- A maintainer's `v*` tag runs `.github/workflows/tauri-build.yml`: it builds the Windows Shipyard installer, both macOS dmgs and updater archives, and the Linux x86_64 AppImage, then creates the GitHub release (or fills one written by hand) and uploads `latest.json`.
+- `latest.json` (`scripts/updater-manifest.mjs`) carries every updater signature inline plus an `installer` block for managed Windows installs. The tag's version must equal `src-tauri/tauri.conf.json`.
+- Updater artifacts are signed with the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets; their public half is `plugins.updater.pubkey`. A tag build without the key fails.
+- `scripts/release-beta.ps1` (`pnpm release:beta`/`release:stable`) only builds, verifies and signs a Shipyard installer locally for testing; nothing uploads to harborcommunity.site.
 
 ## Project Snapshot
 
@@ -47,7 +59,10 @@ When trade-offs are required, prefer predictable behavior over clever or tempora
 - `src/router/`: TanStack Router shell and view/path synchronization.
 - `src-tauri/`: Tauri application and native Rust integrations.
 - `src-tauri/src/`: Native commands, playback, window management, and platform-specific code.
+- Take a tokio child's pipes through `src-tauri/src/child_pipe.rs` (`take_stdout`/`take_stderr`/`take_stdin`, `output`, `wait_with_output`), never `child.stdout.take()` or `Command::output()`: on Windows tokio reads them with blocking calls that can abort the whole process. `std::process` pipes are safe.
 - `harbor-core/`: Shared Rust stream parsing and ranking logic.
+- `src/lib/generated/` holds TypeScript types generated from Rust command arguments and replies with ts-rs (a dev-dependency, so the shipped binary is unchanged): `diagnostics-ipc.ts`, `fetch-ipc.ts` (`harbor_upload`), `media-server-ipc.ts`, `stream-proxy-ipc.ts`, `subtitle-credentials-ipc.ts`, `games-requests-ipc.ts` (the games commands' request structs, from `src/games/mod.rs`; several are named `Request` in Rust and get a distinct TS name with `ts(rename)`), `games-pokemon-ipc.ts`, `games-modrinth-ipc.ts` (`games_pokemon`, `games_modrinth` and `games_minecraft_catalog` replies, from `src/games/mod.rs`; read through the lenient readers in `src/games/lenient.rs`, so a field of the wrong JSON type arrives as its default) and `cast-ipc.ts` (`cast_load`'s `CastLoadArgs` with the `CastOptions`, `CastSub` and `CastSubStyle` it takes, from `src/cast.rs`). Each owning Rust module derives `ts_rs::TS` through `#[cfg_attr(test, ...)]` and has an `ipc_tests::export_bindings` test that hands its declarations to `ipc_bindings::check`, which fails when the file is stale. After changing one of those structs, regenerate with `HARBOR_WRITE_BINDINGS=1 cargo test --manifest-path src-tauri/Cargo.toml --lib export_bindings` and commit both sides; never edit the files by hand. Build the `args` object as the generated type before `invoke`, so a renamed Rust field fails the typecheck. Fields with `#[serde(default)]` carry `#[ts(optional = nullable)]` and `u64`/`usize` carry `#[ts(type = "number")]` (`ts(optional, type = "number")` on an `Option` inside an `optional_fields` struct, since a field-level `type` drops the struct default), so the type matches what the frontend may send.
+- The Stremio session lives in localStorage as `harbor.auth.<profile>`, which many modules read synchronously, so it is not a secret-store key. Write or remove it only through `writeStremioSession` (`src/lib/stremio-session.ts`), which mirrors it into `secrets.json` as `harbor.stremio.session.v1.<profile>`; `restoreStremioSessions` copies the mirror back at boot for roster profiles after the WebView data is wiped. The mirror never goes into backups.
 
 Keep business logic outside React components when it can be expressed as a reusable module.
 

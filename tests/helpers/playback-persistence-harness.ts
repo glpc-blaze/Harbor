@@ -35,6 +35,7 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
   const refractWatches: any[][] = [];
   let refractThreshold: number | null = null;
   let profileId = "fixture";
+  let stremioPushOk = () => true;
   let trackerSession = {};
   const cloudWrites: any[][] = [];
   const identityRequests: any[][] = [],
@@ -112,7 +113,7 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
     CLOUD_OK: /^(tt|tmdb:)/,
     syncSeriesWatchedToStremio: (...args: any[]) => {
       synced.push(args);
-      return Promise.resolve();
+      return Promise.resolve(stremioPushOk());
     },
     isNaturalEnd,
     isPlaybackFinished,
@@ -189,6 +190,9 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
     localOwners,
     setProfile: (id: string) => {
       profileId = id;
+    },
+    setStremioPush: (ok: () => boolean) => {
+      stremioPushOk = ok;
     },
     setCloudRead: (read: () => Promise<any>) => {
       cloudRead = read;

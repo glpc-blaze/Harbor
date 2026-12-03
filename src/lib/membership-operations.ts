@@ -1,4 +1,5 @@
 import { mirrorMembershipSnapshot } from "@/lib/membership-durable";
+import { durableSetItem } from "@/lib/durable-store";
 
 export type MembershipProfile = {
   activeId: string | null;
@@ -295,7 +296,7 @@ function persistMembershipSnapshot(
 ): MembershipResult {
   try {
     // Recovery may remove the previous value before retrying. Membership transactions must not.
-    localStorage.setItem(key, JSON.stringify(containers));
+    durableSetItem(key, JSON.stringify(containers));
   } catch {
     return { status: "error", reason: "storage-failed" };
   }

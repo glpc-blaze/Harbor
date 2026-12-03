@@ -18,6 +18,7 @@ import { clearAllLocalCw } from "./local-cw";
 import { clearAllResumeForProfile } from "./resume";
 import { clearCwCache } from "./continue-watching";
 import { clearWatchlistCache } from "./watchlist";
+import { stremioSessionKey, writeStremioSession } from "./stremio-session";
 
 type Session = { authKey: string; user: User };
 type AuthValue = {
@@ -28,15 +29,9 @@ type AuthValue = {
   signOut: () => void;
 };
 
-const PROFILE_KEY_PREFIX = "harbor.auth.";
-
-function profileAuthKey(id: string): string {
-  return PROFILE_KEY_PREFIX + id;
-}
-
 function readProfileSession(id: string): Session | null {
   try {
-    const raw = localStorage.getItem(profileAuthKey(id));
+    const raw = localStorage.getItem(stremioSessionKey(id));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Session;
     if (!parsed?.authKey || !parsed?.user) return null;
@@ -48,8 +43,7 @@ function readProfileSession(id: string): Session | null {
 
 function writeProfileSession(id: string, session: Session | null): void {
   try {
-    if (session) localStorage.setItem(profileAuthKey(id), JSON.stringify(session));
-    else localStorage.removeItem(profileAuthKey(id));
+    writeStremioSession(id, session ? JSON.stringify(session) : null);
   } catch {
     return;
   }

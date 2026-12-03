@@ -64,7 +64,9 @@ export const ShellLayer = memo(function ShellLayer({
   onOpenDvr,
   sleep,
   onVolumeFeedback,
+  onSpeedFeedback,
   homeServerQualityControl,
+  extras,
 }: {
   shellId: string;
   shellSnap: PlayerSnapshot;
@@ -122,7 +124,9 @@ export const ShellLayer = memo(function ShellLayer({
   onOpenDvr?: () => void;
   sleep: PlayerShellProps["sleep"];
   onVolumeFeedback?: (volume: number, muted: boolean) => void;
+  onSpeedFeedback?: (rate: number) => void;
   homeServerQualityControl?: PlayerShellProps["homeServerQualityControl"];
+  extras?: PlayerShellProps["extras"];
 }) {
   const ActiveShell = getPlayerShell(shellId).Component;
   return (
@@ -191,6 +195,7 @@ export const ShellLayer = memo(function ShellLayer({
       onRate={(r) => {
         bridgeRef.current?.setRate(r);
         writePlayerPrefs(metaId, { rate: r });
+        onSpeedFeedback?.(r);
       }}
       cropMode={cropMode}
       onCropMode={onCropMode}
@@ -240,6 +245,7 @@ export const ShellLayer = memo(function ShellLayer({
       onOpenDvr={onOpenDvr}
       sleep={sleep}
       homeServerQualityControl={homeServerQualityControl}
+      extras={extras}
     />
   );
 });

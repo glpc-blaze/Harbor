@@ -79,6 +79,8 @@ import { useStillWatching } from "./player/hooks/use-still-watching";
 import { useStartedNearEnd } from "./player/hooks/use-started-near-end";
 import { useFrameGrab } from "./player/hooks/use-frame-grab";
 import { useClipRecorder } from "./player/hooks/use-clip-recorder";
+import { sanitizeClipLength } from "@/lib/seek-step";
+import { DEFAULT } from "@/lib/settings/defaults";
 import { useGifRecorder } from "./player/hooks/use-gif-recorder";
 import { HomeServerQualityControl } from "./player/home-server-quality-control";
 import { useSleepTimer } from "./player/hooks/use-sleep-timer";
@@ -100,6 +102,9 @@ import { usePlaybackPresence } from "./player/hooks/use-playback-presence";
 import { usePlayerExit } from "./player/hooks/use-player-exit";
 import { usePendingSeekApply } from "./player/hooks/use-pending-seek-apply";
 import { usePlayerHotkeys } from "./player/hooks/use-player-hotkeys";
+import type { PlayerExtras } from "@/components/player/transport/player-extras";
+import { usePlayerOsd } from "./player/hooks/use-player-osd";
+import type { ActionFeedback } from "@/components/player/action-indicator";
 import { clearMediaControls, updateMediaControls } from "@/lib/media-session";
 import { usePlayerMedia } from "./player/hooks/use-player-media";
 import { useTrickplay } from "./player/hooks/use-trickplay";
@@ -123,6 +128,7 @@ import { HdrStageBridge } from "./player/hdr-stage-bridge";
 import { setSkipSegmentsView } from "@/lib/skip-intro/segment-store";
 import { markStreamDead, STUB_TTL_MS } from "@/lib/dead-streams";
 import type { VolumeIndicatorState } from "@/components/player/volume-indicator";
+import type { SpeedIndicatorState } from "@/components/player/speed-indicator";
 import type { ToastInfo } from "@/views/addons/addons-types";
 import { SFX } from "@/lib/sfx";
 import { useKeyboardNavigation } from "@/lib/keyboard-navigation";
@@ -217,6 +223,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   );
   const videoMountRef = useRef<HTMLDivElement>(null);
   const bridgeRef = useRef<PlayerBridge | null>(null);
+  // The URL actually playing (manual swap, transcode or src.url) for recovery reloads; set once the switcher is known.
+  const activeUrlRef = useRef<string | null>(null);
   const selfFrameReadyRef = useRef(false);
   const { fullscreen, toggleFullscreen } = useFullscreen();
   const { snap, engine, bridgeReady, bridgeKey, embedActive, svpActive } = usePlayerBridge({
@@ -321,9 +329,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     engineFailure: genuineFailure,
     isP2pEngine,
     engineStats,
+    activeUrlRef,
   });
 
-  useWakeReconnect({ bridgeRef, src, snap });
+  useWakeReconnect({ bridgeRef, src, snap, activeUrlRef });
 
   useEffect(() => {
     if (roomSnapshot.state !== "joined") return;
@@ -472,7 +481,6 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   const ab = useAbLoop({
     bridgeRef,
     durationSec: snap.durationSec,
-    enabled: quickToolsEnabled,
     resetKey: src.url,
   });
   const sleep = useSleepTimer({
@@ -486,7 +494,10 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     src,
   });
   const gif = useGifRecorder({ src });
-  const clip = useClipRecorder({ src });
+  const clip = useClipRecorder({
+    src,
+    seconds: sanitizeClipLength(settings.clipLengthSec, DEFAULT.clipLengthSec),
+  });
   const svpToast = useSvpGuard(settings.playerSvp && !!settings.svpVpyPath);
 
   const {
@@ -506,6 +517,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     snap,
     debrids,
   });
+  activeUrlRef.current = liveUrl !== src.url ? liveUrl : (transcodedUrl ?? src.url);
   const activeMediaSrc = useMemo(
     () =>
       liveUrl === src.url && liveStreamRef === src.streamRef
@@ -954,30 +966,102 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     volume: snap.volume,
     muted: snap.muted,
   });
+  const osd = usePlayerOsd();
+  const hideOsd = osd.hide;
+  const osdFlash = osd.flash;
+  const speedIndicatorTimerRef = useRef<number | null>(null);
+  const [speedIndicator, setSpeedIndicator] = useState<SpeedIndicatorState>({
+    visible: false,
+    rate: snap.rate,
+  });
   const volumeHudEnabled = settings.playerVolumeHud;
+  const speedHudEnabled = settings.playerSpeedHud;
   const showVolumeFeedback = useCallback(
     (volume: number, muted: boolean) => {
       if (!volumeHudEnabled) return;
       if (volumeIndicatorTimerRef.current != null) {
         window.clearTimeout(volumeIndicatorTimerRef.current);
       }
+      hideOsd();
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+        speedIndicatorTimerRef.current = null;
+      }
+      setSpeedIndicator((current) => (current.visible ? { ...current, visible: false } : current));
       setVolumeIndicator({ visible: true, volume, muted });
       volumeIndicatorTimerRef.current = window.setTimeout(() => {
         setVolumeIndicator((current) => ({ ...current, visible: false }));
         volumeIndicatorTimerRef.current = null;
       }, 1200);
     },
-    [volumeHudEnabled],
+    [volumeHudEnabled, hideOsd],
+  );
+  const showSpeedFeedback = useCallback(
+    (rate: number) => {
+      if (!speedHudEnabled) return;
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+      }
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+        volumeIndicatorTimerRef.current = null;
+      }
+      setVolumeIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      hideOsd();
+      setSpeedIndicator({ visible: true, rate });
+      speedIndicatorTimerRef.current = window.setTimeout(() => {
+        setSpeedIndicator((current) => ({ ...current, visible: false }));
+        speedIndicatorTimerRef.current = null;
+      }, 1200);
+    },
+    [speedHudEnabled, hideOsd],
   );
   useEffect(() => {
     return () => {
       if (volumeIndicatorTimerRef.current != null) {
         window.clearTimeout(volumeIndicatorTimerRef.current);
       }
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+      }
     };
   }, []);
 
-  const videoFill = useVideoFill(bridgeRef, src.url, playing);
+  const showActionFeedback = useCallback(
+    (feedback: ActionFeedback) => {
+      // One card at a time in the shared slot: an action replaces a volume card still on screen.
+      if (volumeIndicatorTimerRef.current != null) {
+        window.clearTimeout(volumeIndicatorTimerRef.current);
+        volumeIndicatorTimerRef.current = null;
+      }
+      setVolumeIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      if (speedIndicatorTimerRef.current != null) {
+        window.clearTimeout(speedIndicatorTimerRef.current);
+        speedIndicatorTimerRef.current = null;
+      }
+      setSpeedIndicator((current) => (current.visible ? { ...current, visible: false } : current));
+      osdFlash(feedback);
+    },
+    [osdFlash],
+  );
+  // The Anime4K badge already reports the mode, so the card only confirms a change while it is off.
+  const flashAnime4k = (on: boolean) => {
+    if (settings.playerAnime4kIndicator) return;
+    showActionFeedback({ icon: "upscale", title: "Anime4K", value: on ? t("On") : t("Off") });
+  };
+  // Ctrl+=, Ctrl+- and Ctrl+0 scale the interface app-wide; the player confirms the new scale.
+  const uiScaleSeen = useRef(settings.uiScale);
+  useEffect(() => {
+    if (uiScaleSeen.current === settings.uiScale) return;
+    uiScaleSeen.current = settings.uiScale;
+    showActionFeedback({
+      icon: "zoom",
+      title: t("Interface scale"),
+      value: `${Math.round(settings.uiScale * 100)}%`,
+    });
+  }, [settings.uiScale, showActionFeedback, t]);
+
+  const videoFill = useVideoFill(bridgeRef, src.url, playing, showActionFeedback);
   useLivePictureEq(bridgeRef, src.url);
   const anime4k = useAnime4k(
     bridgeRef,
@@ -1089,60 +1173,74 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   // Set below once the HDR stage is known; the panel only mounts on the plain full player.
   const shortcutsAvailableRef = useRef(false);
   const canShowShortcuts = useCallback(() => shortcutsAvailableRef.current, []);
-  const { holdSpeedActive, showStats, shortcuts, subtitleOffsetSec } = usePlayerHotkeys({
-    bridgeRef,
-    snap,
-    metaId: src.meta.id,
-    svpActive,
-    drawMode,
-    setDrawMode,
-    closePlayer,
-    returnToPreview: src.sportsDocked === false ? backFromPlayer : undefined,
-    playPauseToggle,
-    seekStep,
-    seekTo,
-    toggleFullscreen,
-    togglePip: togglePipMode,
-    fullscreen,
-    cycleSubtitles,
-    cycleAudio,
-    onSubSize: stepSubtitleSize,
-    canShowShortcuts,
-    playNext,
-    playPrev,
-    hasNextEpisode: hasNextEpisodeNow,
-    hasPrevEpisode: hasPrevEpisodeNow,
-    toggleSwitcher: () => setSwitcherOpen((v) => !v),
-    toggleEpisodePanel: () => setEpisodePanelOpen((v) => !v),
-    liveOverlay,
-    toggleDvr: () => setDvrOpen((v) => !v),
-    sleep,
-    quickToolsEnabled,
-    frameGrab,
-    onToggleAnime4k: () => {
-      if (!anime4k.available) {
-        showSyncToast("error", t("Anime4K isn't set up yet. Turn it on in Settings under Anime."));
-        return;
-      }
-      anime4k.setMode(anime4k.mode === "off" ? "auto" : "off");
-    },
-    onAnime4kOn: () => {
-      if (!anime4k.available) {
-        showSyncToast("error", t("Anime4K isn't set up yet. Turn it on in Settings under Anime."));
-        return;
-      }
-      anime4k.setMode("auto");
-    },
-    onAnime4kOff: () => {
-      anime4k.setMode("off");
-    },
-    onReloadSource: reloadSource,
-    onRestartServer: restartStreamServer,
-    gif,
-    clip,
-    videoFill,
-    onVolumeFeedback: showVolumeFeedback,
-  });
+  const { holdSpeedActive, showStats, toggleStats, shortcuts, subtitleOffsetSec } =
+    usePlayerHotkeys({
+      bridgeRef,
+      snap,
+      metaId: src.meta.id,
+      svpActive,
+      drawMode,
+      setDrawMode,
+      closePlayer,
+      returnToPreview: src.sportsDocked === false ? backFromPlayer : undefined,
+      playPauseToggle,
+      seekStep,
+      seekTo,
+      toggleFullscreen,
+      togglePip: togglePipMode,
+      fullscreen,
+      cycleSubtitles,
+      cycleAudio,
+      onSubSize: stepSubtitleSize,
+      canShowShortcuts,
+      playNext,
+      playPrev,
+      hasNextEpisode: hasNextEpisodeNow,
+      hasPrevEpisode: hasPrevEpisodeNow,
+      toggleSwitcher: () => setSwitcherOpen((v) => !v),
+      toggleEpisodePanel: () => setEpisodePanelOpen((v) => !v),
+      liveOverlay,
+      toggleDvr: () => setDvrOpen((v) => !v),
+      sleep,
+      quickToolsEnabled,
+      ab,
+      frameGrab,
+      onToggleAnime4k: () => {
+        if (!anime4k.available) {
+          showSyncToast(
+            "error",
+            t("Anime4K isn't set up yet. Turn it on in Settings under Anime."),
+          );
+          return;
+        }
+        const turningOn = anime4k.mode === "off";
+        anime4k.setMode(turningOn ? "auto" : "off");
+        flashAnime4k(turningOn);
+      },
+      onAnime4kOn: () => {
+        if (!anime4k.available) {
+          showSyncToast(
+            "error",
+            t("Anime4K isn't set up yet. Turn it on in Settings under Anime."),
+          );
+          return;
+        }
+        anime4k.setMode("auto");
+        flashAnime4k(true);
+      },
+      onAnime4kOff: () => {
+        anime4k.setMode("off");
+        flashAnime4k(false);
+      },
+      onReloadSource: reloadSource,
+      onRestartServer: restartStreamServer,
+      gif,
+      clip,
+      videoFill,
+      onVolumeFeedback: showVolumeFeedback,
+      onOsd: showActionFeedback,
+      onSpeedFeedback: showSpeedFeedback,
+    });
 
   useEffect(() => {
     if (snap.status === "idle" || snap.status === "ended" || snap.status === "error") {
@@ -1467,8 +1565,21 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     }
   }, [src]);
 
+  const playerExtras: PlayerExtras = {
+    stats: { on: showStats, toggle: toggleStats },
+    jump: isLiveLike ? undefined : { to: seekTo, durationSec: snap.durationSec },
+    loop: quickToolsEnabled ? ab : undefined,
+    gif: quickToolsEnabled ? gif : undefined,
+    onClip: quickToolsEnabled ? clip.openChooser : undefined,
+    screenLock: screenLockEnabled ? lockScreen : undefined,
+    onPrevChannel: liveOverlay.isLive ? liveOverlay.goPrevChannel : undefined,
+    onReloadSource: reloadSource,
+    onRestartServer: isWeb() ? undefined : restartStreamServer,
+  };
+
   const overlayProps: PlayerOverlayLayersProps = {
     tenFoot,
+    playerExtras,
     snap,
     engine,
     src,
@@ -1493,7 +1604,9 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     subtitleOffsetSec,
     volumeIndicator,
     volumeHudPosition: settings.playerVolumeHudPosition,
-    videoFillPill: videoFill.pill,
+    speedIndicator,
+    speedHudPosition: settings.playerSpeedHudPosition,
+    actionIndicator: osd.state,
     cropMode: videoFill.mode,
     onCropMode: videoFill.setMode,
     anime4kMode: anime4k.mode,
@@ -1509,6 +1622,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     toggleFullscreen,
     onVolumeWheel,
     onVolumeFeedback: showVolumeFeedback,
+    onSpeedFeedback: showSpeedFeedback,
     isLocalSrc,
     swappingEp,
     swapResolvingKey,

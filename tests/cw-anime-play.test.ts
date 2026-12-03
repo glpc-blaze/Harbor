@@ -7,7 +7,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
 import { pickEpisodeTitle } from "../src/lib/providers/anizip.ts";
-import { animeCoordPairs, findAnimeEntryNumber } from "../src/lib/streams/anime-identity-core.ts";
+import {
+  aniZipEntryEpisode,
+  animeCoordPairs,
+  findAnimeEntryNumber,
+} from "../src/lib/streams/anime-identity-core.ts";
 import { animeTrackerTarget } from "../src/lib/tracker-progress.ts";
 import { buildBody } from "../src/lib/simkl/scrobble-body.ts";
 
@@ -70,6 +74,7 @@ function mocks(overrides: Record<string, unknown> = {}) {
       resolveAnimeIdentity: async () => ({ streamId: "kitsu:49847:2", kitsuId: 49847, number: 2 }),
     },
     "@/lib/providers/anizip": anizip,
+    "@/lib/streams/anime-identity-core": { aniZipEntryEpisode },
     "@/lib/providers/anime-mapping": {
       animeMappingByKitsu: (id: number) => anizip.aniZipByKitsu(id),
     },

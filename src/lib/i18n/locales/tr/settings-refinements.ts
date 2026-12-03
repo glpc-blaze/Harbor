@@ -798,6 +798,130 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Ayarlar kenar çubuğu, Abiyyu tarafından çizilmemiş ayrı bir simge seti kullanır.",
   "Controller button glyphs:": "Kontrolcü düğme simgeleri:",
+  "Previous season": "Önceki sezon",
+  "Next season": "Sonraki sezon",
+  "Jump to the next unwatched episode": "Sıradaki izlenmemiş bölüme git",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Bir dizi açtığınızda veya sezon değiştirdiğinizde listeyi izlemediğiniz ilk bölüme kaydırır.",
+  "Loading releases…": "Yayınlar yükleniyor…",
+  "Checking {done} of {total} titles": "{total} yapımdan {done} tanesi kontrol edildi",
+  "Undo skip": "Atlamayı geri al",
+  "Hide Undo skip": "Atlamayı geri al düğmesini gizle",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Atlamayı geri al görünürken, son atlamadan önceki yere geri dön.",
+  "Skip intro / credits": "Girişi / jeneriği atla",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Şu anda oynatılan girişi, özeti, jeneriği veya reklamı atla.",
+  "Auto-skip": "Otomatik atlama",
+  Recaps: "Özetler",
+  Credits: "Jenerik",
+  "Injected ads": "Eklenmiş reklamlar",
+  "Scroll over the speed button to change speed":
+    "Hızı değiştirmek için hız düğmesi üzerinde kaydırın",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Tekerleği yukarı kaydırmak hızlandırır, aşağı kaydırmak yavaşlatır; yukarıdaki hız adımı kadar.",
+  Resumed: "Devam ediyor",
+  "Speed pop-up": "Hız göstergesi",
+  "Speed pop-up while watching": "İzlerken hız göstergesi",
+  "Speed pop-up position": "Hız göstergesinin konumu",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Oynatma hızını kısayol veya hız menüsüyle değiştirdiğinizde gösterir.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Bu kumanda eşlenmemiş. Bilgisayarınızdaki Harbor ayarlarında QR kodunu yeniden tarayın.",
+  "Pair {name} with this Harbor?": "{name} bu Harbor ile eşlensin mi?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Bu kodu o bilgisayara yazın. Yalnızca güvendiğiniz bilgisayarları eşleyin.",
+  "Another computer": "Başka bir bilgisayar",
+  "Paired computers": "Eşlenen bilgisayarlar",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Bu bilgisayarlar bu Harbor ile eşlendi ve Play on ile ona içerik gönderebilir.",
+  "No computer has paired with this Harbor yet.":
+    "Henüz hiçbir bilgisayar bu Harbor ile eşlenmedi.",
+  "This theme's script is turned off": "Bu temanın betiği kapalı",
+  "This theme's script is running": "Bu temanın betiği çalışıyor",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Tema betikleri Harbor'a ve dosyalarınıza tam erişim alır. Yalnızca güvendiğiniz bir temanın betiğini çalıştırın.",
+  "Run this theme's script": "Bu temanın betiğini çalıştır",
+  "Turn off script": "Betiği kapat",
+  "Previous channel (Live TV)": "Önceki kanal (Canlı TV)",
+  "Stop GIF recording": "GIF kaydını durdur",
+  "Save the last {n} seconds": "Son {n} saniyeyi kaydet",
+  "Clip length": "Klip uzunluğu",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Video klibi kaydet'in bulunduğunuz yerden geriye doğru sayarak kaç saniye tuttuğu.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Videonun son saniyelerini, Klip uzunluğuna göre, sesli bir klip olarak altyazılı ya da altyazısız kaydeder. Pictures/Harbor klasörüne kaydeder.",
+  "Cycle subtitles backward": "Altyazıları geriye doğru değiştir",
+  "Cycle through subtitle tracks in reverse order.":
+    "Altyazı parçaları arasında ters sırayla geçiş yapar.",
+  "Set loop start (A)": "Döngü başlangıcını ayarla (A)",
+  "Mark where the A-B loop starts.": "A-B döngüsünün başladığı yeri işaretler.",
+  "Set loop end (B)": "Döngü sonunu ayarla (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "A-B döngüsünün bittiği yeri işaretler; ardından oynatma iki işaret arasında tekrarlanır.",
+  "Clear the A-B loop and play on normally.":
+    "A-B döngüsünü temizler ve normal şekilde oynatmaya devam eder.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Değiştirmek için herhangi bir kısayola tıklayın. Kayıt sırasında iptal etmek için Esc’ye basın. Shift dikkate alınır, yani K ile Shift+K farklı işler yapabilir.",
+  "A-B loop": "A-B döngüsü",
+  "Looping {a} – {b}": "Döngü {a} – {b}",
+  "Start set at {a}": "Başlangıç {a}",
+  "Show stats": "İstatistikleri göster",
+  "Hide stats": "İstatistikleri gizle",
+  "Open search": "Aramayı aç",
+  "Open or close the search overlay.": "Aramayı açar veya kapatır.",
+  "Next room": "Sonraki bölüm",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Kenar çubuğundaki sonraki bölüme geçer. Oynatıcı açıkken kapalıdır.",
+  "Previous room": "Önceki bölüm",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Kenar çubuğundaki önceki bölüme geçer. Oynatıcı açıkken kapalıdır.",
+  "Go to room 1-9": "1-9. bölüme git",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Bu değiştirici tuşu basılı tutup 1-9’a basarak kenar çubuğundaki o bölümü açın. Değiştirmek için istediğiniz değiştiriciyle herhangi bir rakama basın ya da kapatmak için Delete’e basın. Oynatıcı açıkken kapalıdır.",
+  "Toggle window fullscreen": "Pencere tam ekranını aç/kapat",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Harbor penceresinin ekranı kaplamasını sağlar veya eski haline getirir.",
+  "Toggle memory monitor": "Bellek izleyicisini aç/kapat",
+  "Show or hide the memory and cache monitor.":
+    "Bellek ve önbellek izleyicisini gösterir veya gizler.",
+  "Show test error page": "Test hata sayfasını göster",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Görünümünü kontrol etmek için Harbor’ın hata sayfasını örnek bir hatayla açar.",
+  "Jump through video 0-9": "Videoda atla 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "Videonun o onda birine atlamak için 0-9’a basın (0 başlangıç, 5 orta). Değiştirmek için istediğiniz değiştiriciyle herhangi bir rakama basın ya da kapatmak için Delete’e basın.",
+  "Write a chat message": "Sohbet mesajı yaz",
+  "Open the watch-party chat box (in a Together room).":
+    "Birlikte izleme sohbet kutusunu açar (Together odasında).",
+  "Enter or exit fullscreen while reading.": "Okurken tam ekrana girer veya çıkar.",
+  "Press {key}": "{key} tuşuna basın",
+  "Press a modifier + digit…": "Değiştirici + rakam tuşuna basın…",
+  Developer: "Geliştirici",
+  "Jump to {time}": "{time} konumuna git",
+  "Start set": "Başlangıç ayarlandı",
+  "End set": "Bitiş ayarlandı",
+  "Checking GitHub for a newer build.": "Daha yeni bir derleme için GitHub kontrol ediliyor.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor, GitHub üzerinden yeni sürümleri kontrol eder ve mevcut kurulumun üzerine yükler. Siz onaylamadan hiçbir şey yüklenmez ve reddettiğiniz bir güncelleme için bir daha bildirim almazsınız.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor bir sonraki denetimde en yeni sürümü yeniden sunar. Önceki sürümde kalmak için o güncellemeyi kapatın.",
+  "Disk cache": "Disk önbelleği",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Akışları bellek yerine diskteki bir klasörde arabelleğe al. Belleği az bilgisayarlarda veya büyük remux dosyalarında işe yarar. Kapalıyken arabellek bellekte kalır.",
+  "Cache streams on disk": "Akışları diskte önbelleğe al",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv arabelleğe alınan videoyu boyut sınırına kadar önbellek klasörüne yazar. Klasör Harbor kapanınca boşaltılır ve bu seçeneği kapattığınızda silinir. Oynatma yeniden başladığında uygulanır.",
+  "Cache size limit": "Önbellek boyutu sınırı",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Bir videonun önbelleği için kullanılan en fazla disk alanı, ileri ve geri.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Yeterli boş alanı olan bir sürücü seçin. Harbor yalnızca kendi alt klasörüne yazar.",
+  "Disk cache folder": "Disk önbelleği klasörü",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor bu kaynakta bu bölümün dosyasını bulamadı. Başka bir kaynak seçin.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Debrid hizmetiniz bu kaynaktan seçilen dosyayı sunamadı. Başka bir kaynak seçin.",
 };
 
 export default settingsRefinements;

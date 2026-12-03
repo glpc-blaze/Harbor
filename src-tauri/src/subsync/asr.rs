@@ -124,7 +124,7 @@ pub async fn pcm_window(
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000 | 0x0000_4000);
 
-    let output = tokio::time::timeout(Duration::from_secs(PCM_TIMEOUT_SECS), cmd.output())
+    let output = tokio::time::timeout(Duration::from_secs(PCM_TIMEOUT_SECS), crate::child_pipe::output(&mut cmd))
         .await
         .map_err(|_| "ffmpeg-timeout".to_string())?
         .map_err(|error| format!("run ffmpeg: {}", error))?;

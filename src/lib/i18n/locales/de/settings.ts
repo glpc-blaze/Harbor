@@ -357,8 +357,6 @@ const settings: Record<string, string> = {
     "Prüfe die Protokolle im Cloudflare-Dashboard und stelle die Anwendung dann erneut bereit.",
   "Check relay": "Relay prüfen",
   Checking: "Wird geprüft",
-  "Checking harborcommunity.site for a newer build.":
-    "Auf harborcommunity.site wird nach einer neueren Version gesucht.",
   "Checking {n} items…": "{n} Elemente werden geprüft…",
   "Checking…": "Wird geprüft…",
   "Choose a model": "Modell auswählen",
@@ -928,8 +926,6 @@ const settings: Record<string, string> = {
     "Harbor sucht automatisch alle paar Stunden nach Aktualisierungen.",
   "Harbor checks harborcommunity.site for new versions and installs them in place.":
     "Harbor sucht auf harborcommunity.site nach neuen Versionen und installiert sie direkt als Aktualisierung.",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harbor sucht auf harborcommunity.site nach neuen Versionen und installiert sie direkt über die vorhandene Version. Es wird nichts installiert, bevor du dich dafür entscheidest, und ein abgelehntes Update wird dir nie wieder angeboten.",
   "Harbor curated": "Von Harbor kuratiert",
   "Harbor finds intro and credits timing from AniSkip, TheIntroDB, and the file's own chapters, then shows a Skip button at the right moment.":
     "Harbor ermittelt die Zeitpunkte von Intro und Abspann aus AniSkip, TheIntroDB und den Kapiteln der Datei und zeigt dann im richtigen Moment eine Schaltfläche zum Überspringen an.",

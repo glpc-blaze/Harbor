@@ -28,6 +28,7 @@ import { useT } from "@/lib/i18n";
 import { EpisodeDownloadButton } from "./episode-download-button";
 import { EpisodeReviewsButton } from "./episode-reviews-dialog";
 import { resumeDefaultSeason } from "@/lib/episode-progress";
+import { absoluteNumberFor, distinctAbsolute, seasonOffsets } from "@/lib/episode-absolute";
 import { DragStrip } from "@/components/drag-strip";
 import { EpisodeGrid } from "./episode-grid";
 import { EpisodeGridCard } from "./episode-grid-card";
@@ -40,6 +41,8 @@ import { EpisodeLayoutToggle } from "./episode-layout-toggle";
 import { isUpcomingDate } from "./helpers";
 import { EpisodeRatingBadge } from "./episode-rating-badge";
 import { useEpisodeImdbRatings } from "./use-episode-imdb-ratings";
+import { SeasonStepper } from "./season-stepper";
+import { useEpisodeAutoScroll, type AutoScrollTarget } from "./use-episode-auto-scroll";
 import {
   episodeNumber,
   episodeSeason,
@@ -64,6 +67,7 @@ export function CinemetaEpisodes({
   seasonOverviewsBySource,
   onSeasonSynopsisSource,
   synopsisOrder: synopsisOrderProp,
+  scrollRef,
 }: {
   meta: Meta;
   videos: NonNullable<Meta["videos"]>;
@@ -81,6 +85,7 @@ export function CinemetaEpisodes({
   >;
   onSeasonSynopsisSource?: (source: string | undefined) => void;
   synopsisOrder?: string[];
+  scrollRef: React.RefObject<HTMLElement | null>;
 }) {
   const t = useT();
   const { settings, update } = useSettings();
@@ -157,6 +162,10 @@ export function CinemetaEpisodes({
       })),
     [grouped],
   );
+  const offsets = useMemo(
+    () => seasonOffsets(seasonStats.map((s) => [s.seasonNumber, s.episodeCount] as const)),
+    [seasonStats],
+  );
 
   const allEpisodesOrdered = useMemo(
     () =>
@@ -196,7 +205,34 @@ export function CinemetaEpisodes({
     settings.omdbKey,
   );
 
+  const activeEps = grouped.find((g) => g.seasonNumber === active)?.episodes ?? [];
+
+  const watchedAt = (season: number, number: number): boolean => {
+    const st = manualWatchedState(meta.id, season, number);
+    return st === true || (st === undefined && combinedWatched.has(`${season}:${number}`));
+  };
+
+  const autoScrollTarget = useMemo<AutoScrollTarget>(() => {
+    const eps = grouped.find((g) => g.seasonNumber === active)?.episodes ?? [];
+    const idx = eps.findIndex((ep, i) => {
+      const season = episodeSeason(ep);
+      const number = episodeNumber(ep, i);
+      const st = manualWatchedState(meta.id, season, number);
+      return !(st === true || (st === undefined && combinedWatched.has(`${season}:${number}`)));
+    });
+    if (idx < 0) return null;
+    return { episode: episodeNumber(eps[idx], idx), first: idx === 0 };
+  }, [grouped, active, meta.id, combinedWatched]);
+  const markPicked = useEpisodeAutoScroll({
+    scrollRef,
+    scopeKey: meta.id,
+    seasonKey: String(active),
+    target: autoScrollTarget,
+    ready: activeEps.length > 0,
+  });
+
   const selectSeason = (season: number) => {
+    markPicked();
     userPickedRef.current = true;
     setViewedSeason(meta.id, season);
     setActive(season);
@@ -227,13 +263,6 @@ export function CinemetaEpisodes({
     });
   }, [grouped, seasons, seasonPosters, t]);
 
-  const activeEps = grouped.find((g) => g.seasonNumber === active)?.episodes ?? [];
-
-  const watchedAt = (season: number, number: number): boolean => {
-    const st = manualWatchedState(meta.id, season, number);
-    return st === true || (st === undefined && combinedWatched.has(`${season}:${number}`));
-  };
-
   const progressFor = (g: GridEpisode): Progress => ({
     ratio: 0,
     watched: watchedAt(g.season, g.number),
@@ -259,6 +288,7 @@ export function CinemetaEpisodes({
           stills,
           runtime,
           airDate,
+          absoluteNumber: absoluteNumberFor(offsets, season, number),
           overview,
           upcoming: isUpcomingDate(airDate),
           rating: imdbRatings.get(`${season}:${number}`),
@@ -292,6 +322,7 @@ export function CinemetaEpisodes({
       playLocalAware,
       settings.instantPlay,
       settings.seasonSourceLock,
+      offsets,
     ],
   );
 
@@ -350,12 +381,18 @@ export function CinemetaEpisodes({
         <h3 className="text-[22px] font-medium tracking-tight text-ink">{t("Episodes")}</h3>
         <div className="flex items-center gap-3">
           {grouped.length > 1 && (
-            <SeasonDropdown
-              seasons={grouped.map((g) => g.seasonNumber)}
-              items={explorer.items}
-              active={active}
-              onChange={selectSeason}
-            />
+            <SeasonStepper
+              keys={grouped.filter((g) => g.seasonNumber > 0).map((g) => String(g.seasonNumber))}
+              activeKey={String(active)}
+              onSelect={(key) => selectSeason(Number(key))}
+            >
+              <SeasonDropdown
+                seasons={grouped.map((g) => g.seasonNumber)}
+                items={explorer.items}
+                active={active}
+                onChange={selectSeason}
+              />
+            </SeasonStepper>
           )}
           <EpisodeLayoutToggle
             value={settings.episodeLayout}
@@ -406,6 +443,7 @@ export function CinemetaEpisodes({
                   meta={meta}
                   ep={ep}
                   imdbRating={imdbRatings.get(`${season}:${epNumber}`)}
+                  absoluteNumber={absoluteNumberFor(offsets, season, epNumber)}
                   reviewsImdbId={reviewsImdbId}
                   flatIndex={ep.season == null ? i + 1 : undefined}
                   watched={watchedAt(season, epNumber)}
@@ -441,6 +479,7 @@ export function CinemetaEpisodeRow({
   ep,
   flatIndex,
   imdbRating,
+  absoluteNumber,
   reviewsImdbId,
   watched = false,
   spoiler,
@@ -450,6 +489,7 @@ export function CinemetaEpisodeRow({
   ep: CinemetaVideo;
   flatIndex?: number;
   imdbRating?: number;
+  absoluteNumber?: number;
   reviewsImdbId?: string | null;
   watched?: boolean;
   spoiler: SpoilerMask;
@@ -462,6 +502,7 @@ export function CinemetaEpisodeRow({
   const epNumber = ep.episode ?? ep.number ?? flatIndex ?? 1;
   const season = ep.season ?? 0;
   const runtime = ep.runtime ?? null;
+  const absolute = distinctAbsolute(absoluteNumber, epNumber);
   const playEpisode = {
     season: ep.season ?? 0,
     episode: epNumber,
@@ -527,6 +568,7 @@ export function CinemetaEpisodeRow({
           <p className="text-[12px] text-ink-subtle">
             {[
               ep.season != null ? `S${ep.season} E${epNumber}` : null,
+              absolute != null ? t("Abs E{n}", { n: absolute }) : null,
               runtime ? t("{n} min", { n: runtime }) : null,
               formatAired(aired),
             ]

@@ -1,4 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { DmReplyPreview } from "./dm-reply-preview";
+import { DmImage } from "./dm-image";
+import { DmCopyMessage, DmMessageText } from "./dm-message-content";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import {
   Archive,
   ArrowLeft,
@@ -10,6 +21,9 @@ import {
   Send,
   Trash2,
   X,
+  Reply,
+  RotateCcw,
+  Paperclip,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import {
@@ -30,13 +44,19 @@ import {
   useDmState,
   sendDmMessage,
   hideDmConversation,
+  retryDmMessage,
+  acknowledgeDmMessages,
+  rememberDmConversation,
 } from "@/lib/social/dm-store";
+import { useDmAppearance } from "@/lib/social/dm-appearance";
 import { dmClock, dmDay } from "@/lib/social/dm-format";
-import { PRESENCE_META, presenceStatusLabel } from "@/lib/social/presence";
+import { PRESENCE_META, presenceStatusLabel, verifiedProfilePresence } from "@/lib/social/presence";
+import { useProfileCardSummary } from "@/lib/social/profile-card-summary";
 import { requestOpenProfile } from "@/lib/social/open-profile";
 import { UserHoverCard } from "@/views/profile/user-hover-card";
 import { DmAvatar } from "./dm-avatar";
 import { DmReactionPicker } from "./dm-reaction-picker";
+import { SharedTitleCard } from "@/components/shared-title-card";
 
 const PAGE = 30;
 const POLL_MS = 6_000;
@@ -56,6 +76,8 @@ function mergeMessages(prev: DmMessage[], incoming: DmMessage[]): DmMessage[] {
 function friendlyError(err: unknown): string {
   const e = err as DmError;
   const code = (e.body as { error?: string } | undefined)?.error;
+  if (code === "image_too_large") return "Images must be 8 MB or smaller.";
+  if (code === "invalid_image" || code === "no_image") return "That image could not be read.";
   if (code === "slow_down") return "You are sending messages too quickly. Wait a moment.";
   if (code === "daily_cap") return "You have reached today's message limit.";
   if (code === "too_long") return "That message is too long.";
@@ -73,6 +95,7 @@ const SHARE_ICON: Record<DmShare["type"], string> = {
 
 /** Renders a validated Harbor reference. It is a link, never remote HTML. */
 function ShareCard({ share }: { share: DmShare }) {
+  if (share.type === "title") return <SharedTitleCard title={share} />;
   const label =
     share.title ||
     (share.type === "profile"
@@ -106,13 +129,16 @@ export function DmThread({
   conversationId,
   onBack,
   onClose,
+  visible = true,
 }: {
   conversationId: string;
   onBack: () => void;
   onClose: () => void;
+  visible?: boolean;
 }) {
   const t = useT();
-  useDmState();
+  const dm = useDmState();
+  const appearance = useDmAppearance();
   const conv = dmConversationById(conversationId);
   const [messages, setMessages] = useState<DmMessage[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
@@ -120,7 +146,16 @@ export function DmThread({
   const [olderLoading, setOlderLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
+  const [imageDraft, setImageDraft] = useState<{ file: File; preview: string } | null>(null);
+  const imageDraftRef = useRef(imageDraft);
+  const fileRef = useRef<HTMLInputElement>(null);
+  useEffect(
+    () => () => {
+      if (imageDraftRef.current) URL.revokeObjectURL(imageDraftRef.current.preview);
+    },
+    [],
+  );
+  const [replying, setReplying] = useState<DmMessage | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
@@ -128,9 +163,19 @@ export function DmThread({
   const [muted, setMuted] = useState(!!conv?.muted);
 
   const listRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const atBottom = useRef(true);
   const readThrough = useRef<string | null>(null);
+  const olderRequest = useRef(false);
+  const scrollAnchor = useRef<{ height: number; top: number } | null>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     setMuted(!!conv?.muted);
@@ -142,11 +187,12 @@ export function DmThread({
     el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
   }, []);
 
-  const onScroll = useCallback(() => {
+  const onScroll = () => {
     const el = listRef.current;
     if (!el) return;
     atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-  }, []);
+    if (el.scrollTop < 80) void loadOlder();
+  };
 
   // Initial page and background polling for the open thread.
   useEffect(() => {
@@ -162,6 +208,8 @@ export function DmThread({
       .then((page) => {
         if (stopped) return;
         setMessages(mergeMessages([], page.messages ?? []));
+        if (page.conversation) rememberDmConversation(page.conversation);
+        acknowledgeDmMessages(page.messages ?? []);
         setNextCursor(page.nextCursor);
       })
       .catch((err: unknown) => {
@@ -172,33 +220,58 @@ export function DmThread({
         if (!stopped) setLoading(false);
       });
 
-    const timer = window.setInterval(() => {
+    let polling = false;
+    const poll = () => {
       if (document.hidden) return;
+      if (polling) return;
+      polling = true;
       listDmMessages(conversationId, { limit: PAGE })
         .then((page) => {
           if (stopped) return;
           setMessages((prev) => mergeMessages(prev, page.messages ?? []));
+          if (page.conversation) rememberDmConversation(page.conversation);
+          acknowledgeDmMessages(page.messages ?? []);
         })
-        .catch(() => {});
-    }, POLL_MS);
+        .catch(() => {})
+        .finally(() => {
+          polling = false;
+        });
+    };
+    const timer = window.setInterval(poll, POLL_MS);
+    window.addEventListener("focus", poll);
+    document.addEventListener("visibilitychange", poll);
 
     return () => {
       stopped = true;
       ac.abort();
       window.clearInterval(timer);
+      window.removeEventListener("focus", poll);
+      document.removeEventListener("visibilitychange", poll);
     };
   }, [conversationId]);
 
   // A conversation that is open is read, including messages that arrive while it is open.
   useEffect(() => {
-    const latest = messages[0];
-    if (!latest || latest.mine) return;
+    const latest = messages.find((message) => !message.mine);
+    if (!visible || document.hidden) return;
+    if (!latest) return;
     if (readThrough.current === latest.id) return;
     readThrough.current = latest.id;
     markDmRead(conversationId)
       .then(() => refreshDm({ silent: true }))
-      .catch(() => {});
-  }, [conversationId, messages]);
+      .catch(() => {
+        if (readThrough.current === latest.id) readThrough.current = null;
+      });
+  }, [conversationId, messages, visible]);
+
+  useLayoutEffect(() => {
+    const anchor = scrollAnchor.current;
+    const el = listRef.current;
+    if (anchor && el) {
+      el.scrollTop = anchor.top + el.scrollHeight - anchor.height;
+      scrollAnchor.current = null;
+    }
+  }, [messages]);
 
   useEffect(() => {
     if (loading) return;
@@ -212,48 +285,161 @@ export function DmThread({
     el.style.height = `${Math.min(el.scrollHeight, 128)}px`;
   }, [draft]);
 
-  const ordered = useMemo(() => messages.slice().reverse(), [messages]);
+  const ordered = useMemo(
+    () =>
+      mergeMessages(
+        messages,
+        dm.outbox.filter((message) => message.conversationId === conversationId),
+      ).reverse(),
+    [messages, dm.outbox, conversationId],
+  );
+  const messagesById = useMemo(
+    () => new Map(ordered.map((message) => [message.id, message])),
+    [ordered],
+  );
+  const hasMessages = ordered.length > 0;
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) scrollToBottom();
+    });
+    if (listRef.current) observer.observe(listRef.current);
+    if (contentRef.current) observer.observe(contentRef.current);
+    return () => observer.disconnect();
+  }, [hasMessages, scrollToBottom]);
+  useLayoutEffect(() => {
+    if (atBottom.current) scrollToBottom();
+  }, [
+    appearance.width,
+    appearance.height,
+    appearance.textSize,
+    appearance.spacing,
+    scrollToBottom,
+  ]);
 
   const lastMine = useMemo(
-    () => [...ordered].reverse().find((m) => m.mine && !m.deleted),
+    () =>
+      [...ordered]
+        .reverse()
+        .find((m) => m.mine && !m.deleted && (!m.delivery || m.delivery === "sent")),
     [ordered],
   );
   const seen =
-    !!lastMine && !!conv?.otherReadAt && Date.parse(conv.otherReadAt) >= Date.parse(lastMine.at);
+    dm.readReceipts &&
+    !!lastMine &&
+    !!conv?.otherReadAt &&
+    Date.parse(conv.otherReadAt) >= Date.parse(lastMine.at);
 
   const loadOlder = async () => {
-    if (!nextCursor || olderLoading) return;
+    if (!nextCursor || olderRequest.current || !alive.current) return;
+    olderRequest.current = true;
     setOlderLoading(true);
     setActionError(null);
     try {
       const page = await listDmMessages(conversationId, { cursor: nextCursor, limit: PAGE });
+      if (!alive.current) return;
+      const el = listRef.current;
+      if (el) scrollAnchor.current = { height: el.scrollHeight, top: el.scrollTop };
       setMessages((prev) => mergeMessages(prev, page.messages ?? []));
       setNextCursor(page.nextCursor);
     } catch (err) {
+      if (!alive.current) return;
       setActionError(friendlyError(err));
     } finally {
       setOlderLoading(false);
+      olderRequest.current = false;
+    }
+  };
+
+  const openReply = async (id: string) => {
+    const show = () => {
+      const original = document.getElementById(`dm-message-${id}`);
+      if (!original) return false;
+      original.scrollIntoView({ block: "center", behavior: "auto" });
+      return true;
+    };
+    if (show() || olderRequest.current) return;
+    olderRequest.current = true;
+    setOlderLoading(true);
+    atBottom.current = false;
+    let cursor = nextCursor;
+    const visited = new Set<string>();
+    try {
+      while (cursor && alive.current && !visited.has(cursor)) {
+        visited.add(cursor);
+        const page = await listDmMessages(conversationId, { cursor, limit: PAGE });
+        if (!alive.current) return;
+        const el = listRef.current;
+        if (el) scrollAnchor.current = { height: el.scrollHeight, top: el.scrollTop };
+        setMessages((previous) => mergeMessages(previous, page.messages ?? []));
+        setNextCursor(page.nextCursor);
+        if (page.messages.some((message) => message.id === id)) {
+          requestAnimationFrame(show);
+          return;
+        }
+        cursor = page.nextCursor;
+      }
+      if (alive.current) setActionError(t("The original message is no longer available."));
+    } catch (error) {
+      if (alive.current) setActionError(friendlyError(error));
+    } finally {
+      olderRequest.current = false;
+      if (alive.current) setOlderLoading(false);
     }
   };
 
   const send = async () => {
     const text = draft.trim();
-    if (!text || sending) return;
-    setSending(true);
+    const image = imageDraft;
+    if (!text && !image) return;
+    const reply = replying;
+    setDraft("");
+    imageDraftRef.current = null;
+    setImageDraft(null);
+    setReplying(null);
     setActionError(null);
     try {
-      const message = await sendDmMessage(conversationId, text);
+      atBottom.current = true;
+      const pending = sendDmMessage(
+        conversationId,
+        text,
+        undefined,
+        reply ?? undefined,
+        image ?? undefined,
+      );
+      requestAnimationFrame(() => scrollToBottom());
+      const message = await pending;
+      if (!alive.current) return;
       setMessages((prev) => mergeMessages(prev, [message]));
-      setDraft("");
       atBottom.current = true;
       requestAnimationFrame(() => scrollToBottom(true));
     } catch (err) {
+      if (!alive.current) return;
       setActionError(friendlyError(err));
-    } finally {
-      setSending(false);
     }
   };
 
+  const chooseImage = (file: File | undefined) => {
+    if (!file || !dm.capabilities.images) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      setActionError(t("Choose a PNG, JPEG, WebP or GIF image."));
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setActionError(t("Images must be 8 MB or smaller."));
+      return;
+    }
+    if (imageDraftRef.current) URL.revokeObjectURL(imageDraftRef.current.preview);
+    const next = { file, preview: URL.createObjectURL(file) };
+    imageDraftRef.current = next;
+    setImageDraft(next);
+    setActionError(null);
+  };
+  const clearImage = () => {
+    if (imageDraftRef.current) URL.revokeObjectURL(imageDraftRef.current.preview);
+    imageDraftRef.current = null;
+    setImageDraft(null);
+  };
   const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== "Enter" || event.shiftKey) return;
     if (event.nativeEvent.isComposing) return;
@@ -340,11 +526,19 @@ export function DmThread({
 
   const other = conv?.other ?? null;
   const name = other?.displayName ?? t("Conversation");
-  const presence = other?.presence ?? "offline";
+  const presenceRef = useRef<HTMLDivElement>(null);
+  const { summary: presenceSummary, failed: presenceFailed } = useProfileCardSummary(
+    other?.handle ?? "",
+    presenceRef,
+  );
+  const presence = presenceFailed ? undefined : verifiedProfilePresence(presenceSummary);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-edge-soft px-2 py-2">
+      <div
+        ref={other?.handle ? presenceRef : undefined}
+        className="flex shrink-0 items-center gap-1.5 border-b border-edge-soft px-2 py-2"
+      >
         <button
           type="button"
           onClick={onBack}
@@ -365,6 +559,8 @@ export function DmThread({
                   onClose();
                 }}
                 aria-label={t("Open profile")}
+                title={name}
+                dir="auto"
                 className="block max-w-full truncate text-start text-[13.5px] font-semibold text-ink hover:underline"
               >
                 {name}
@@ -375,11 +571,15 @@ export function DmThread({
           )}
           <p className="flex items-center gap-1 truncate text-[11px] text-ink-subtle">
             <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${PRESENCE_META[presence].dot}`}
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${presence ? PRESENCE_META[presence].dot : "bg-ink-subtle"}`}
               aria-hidden
             />
-            {presenceStatusLabel(presence)}
-            {other?.handle ? <span className="truncate">@{other.handle}</span> : null}
+            {presence ? t(presenceStatusLabel(presence)) : t("Status unavailable")}
+            {other?.handle ? (
+              <span dir="ltr" className="truncate">
+                @{other.handle}
+              </span>
+            ) : null}
           </p>
         </div>
         <button
@@ -417,6 +617,9 @@ export function DmThread({
       <div
         ref={listRef}
         onScroll={onScroll}
+        onWheel={(event) => {
+          if (event.deltaY < 0 && (listRef.current?.scrollTop ?? 0) < 80) void loadOlder();
+        }}
         className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3"
         aria-live="polite"
       >
@@ -448,19 +651,13 @@ export function DmThread({
             </div>
           </div>
         ) : (
-          <>
-            {nextCursor && (
+          <div ref={contentRef}>
+            {olderLoading && (
               <div className="mb-3 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => void loadOlder()}
-                  disabled={olderLoading}
-                  title={t("Load older messages")}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-elevated px-3 py-1.5 text-[11.5px] font-medium text-ink-muted ring-1 ring-edge-soft hover:text-ink disabled:opacity-60"
-                >
-                  {olderLoading && <Loader2 size={12} className="animate-spin" aria-hidden />}
-                  {t("Load older messages")}
-                </button>
+                <span role="status" className="flex items-center gap-2 text-xs text-ink-subtle">
+                  <Loader2 size={12} className="animate-spin" aria-hidden />
+                  {t("Loading messages…")}
+                </span>
               </div>
             )}
             {ordered.map((message, index) => {
@@ -468,8 +665,14 @@ export function DmThread({
               const showDay = dmDay(prev?.at) !== dmDay(message.at);
               const mine = message.mine;
               const editing = editingId === message.id;
+              const parent = message.reply && messagesById.get(message.reply.id);
+              const reply = message.reply && {
+                ...message.reply,
+                deleted: message.reply.deleted || parent?.deleted,
+                share: parent ? parent.share : message.reply.share,
+              };
               return (
-                <div key={message.id}>
+                <div key={message.clientId ?? message.id} id={`dm-message-${message.id}`}>
                   {showDay && (
                     <div className="my-3 flex items-center gap-2">
                       <span className="h-px flex-1 bg-edge-soft" aria-hidden />
@@ -480,7 +683,8 @@ export function DmThread({
                     </div>
                   )}
                   <div
-                    className={`group mb-1.5 flex items-end gap-1.5 ${mine ? "justify-end" : "justify-start"}`}
+                    style={{ marginBottom: appearance.spacing }}
+                    className={`group flex items-start gap-2 ${mine ? "justify-end" : "justify-start"}`}
                   >
                     {!mine && (
                       <DmAvatar
@@ -496,7 +700,8 @@ export function DmThread({
                       className={`flex min-w-0 max-w-[80%] flex-col ${mine ? "items-end" : "items-start"}`}
                     >
                       <div
-                        className={`rounded-2xl px-3 py-2 text-[13px] leading-relaxed ${
+                        style={{ fontSize: appearance.textSize }}
+                        className={`min-w-0 rounded-2xl px-3 py-2 leading-relaxed ${
                           mine
                             ? "rounded-be-2xl bg-accent text-canvas"
                             : "rounded-bs-2xl bg-elevated text-ink ring-1 ring-edge-soft"
@@ -556,12 +761,17 @@ export function DmThread({
                           <span className="italic opacity-70">{t("Message deleted")}</span>
                         ) : (
                           <>
-                            {message.share && <ShareCard share={message.share} />}
-                            {message.body && (
-                              <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                                {message.body}
-                              </p>
+                            {reply && (
+                              <div className="mb-2">
+                                <DmReplyPreview
+                                  reply={reply}
+                                  onJump={() => void openReply(reply.id)}
+                                />
+                              </div>
                             )}
+                            {message.share && <ShareCard share={message.share} />}
+                            {message.image && <DmImage image={message.image} visible={visible} />}
+                            {message.body && <DmMessageText text={message.body} />}
                           </>
                         )}
                       </div>
@@ -597,41 +807,95 @@ export function DmThread({
                         className={`mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-ink-subtle ${mine ? "flex-row-reverse" : ""}`}
                       >
                         <span className="tabular-nums">{dmClock(message.at)}</span>
-                        {message.edited && !message.deleted && <span>{t("edited")}</span>}
-                        {!message.deleted && !editing && (
-                          <span className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                            {mine && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => startEdit(message)}
-                                  className="grid h-5 w-5 place-items-center rounded-full hover:bg-elevated hover:text-ink"
-                                  aria-label={t("Edit message")}
-                                  title={t("Edit message")}
-                                >
-                                  <Pencil size={11} aria-hidden />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => void remove(message)}
-                                  disabled={busyId === message.id}
-                                  className="grid h-5 w-5 place-items-center rounded-full hover:bg-elevated hover:text-danger disabled:opacity-50"
-                                  aria-label={t("Delete message")}
-                                  title={t("Delete message")}
-                                >
-                                  {busyId === message.id ? (
-                                    <Loader2 size={11} className="animate-spin" aria-hidden />
-                                  ) : (
-                                    <Trash2 size={11} aria-hidden />
-                                  )}
-                                </button>
-                              </>
+                        {message.delivery && (
+                          <span>
+                            {t(
+                              message.delivery === "uncertain"
+                                ? "Check delivery"
+                                : message.delivery === "failed"
+                                  ? "Failed"
+                                  : message.delivery === "sent"
+                                    ? "Sent"
+                                    : "Sending…",
                             )}
-                            <DmReactionPicker
-                              onPick={(emoji) => void toggleReaction(message, emoji)}
-                            />
                           </span>
                         )}
+                        {(message.delivery === "failed" ||
+                          (message.delivery === "uncertain" && dm.capabilities.idempotentSend)) && (
+                          <button
+                            type="button"
+                            title={t("Retry message")}
+                            aria-label={t("Retry message")}
+                            onClick={() => {
+                              void retryDmMessage(message.clientId!)
+                                .then((saved) => {
+                                  if (alive.current)
+                                    setMessages((prev) => mergeMessages(prev, [saved]));
+                                })
+                                .catch((error: unknown) => {
+                                  if (alive.current) setActionError(friendlyError(error));
+                                });
+                            }}
+                          >
+                            <RotateCcw size={13} />
+                          </button>
+                        )}
+                        {message.edited && !message.deleted && <span>{t("edited")}</span>}
+                        {!message.deleted && !editing && message.body && (
+                          <DmCopyMessage text={message.body} />
+                        )}
+                        {!message.deleted &&
+                          !editing &&
+                          (!message.delivery || message.delivery === "sent") && (
+                            <span className="flex flex-wrap items-center gap-1">
+                              {
+                                <button
+                                  type="button"
+                                  disabled={!dm.capabilities.replies}
+                                  title={t("Reply to message")}
+                                  aria-label={t("Reply to message")}
+                                  className="flex min-h-7 items-center gap-1 rounded-md px-1.5 text-[11px] text-ink-muted hover:bg-elevated disabled:opacity-40"
+                                  onClick={() => {
+                                    setReplying(message);
+                                    textRef.current?.focus();
+                                  }}
+                                >
+                                  <Reply size={13} />
+                                  {t("Reply")}
+                                </button>
+                              }
+                              {mine && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => startEdit(message)}
+                                    className="grid h-5 w-5 place-items-center rounded-full hover:bg-elevated hover:text-ink"
+                                    aria-label={t("Edit message")}
+                                    title={t("Edit message")}
+                                  >
+                                    <Pencil size={11} aria-hidden />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void remove(message)}
+                                    disabled={busyId === message.id}
+                                    className="grid h-5 w-5 place-items-center rounded-full hover:bg-elevated hover:text-danger disabled:opacity-50"
+                                    aria-label={t("Delete message")}
+                                    title={t("Delete message")}
+                                  >
+                                    {busyId === message.id ? (
+                                      <Loader2 size={11} className="animate-spin" aria-hidden />
+                                    ) : (
+                                      <Trash2 size={11} aria-hidden />
+                                    )}
+                                  </button>
+                                </>
+                              )}
+                              <DmReactionPicker
+                                onPick={(emoji) => void toggleReaction(message, emoji)}
+                              />
+                            </span>
+                          )}
                       </div>
                     </div>
                   </div>
@@ -643,19 +907,95 @@ export function DmThread({
                 {t("Seen")} {dmClock(conv?.otherReadAt)}
               </p>
             )}
-          </>
+          </div>
         )}
       </div>
 
       <div className="shrink-0 border-t border-edge-soft p-2">
+        {replying && (
+          <div className="mb-2 flex items-center gap-2">
+            <DmReplyPreview
+              reply={{
+                id: replying.id,
+                senderName: replying.sender?.displayName,
+                body: replying.body || replying.share?.title || (replying.image ? t("Image") : ""),
+                share: replying.share,
+                deleted: replying.deleted,
+              }}
+            />
+            <button
+              type="button"
+              title={t("Cancel reply")}
+              aria-label={t("Cancel reply")}
+              onClick={() => setReplying(null)}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
+        {imageDraft && (
+          <div className="mb-2 flex items-center gap-3 rounded-xl bg-elevated p-2">
+            <img
+              src={imageDraft.preview}
+              alt={t("Image preview")}
+              className="size-16 shrink-0 rounded-lg object-cover"
+            />
+            <span
+              title={imageDraft.file.name}
+              className="min-w-0 flex-1 truncate text-xs text-ink-muted"
+            >
+              {imageDraft.file.name}
+            </span>
+            <button
+              type="button"
+              onClick={clearImage}
+              aria-label={t("Remove image")}
+              className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-surface"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          className="hidden"
+          aria-label={t("Choose image")}
+          onChange={(event) => {
+            chooseImage(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
         <div className="flex items-end gap-1.5">
+          <button
+            type="button"
+            disabled={!dm.capabilities.images}
+            aria-label={t("Attach image")}
+            title={t("Attach image")}
+            onClick={() => fileRef.current?.click()}
+            className="grid size-9 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-elevated disabled:opacity-40"
+          >
+            <Paperclip size={17} />
+          </button>
           <textarea
             ref={textRef}
             value={draft}
+            dir="auto"
+            style={{ fontSize: appearance.textSize, unicodeBidi: "plaintext" }}
             rows={1}
             maxLength={2000}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onComposerKey}
+            onPaste={(event) => {
+              const file = Array.from(event.clipboardData.files).find((file) =>
+                file.type.startsWith("image/"),
+              );
+              if (file && dm.capabilities.images) {
+                event.preventDefault();
+                chooseImage(file);
+              }
+            }}
             placeholder={t("Message {name}", { name })}
             aria-label={t("Message {name}", { name })}
             className="max-h-32 min-h-9 min-w-0 flex-1 resize-none rounded-2xl bg-elevated px-3 py-2 text-[13px] text-ink outline-none ring-1 ring-edge-soft placeholder:text-ink-subtle focus:ring-edge"
@@ -663,16 +1003,12 @@ export function DmThread({
           <button
             type="button"
             onClick={() => void send()}
-            disabled={!draft.trim() || sending}
+            disabled={!draft.trim() && !imageDraft}
             aria-label={t("Send message")}
             title={t("Send message")}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent text-canvas transition-opacity disabled:opacity-40"
           >
-            {sending ? (
-              <Loader2 size={16} className="animate-spin" aria-hidden />
-            ) : (
-              <Send size={15} aria-hidden />
-            )}
+            <Send size={15} aria-hidden />
           </button>
         </div>
         {draft.length > 1800 && (
