@@ -133,6 +133,9 @@ test("a Simkl mark on a row mapped to other IMDb coordinates still shows as watc
       readResumeEntry: () => null,
       createResumeReader: () => () => null,
     },
+    "@/lib/watched-threshold": {
+      watchedThresholdForId: (_id: string, _anime: unknown, defaultPct: number) => defaultPct,
+    },
   });
   const result = progress.getEpisodeProgress(
     "kitsu:11",
