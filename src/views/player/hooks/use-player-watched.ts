@@ -139,13 +139,13 @@ export function usePlayerWatched(params: {
   ): boolean => {
     const sameEntry = entryId === meta.id;
     const entryImdb = entryImdbId ?? (sameEntry ? imdbKey : null);
-    const read = (id: string, traktImdbId: string | null, entrySets: boolean) =>
+    const read = (id: string, imdbId: string | null, entrySets: boolean) =>
       getEpisodeProgress(
         id,
         ep.season,
         ep.episode,
         null,
-        traktImdbId,
+        imdbId,
         traktWatched,
         entrySets ? (isNuvio ? nuvioWatched : stremioWatched) : undefined,
         undefined,
