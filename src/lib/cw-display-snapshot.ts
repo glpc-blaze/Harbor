@@ -92,6 +92,42 @@ export function cwDisplayOwnerKey(parts: readonly unknown[]): string {
   return [a, b].map((value) => value.toString(16).padStart(16, "0")).join("");
 }
 
+export type CwEpisodeListOwner = {
+  privacyOwner: string | null;
+  profileId: string | null;
+  stremioSourceId: string | null;
+  stremioAuthKey: string | null;
+  nuvioSlot: number;
+  nuvioAccountId: string | null;
+  accountProvider: string;
+};
+
+/** Owner scope of the persisted CW episode lists, shared by the Home advancer and the Nuvio verifier. */
+export function cwEpisodeListScope(owner: CwEpisodeListOwner): string {
+  return cwDisplayOwnerKey([
+    owner.privacyOwner,
+    owner.profileId,
+    owner.stremioSourceId,
+    owner.stremioAuthKey,
+    owner.nuvioSlot,
+    owner.nuvioAccountId,
+    owner.accountProvider,
+  ]);
+}
+
+/** The scope Home derives for a Nuvio slot: Nuvio profiles share no Stremio storage or auth key. */
+export function nuvioCwEpisodeListScope(slot: number, accountId: string | null): string {
+  return cwEpisodeListScope({
+    privacyOwner: null,
+    profileId: `nuvio-${slot}`,
+    stremioSourceId: `nuvio-${slot}`,
+    stremioAuthKey: null,
+    nuvioSlot: slot,
+    nuvioAccountId: accountId,
+    accountProvider: "nuvio",
+  });
+}
+
 /**
  * Reuse only when the *source* checkpoint is identical. A newer played
  * episode, provider ID, or stored progress invalidates the old presentation.

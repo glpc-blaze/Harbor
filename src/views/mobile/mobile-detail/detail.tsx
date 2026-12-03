@@ -42,7 +42,15 @@ import { useAnimeAnilistDetails } from "@/views/detail/use-anime-anilist-details
 import { useAnimeCharacters } from "@/views/detail/use-anime-characters";
 import { useMalRating } from "@/lib/mal-rating";
 
-export function MobileDetail({ meta, onClose }: { meta: Meta; onClose: () => void }) {
+export function MobileDetail({
+  meta,
+  initialEpisode,
+  onClose,
+}: {
+  meta: Meta;
+  initialEpisode?: { season: number; episode: number } | null;
+  onClose: () => void;
+}) {
   const [reduced] = useState(prefersReducedMotion);
   const [closing, setClosing] = useState(false);
   const [stack, setStack] = useState<Meta[]>([meta]);
@@ -86,7 +94,13 @@ export function MobileDetail({ meta, onClose }: { meta: Meta; onClose: () => voi
       }`}
     >
       <style>{DETAIL_CSS}</style>
-      <DetailBody key={current.id} meta={current} onBack={back} onOpenMeta={openMeta} />
+      <DetailBody
+        key={current.id}
+        meta={current}
+        initialEpisode={current.id === meta.id ? initialEpisode : null}
+        onBack={back}
+        onOpenMeta={openMeta}
+      />
     </div>
   );
 
@@ -95,10 +109,12 @@ export function MobileDetail({ meta, onClose }: { meta: Meta; onClose: () => voi
 
 function DetailBody({
   meta,
+  initialEpisode,
   onBack,
   onOpenMeta,
 }: {
   meta: Meta;
+  initialEpisode?: { season: number; episode: number } | null;
   onBack: () => void;
   onOpenMeta: (m: Meta) => void;
 }) {
@@ -193,7 +209,9 @@ function DetailBody({
   const shownSimItems = useHideAnimeMetas(simItems);
 
   const onPlay = () => {
-    if (isSeries && first) playOnHost(meta, { season: first.season, episode: first.episode });
+    // A Continue Watching card names the episode it advanced to; opening the detail must not start the first episode instead.
+    const start = !isAnime && initialEpisode ? initialEpisode : first;
+    if (isSeries && start) playOnHost(meta, { season: start.season, episode: start.episode });
     else playOnHost(meta);
   };
 

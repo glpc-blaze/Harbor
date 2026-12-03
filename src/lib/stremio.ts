@@ -129,15 +129,17 @@ export function resolvedEpisodeCoords(
         // the video id alone must never turn a genuine S0 special into S3.
         if (
           encoded.season >= 1 &&
-          item.cwMembers?.some((member) =>
-            member.local === true &&
-            member._id === item._id &&
-            member.state?.video_id === videoId &&
-            member.state.season === encoded.season &&
-            member.state.episode === encoded.episode &&
-            (member.state.timeOffset ?? 0) > 0
+          item.cwMembers?.some(
+            (member) =>
+              member.local === true &&
+              member._id === item._id &&
+              member.state?.video_id === videoId &&
+              member.state.season === encoded.season &&
+              member.state.episode === encoded.episode &&
+              (member.state.timeOffset ?? 0) > 0,
           )
-        ) return encoded;
+        )
+          return encoded;
       }
     }
     return { season, episode };
@@ -148,6 +150,33 @@ export function resolvedEpisodeCoords(
     return number > 0 ? { season: 1, episode: number } : null;
   }
   return episodeFromVideoId(videoId);
+}
+
+/** A series checkpoint at or past the finish ratio, or marked watched: an advancement input, never a resume card. Movies are excluded. */
+export function isFinishedSeriesCheckpoint(i: LibraryItem): boolean {
+  if (i.type !== "series" || !i.state) return false;
+  const coords = resolvedEpisodeCoords(i);
+  if (!coords || coords.season < 1 || coords.episode < 1) return false;
+  const duration = i.state.duration ?? 0;
+  // Only a positive duration proves how much was watched, so a stale watched flag on a short local pause is not a completion.
+  if (duration > 0) return (i.state.timeOffset ?? 0) / duration >= CW_FINISHED_RATIO;
+  return (i.state.flaggedWatched ?? 0) > 0;
+}
+
+// How long a finished checkpoint stays an advancement source; older history belongs to the resurface path at most.
+export const CW_ADVANCE_RECENT_MS = 45 * 864e5;
+
+/** A finished series checkpoint still awaiting advancement or finale proof: sources keep it in the pool while display hides it. */
+export function isCwAdvanceSource(i: LibraryItem, now = Date.now()): boolean {
+  if (!isFinishedSeriesCheckpoint(i)) return false;
+  if (i.removed && !i.temp) return false;
+  const lastWatched = Date.parse(i.state?.lastWatched ?? "");
+  const mtime = typeof i._mtime === "number" ? i._mtime : Date.parse(String(i._mtime ?? ""));
+  const activity = Math.max(
+    Number.isFinite(lastWatched) ? lastWatched : 0,
+    Number.isFinite(mtime) ? mtime : 0,
+  );
+  return activity > 0 && now - activity <= CW_ADVANCE_RECENT_MS;
 }
 
 function resumeForItem(i: LibraryItem): { ms: number; t: number } | null {
@@ -199,11 +228,7 @@ export function isCwDisplayReady(i: LibraryItem): boolean {
   if (i.type !== "series" || !i.removed || !i.temp || i.upNext || i.waitingForAir || i.caughtUp) {
     return true;
   }
-  const state = i.state;
-  if (!state) return true;
-  const duration = state.duration ?? 0;
-  const completedByRatio = duration > 0 && (state.timeOffset ?? 0) / duration >= CW_FINISHED_RATIO;
-  return (state.flaggedWatched ?? 0) <= 0 && !completedByRatio;
+  return !isFinishedSeriesCheckpoint(i);
 }
 
 export function isCwMember(i: LibraryItem): boolean {
@@ -223,9 +248,10 @@ export function isCwMember(i: LibraryItem): boolean {
     if (!i.state) return false;
     const offset = i.state.timeOffset ?? 0;
     const duration = i.state.duration ?? 0;
-    if (offset <= 0 || (i.state.flaggedWatched ?? 0) > 0) return false;
-    if (duration > 0 && offset / duration >= CW_FINISHED_RATIO) return false;
-    return true;
+    if (offset <= 0) return false;
+    // A stale watched flag on a short pause must not hide real progress; with a duration, the ratio is the completion proof.
+    if (duration > 0) return offset / duration < CW_FINISHED_RATIO;
+    return (i.state.flaggedWatched ?? 0) <= 0;
   }
   if (!i.state) {
     const local = resumeForItem(i)?.ms ?? 0;

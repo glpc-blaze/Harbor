@@ -26,6 +26,7 @@ import {
   cwSortKey,
   episodeFromVideoId,
   isCwMember,
+  isFinishedSeriesCheckpoint,
   library,
   resumeSourceForItem,
   type ExternalCwSource,
@@ -297,6 +298,9 @@ export function useContinueWatching(excludeId?: string, limit = 12): CwCard[] {
       .rows.filter((i) => {
         if ((i.type as string) === "other" || i._id.startsWith("iptv:")) return false;
         if (!isCwMember(i)) return false;
+        // Cast and social suggestions play these coordinates directly; only the advancement pipeline may name a successor for a finished card.
+        if (i.caughtUp || i.waitingForAir) return false;
+        if (isFinishedSeriesCheckpoint(i)) return false;
         if (isCwDismissed(i)) return false;
         // A disabled source's backfilled resume entry must not resurrect library cards.
         if (disabledSources.size > 0 && cwMemberViaResume(i)) {

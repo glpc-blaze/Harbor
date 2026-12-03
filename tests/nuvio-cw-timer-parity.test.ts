@@ -123,5 +123,5 @@ test("useCwAdvance inspects unaired episodes and sets waitingForAir when timer m
     advanceSrc,
     /if \(curEpInList && !nextEpAired\(list, curEpInList, isAnime, effCur\.season\)\)/,
   );
-  assert.match(advanceSrc, /if \(animeCwEnd === "timer"\)/);
+  assert.match(advanceSrc, /if \(animeCwEnd === "timer" && curEpInList\.airDate\)/);
 });

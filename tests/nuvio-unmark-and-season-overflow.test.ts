@@ -181,6 +181,29 @@ test("reconcileNuvioWatchedEpisodes unmarks all local episodes when mobile compl
   assert.ok(updatedWatched.includes("other|1|1"), "Other show episodes must remain watched");
 });
 
+test("detail page does not invent episodeCount + 1 at a season finale", () => {
+  assert.match(
+    detailSrc,
+    /hasNextEpisode = false/,
+    "a last season with no following season must not advance past its finale",
+  );
+  assert.match(
+    detailSrc,
+    /if \(hasNextEpisode\) \{/,
+    "the next-episode checkpoint must only be saved when an episode exists",
+  );
+  assert.match(
+    detailSrc,
+    /nextEpisodeAfter\(metadataEpisodes/,
+    "Smart Play must resolve the next episode from metadata",
+  );
+  assert.doesNotMatch(
+    detailSrc,
+    /episode: matched\.episode \+ 1/,
+    "Smart Play must not launch an invented episode number",
+  );
+});
+
 test("detail page does not synthesize prior episodes as watched when isNuvioActiveMode is true", () => {
   assert.match(
     detailSrc,
@@ -212,12 +235,12 @@ test("detail page applies pending watched items and only reconciles when watched
   );
 });
 
-test("useCwAdvance evaluates Nuvio Next-Up cards when animeCwEnd is timer", () => {
+test("useCwAdvance evaluates Nuvio Next-Up cards like any other candidate", () => {
   const useCwAdvanceSrc = read("../src/views/home/hooks/use-cw-advance.ts");
-  assert.match(
+  assert.doesNotMatch(
     useCwAdvanceSrc,
-    /if \(i\.external === "nuvio" && i\.upNext === true\) \{[\s\S]*?if \(animeCwEnd === "timer"\) return true;\s*return false;\s*\}/,
-    "useCwAdvance must include Nuvio Next-Up cards as candidates when animeCwEnd is timer",
+    /if \(i\.external === "nuvio" && i\.upNext === true\) \{[\s\S]{0,400}?return false;\s*\}/,
+    "Nuvio Next-Up cards must not be exempt from tracker watched-state advancement",
   );
   assert.match(
     useCwAdvanceSrc,

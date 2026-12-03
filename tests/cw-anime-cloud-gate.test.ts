@@ -95,7 +95,10 @@ test("every CW rail excludes cloud anime items", () => {
   assert.match(home, /items\.filter\(\(i\) => !ANIME_CLOUD_ID\.test\(i\._id\)\)/);
   assert.match(cwHook, /items\.filter\(\(i\) => !ANIME_CLOUD_ID\.test\(i\._id\)\)/);
   assert.match(mobileRow, /items\.filter\(\(i\) => !ANIME_CLOUD_ID\.test\(i\._id\)\)/);
-  assert.match(shows, /!ANIME_CLOUD_ID\.test\(i\._id\) &&\s+isCwMember/);
+  assert.match(
+    shows,
+    /!ANIME_CLOUD_ID\.test\(i\._id\) &&\s+\(isCwMember\(i\) \|\| isCwAdvanceSource\(i\)\)/,
+  );
   assert.match(anime, /libItems\.filter\(\(i\) => !ANIME_CLOUD_ID\.test\(i\._id\)\)/);
 });
 

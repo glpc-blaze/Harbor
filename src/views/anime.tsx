@@ -99,6 +99,7 @@ import {
   ANIME_CLOUD_ID,
   cwSortKey,
   isAnimeCwItem,
+  isCwAdvanceSource,
   isCwMember,
   library,
   type LibraryItem,
@@ -470,7 +471,7 @@ export function AnimeView({ active = true }: { active?: boolean }) {
               )),
         ]
           .filter((i) => {
-            if (!isCwMember(i)) return false;
+            if (!isCwMember(i) && !isCwAdvanceSource(i)) return false;
             if (!i.local && !isAnimeCwItem(i)) return false;
             if (isCwDismissed(i)) return false;
             return true;

@@ -144,6 +144,8 @@ function harness() {
     },
     "@/lib/manual-watched": {
       manualWatchedState: (id: string, s: number, e: number) => manual.get(episodeKey(id, s, e)),
+      manualWatchedStateForIndependentHistory: (id: string, s: number, e: number) =>
+        manual.get(episodeKey(id, s, e)),
     },
     "@/lib/settings": { useSettings: () => ({ settings }) },
     "@/lib/profiles": {
@@ -162,6 +164,7 @@ function harness() {
       },
       simklWatchedForId: (map: Map<string, Set<string>>, id: string) => map.get(id) ?? new Set(),
       statusForId: (map: Map<string, string>, id: string) => map.get(id),
+      peekSimklWatchedMap: () => new Map(),
     },
     "@/lib/cw-dismiss": {
       useCwDismissVersion: () => 0,
@@ -345,6 +348,9 @@ function harness() {
     },
     failFetchFor: (id: string) => {
       unavailableIds.add(id);
+    },
+    allowFetchFor: (id: string) => {
+      unavailableIds.delete(id);
     },
     render: (...args: any[]) => {
       if (args.length) params = args;
@@ -1133,28 +1139,40 @@ test("an unplaceable anime row with no anime entry still drops in hide mode", as
   assert.deepEqual(await h.flush(), []);
 });
 
-test("a finished local card stays visible when its episode list cannot be fetched", async () => {
+test("a finished local card stays pending when its episode list cannot be fetched", async () => {
   const h = harness();
   h.failFetchFor("tt300");
   h.render([finishedLocal(1, "tt300")], "", true);
 
   const out = await h.flush();
 
-  assert.equal(out.length, 1);
-  assert.equal(out[0]._id, "tt300");
-  assert.equal(out[0].state.episode, 1, "the last good finished card stays readable");
-  assert.equal(out[0].upNext, undefined);
+  assert.deepEqual(out, [], "an unresolved successor is not a playable watched episode");
+  assert.ok(
+    h.advanceEvents.some(
+      (event) => event.name === "outcome" && event.id === "tt300" && event.outcome === "failure",
+    ),
+    "the pass must stay retryable",
+  );
+
+  h.allowFetchFor("tt300");
+  h.setEpisodes([
+    { season: 1, episode: 1, airDate: "2020-01-01" },
+    { season: 1, episode: 2, airDate: "2020-01-02" },
+  ]);
+  h.render([finishedLocal(1, "tt300")], "", true);
+  const recovered = await h.flush();
+  assert.equal(recovered[0]?.state.episode, 2);
+  assert.equal(recovered[0]?.upNext, true);
 });
 
-test("a finished local card stays visible when the episode list is empty", async () => {
+test("a finished local card stays pending when the episode list is empty", async () => {
   const h = harness();
   h.setEpisodes([]);
   h.render([finishedLocal(1, "tt301")], "", true);
 
   const out = await h.flush();
 
-  assert.equal(out.length, 1);
-  assert.equal(out[0]._id, "tt301");
+  assert.deepEqual(out, []);
 });
 
 test("a later successful pass advances a finished card that failed earlier", async () => {
@@ -1162,7 +1180,7 @@ test("a later successful pass advances a finished card that failed earlier", asy
   const items = [finishedLocal(1, "tt302")];
   h.setEpisodes([]);
   h.render(items, "", true);
-  assert.equal((await h.flush()).length, 1, "failure keeps the finished card visible");
+  assert.deepEqual(await h.flush(), [], "failure leaves the card pending");
 
   h.setEpisodes([
     { season: 1, episode: 1, airDate: "2020-01-01" },
@@ -1206,9 +1224,7 @@ test("an unavailable episode list keeps the card instead of dropping it in hide 
     "hide",
   );
   const out = await h.flush();
-  assert.equal(out.length, 1);
-  assert.equal(out[0]._id, "tt200");
-  assert.equal(out[0].upNext, undefined);
+  assert.deepEqual(out, [], "pending is not playable; the card waits for a successor");
   // Advancement must ask the episode source to distinguish "no episodes" from
   // "the provider could not answer"; [] alone is what caused the removal bug.
   assert.ok(h.fetchOptions.length > 0);
@@ -1239,8 +1255,7 @@ test("an episode-list lookup that throws keeps the card instead of dropping it",
     "hide",
   );
   const out = await h.flush();
-  assert.equal(out.length, 1);
-  assert.equal(out[0]._id, "tt201");
+  assert.deepEqual(out, [], "a thrown lookup leaves the finished card pending");
   assert.ok(
     h.advanceEvents.some(
       (event) => event.name === "outcome" && event.id === "tt201" && event.outcome === "failure",
@@ -1277,8 +1292,7 @@ test("an unavailable sequel list keeps the card instead of dropping it in hide m
     "hide",
   );
   const out = await h.flush();
-  assert.equal(out.length, 1);
-  assert.equal(out[0]._id, "tt100");
+  assert.deepEqual(out, [], "an unavailable sequel leaves the finished card pending");
   assert.ok(
     h.advanceEvents.some(
       (event) => event.name === "outcome" && event.id === "tt100" && event.outcome === "failure",
@@ -1311,8 +1325,7 @@ test("an unavailable anime sequel resolver keeps the card in hide mode", async (
     "hide",
   );
   const out = await h.flush();
-  assert.equal(out.length, 1);
-  assert.equal(out[0]._id, "tt100");
+  assert.deepEqual(out, [], "an unavailable resolver leaves the finished card pending");
   assert.ok(
     h.advanceEvents.some(
       (event) => event.name === "outcome" && event.id === "tt100" && event.outcome === "failure",
@@ -1649,6 +1662,43 @@ test("manual-unwatched clears a kept card without advancing it", async () => {
   assert.equal(out[0].state.episode, 10);
   assert.equal(out[0].waitingForAir, undefined);
   assert.equal((out[0] as Record<string, unknown>).keptForTimer, undefined);
+});
+
+test("an aired countdown publishes the episode it counted down to", async () => {
+  const h = harness();
+  const id = "tt-timer-target";
+  h.setEpisodes([
+    { season: 1, episode: 1, airDate: "2020-01-01" },
+    { season: 1, episode: 2, airDate: "2020-01-02" },
+    { season: 1, episode: 3, airDate: "2020-01-03" },
+  ]);
+  const base = item(2, iso(-120_000), id);
+  const card = {
+    ...base,
+    external: "nuvio",
+    upNext: true,
+    waitingForAir: true,
+    nextAirDate: "2020-01-02T00:00:00.000Z",
+    state: { ...base.state, season: 1, episode: 2, timeOffset: 0, flaggedWatched: 0 },
+  };
+  h.render(
+    [card],
+    "",
+    true,
+    [],
+    "all",
+    0,
+    new Set(),
+    new Map(),
+    new Map(),
+    new Map(),
+    0,
+    false,
+    "timer",
+  );
+  const out = await h.flush();
+  assert.equal(out[0]?.state.episode, 2, "the countdown target itself must become playable");
+  assert.equal(out[0]?.waitingForAir, undefined);
 });
 
 test("a season-overflow Nuvio card advances to the next season", async () => {

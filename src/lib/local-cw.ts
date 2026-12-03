@@ -344,6 +344,54 @@ export function clearLocalCw(
   if (changed) emit();
 }
 
+/** Removes one checkpoint and keeps other episodes stored under an alias of the same show, unlike the id-wide `clearLocalCw`. */
+export function clearLocalCwEpisode(
+  id: string,
+  season: number,
+  episode: number,
+  ownerId?: string,
+): void {
+  const isNuvio = isNuvioProviderActive() || (ownerId != null && ownerId.startsWith("nuvio-"));
+  const targetKeys = new Set<string>();
+  if (isNuvio) {
+    const eff = effectiveOwner(ownerId) || `nuvio-${getNuvioActiveSlot()}`;
+    targetKeys.add(storeKey(false, eff));
+    targetKeys.add(storeKey(true, eff));
+  } else if (ownerId) {
+    targetKeys.add(storeKey(true, ownerId));
+    targetKeys.add(storeKey(false, ownerId));
+  } else {
+    targetKeys.add(storeKey(!!privateCwProfileId()));
+    targetKeys.add(LEGACY_KEY);
+  }
+  const cleanId = id.replace(/^(series|movie|tmdb):/, "").trim();
+  const idVariants = new Set([id, cleanId, `tmdb:${cleanId}`, `series:${cleanId}`]);
+  let changed = false;
+  for (const key of targetKeys) {
+    const all = readAll(key);
+    let keyChanged = false;
+    const next = { ...all };
+    for (const vid of idVariants) {
+      const entry = next[vid];
+      if (
+        entry &&
+        entry.season === season &&
+        entry.episode === episode &&
+        // Only the synthetic zero-progress next-up checkpoint is repairable; a real pause at that coordinate under another alias stays.
+        (entry.positionMs ?? 0) <= 0
+      ) {
+        delete next[vid];
+        keyChanged = true;
+      }
+    }
+    if (keyChanged) {
+      writeAll(key, next);
+      changed = true;
+    }
+  }
+  if (changed) emit();
+}
+
 /** Clear many continue-watching rows with one write per store and one notification. */
 export function clearLocalCwBatch(ids: string[], ownerId?: string): void {
   const isNuvio = isNuvioProviderActive() || (ownerId != null && ownerId.startsWith("nuvio-"));

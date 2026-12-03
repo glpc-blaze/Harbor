@@ -121,14 +121,29 @@ function mergeItem(existing: LibraryItem, incoming: LibraryItem): LibraryItem {
   return activityOf(incoming) > activityOf(existing) ? incoming : existing;
 }
 
+function finishedSeriesCheckpoint(i: LibraryItem): boolean {
+  if (i.type !== "series" || !i.state) return false;
+  if ((i.state.season ?? 0) < 1 || (i.state.episode ?? 0) < 1) return false;
+  const duration = i.state.duration ?? 0;
+  if (duration > 0)
+    return (
+      (i.state.timeOffset ?? 0) / duration >= watchedThresholdForId(i._id, i.isAnime, 90) / 100
+    );
+  return (i.state.flaggedWatched ?? 0) > 0;
+}
+
 function isEligibleTrackerPlayback(i: LibraryItem): boolean {
   if (i.external !== "simkl" && i.external !== "trakt" && i.external !== "publicmetadb") {
     return true;
   }
   if (i.upNext || i.waitingForAir) return true;
+  // A completed series checkpoint is no resume card, but the advancer needs it to resolve a successor, so keep it here.
+  if (finishedSeriesCheckpoint(i)) return true;
   const offset = i.state?.timeOffset ?? 0;
-  const dur = i.state?.duration ?? 0;
+  // Completed movie evidence must survive until movie reconciliation can veto an older alias checkpoint; isCwMember keeps it off the row.
+  if (i.type === "movie") return offset > 0 || (i.state?.flaggedWatched ?? 0) > 0;
   if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
+  const dur = i.state?.duration ?? 0;
   if (dur > 0 && offset / dur >= watchedThresholdForId(i._id, i.isAnime, 90) / 100) return false;
   return true;
 }

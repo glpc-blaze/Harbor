@@ -134,6 +134,51 @@ test("Trakt playback keeps the playback id and the TMDB alias for cross-source m
   assert.deepEqual(items[1].altIds, ["tmdb:tv:987"]);
 });
 
+test("Trakt keeps a finished series checkpoint as an advancement input", async () => {
+  const pausedAt = "2026-09-29T10:30:00.000Z";
+  const h = playback([
+    {
+      id: 51,
+      progress: 100,
+      paused_at: pausedAt,
+      show: { title: "Finished show", ids: { imdb: "tt1234567" } },
+      episode: { season: 1, number: 4 },
+    },
+    {
+      id: 52,
+      progress: 95,
+      paused_at: pausedAt,
+      show: { title: "Nearly finished show", ids: { imdb: "tt7654321" } },
+      episode: { season: 2, number: 6 },
+    },
+    {
+      id: 53,
+      progress: 100,
+      paused_at: pausedAt,
+      movie: { title: "Finished movie", ids: { imdb: "tt9999999" } },
+    },
+  ]);
+  h.setSession({ username: "acct-a" });
+  const items = (await h.api.fetchTraktPlaybackItems()).items;
+  assert.deepEqual(
+    items.filter((item) => item.type === "series").map((item) => item.state?.video_id),
+    ["tt1234567:1:4", "tt7654321:2:6"],
+    "finished series stay for advancement",
+  );
+  assert.ok(
+    items.some((item) => item.type === "movie" && item._id === "tt9999999"),
+    "a finished movie stays as completion evidence",
+  );
+  assert.deepEqual(
+    h.api
+      .readCachedTraktPlaybackItems()
+      .filter((item) => item.type === "series")
+      .map((item) => item.state?.video_id),
+    ["tt1234567:1:4", "tt7654321:2:6"],
+    "the offline cache must keep the same advancement inputs",
+  );
+});
+
 test("Trakt backfill stores paused_at as the resume timestamp", async () => {
   const pausedAt = "2026-09-29T10:30:00.000Z";
   const h = playback([

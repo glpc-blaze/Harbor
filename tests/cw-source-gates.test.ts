@@ -65,6 +65,20 @@ function harness(bigPicture: boolean, sources: any, privateProfile = false) {
       isCwMember: (row: any) =>
         (row.state?.flaggedWatched ?? 0) === 0 &&
         (!(row.state?.duration > 0) || (row.state.timeOffset ?? 0) / row.state.duration < 0.9),
+      isCwAdvanceSource: (row: any) =>
+        row.type === "series" &&
+        (row.state?.season ?? 0) >= 1 &&
+        (row.state?.episode ?? 0) >= 1 &&
+        (row.state?.duration > 0
+          ? row.state.timeOffset / row.state.duration >= 0.9
+          : (row.state?.flaggedWatched ?? 0) > 0),
+      isFinishedSeriesCheckpoint: (row: any) =>
+        row.type === "series" &&
+        (row.state?.season ?? 0) >= 1 &&
+        (row.state?.episode ?? 0) >= 1 &&
+        (row.state?.duration > 0
+          ? row.state.timeOffset / row.state.duration >= 0.9
+          : (row.state?.flaggedWatched ?? 0) > 0),
       cwMemberViaResume: () => false,
       cwSortKey: () => 1,
       episodeFromVideoId: () => null,

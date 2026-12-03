@@ -270,6 +270,24 @@ export function manualWatchedState(
   return stateInSets(watchedSet(), unwatchedSet(), metaId, season, episode, altIds);
 }
 
+/** An episode missing from Nuvio's snapshot is not an explicit cross-provider unwatch. */
+export function manualWatchedStateForIndependentHistory(
+  metaId: string,
+  season: number,
+  episode: number,
+  altIds?: Array<string | null | undefined>,
+): boolean | undefined {
+  return stateInSets(
+    watchedSet(),
+    unwatchedSet(),
+    metaId,
+    season,
+    episode,
+    altIds,
+    isNuvioProviderActive() ? unwatchedAtMap() : undefined,
+  );
+}
+
 /** Capture only for a synchronous scan; create a new reader after state changes. */
 export function createManualWatchedReader(): typeof manualWatchedState {
   const watched = new Set(watchedSet());
@@ -287,6 +305,7 @@ function stateInSets(
   season: number,
   episode: number,
   altIds?: Array<string | null | undefined>,
+  explicitUnwatchedAt?: Record<string, number>,
 ): boolean | undefined {
   const cleanId = metaId.replace(/^(series|movie|tmdb):/, "");
   const allCandidateIds = new Set<string>([
@@ -309,7 +328,7 @@ function stateInSets(
   for (const id of allCandidateIds) {
     const k = key(id, season, episode);
     if (watched.has(k)) return true;
-    if (unwatched.has(k)) return false;
+    if (unwatched.has(k) && (!explicitUnwatchedAt || explicitUnwatchedAt[k] > 0)) return false;
   }
   return undefined;
 }

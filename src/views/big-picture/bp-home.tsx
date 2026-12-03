@@ -36,10 +36,10 @@ const SERVICES_SLOT = 2;
 
 export function BpHome({ onSelect }: { onSelect: (m: Meta) => void }) {
   const { rows, loading, failed } = useBpCatalog();
-  const cwAll = useBpCwAdvance(useMobileCw(16));
+  const cwAll = useBpCwAdvance(useMobileCw(40, true));
   const cwReady = useMobileCwReady();
   const { cwHidden, collectionsHidden } = useBpPinnedRows();
-  const cw = cwReady && !cwHidden ? cwAll : [];
+  const cw = cwReady && !cwHidden ? cwAll.slice(0, 16) : [];
   const t = useBpT();
   const { settings } = useSettings();
   const numerals = useBpNumerals();
