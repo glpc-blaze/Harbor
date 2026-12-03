@@ -918,6 +918,13 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "Escolha uma unidade com espaço de sobra. O Harbor só grava dentro da própria subpasta.",
   "Disk cache folder": "Pasta do cache em disco",
+  "Local subtitles": "Legendas locais",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Escolha uma pasta para carregar automaticamente as legendas correspondentes a filmes e episódios.",
+  "Subtitle folder": "Pasta de legendas",
+  "No folder selected": "Nenhuma pasta selecionada",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "O Harbor não consegue ler esta pasta, então nenhuma legenda será carregada dela. Escolha-a novamente ou escolha outra pasta.",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "O Harbor não encontrou o arquivo deste episódio nesta fonte. Escolha outra fonte.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":

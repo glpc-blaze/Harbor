@@ -39,6 +39,12 @@ fn settings_folders_returns_non_empty_folder_keys() {
 }
 
 #[test]
+fn settings_folders_includes_the_local_subtitle_folder() {
+    let json = r#"{"localSubtitleFolder": "D:\\Subs", "playerDiskCacheDir": ""}"#;
+    assert_eq!(settings_folders(json), vec!["D:\\Subs"]);
+}
+
+#[test]
 fn settings_media_files_returns_screensaver_paths() {
     let json = r#"{"screensaverMedia":[{"id":"a","path":"D:\\Clips\\a.mp4"},{"id":"b","path":""},{"id":"c"}]}"#;
     assert_eq!(settings_media_files(json), vec!["D:\\Clips\\a.mp4"]);

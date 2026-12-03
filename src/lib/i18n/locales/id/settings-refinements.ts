@@ -914,6 +914,13 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "Pilih drive dengan ruang yang cukup. Harbor hanya menulis di dalam subfoldernya sendiri.",
   "Disk cache folder": "Folder cache disk",
+  "Local subtitles": "Subtitle lokal",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Pilih folder untuk memuat otomatis subtitle yang cocok untuk film dan episode.",
+  "Subtitle folder": "Folder subtitle",
+  "No folder selected": "Belum ada folder yang dipilih",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor tidak dapat membaca folder ini, jadi tidak ada subtitle yang dimuat darinya. Pilih lagi atau pilih folder lain.",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "Harbor tidak menemukan file episode ini di sumber ini. Pilih sumber lain.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":

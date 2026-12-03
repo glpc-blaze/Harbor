@@ -927,6 +927,13 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "Choisissez un disque avec de la place. Harbor n’écrit que dans son propre sous-dossier.",
   "Disk cache folder": "Dossier du cache sur disque",
+  "Local subtitles": "Sous-titres locaux",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Choisissez un dossier pour charger automatiquement les sous-titres correspondant aux films et aux épisodes.",
+  "Subtitle folder": "Dossier des sous-titres",
+  "No folder selected": "Aucun dossier sélectionné",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor ne peut pas lire ce dossier, aucun sous-titre n'en sera donc chargé. Choisissez-le à nouveau ou un autre dossier.",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "Harbor n'a pas trouvé le fichier de cet épisode dans cette source. Choisissez une autre source.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":

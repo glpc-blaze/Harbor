@@ -899,6 +899,13 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "여유 공간이 충분한 드라이브를 선택하세요. Harbor는 자체 하위 폴더 안에만 기록합니다.",
   "Disk cache folder": "디스크 캐시 폴더",
+  "Local subtitles": "로컬 자막",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "영화와 에피소드에 맞는 자막을 자동으로 불러올 폴더를 선택하세요.",
+  "Subtitle folder": "자막 폴더",
+  "No folder selected": "선택한 폴더 없음",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor가 이 폴더를 읽을 수 없어 여기서 자막을 불러오지 않습니다. 다시 선택하거나 다른 폴더를 선택하세요.",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "Harbor가 이 소스에서 이 에피소드의 파일을 찾지 못했습니다. 다른 소스를 선택하세요.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":

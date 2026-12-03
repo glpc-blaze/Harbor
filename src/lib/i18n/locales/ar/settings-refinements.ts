@@ -926,6 +926,13 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "اختر محركًا فيه مساحة كافية. لا يكتب Harbor إلا داخل مجلده الفرعي الخاص.",
   "Disk cache folder": "مجلد ذاكرة التخزين المؤقت على القرص",
+  "Local subtitles": "الترجمات المحلية",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "اختر مجلدًا لتحميل الترجمات المطابقة للأفلام والحلقات تلقائيًا.",
+  "Subtitle folder": "مجلد الترجمات",
+  "No folder selected": "لم يتم اختيار مجلد",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "لا يستطيع Harbor قراءة هذا المجلد، لذا لن تُحمَّل منه أي ترجمات. اختره مرة أخرى أو اختر مجلدًا آخر.",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "لم يتمكن Harbor من العثور على ملف هذه الحلقة في هذا المصدر. اختر مصدرًا آخر.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":

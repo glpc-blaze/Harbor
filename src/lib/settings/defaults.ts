@@ -335,6 +335,8 @@ export const DEFAULT: Settings = {
   mangaUpscaleQuality: "fast",
   mangaUpscaleAutoDownload: true,
   preferredSubLangs: ["English"],
+  localSubtitleFolder: "",
+  localSubtitleToastPosition: "top",
   preferredAudioLangs: ["English", "Japanese"],
   subFontSize: 32,
   subFontColor: "#FFFFFF",

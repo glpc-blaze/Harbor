@@ -581,6 +581,16 @@ export function parseStoredSettings(raw: string | null): {
         ? parsed.preferredAudioLangs.filter((l): l is string => typeof l === "string")
         : DEFAULT.preferredAudioLangs
       ).map((lang) => (lang === ORIGINAL_AUDIO_LANG ? lang : languageName(lang))),
+      localSubtitleFolder:
+        typeof parsed.localSubtitleFolder === "string"
+          ? parsed.localSubtitleFolder
+          : DEFAULT.localSubtitleFolder,
+      localSubtitleToastPosition:
+        parsed.localSubtitleToastPosition === "center" ||
+        parsed.localSubtitleToastPosition === "top-left" ||
+        parsed.localSubtitleToastPosition === "top-right"
+          ? parsed.localSubtitleToastPosition
+          : DEFAULT.localSubtitleToastPosition,
       castAlwaysTranscode: parsed.castAlwaysTranscode ?? DEFAULT.castAlwaysTranscode,
       mangaUpscaleQuality: parsed.mangaUpscaleQuality === "best" ? "best" : "fast",
       mangaUpscaleAutoDownload: parsed.mangaUpscaleAutoDownload !== false,

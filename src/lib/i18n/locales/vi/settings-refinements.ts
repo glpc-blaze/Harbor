@@ -904,6 +904,13 @@ const settingsRefinements: Record<string, string> = {
   "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
     "Chọn ổ đĩa còn nhiều chỗ trống. Harbor chỉ ghi vào thư mục con của riêng nó.",
   "Disk cache folder": "Thư mục bộ nhớ đệm trên đĩa",
+  "Local subtitles": "Phụ đề cục bộ",
+  "Choose a folder to automatically load matching subtitles for movies and episodes.":
+    "Chọn một thư mục để tự động tải phụ đề phù hợp cho phim và tập phim.",
+  "Subtitle folder": "Thư mục phụ đề",
+  "No folder selected": "Chưa chọn thư mục",
+  "Harbor can't read this folder, so no subtitles load from it. Choose it again or pick another folder.":
+    "Harbor không thể đọc thư mục này nên sẽ không tải phụ đề nào từ đó. Hãy chọn lại hoặc chọn thư mục khác.",
   "Harbor couldn't find this episode's file in this source. Pick another source.":
     "Harbor không tìm thấy tệp của tập này trong nguồn này. Hãy chọn nguồn khác.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
