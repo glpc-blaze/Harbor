@@ -36,7 +36,7 @@ export function useNuvioScrobble({
   const lastPushedTimeRef = useRef<number>(0);
   const watchedReportedRef = useRef<boolean>(false);
   const { settings } = useSettings();
-  const watchedThresholdRatio = watchedThreshold(settings, isAnimePlayback(src)) / 100;
+  const watchedThresholdRatio = watchedThreshold(settings, isAnimePlayback(src), 90) / 100;
   const watchedThresholdRatioRef = useRef(watchedThresholdRatio);
   watchedThresholdRatioRef.current = watchedThresholdRatio;
   const isPushingRef = useRef<boolean>(false);

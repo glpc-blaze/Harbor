@@ -75,7 +75,7 @@ async function report(src: PlayerSrc, snap: Snap, watched: boolean) {
 }
 
 export function useMediaServerProgress({ src, snap }: { src: PlayerSrc; snap: Snap }) {
-  const finishRatio = watchedThresholdForId(src.meta.id, isAnimePlayback(src)) / 100;
+  const finishRatio = watchedThresholdForId(src.meta.id, isAnimePlayback(src), 90) / 100;
   const lastStatus = useRef("");
   const latest = useRef({ src, snap });
   const activeSession = useRef<string | null>(null);

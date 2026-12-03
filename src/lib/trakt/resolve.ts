@@ -7,7 +7,7 @@ import { getSession } from "./session";
 import { notifyTrackerProgress } from "@/lib/tracker-progress-events";
 import type { TraktTarget } from "./types";
 
-const DEFAULT_WATCHED_PCT = 85;
+const DEFAULT_WATCHED_PCT = 70;
 
 function captureOwner(): () => boolean {
   const profile = activeProfileId();

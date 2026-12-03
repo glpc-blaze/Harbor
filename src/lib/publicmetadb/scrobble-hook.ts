@@ -33,7 +33,7 @@ export function usePublicMetaDbScrobble({
 }): void {
   const { isConnected } = usePublicMetaDb();
   const { settings } = useSettings();
-  const completionRatio = watchedThreshold(settings, isAnimePlayback(src)) / 100;
+  const completionRatio = watchedThreshold(settings, isAnimePlayback(src), 90) / 100;
   const completionRatioRef = useRef(completionRatio);
   completionRatioRef.current = completionRatio;
   const verifiedTarget = liveScrobble.proof?.pmdbTarget ?? null;

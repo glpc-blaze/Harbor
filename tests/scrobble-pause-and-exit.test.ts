@@ -67,8 +67,10 @@ test("the Simkl exit send does not queue behind the POST throttle", () => {
 });
 
 test("Simkl and Trakt agree on when a session is finished", () => {
-  assert.match(trakt, /watchedThreshold\(settings, isAnimePlayback\(src\)\)/);
-  assert.match(simkl, /watchedThreshold\(settings, isAnimePlayback\(src\)\)/);
+  assert.match(trakt, /const WATCHED_MARK_PCT = 90;/);
+  assert.match(trakt, /configuredWatchedThreshold\(settings, isAnimePlayback\(src\)\)/);
+  assert.match(trakt, /const watchedMarkPct = configuredPct \?\? WATCHED_MARK_PCT;/);
+  assert.match(simkl, /watchedThreshold\(settings, isAnimePlayback\(src\), 90\)/);
 });
 
 test("Simkl does not write an early EOF directly to watched history", () => {

@@ -66,7 +66,7 @@ export function usePlayerExit(params: {
 
   const { activeProfile } = useProfiles();
   const { settings } = useSettings();
-  const finishRatio = watchedThreshold(settings, isAnimePlayback(src)) / 100;
+  const finishRatio = watchedThreshold(settings, isAnimePlayback(src), 85) / 100;
 
   const closePlayer = useCallback(async () => {
     await captureExitSnapshot();

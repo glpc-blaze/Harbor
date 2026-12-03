@@ -28,7 +28,7 @@ export function useEpisodeProgressMap({
   settings: Parameters<typeof spoilerMaskFor>[0] &
     Pick<Settings, "animeWatchedThreshold" | "nonAnimeWatchedThreshold">;
 }) {
-  const watchedThresholdValue = watchedThreshold(settings, false);
+  const watchedThresholdValue = watchedThreshold(settings, false, 85);
   const progressByEp = useMemo(() => {
     const local = createEpisodeProgressSnapshot();
     const m = new Map<number, ReturnType<typeof getEpisodeProgress>>();

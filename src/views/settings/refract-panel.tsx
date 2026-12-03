@@ -6,6 +6,9 @@ import {
   clearRefractWatchlistStatus,
   refractWatchlistStatus,
   subscribeRefractWatchlistStatus,
+  getRefractAutoThreshold,
+  REFRACT_AUTO_THRESHOLDS,
+  setRefractAutoThreshold,
   refractEnabled,
   saveRefractKey,
   setRefractEnabled,
@@ -25,6 +28,7 @@ export function RefractPanel() {
   const t = useT();
   const [connected, setConnected] = useState(() => getRefractKey() !== null);
   const [enabled, setEnabled] = useState(() => refractEnabled());
+  const [threshold, setThreshold] = useState(getRefractAutoThreshold);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -149,6 +153,40 @@ export function RefractPanel() {
               }
             }}
           />
+          <div className="flex max-w-xl flex-col gap-2">
+            <label htmlFor="refract-auto-threshold" className="text-[14px] font-medium text-ink">
+              {t("Automatic watch threshold")}
+            </label>
+            <select
+              id="refract-auto-threshold"
+              value={threshold}
+              disabled={!enabled}
+              onChange={(event) => {
+                const value = REFRACT_AUTO_THRESHOLDS.find(
+                  (option) => String(option) === event.target.value,
+                );
+                if (value === undefined) return;
+                setRefractAutoThreshold(value);
+                setThreshold(value);
+              }}
+              className="h-11 w-48 rounded-[10px] border border-edge bg-elevated px-3 text-ink"
+            >
+              {REFRACT_AUTO_THRESHOLDS.map((value) => (
+                <option key={value} value={value}>
+                  {typeof value === "string"
+                    ? t("After {count} minutes", { count: Number.parseInt(value, 10) })
+                    : value === 70
+                      ? t("{count}% (default)", { count: value })
+                      : `${value}%`}
+                </option>
+              ))}
+            </select>
+            <p className={ROW_DESC}>
+              {t(
+                "Log a movie or episode in Refract when playback reaches the selected time or percentage. Seeking past it also qualifies. Early logging counts as watched in Refract, not partially watched. Harbor's own completion threshold is unchanged.",
+              )}
+            </p>
+          </div>
           <div className="flex flex-col gap-1">
             <p className="text-[14px] font-medium text-ink">
               {t("Harbor → Refract Plan to Watch")}

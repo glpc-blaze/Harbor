@@ -40,6 +40,7 @@ export function usePlayerWatched(params: {
     watchedThreshold(
       settings,
       meta.type === "anime" || /^(?:kitsu|mal|anilist|anidb):/.test(meta.id),
+      85,
     ) / 100;
   useSyncExternalStore(subscribeManualWatched, manualWatchedVersion);
   const [traktWatched, setTraktWatched] = useState<Set<string>>(() => new Set());

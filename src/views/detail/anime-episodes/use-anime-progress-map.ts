@@ -50,7 +50,7 @@ export function useAnimeProgressMap({
   settings: Parameters<typeof spoilerMaskFor>[0] &
     Pick<Settings, "animeWatchedThreshold" | "nonAnimeWatchedThreshold">;
 }) {
-  const watchedThresholdValue = watchedThreshold(settings, true);
+  const watchedThresholdValue = watchedThreshold(settings, true, 85);
   const sourceById = useMemo(() => {
     const byId = new Map<number, KitsuEpisode>();
     for (const ep of episodes) {

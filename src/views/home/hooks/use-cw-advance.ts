@@ -88,6 +88,7 @@ import { cwNextDisplayCoords } from "@/lib/cw-next-display";
 import { seasonIndex } from "@/lib/season-index";
 import { watchedThreshold, watchedThresholdForId } from "@/lib/watched-threshold";
 
+const FINISHED_PCT = 90;
 const ANIME_ID = /^(kitsu|mal|anilist|anidb):/;
 // The trace's 10 s window is diagnostic only. The worker needs its own deadline
 // so one hanging request cannot hold the single-flight slot forever.
@@ -169,7 +170,7 @@ const EMPTY_LIBRARY: LibraryItem[] = [];
 
 function isFinishedSeries(
   i: LibraryItem,
-  finishRatio = watchedThresholdForId(i._id, isAnimeCwItem(i)) / 100,
+  finishRatio = watchedThresholdForId(i._id, isAnimeCwItem(i), FINISHED_PCT) / 100,
 ): boolean {
   if (i.type !== "series" || !i.state) return false;
   const dur = i.state.duration ?? 0;
@@ -194,7 +195,7 @@ function isPlayableCwDisplay(
   i: LibraryItem,
   advancementEnabled: boolean,
   unresolved?: ReadonlySet<string>,
-  finishRatio = watchedThresholdForId(i._id, isAnimeCwItem(i)) / 100,
+  finishRatio = watchedThresholdForId(i._id, isAnimeCwItem(i), FINISHED_PCT) / 100,
 ): boolean {
   if (!isCwDisplayReady(i)) return false;
   if (i.caughtUp || unresolved?.has(i._id)) return true;
@@ -409,7 +410,7 @@ function watchedPredicate(
   anilistWatched: Map<string, Set<string>>,
   simklStatus: Map<string, WatchlistStatus>,
   privateOnly = false,
-  watchedThresholdRatio = watchedThresholdForId(i._id, isAnimeCwItem(i)) / 100,
+  watchedThresholdRatio = watchedThresholdForId(i._id, isAnimeCwItem(i), FINISHED_PCT) / 100,
 ) {
   const finished = isFinishedSeries(i, watchedThresholdRatio);
   if (privateOnly) {
@@ -605,7 +606,7 @@ export function useCwAdvance(
   const dismissVersion = useCwDismissVersion();
   const { settings } = useSettings();
   const watchedThresholdFor = (item: LibraryItem) =>
-    watchedThreshold(settings, isAnimeCwItem(item)) / 100;
+    watchedThreshold(settings, isAnimeCwItem(item), FINISHED_PCT) / 100;
   const hideCaughtUp = settings.cwHideCaughtUp;
   // Resurface decisions are keyed by these settings; a change must not reuse a
   // timer, caught-up or negative decision computed under the previous values.

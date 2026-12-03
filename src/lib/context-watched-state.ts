@@ -501,8 +501,11 @@ function subscribeAccounts(listener: () => void) {
 export function useContextWatchedState(input: ContextWatchedInput | null, session?: number) {
   const { settings } = useSettings();
   const thresholdRatio = input
-    ? watchedThreshold(settings, isAnimePlayback({ meta: input.meta, episode: input.episode })) /
-      100
+    ? watchedThreshold(
+        settings,
+        isAnimePlayback({ meta: input.meta, episode: input.episode }),
+        85,
+      ) / 100
     : 0.85;
   const { user, authKey } = useAuth();
   useSyncExternalStore(subscribeLocal, () => `${manualWatchedVersion()}:${movieWatchedVersion()}`);

@@ -411,7 +411,7 @@ async function writeLibraryItem(
   const offsetMs = Math.max(0, Math.floor(positionSec * 1000));
   const durationMs = Math.max(0, Math.floor(snap.durationSec * 1000));
   const watchedRatio = positionSec / Math.max(1, snap.durationSec);
-  const watchedThresholdRatio = watchedThresholdForId(canonicalId, isAnimePlayback(src)) / 100;
+  const watchedThresholdRatio = watchedThresholdForId(canonicalId, isAnimePlayback(src), 90) / 100;
   const isSeries = src.meta.type === "series" || !!src.episode;
   const derivedVid = vidOverride ?? videoIdFor(src, canonicalId);
   if (isSeries && src.episode && !derivedVid) return null;

@@ -50,7 +50,7 @@ export function useBridgeLoad(params: {
   } = params;
 
   const { settings } = useSettings();
-  const restartThresholdRatio = watchedThreshold(settings, isAnimePlayback(src)) / 100;
+  const restartThresholdRatio = watchedThreshold(settings, isAnimePlayback(src), 85) / 100;
   const resumePromptRef = useRef(settings.resumePrompt);
   resumePromptRef.current = settings.resumePrompt;
   const resumePlaybackRef = useRef(settings.resumePlayback);

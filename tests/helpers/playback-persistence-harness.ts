@@ -114,8 +114,8 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
       src.isAnime === true ||
       !!src.episode?.kitsuStreamId ||
       /^(kitsu|mal|anilist|anidb):/.test(src.meta.id),
-    watchedThreshold: (settings: any, anime: boolean) =>
-      anime ? (settings.animeWatchedThreshold ?? 85) : (settings.nonAnimeWatchedThreshold ?? 85),
+    configuredWatchedThreshold: (settings: any, anime: boolean) =>
+      (anime ? settings.animeWatchedThreshold : settings.nonAnimeWatchedThreshold) ?? null,
     ANIME_CLOUD_ID: /^(kitsu|mal|anilist|anidb):/,
     CLOUD_OK: /^(tt|tmdb:)/,
     syncSeriesWatchedToStremio: (...args: any[]) => {
@@ -219,13 +219,15 @@ export function playbackPersistenceHarness(kind: "local" | "cloud" = "local") {
     switchTrackerSession() {
       trackerSession = {};
     },
-    enableAnimeSync() {
+    enableAnimeSync(watchedThreshold: number | null = null) {
       dependencies.useSettings = () => ({
         settings: {
           anilistAutoSync: true,
           malAutoSync: true,
           anilistCountRewatches: true,
           malCountRewatches: true,
+          animeWatchedThreshold: watchedThreshold,
+          nonAnimeWatchedThreshold: watchedThreshold,
         },
       });
       dependencies.animeIdentityEligible = () => true;

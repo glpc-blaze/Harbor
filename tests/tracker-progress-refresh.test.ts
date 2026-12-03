@@ -58,5 +58,5 @@ test("player close does not resurrect a finished episode's resume", () => {
   );
 
   const autosave = readFileSync(resolve("src/views/player/hooks/use-resume-autosave.ts"), "utf8");
-  assert.match(autosave, /const finished = isPlaybackFinished\(sn, pos, thresholdRatio\);/);
+  assert.match(autosave, /const finished = isPlaybackFinished\(sn, pos, finishRatio\);/);
 });

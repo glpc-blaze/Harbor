@@ -43,6 +43,10 @@ export function PlayModeChoice() {
 export function PlayModePanel() {
   const { settings, update } = useSettings();
   const t = useT();
+  const thresholdOptions = [
+    { value: "", label: t("Default") },
+    ...WATCHED_THRESHOLD_OPTIONS.map((value) => ({ value: String(value), label: `${value}%` })),
+  ];
 
   return (
     <div className="flex flex-col gap-5">
@@ -160,12 +164,9 @@ export function PlayModePanel() {
         >
           <Dropdown
             className="w-40"
-            value={String(settings.animeWatchedThreshold)}
-            onChange={(value) => update({ animeWatchedThreshold: Number(value) })}
-            options={WATCHED_THRESHOLD_OPTIONS.map((value) => ({
-              value: String(value),
-              label: `${value}%`,
-            }))}
+            value={String(settings.animeWatchedThreshold ?? "")}
+            onChange={(value) => update({ animeWatchedThreshold: value ? Number(value) : null })}
+            options={thresholdOptions}
           />
         </SettingRow>
         <SettingRow
@@ -176,12 +177,9 @@ export function PlayModePanel() {
         >
           <Dropdown
             className="w-40"
-            value={String(settings.nonAnimeWatchedThreshold)}
-            onChange={(value) => update({ nonAnimeWatchedThreshold: Number(value) })}
-            options={WATCHED_THRESHOLD_OPTIONS.map((value) => ({
-              value: String(value),
-              label: `${value}%`,
-            }))}
+            value={String(settings.nonAnimeWatchedThreshold ?? "")}
+            onChange={(value) => update({ nonAnimeWatchedThreshold: value ? Number(value) : null })}
+            options={thresholdOptions}
           />
         </SettingRow>
       </SettingGroup>

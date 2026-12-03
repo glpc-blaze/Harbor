@@ -6,7 +6,7 @@ import { getSession } from "./session";
 import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import type { PlayerSrc } from "@/lib/view";
 import { useSettings } from "@/lib/settings";
-import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
+import { configuredWatchedThreshold, isAnimePlayback } from "@/lib/watched-threshold";
 
 type Snap = {
   status: string;
@@ -17,6 +17,7 @@ type Snap = {
 type LastAction = "start" | "pause" | "stop" | null;
 
 const STUB_MAX_SEC = 150;
+const WATCHED_MARK_PCT = 90;
 export function useTraktScrobble({
   src,
   snap,
@@ -28,7 +29,9 @@ export function useTraktScrobble({
 }): void {
   const { isConnected: providerConnected, resolveTarget, scrobble } = useTrakt();
   const { settings } = useSettings();
-  const watchedMarkPct = watchedThreshold(settings, isAnimePlayback(src));
+  // Without a chosen threshold, pause scrobbles last until CW drops the card (90%) and the watched push keeps its own 70%.
+  const configuredPct = configuredWatchedThreshold(settings, isAnimePlayback(src));
+  const watchedMarkPct = configuredPct ?? WATCHED_MARK_PCT;
   const verifiedTarget = liveScrobble.proof?.traktTarget ?? undefined;
   // If the native work is verified but its catalog episode coordinates are
   // not, never fall back to a guessed franchise episode for this provider.
@@ -40,10 +43,10 @@ export function useTraktScrobble({
     (...args: Parameters<typeof scrobble>) =>
       scrobble(args[0], {
         ...args[1],
-        watchedThresholdPct: watchedMarkPct,
+        watchedThresholdPct: configuredPct ?? undefined,
         verifiedTarget: args[1].verifiedTarget ?? verifiedTarget,
       }),
-    [scrobble, verifiedTarget, watchedMarkPct],
+    [scrobble, verifiedTarget, configuredPct],
   );
   const lastActionRef = useRef<LastAction>(null);
   const lastKeyRef = useRef<string | null>(null);
@@ -261,7 +264,7 @@ export function useTraktScrobble({
         lastActionRef.current = "pause";
       }
     };
-  }, [scrobble, watchedMarkPct]);
+  }, [scrobble]);
 }
 
 function sendBeacon(

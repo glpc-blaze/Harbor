@@ -91,7 +91,7 @@ export function usePlayerMedia(params: {
     season,
     episode,
   } = params;
-  const watchedThresholdRatio = watchedThreshold(settings, isAnimePlayback(src)) / 100;
+  const watchedThresholdRatio = watchedThreshold(settings, isAnimePlayback(src), 90) / 100;
 
   useWebviewMemory(engine === "mpv");
   const progressRef = useRef(0);

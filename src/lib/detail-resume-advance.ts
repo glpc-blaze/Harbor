@@ -21,7 +21,9 @@ export function isEpisodeFinished(
   if (stremioWatched?.has(`${at.season}:${at.episode}`)) return true;
   const entry = readResumeEntry(metaId, at.season, at.episode);
   if (!entry || entry.ms <= 0) return false;
-  return typeof entry.pct === "number" && entry.pct >= watchedThresholdForId(metaId, isAnime) / 100;
+  return (
+    typeof entry.pct === "number" && entry.pct >= watchedThresholdForId(metaId, isAnime, 90) / 100
+  );
 }
 
 export function advancePastFinished(

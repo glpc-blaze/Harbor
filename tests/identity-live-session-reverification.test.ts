@@ -122,8 +122,8 @@ test("Trakt closes the old owner and starts a new session when only verified own
         value.isAnime ||
         !!value.episode?.kitsuStreamId ||
         /^(kitsu|mal|anilist|anidb):/.test(value.meta.id),
-      watchedThreshold: (value: any, anime: boolean) =>
-        anime ? (value.animeWatchedThreshold ?? 85) : (value.nonAnimeWatchedThreshold ?? 85),
+      configuredWatchedThreshold: (value: any, anime: boolean) =>
+        (anime ? value.animeWatchedThreshold : value.nonAnimeWatchedThreshold) ?? null,
     },
     "./provider": { useTrakt: () => ({ isConnected: true, resolveTarget: () => null, scrobble }) },
     "./config": {

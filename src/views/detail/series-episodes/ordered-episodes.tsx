@@ -40,7 +40,7 @@ export function OrderedEpisodes({
   showSeason: boolean;
 }) {
   const { settings } = useSettings();
-  const watchedThresholdValue = watchedThreshold(settings, false);
+  const watchedThresholdValue = watchedThreshold(settings, false, 85);
   const mwVersion = useSyncExternalStore(subscribeManualWatched, manualWatchedVersion);
   const rootRef = useRef<HTMLDivElement>(null);
 

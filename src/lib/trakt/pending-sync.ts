@@ -19,7 +19,7 @@ export function clearPendingStops(): void {
   }
 }
 const MAX = 50;
-const DEFAULT_WATCHED_PCT = 85;
+const DEFAULT_WATCHED_PCT = 70;
 
 export type PendingStop = {
   metaId: string;
@@ -111,7 +111,8 @@ export async function flushPendingStops(
       continue;
     }
     let outcome: ScrobbleStopOutcome = "failed";
-    const thresholdPct = p.watchedThresholdPct ?? watchedThresholdForId(p.metaId);
+    const thresholdPct =
+      p.watchedThresholdPct ?? watchedThresholdForId(p.metaId, undefined, DEFAULT_WATCHED_PCT);
     try {
       outcome = await d.commit(
         target,

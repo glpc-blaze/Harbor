@@ -70,7 +70,7 @@ export function localToLibraryItem(e: LocalCwEntry): LibraryItem {
         (e.season != null && e.episode != null ? `${e.id}:${e.season}:${e.episode}` : undefined),
       flaggedWatched:
         e.durationMs > 0 &&
-        e.positionMs / e.durationMs >= watchedThresholdForId(e.id, e.isAnime) / 100
+        e.positionMs / e.durationMs >= watchedThresholdForId(e.id, e.isAnime, 90) / 100
           ? 1
           : 0,
       lastWatched: new Date(e.t).toISOString(),
@@ -275,7 +275,8 @@ export function useContinueWatching(excludeId?: string, limit = 12): CwCard[] {
         const offset = i.state?.timeOffset ?? 0;
         const dur = i.state?.duration ?? 0;
         if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
-        if (dur > 0 && offset / dur >= watchedThresholdForId(i._id, i.isAnime) / 100) return false;
+        if (dur > 0 && offset / dur >= watchedThresholdForId(i._id, i.isAnime, 90) / 100)
+          return false;
       }
       return true;
     });

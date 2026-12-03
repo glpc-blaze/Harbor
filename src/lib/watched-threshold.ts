@@ -37,23 +37,46 @@ function readWatchedThresholds(): WatchedThresholdSettings {
   }
 }
 
-export function watchedThresholdForId(id: string, isAnime?: boolean): number {
+/** The percentage the user picked, or null while each service keeps its own cut-off. */
+export function configuredWatchedThreshold(
+  settings: WatchedThresholdSettings,
+  isAnime: boolean,
+): number | null {
+  const value = isAnime ? settings.animeWatchedThreshold : settings.nonAnimeWatchedThreshold;
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(100, Math.max(50, value))
+    : null;
+}
+
+/** The user's threshold in percent, or the caller's own cut-off `defaultPct` while none is picked. */
+export function watchedThreshold(
+  settings: WatchedThresholdSettings,
+  isAnime: boolean,
+  defaultPct: number,
+): number {
+  return configuredWatchedThreshold(settings, isAnime) ?? defaultPct;
+}
+
+export function watchedThresholdForId(
+  id: string,
+  isAnime: boolean | undefined,
+  defaultPct: number,
+): number {
   return watchedThreshold(
     readWatchedThresholds(),
     isAnime ?? /^(?:kitsu|mal|anilist|anidb):/.test(id),
+    defaultPct,
   );
 }
 
-export function watchedThreshold(
-  settings: Pick<Settings, "animeWatchedThreshold" | "nonAnimeWatchedThreshold">,
-  isAnime: boolean,
-): number {
-  const value = isAnime ? settings.animeWatchedThreshold : settings.nonAnimeWatchedThreshold;
-  return Number.isFinite(value)
-    ? Math.min(100, Math.max(50, value))
-    : isAnime
-      ? DEFAULT.animeWatchedThreshold
-      : DEFAULT.nonAnimeWatchedThreshold;
+export function configuredWatchedThresholdForId(
+  id: string,
+  isAnime: boolean | undefined,
+): number | null {
+  return configuredWatchedThreshold(
+    readWatchedThresholds(),
+    isAnime ?? /^(?:kitsu|mal|anilist|anidb):/.test(id),
+  );
 }
 
 export function isAnimePlayback(src: {

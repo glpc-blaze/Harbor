@@ -158,7 +158,7 @@ export function getEpisodeProgress(
 
   return {
     ratio: done ? 1 : ratio,
-    watched: done || ratio >= watchedThresholdForId(resumeId, isAnime || animeId) / 100,
+    watched: done || ratio >= watchedThresholdForId(resumeId, isAnime || animeId, 85) / 100,
     startedAt,
   };
 }

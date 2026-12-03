@@ -33,9 +33,6 @@ export function hookHarness(
         },
       ];
     },
-    useCallback(callback: any) {
-      return callback;
-    },
     useMemo(create: () => any, deps: any[]) {
       const i = mi++;
       if (!memos[i] || !same(memos[i].deps, deps)) memos[i] = { deps, value: create() };
@@ -78,18 +75,14 @@ export function hookHarness(
             src.isAnime === true ||
             !!src.episode?.kitsuStreamId ||
             /^(kitsu|mal|anilist|anidb):/.test(src.meta.id),
-          watchedThreshold: (settings: any, anime: boolean) => {
-            const value = anime
-              ? settings.animeWatchedThreshold
-              : settings.nonAnimeWatchedThreshold;
-            return Number.isFinite(value) ? Math.min(100, Math.max(50, value)) : 85;
-          },
-          watchedThresholdForId: () => 85,
+          configuredWatchedThreshold: () => null,
+          watchedThreshold: (_settings: any, _anime: boolean, defaultPct: number) => defaultPct,
+          watchedThresholdForId: (_id: string, _anime: any, defaultPct: number) => defaultPct,
         };
       if (name === "@/lib/settings")
         return {
           useSettings: () => ({
-            settings: { animeWatchedThreshold: 85, nonAnimeWatchedThreshold: 85 },
+            settings: { animeWatchedThreshold: null, nonAnimeWatchedThreshold: null },
           }),
         };
       throw new Error(`Unexpected dependency ${name}`);

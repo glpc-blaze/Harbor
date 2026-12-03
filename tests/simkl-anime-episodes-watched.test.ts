@@ -84,11 +84,17 @@ test("the anime episode list shows rows Simkl has as watched", () => {
       readResumeEntry: () => null,
       createResumeReader: () => () => null,
     },
+    "@/lib/watched-threshold": {
+      watchedThresholdForId: (_id: string, _anime: unknown, defaultPct: number) => defaultPct,
+    },
   });
   const { useAnimeProgressMap } = load(
     "src/views/detail/anime-episodes/use-anime-progress-map.ts",
     {
       react: { useMemo: (fn: () => unknown) => fn() },
+      "@/lib/watched-threshold": {
+        watchedThreshold: (_settings: unknown, _anime: boolean, defaultPct: number) => defaultPct,
+      },
       "@/lib/episode-progress": progress,
       "@/lib/spoilers": { spoilerMaskFor },
       "../helpers": { airedOnly },

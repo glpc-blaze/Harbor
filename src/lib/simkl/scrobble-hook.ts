@@ -75,7 +75,7 @@ export function useSimklScrobble({
 }): void {
   const { isConnected } = useSimkl();
   const { settings } = useSettings();
-  const watchedMarkPct = watchedThreshold(settings, isAnimePlayback(src));
+  const watchedMarkPct = watchedThreshold(settings, isAnimePlayback(src), 90);
   const enabled =
     isConnected && settings.simklScrobbleEnabled && liveScrobble.phase !== "resolving";
   const verifiedOnly = liveScrobble.proof != null;
@@ -274,7 +274,7 @@ export function useSimklScrobble({
         lastActionRef.current = "pause";
       }
     };
-  }, [watchedMarkPct]);
+  }, []);
 }
 
 function sendBeacon(

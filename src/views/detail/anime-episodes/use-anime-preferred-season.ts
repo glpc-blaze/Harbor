@@ -28,7 +28,7 @@ export function useAnimePreferredSeason({
   mwVersion: number;
 }): string | null {
   const { settings } = useSettings();
-  const watchedThresholdValue = watchedThreshold(settings, true);
+  const watchedThresholdValue = watchedThreshold(settings, true, 85);
   return useMemo(() => {
     if (episodes.length === 0) return null;
     const local = createEpisodeProgressSnapshot();

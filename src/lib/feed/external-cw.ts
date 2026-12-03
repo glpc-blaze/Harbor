@@ -129,7 +129,7 @@ function isEligibleTrackerPlayback(i: LibraryItem): boolean {
   const offset = i.state?.timeOffset ?? 0;
   const dur = i.state?.duration ?? 0;
   if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
-  if (dur > 0 && offset / dur >= watchedThresholdForId(i._id, i.isAnime) / 100) return false;
+  if (dur > 0 && offset / dur >= watchedThresholdForId(i._id, i.isAnime, 90) / 100) return false;
   return true;
 }
 
