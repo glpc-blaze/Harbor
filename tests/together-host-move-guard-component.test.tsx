@@ -85,7 +85,7 @@ function armFromEndScreen() {
   act(() => hostMove.setHostMove("armed", playbackKey(oldPlayer.meta.id, oldPlayer.episode)));
 }
 
-test("a move armed while the old player is still open waits for the picker, and Back tells the room", () => {
+test("a move armed while the old player is still open waits for the picker; Back tells the room", () => {
   const ui = setup();
   armFromEndScreen();
   assert.equal(hostMove.getHostMove(), "armed", "the closing player is not the next title");
