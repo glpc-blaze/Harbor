@@ -101,24 +101,96 @@ test("an image remains queued behind earlier text and releases its preview after
   await assert.rejects(fetch(preview));
 });
 
-test("uncertain delivery holds later sends and retries reuse the original key", async () => {
+test("a timed-out send does not block the next message on a server without capabilities", async () => {
+  const f = fixture();
+  const one = f.store.sendDmMessage("thread", "one").catch((error) => error);
+  f.requests[0].reject(new Error("Request timed out"));
+  await one;
+  await flush();
+  assert.equal(f.store.getDmState().outbox[0].delivery, "uncertain");
+  const two = f.store.sendDmMessage("thread", "two");
+  await flush();
+  assert.equal(f.requests.length, 2);
+  assert.equal(f.requests[1].body, "two");
+  f.requests[1].resolve(f.saved(f.requests[1], "second"));
+  await two;
+  assert.equal(f.store.getDmState().outbox[0].delivery, "uncertain");
+});
+
+test("a 5xx keeps the message marked while messages queued behind it still send", async () => {
+  const f = fixture();
+  const one = f.store.sendDmMessage("thread", "one").catch((error) => error);
+  const two = f.store.sendDmMessage("thread", "two");
+  f.requests[0].reject(Object.assign(new Error("Bad gateway"), { status: 502 }));
+  await one;
+  await flush();
+  assert.equal(f.requests[1].body, "two");
+  f.requests[1].resolve(f.saved(f.requests[1], "second"));
+  await two;
+  assert.deepEqual(
+    f.store.getDmState().outbox.map((message) => [message.body, message.delivery]),
+    [
+      ["one", "uncertain"],
+      ["two", "sent"],
+    ],
+  );
+});
+
+test("uncertain retries reuse the original key when the server deduplicates", async () => {
   const f = fixture();
   await f.store.refreshDm();
   const one = f.store.sendDmMessage("thread", "one").catch((error) => error);
-  const two = f.store.sendDmMessage("thread", "two");
   f.requests[0].reject(new Error("Connection lost"));
   await one;
   await flush();
-  assert.equal(f.requests.length, 1);
-  assert.equal(f.store.getDmState().outbox[0].delivery, "uncertain");
   const retry = f.store.retryDmMessage(f.requests[0].options.clientId);
   assert.equal(f.requests[1].options.clientId, f.requests[0].options.clientId);
   f.requests[1].resolve(f.saved(f.requests[1], "first"));
   await retry;
+  assert.equal(f.store.getDmState().outbox[0].delivery, "sent");
+});
+
+test("without idempotent sends an uncertain retry needs explicit consent to risk a duplicate", async () => {
+  const f = fixture();
+  const one = f.store.sendDmMessage("thread", "one").catch((error) => error);
+  f.requests[0].reject(new Error("Connection lost"));
+  await one;
   await flush();
-  assert.equal(f.requests[2].body, "two");
-  f.requests[2].resolve(f.saved(f.requests[2], "second"));
-  await two;
+  const clientId = f.requests[0].options.clientId;
+  await assert.rejects(f.store.retryDmMessage(clientId));
+  assert.equal(f.requests.length, 1);
+  const retry = f.store.retryDmMessage(clientId, { allowDuplicate: true });
+  assert.equal(f.requests.length, 2);
+  assert.equal(f.requests[1].body, "one");
+  f.requests[1].resolve(f.saved(f.requests[1], "first"));
+  await retry;
+});
+
+test("failed and uncertain messages can be discarded but sending ones cannot", async () => {
+  const f = fixture();
+  const file = new File(["image fixture"], "picture.png", { type: "image/png" });
+  const preview = URL.createObjectURL(file);
+  const lost = f.store.sendDmMessage("thread", "", undefined, undefined, { file, preview });
+  const rejected = f.store.sendDmMessage("thread", "rejected").catch((error) => error);
+  f.requests[0].reject(new Error("Connection lost"));
+  await lost.catch(() => {});
+  await flush();
+  f.requests[1].reject(Object.assign(new Error("Rejected"), { status: 422 }));
+  await rejected;
+  const pending = f.store.sendDmMessage("thread", "pending");
+  await flush();
+  const [lostId, rejectedId, pendingId] = f.requests.map((request) => request.options.clientId);
+  f.store.discardDmMessage(pendingId);
+  f.store.discardDmMessage(lostId);
+  f.store.discardDmMessage(rejectedId);
+  assert.deepEqual(
+    f.store.getDmState().outbox.map((message) => message.body),
+    ["pending"],
+  );
+  await assert.rejects(fetch(preview));
+  await assert.rejects(f.store.retryDmMessage(lostId, { allowDuplicate: true }));
+  f.requests[2].resolve(f.saved(f.requests[2], "pending"));
+  await pending;
 });
 
 test("an account change cancels unsent work and a late acknowledgement cannot expose old messages", async () => {

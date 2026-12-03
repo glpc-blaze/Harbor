@@ -1,20 +1,17 @@
-// The in-player chat history is a non-modal panel, so it does not own Escape or
-// Back. The player asks it to close as one step of its own dismissal order
-// (after the shortcuts panel and draw mode, before leaving playback).
-// A single slot is enough: only one ChatOverlay is mounted, inside the player.
-let closeHistory: (() => void) | null = null;
+// Non-modal chat panels close as one step of the player's dismissal order, most recently opened first.
+const closers: (() => void)[] = [];
 
 export function registerChatHistoryDismiss(close: () => void): () => void {
-  closeHistory = close;
+  closers.push(close);
   return () => {
-    if (closeHistory === close) closeHistory = null;
+    const i = closers.lastIndexOf(close);
+    if (i >= 0) closers.splice(i, 1);
   };
 }
 
 export function dismissChatHistory(): boolean {
-  if (!closeHistory) return false;
-  const close = closeHistory;
-  closeHistory = null;
+  const close = closers.pop();
+  if (!close) return false;
   close();
   return true;
 }

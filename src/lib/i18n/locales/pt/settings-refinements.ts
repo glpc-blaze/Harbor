@@ -922,6 +922,10 @@ const settingsRefinements: Record<string, string> = {
     "O Harbor não encontrou o arquivo deste episódio nesta fonte. Escolha outra fonte.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "Seu serviço debrid não conseguiu fornecer o arquivo selecionado desta fonte. Escolha outra fonte.",
+  "Send anyway": "Enviar mesmo assim",
+  "Discard message": "Descartar mensagem",
+  "This message may already have been delivered. Sending it again can post it twice.":
+    "Esta mensagem pode já ter sido entregue. Enviá-la novamente pode publicá-la duas vezes.",
 };
 
 export default settingsRefinements;
