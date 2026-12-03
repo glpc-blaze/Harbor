@@ -80,6 +80,8 @@ const LAN_FALLBACK_PORTS: [u16; 10] = [
 const CACHE_SWEEP_INITIAL_DELAY_SECS: u64 = 60;
 const CACHE_SWEEP_INTERVAL_SECS: u64 = 30 * 60;
 const FILE_SELECTION_TIMEOUT_SECS: u64 = 12;
+/// How long torrent initialization may go without progress before the add is given up.
+const INIT_STALL_TIMEOUT: Duration = Duration::from_secs(45);
 // The side DHT is an extra peer source, not a prerequisite. Waiting on it before
 // adding the torrent puts dead DHT time on the player's startup path.
 const SIDE_DHT_SEED_BUDGET: Duration = Duration::from_millis(250);
@@ -760,16 +762,32 @@ fn merge_trackers(trackers: Vec<String>) -> Vec<String> {
     trackers::with_fallback(trackers)
 }
 
+/// Waits for a torrent to initialize. Checking data already in the cache can take longer than
+/// one window on a large file, so the wait goes on while the checked bytes keep changing; it
+/// only gives up after a whole window without progress.
+async fn wait_until_initialized_or_stalled(handle: &Arc<ManagedTorrent>) -> Result<(), String> {
+    let mut checked = handle.stats().progress_bytes;
+    loop {
+        match timeout(INIT_STALL_TIMEOUT, handle.wait_until_initialized()).await {
+            Ok(Ok(())) => return Ok(()),
+            Ok(Err(error)) => return Err(format!("{error:#}")),
+            Err(_) => {
+                let now = handle.stats().progress_bytes;
+                if now == checked {
+                    return Err("torrent init timed out".to_string());
+                }
+                checked = now;
+            }
+        }
+    }
+}
+
 async fn wait_for_torrent_initialization(
     session: &Arc<Session>,
     handle: &Arc<ManagedTorrent>,
     discard_on_failure: bool,
 ) -> Result<(), String> {
-    let result = match timeout(Duration::from_secs(45), handle.wait_until_initialized()).await {
-        Ok(Ok(())) => Ok(()),
-        Ok(Err(error)) => Err(format!("{error:#}")),
-        Err(_) => Err("torrent init timed out".to_string()),
-    };
+    let result = wait_until_initialized_or_stalled(handle).await;
     if result.is_err() && discard_on_failure {
         if let Err(error) = session
             .delete(TorrentIdOrHash::Hash(handle.info_hash()), true)
