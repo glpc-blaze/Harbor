@@ -137,3 +137,36 @@ async fn deleting_the_files_deletes_the_bitfield() {
     let again = add(&session, torrent, true).await;
     assert_eq!(again.stats().progress_bytes, 0);
 }
+
+/// The kept bitfield must not vouch for a cached file that changed after the close: the sweep can
+/// delete a torrent's files while its `.bitv` stays, and another release can overwrite a file of
+/// the same name. The stream must start from nothing instead of playing those bytes.
+async fn resumes_from_nothing_when_the_cached_file_changed(change: impl FnOnce(&Path)) {
+    let (_source, movie) = movie();
+    let (cache, session, torrent, info_hash) = cache_after_first_play(&movie).await;
+
+    session
+        .delete(TorrentIdOrHash::Hash(info_hash), false)
+        .await
+        .unwrap();
+    assert!(cache.path().join(format!("{info_hash:?}.bitv")).exists());
+    change(&cache.path().join("movie.bin"));
+
+    let again = add(&session, torrent, true).await;
+    assert_eq!(again.stats().progress_bytes, 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_deleted_cached_file_resumes_from_nothing() {
+    resumes_from_nothing_when_the_cached_file_changed(|file| std::fs::remove_file(file).unwrap())
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn an_overwritten_cached_file_resumes_from_nothing() {
+    resumes_from_nothing_when_the_cached_file_changed(|file| {
+        std::fs::remove_file(file).unwrap();
+        create_new_file_with_random_content(file, FILE_LEN);
+    })
+    .await;
+}

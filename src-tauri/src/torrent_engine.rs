@@ -1,5 +1,7 @@
 mod cache_sweep;
 mod dht_boot;
+#[cfg(test)]
+mod init_wait_tests;
 mod lifecycle;
 #[cfg(test)]
 mod live_tests;
@@ -766,13 +768,28 @@ fn merge_trackers(trackers: Vec<String>) -> Vec<String> {
 /// one window on a large file, so the wait goes on while the checked bytes keep changing; it
 /// only gives up after a whole window without progress.
 async fn wait_until_initialized_or_stalled(handle: &Arc<ManagedTorrent>) -> Result<(), String> {
-    let mut checked = handle.stats().progress_bytes;
+    wait_while_progressing(
+        handle.wait_until_initialized(),
+        || handle.stats().progress_bytes,
+        INIT_STALL_TIMEOUT,
+    )
+    .await
+}
+
+/// Waits for `init`, giving up only after a whole `window` in which `progress` didn't change.
+async fn wait_while_progressing<E: std::fmt::Display>(
+    init: impl std::future::Future<Output = Result<(), E>>,
+    progress: impl Fn() -> u64,
+    window: Duration,
+) -> Result<(), String> {
+    tokio::pin!(init);
+    let mut checked = progress();
     loop {
-        match timeout(INIT_STALL_TIMEOUT, handle.wait_until_initialized()).await {
+        match timeout(window, &mut init).await {
             Ok(Ok(())) => return Ok(()),
             Ok(Err(error)) => return Err(format!("{error:#}")),
             Err(_) => {
-                let now = handle.stats().progress_bytes;
+                let now = progress();
                 if now == checked {
                     return Err("torrent init timed out".to_string());
                 }
