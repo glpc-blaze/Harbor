@@ -74,6 +74,29 @@ impl TorrentStateInitializing {
         }
     }
 
+    /// Whether a selected file already has bytes on disk. Files this add created are still
+    /// empty here: they get their length only after the check.
+    fn selected_files_have_data(&self) -> bool {
+        let folder = &self.shared.options.output_folder;
+        self.metadata
+            .file_infos
+            .iter()
+            .enumerate()
+            .filter(|(idx, fi)| {
+                !fi.attrs.padding
+                    && self
+                        .only_files
+                        .as_ref()
+                        .map(|v| v.contains(idx))
+                        .unwrap_or(true)
+            })
+            .any(|(_, fi)| {
+                std::fs::metadata(folder.join(&fi.relative_filename))
+                    .map(|m| m.len() > 0)
+                    .unwrap_or(false)
+            })
+    }
+
     pub fn get_checked_bytes(&self) -> u64 {
         self.checked_bytes
             .load(std::sync::atomic::Ordering::Relaxed)
@@ -200,7 +223,10 @@ impl TorrentStateInitializing {
 
         let mut have_pieces = match have_pieces {
             Some(h) => h,
-            None if self.skip_initial_check => {
+            // A torrent that left the session while its files stayed (a stream that was
+            // closed, then played again) has no bitfield but has its data on disk: skipping
+            // the check would call every piece missing and download all of it again.
+            None if self.skip_initial_check && !self.selected_files_have_data() => {
                 // Persist the empty fastresume bitfield. Without it the next engine
                 // start has nothing to load and falls back to hashing every cached
                 // file, even though this cache exists for disposable streaming.
