@@ -250,10 +250,7 @@ test("completed P2P downloads are reused by exact torrent identity", () => {
   assert.match(downloads, /torrentInfoHash\?: string \| null/);
   assert.match(downloads, /torrentFileIdx\?: number \| null/);
   assert.match(downloads, /export async function completedTorrentDownloadFor/);
-  assert.match(downloads, /ref\?\.infoHash === key/);
-  assert.match(downloads, /fileIdx == null \|\| ref\.fileIdx === fileIdx/);
-  assert.match(downloads, /fileIdx != null\s+\? \(candidates\[0\] \?\? null\)/);
-  assert.match(downloads, /hint\?\.season != null && hint\.episode != null/);
+  assert.match(downloads, /pickCompletedTorrentDownload\(/);
   assert.match(downloads, /await exists\(match\.path\)/);
   assert.match(resolve, /allowCompletedDownload = true/);
   assert.match(resolve, /if \(allowCompletedDownload && stream\.infoHash\)/);
