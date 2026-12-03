@@ -9,6 +9,7 @@ import {
   isSecretKey,
   secretKeyForProfile,
   setSecret,
+  STREMIO_SESSION_SECRET_PREFIX,
 } from "@/lib/secret-store";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 import { flushDurableStore } from "@/lib/durable-store";
@@ -278,6 +279,7 @@ function isPortable(key: string): boolean {
   // Update enrollment and staged-install state belong to this installation.
   if (key.startsWith("harbor.update.")) return false;
   if (key === "harbor.auth" || key.startsWith("harbor.auth.")) return false;
+  if (key.startsWith(`${STREMIO_SESSION_SECRET_PREFIX}.`)) return false;
   if (key === "harbor.together.clientId") return false;
   return true;
 }
