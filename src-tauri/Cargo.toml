@@ -99,6 +99,8 @@ tokio-tungstenite = { version = "0.28", default-features = false, features = [
 ] }
 gilrs = { version = "0.11", default-features = false, features = ["xinput"] }
 libc = "0.2"
+# Same version and features as the vendored librespot-core, so the tree keeps one sysinfo.
+sysinfo = { version = "0.36", default-features = false, features = ["system"] }
 socket2 = "0.5"
 if-addrs = "0.13"
 base64 = "0.22"
@@ -211,8 +213,6 @@ windows = { version = "0.62", features = [
 window-vibrancy = "0.6"
 wasapi = "0.15"
 webview2-com = "0.39"
-# Same version and features as the vendored librespot-core, so the tree keeps one sysinfo.
-sysinfo = { version = "0.36", default-features = false, features = ["system"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = { version = "0.18", features = ["v3_24"] }
