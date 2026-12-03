@@ -14,9 +14,9 @@ import {
   SIMKL_APP_VERSION,
   SIMKL_CLIENT_ID,
   SIMKL_USER_AGENT,
-  SIMKL_WATCHED_RATIO,
 } from "./config";
 import { getSession } from "./session";
+import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
 
 type Snap = {
   status: string;
@@ -27,7 +27,6 @@ type Snap = {
 type LastAction = "start" | "pause" | "stop" | null;
 
 const STUB_MAX_SEC = 150;
-const WATCHED_MARK_PCT = SIMKL_WATCHED_RATIO * 100;
 
 /** Persist native ownership so retries cannot target the parent catalog row. */
 function queueWatch(
@@ -76,6 +75,7 @@ export function useSimklScrobble({
 }): void {
   const { isConnected } = useSimkl();
   const { settings } = useSettings();
+  const watchedMarkPct = watchedThreshold(settings, isAnimePlayback(src), 90);
   const enabled =
     isConnected && settings.simklScrobbleEnabled && liveScrobble.phase !== "resolving";
   const verifiedOnly = liveScrobble.proof != null;
@@ -89,6 +89,7 @@ export function useSimklScrobble({
     info: infoRef.current,
     verifiedOnly,
     enabled,
+    watchedMarkPct,
   });
   const progressRef = useRef(0);
   const loadResetSeenRef = useRef(true);
@@ -114,8 +115,16 @@ export function useSimklScrobble({
     snap,
     info: infoRef.current,
     verifiedOnly,
+    watchedMarkPct,
   });
-  stopArgsRef.current = { metaId, episode: src.episode, snap, info: infoRef.current, verifiedOnly };
+  stopArgsRef.current = {
+    metaId,
+    episode: src.episode,
+    snap,
+    info: infoRef.current,
+    verifiedOnly,
+    watchedMarkPct,
+  };
 
   useEffect(() => {
     if (!enabled) return;
@@ -125,7 +134,7 @@ export function useSimklScrobble({
       if (lastActionRef.current !== "start" && lastActionRef.current !== "pause") return;
       const live = (getPlaybackPosition() / a.snap.durationSec) * 100;
       const progress = Math.min(100, Math.max(0, progressRef.current, live));
-      const action = progress >= WATCHED_MARK_PCT ? "stop" : "pause";
+      const action = progress >= a.watchedMarkPct ? "stop" : "pause";
       sendBeacon(a.metaId, a.episode, action === "stop" ? 100 : progress, action, a.info);
       if (action === "stop") {
         queueWatch(a.metaId, a.episode, a.info, a.verifiedOnly);
@@ -134,7 +143,7 @@ export function useSimklScrobble({
     };
     window.addEventListener("pagehide", onPageHide);
     return () => window.removeEventListener("pagehide", onPageHide);
-  }, [enabled, metaId, src.episode]);
+  }, [enabled, metaId, src.episode, watchedMarkPct]);
 
   useEffect(() => {
     if (lastKeyRef.current && lastKeyRef.current !== key) {
@@ -143,7 +152,7 @@ export function useSimklScrobble({
       // Closing the previous episode must still happen while Stage 1 is
       // resolving the next episode (which temporarily disables new writes).
       if (prev.enabled && lastActionRef.current !== "stop") {
-        if (prevProgress >= WATCHED_MARK_PCT) {
+        if (prevProgress >= prev.watchedMarkPct) {
           sendBeacon(prev.metaId, prev.episode, 100, "stop", prev.info);
           void recordWatchedFallback(prev.metaId, prev.episode, prev.info, prev.verifiedOnly).then(
             (ok) => {
@@ -178,8 +187,9 @@ export function useSimklScrobble({
       info: infoRef.current,
       verifiedOnly,
       enabled,
+      watchedMarkPct,
     };
-  }, [enabled, key, episodeKey, metaId, src.episode]);
+  }, [enabled, key, episodeKey, metaId, src.episode, watchedMarkPct]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -195,8 +205,9 @@ export function useSimklScrobble({
                 Math.max(0, progressRef.current, (getPlaybackPosition() / snap.durationSec) * 100),
               )
             : 100;
-        sendBeacon(metaId, src.episode, endPct, "stop", infoRef.current);
-        if (endPct >= WATCHED_MARK_PCT) {
+        const watched = endPct >= watchedMarkPct;
+        sendBeacon(metaId, src.episode, endPct, watched ? "stop" : "pause", infoRef.current);
+        if (watched) {
           const ep = src.episode;
           const info = infoRef.current;
           void recordWatchedFallback(metaId, ep, info, verifiedOnly).then((ok) => {
@@ -204,7 +215,7 @@ export function useSimklScrobble({
           });
         }
         // A truncated end is reloaded in place (same key), so it must not lock out the real end.
-        lastActionRef.current = endPct >= WATCHED_MARK_PCT ? "stop" : null;
+        lastActionRef.current = watched ? "stop" : null;
       }
       return;
     }
@@ -225,7 +236,7 @@ export function useSimklScrobble({
       void simklScrobble("pause", metaId, src.episode, progress, infoRef.current, verifiedOnly);
       lastActionRef.current = "pause";
     }
-  }, [enabled, metaId, src.episode, snap.status, snap.durationSec]);
+  }, [enabled, metaId, src.episode, snap.status, snap.durationSec, watchedMarkPct]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -249,7 +260,7 @@ export function useSimklScrobble({
       if (a.snap.durationSec >= STUB_MAX_SEC) {
         const live = (getPlaybackPosition() / a.snap.durationSec) * 100;
         const progress = Math.min(100, Math.max(progressRef.current, live));
-        const action = progress >= WATCHED_MARK_PCT ? "stop" : "pause";
+        const action = progress >= a.watchedMarkPct ? "stop" : "pause";
         sendBeacon(a.metaId, a.episode, action === "stop" ? 100 : progress, action, a.info);
         if (action === "stop") {
           // Next and Back keep the app running, so write directly instead of waiting for a queue flush.

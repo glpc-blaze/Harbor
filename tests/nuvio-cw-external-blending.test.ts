@@ -58,6 +58,7 @@ function fixture(initialNuvioActive = true, nuvioSignedIn = true) {
 
   const mocks: Record<string, unknown> = {
     react: {},
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
     "@/lib/simkl/playback": {
       fetchSimklPlaybackItems: async () => reply(await providers.simkl()),
       readCachedSimklPlaybackItems: () => simklCache,

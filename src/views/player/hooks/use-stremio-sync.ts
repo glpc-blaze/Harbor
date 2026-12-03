@@ -12,13 +12,13 @@ import { recordAnimePlayId } from "@/lib/anime-cw-ids";
 import type { PlayerSrc } from "@/lib/view";
 import { resumeLibraryGetOne } from "@/lib/player/resume-start";
 import { playerLoadIdentity } from "@/lib/player/load-identity";
+import { isAnimePlayback, watchedThresholdForId } from "@/lib/watched-threshold";
 
 const ANIME_SCHEME = /^(kitsu|mal|anilist|anidb):/;
 
 const TICK_MS = 30000;
 const BASE_REFRESH_MS = 30000;
 const MIN_POSITION_SEC = 6;
-const CREDITS_RATIO = 0.9;
 
 export function isFinaleEpisode(
   videos: { season?: number | null; episode?: number | null }[] | null | undefined,
@@ -411,6 +411,7 @@ async function writeLibraryItem(
   const offsetMs = Math.max(0, Math.floor(positionSec * 1000));
   const durationMs = Math.max(0, Math.floor(snap.durationSec * 1000));
   const watchedRatio = positionSec / Math.max(1, snap.durationSec);
+  const watchedThresholdRatio = watchedThresholdForId(canonicalId, isAnimePlayback(src), 90) / 100;
   const isSeries = src.meta.type === "series" || !!src.episode;
   const derivedVid = vidOverride ?? videoIdFor(src, canonicalId);
   if (isSeries && src.episode && !derivedVid) return null;
@@ -432,9 +433,9 @@ async function writeLibraryItem(
   const durationShrunk =
     !src.episode && priorDuration > 0 && durationMs > 0 && durationMs < priorDuration * 0.7;
   const playedReal = snap.status !== "error" && !durationShrunk;
-  const nowFlagged = durationMs > 0 && watchedRatio > CREDITS_RATIO && playedReal;
+  const nowFlagged = durationMs > 0 && watchedRatio >= watchedThresholdRatio && playedReal;
   const meaningfulResume =
-    playedReal && durationMs > 0 && offsetMs >= 45000 && watchedRatio < CREDITS_RATIO;
+    playedReal && durationMs > 0 && offsetMs >= 45000 && watchedRatio < watchedThresholdRatio;
   const effPrevFlagged = videoChanged || meaningfulResume ? 0 : prevFlagged;
   let finaleDone = false;
   if (isTerminal && nowFlagged && isSeries && src.episode) {

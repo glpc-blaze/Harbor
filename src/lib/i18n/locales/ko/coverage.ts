@@ -730,6 +730,13 @@ const coverage: Record<string, string> = {
     "HDR 소스를 SDR로 변환합니다. 내장 재생 및 SDR 디스플레이에서 작동합니다.",
   "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
     "mpv의 기본 창과 Wayland의 자동 색상 관리를 사용합니다(mpv 0.41 이상 권장). 호환되는 GPU 드라이버 및 컴포지터와 HDR이 활성화된 디스플레이가 필요합니다. X11에서는 SDR로 전환됩니다. 변경 사항을 적용하려면 재생을 다시 시작하세요.",
+  "Watched status": "시청 상태",
+  "Anime watched threshold": "애니메이션 시청 기준",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "이 재생 비율에 도달하면 애니메이션 에피소드를 시청한 것으로 표시하고 트래커 진행 상황을 동기화합니다.",
+  "Movies and series watched threshold": "영화 및 시리즈 시청 기준",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "이 재생 비율에 도달하면 영화 및 시리즈 에피소드를 시청한 것으로 표시하고 트래커 진행 상황을 동기화합니다.",
   "Only I control playback": "재생은 나만 조작",
   "Guests can't play, pause or skip": "게스트는 재생, 일시정지, 건너뛰기를 할 수 없습니다",
   "{name} locked playback": "{name} 님이 재생을 잠갔습니다",

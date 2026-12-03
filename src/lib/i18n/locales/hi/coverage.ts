@@ -1529,6 +1529,13 @@ const coverage: Record<string, string> = {
     "HDR स्रोतों को SDR में बदलता है। एम्बेडेड प्लेबैक और SDR डिस्प्ले के साथ काम करता है।",
   "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
     "mpv की नेटिव विंडो और Wayland के स्वचालित रंग प्रबंधन का उपयोग करता है (mpv 0.41 या नया संस्करण अनुशंसित है)। इसके लिए संगत GPU ड्राइवर, कंपोज़िटर और HDR-सक्षम डिस्प्ले आवश्यक हैं। X11 पर SDR का उपयोग किया जाता है। बदलाव लागू करने के लिए प्लेबैक फिर से शुरू करें।",
+  "Watched status": "देखे जाने की स्थिति",
+  "Anime watched threshold": "एनीमे देखने की सीमा",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "इतना चलने के बाद एनीमे एपिसोड को देखा हुआ मानें और ट्रैकर की प्रगति सिंक करें।",
+  "Movies and series watched threshold": "फ़िल्म और सीरीज़ देखने की सीमा",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "इतना चलने के बाद फ़िल्म और सीरीज़ एपिसोड को देखा हुआ मानें और ट्रैकर की प्रगति सिंक करें।",
   "Only I control playback": "सिर्फ़ मैं प्लेबैक नियंत्रित करूँ",
   "Guests can't play, pause or skip": "मेहमान चला, रोक या स्किप नहीं कर सकते",
   "{name} locked playback": "{name} ने प्लेबैक लॉक किया",

@@ -277,6 +277,30 @@ test("outgoing anime tracker sync uses its own resolved ID and reaches both trac
   );
 });
 
+test("anime tracker sync keeps its 70% cut-off until the user picks a watched threshold", async () => {
+  for (const [threshold, synced] of [
+    [null, true],
+    [85, false],
+  ] as const) {
+    const h = resumeAutosaveHarness();
+    h.enableAnimeSync(threshold);
+    const p = playbackParams();
+    p.src.meta.id = "tmdb:tv:100";
+    h.render(p);
+    h.render({
+      ...p,
+      snap: { ...p.snap, status: "playing", positionSec: 2700, durationSec: 3600 },
+    });
+    h.clock(2700);
+    h.clock(0);
+    h.render(playbackParams(2, 1, { resolvedImdbId: "tt200" }));
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(h.trackerProgress.length > 0, synced, `threshold ${threshold}`);
+    assert.equal(h.trackerStatus.length > 0, !synced, `threshold ${threshold}`);
+  }
+});
+
 test("verified live scrobble updates AniList and MAL by native cour while retaining the original resume record", () => {
   const h = resumeAutosaveHarness();
   h.enableAnimeSync();

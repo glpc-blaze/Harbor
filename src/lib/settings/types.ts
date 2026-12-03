@@ -255,6 +255,9 @@ export type Settings = {
   screensaverDelayMin: number;
   resumePrompt: boolean;
   resumePlayback: boolean;
+  /** Percent of playback that marks an episode or movie watched; null keeps each service's own cut-off. */
+  animeWatchedThreshold: number | null;
+  nonAnimeWatchedThreshold: number | null;
   keepFullscreenOnExit: boolean;
   fullscreenRestorePosition: boolean;
   contentAdvisoryToast: boolean;

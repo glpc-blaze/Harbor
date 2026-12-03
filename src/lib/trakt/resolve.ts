@@ -7,7 +7,7 @@ import { getSession } from "./session";
 import { notifyTrackerProgress } from "@/lib/tracker-progress-events";
 import type { TraktTarget } from "./types";
 
-const WATCHED_PCT = 70;
+const DEFAULT_WATCHED_PCT = 70;
 
 function captureOwner(): () => boolean {
   const profile = activeProfileId();
@@ -92,6 +92,7 @@ export async function commitWatchedEpisode(
   progress: number,
   deps?: CatalogDeps,
   verifiedOnly = false,
+  watchedThresholdPct = DEFAULT_WATCHED_PCT,
 ): Promise<CommitOutcome> {
   const owned = captureOwner();
   if (!owned() || target.kind === "show") return "failed";
@@ -105,7 +106,7 @@ export async function commitWatchedEpisode(
   const direct = await scrobbleStop(target, progress);
   if (!owned()) return "failed";
   if (direct === "recorded" || direct === "already-recorded") return recorded(direct);
-  if (progress >= WATCHED_PCT && (await pushWatched(target))) return recorded("recorded");
+  if (progress >= watchedThresholdPct && (await pushWatched(target))) return recorded("recorded");
   if (!owned() || verifiedOnly || target.kind !== "episode") return "failed";
   if (!isResolvableTarget(target)) return "failed";
 
@@ -121,7 +122,7 @@ export async function commitWatchedEpisode(
         if (movieOutcome === "recorded" || movieOutcome === "already-recorded") {
           return recorded(movieOutcome);
         }
-        return progress >= WATCHED_PCT && (await pushWatched(movieTarget))
+        return progress >= watchedThresholdPct && (await pushWatched(movieTarget))
           ? recorded("recorded")
           : "failed";
       }
@@ -135,5 +136,7 @@ export async function commitWatchedEpisode(
   const outcome = await scrobbleStop(upgraded, progress);
   if (!owned()) return "failed";
   if (outcome === "recorded" || outcome === "already-recorded") return recorded(outcome);
-  return progress >= WATCHED_PCT && (await pushWatched(upgraded)) ? recorded("recorded") : "failed";
+  return progress >= watchedThresholdPct && (await pushWatched(upgraded))
+    ? recorded("recorded")
+    : "failed";
 }

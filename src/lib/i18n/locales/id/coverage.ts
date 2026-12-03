@@ -803,6 +803,13 @@ const coverage: Record<string, string> = {
     "Mengonversi sumber HDR ke SDR. Berfungsi dengan pemutaran tertanam dan layar SDR.",
   "Uses mpv's native window and automatic Wayland color management (mpv 0.41 or newer recommended). Requires a compatible GPU driver, compositor and HDR-enabled display. X11 falls back to SDR. Restart playback to apply.":
     "Menggunakan jendela asli mpv dan manajemen warna otomatis Wayland (disarankan mpv 0.41 atau lebih baru). Memerlukan driver GPU dan kompositor yang kompatibel serta layar dengan HDR aktif. Pada X11, pemutaran kembali menggunakan SDR. Mulai ulang pemutaran untuk menerapkan perubahan.",
+  "Watched status": "Status ditonton",
+  "Anime watched threshold": "Persentase untuk menandai anime telah ditonton",
+  "Mark anime episodes watched and sync tracker progress after this much playback.":
+    "Setelah mencapai persentase pemutaran ini, tandai episode anime sebagai ditonton dan sinkronkan progres pelacak.",
+  "Movies and series watched threshold": "Persentase untuk menandai film dan serial telah ditonton",
+  "Mark movies and series episodes watched and sync tracker progress after this much playback.":
+    "Setelah mencapai persentase pemutaran ini, tandai film dan episode serial sebagai ditonton dan sinkronkan progres pelacak.",
   "Only I control playback": "Hanya saya yang mengontrol pemutaran",
   "Guests can't play, pause or skip": "Tamu tidak bisa memutar, menjeda, atau melompat",
   "{name} locked playback": "{name} mengunci pemutaran",

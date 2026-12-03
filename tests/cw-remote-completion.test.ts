@@ -223,6 +223,7 @@ function harness() {
     "@/lib/providers/jikan": { franchiseDedupKey: (name: string) => name.toLowerCase() },
     "@/lib/local-cw": { listLocalCw: () => [], localCwSourceEnabled: () => true },
     "@/lib/continue-watching": { localToLibraryItem: (i: any) => i },
+    "@/lib/watched-threshold": { watchedThreshold: () => 85, watchedThresholdForId: () => 85 },
     "@/lib/cw-anime-episode": {},
     "@/lib/anime-tracker-entry": (() => {
       const resolve = async () => {

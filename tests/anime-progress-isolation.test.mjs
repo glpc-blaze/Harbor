@@ -56,12 +56,16 @@ function harness() {
         return resumes.get(key(id, season, episode)) ?? null;
       },
     },
+    "@/lib/watched-threshold": {
+      watchedThresholdForId: () => 85,
+    },
   });
   const { useAnimeProgressMap } = load(
     "src/views/detail/anime-episodes/use-anime-progress-map.ts",
     {
       react: { useMemo: (fn) => fn() },
       "@/lib/episode-progress": progress,
+      "@/lib/watched-threshold": { watchedThreshold: (_settings, isAnime) => (isAnime ? 85 : 85) },
       "@/lib/manual-watched": { manualWatchedState },
       "@/lib/spoilers": { spoilerMaskFor },
       "../helpers": { airedOnly },

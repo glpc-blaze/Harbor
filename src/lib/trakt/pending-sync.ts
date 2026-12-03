@@ -1,5 +1,6 @@
 import type { TraktEpisodeRef } from "./ids";
 import type { TraktTarget } from "./types";
+import { watchedThresholdForId } from "@/lib/watched-threshold";
 
 const KEY = "harbor.trakt.pendingstops.v1";
 // Tracker accounts belong to Harbor profiles; never replay an unowned legacy queue.
@@ -18,12 +19,13 @@ export function clearPendingStops(): void {
   }
 }
 const MAX = 50;
-const WATCHED_PCT = 70;
+const DEFAULT_WATCHED_PCT = 70;
 
 export type PendingStop = {
   metaId: string;
   episode?: TraktEpisodeRef;
   progress: number;
+  watchedThresholdPct?: number;
   at: number;
 };
 
@@ -32,7 +34,12 @@ export type ScrobbleStopOutcome = "recorded" | "already-recorded" | "not-found" 
 export type FlushDeps = {
   hasSession: () => boolean;
   resolveTarget: (metaId: string, episode?: TraktEpisodeRef) => TraktTarget | null;
-  commit: (target: TraktTarget, metaId: string, progress: number) => Promise<ScrobbleStopOutcome>;
+  commit: (
+    target: TraktTarget,
+    metaId: string,
+    progress: number,
+    watchedThresholdPct?: number,
+  ) => Promise<ScrobbleStopOutcome>;
 };
 
 function keyOf(p: Pick<PendingStop, "metaId" | "episode">): string {
@@ -66,12 +73,14 @@ export function recordPendingStop(
   metaId: string,
   episode: TraktEpisodeRef | undefined,
   progress: number,
+  watchedThresholdPct = DEFAULT_WATCHED_PCT,
 ): void {
-  if (!metaId || progress < WATCHED_PCT) return;
+  if (!metaId || progress < watchedThresholdPct) return;
   const next: PendingStop = {
     metaId,
     episode,
     progress: Math.max(0, Math.min(100, progress)),
+    watchedThresholdPct,
     at: Date.now(),
   };
   const rest = load().filter((p) => keyOf(p) !== keyOf(next));
@@ -102,8 +111,15 @@ export async function flushPendingStops(
       continue;
     }
     let outcome: ScrobbleStopOutcome = "failed";
+    const thresholdPct =
+      p.watchedThresholdPct ?? watchedThresholdForId(p.metaId, undefined, DEFAULT_WATCHED_PCT);
     try {
-      outcome = await d.commit(target, p.metaId, p.progress >= WATCHED_PCT ? 100 : p.progress);
+      outcome = await d.commit(
+        target,
+        p.metaId,
+        p.progress >= thresholdPct ? 100 : p.progress,
+        thresholdPct,
+      );
     } catch {
       outcome = "failed";
     }

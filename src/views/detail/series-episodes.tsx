@@ -883,6 +883,8 @@ export function SeriesEpisodes({
                   undefined,
                   undefined,
                   pmdbWatched,
+                  undefined,
+                  undefined,
                 ).watched
               }
             />
@@ -912,6 +914,8 @@ export function SeriesEpisodes({
                       undefined,
                       undefined,
                       pmdbWatched,
+                      undefined,
+                      undefined,
                     )
                   }
                   thumbnailFor={(ep) =>

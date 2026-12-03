@@ -209,6 +209,7 @@ function harness(persistentStorage = new Map<string, string>()) {
     "@/lib/providers/jikan": { franchiseDedupKey: (name: string) => name.toLowerCase() },
     "@/lib/local-cw": { listLocalCw: () => [], localCwSourceEnabled: () => true },
     "@/lib/continue-watching": { localToLibraryItem: (i: any) => i },
+    "@/lib/watched-threshold": { watchedThreshold: () => 85, watchedThresholdForId: () => 85 },
     "@/lib/cw-anime-episode": {},
   };
   const seriesSource = readFileSync("src/lib/series-episodes.ts", "utf8");
@@ -1087,13 +1088,17 @@ test("Rings of Power S3E1 completed under a library 0:0 placeholder advances to 
     name: "The Lord of the Rings: The Rings of Power",
     state: {
       ...item(1, iso(-120_000), id).state,
-      season: 0, episode: 0,
-      video_id: `${id}:3:1`, timeOffset: 4_410_208,
-      duration: 4_413_504, flaggedWatched: 1,
+      season: 0,
+      episode: 0,
+      video_id: `${id}:3:1`,
+      timeOffset: 4_410_208,
+      duration: 4_413_504,
+      flaggedWatched: 1,
     },
   };
   const local = {
-    ...library, local: true,
+    ...library,
+    local: true,
     state: { ...library.state, season: 3, episode: 1 },
   };
   const merged = { ...library, cwMembers: [library, local] };

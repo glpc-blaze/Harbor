@@ -66,7 +66,10 @@ test("online arming is safe without a window", () => {
 
 test("provider records failed stops and flushes on session", () => {
   const src = readFileSync(new URL("../src/lib/trakt/provider.tsx", import.meta.url), "utf8");
-  assert.match(src, /recordPendingStop\(args\.metaId, args\.episode, progress\)/);
+  assert.match(
+    src,
+    /recordPendingStop\(args\.metaId, args\.episode, progress, args\.watchedThresholdPct\)/,
+  );
   assert.match(src, /armOnlineFlush\(\{/);
   assert.match(src, /flushPendingStops\(\)/);
 });

@@ -4,14 +4,22 @@ import type { PlayerSnapshot } from "./bridge";
 export const PLAYBACK_FINISH_RATIO = 0.85;
 const END_RATIO = PLAYBACK_FINISH_RATIO;
 
-export function isNaturalEnd(snap: PlayerSnapshot, positionSec: number): boolean {
+export function isNaturalEnd(
+  snap: PlayerSnapshot,
+  positionSec: number,
+  finishRatio = END_RATIO,
+): boolean {
   if (snap.status !== "ended") return false;
   if (!Number.isFinite(snap.durationSec) || snap.durationSec <= 0) return true;
-  return positionSec / snap.durationSec >= END_RATIO;
+  return positionSec / snap.durationSec >= finishRatio;
 }
 
-export function isTruncatedEnd(snap: PlayerSnapshot, positionSec: number): boolean {
-  return snap.status === "ended" && !isNaturalEnd(snap, positionSec);
+export function isTruncatedEnd(
+  snap: PlayerSnapshot,
+  positionSec: number,
+  finishRatio = END_RATIO,
+): boolean {
+  return snap.status === "ended" && !isNaturalEnd(snap, positionSec, finishRatio);
 }
 
 /**
@@ -19,7 +27,11 @@ export function isTruncatedEnd(snap: PlayerSnapshot, positionSec: number): boole
  * The player-exit resume write and the resume autosave must share this rule, or
  * closing right after an episode ends resurrects a resume the autosave cleared.
  */
-export function isPlaybackFinished(snap: PlayerSnapshot, positionSec: number): boolean {
-  if (snap.durationSec > 0 && positionSec / snap.durationSec >= PLAYBACK_FINISH_RATIO) return true;
-  return isNaturalEnd(snap, positionSec);
+export function isPlaybackFinished(
+  snap: PlayerSnapshot,
+  positionSec: number,
+  finishRatio = PLAYBACK_FINISH_RATIO,
+): boolean {
+  if (snap.durationSec > 0 && positionSec / snap.durationSec >= finishRatio) return true;
+  return isNaturalEnd(snap, positionSec, finishRatio);
 }

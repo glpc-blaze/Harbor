@@ -8,6 +8,8 @@ import type { KitsuEpisode } from "@/lib/providers/kitsu";
 import { spoilerMaskFor, type SpoilerMask } from "@/lib/spoilers";
 import { airedOnly } from "../helpers";
 import { animeSeasonKey } from "./anime-season-key";
+import { watchedThreshold } from "@/lib/watched-threshold";
+import type { Settings } from "@/lib/settings/types";
 
 const NO_PROGRESS: EpisodeProgress = { ratio: 0, watched: false, startedAt: 0 };
 
@@ -45,8 +47,10 @@ export function useAnimeProgressMap({
   /** Simkl watched keys per source entry; "" holds the page's own rows. */
   simklBySource?: ReadonlyMap<string, Set<string>>;
   mwVersion: number;
-  settings: Parameters<typeof spoilerMaskFor>[0];
+  settings: Parameters<typeof spoilerMaskFor>[0] &
+    Pick<Settings, "animeWatchedThreshold" | "nonAnimeWatchedThreshold">;
 }) {
+  const watchedThresholdValue = watchedThreshold(settings, true, 85);
   const sourceById = useMemo(() => {
     const byId = new Map<number, KitsuEpisode>();
     for (const ep of episodes) {
@@ -140,6 +144,7 @@ export function useAnimeProgressMap({
     entryMalBySource,
     simklBySource,
     mwVersion,
+    watchedThresholdValue,
   ]);
 
   const nextUpEp = useMemo(() => {

@@ -77,6 +77,7 @@ test("a large episode scan reads storage once and a fresh snapshot follows profi
     "@/lib/manual-watched": manual,
     "@/lib/resume": resume,
     "@/lib/publicmetadb/watched-order": { pmdbUsesAbsoluteOrder: () => false },
+    "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
   });
   const old = progress.createEpisodeProgressSnapshot();
   const before = h.reads();

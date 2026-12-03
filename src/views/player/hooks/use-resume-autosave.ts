@@ -40,6 +40,7 @@ import type { PlayerSrc, PlayEpisode } from "@/lib/view";
 import { ANIME_CLOUD_ID, CLOUD_OK } from "@/lib/stremio";
 import { syncSeriesWatchedToStremio } from "@/lib/stremio-episode-watched";
 import { PLAYBACK_FINISH_RATIO, isPlaybackFinished } from "@/lib/player/playback-end";
+import { configuredWatchedThreshold, isAnimePlayback } from "@/lib/watched-threshold";
 import { playerLoadIdentity } from "@/lib/player/load-identity";
 
 const TICK_MS = 4000;
@@ -118,6 +119,9 @@ function getNuvioOwnerId(): string | undefined {
 export function useResumeAutosave(params: ResumeAutosaveParams) {
   const { src, snap, season, episode } = params;
   const { settings } = useSettings();
+  const thresholdPct = configuredWatchedThreshold(settings, isAnimePlayback(src));
+  const watchedThresholdPctRef = useRef(thresholdPct);
+  watchedThresholdPctRef.current = thresholdPct;
   const { activeProfile } = useProfiles();
   const ownerId = getNuvioOwnerId() ?? activeProfile?.id;
   const taughtRef = useRef<Set<string>>(new Set());
@@ -207,7 +211,10 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
     if (pos < MIN_POSITION_SEC) return;
     const seasonForeign = splitSeasonForeign(s, se);
     const cs = seasonForeign ? se : canonSeason(s, se);
-    const finished = isPlaybackFinished(sn, pos);
+    const thresholdPct = watchedThresholdPctRef.current;
+    const finishRatio = thresholdPct == null ? PLAYBACK_FINISH_RATIO : thresholdPct / 100;
+    const syncRatio = thresholdPct == null ? SYNC_RATIO : thresholdPct / 100;
+    const finished = isPlaybackFinished(sn, pos, finishRatio);
     current.lastSaved = pos * 1000;
     const covered =
       s.episodeSpan && cs === s.episodeSpan.season
@@ -362,7 +369,7 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
       s.meta.type === "movie" &&
       sn.durationSec > 0 &&
       pos >= REWATCH_RESUME_SEC &&
-      pos / sn.durationSec < PLAYBACK_FINISH_RATIO &&
+      pos / sn.durationSec < finishRatio &&
       (movieWasWatched || localCwEntry(id, true, current.ownerId) !== null);
     if (rewatchMovie && movieWasWatched) setMovieWatchedLocal(id, false);
     if (
@@ -398,7 +405,7 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
     const profile = activeProfileId();
     const anilistSession = getAnilistSession();
     const malSession = getMalSession();
-    const syncReady = finished || (sn.durationSec > 0 && pos / sn.durationSec >= SYNC_RATIO);
+    const syncReady = finished || (sn.durationSec > 0 && pos / sn.durationSec >= syncRatio);
     const fireTrackers = (
       tid: string,
       tep: number | undefined,

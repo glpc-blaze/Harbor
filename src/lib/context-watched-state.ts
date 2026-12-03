@@ -43,6 +43,8 @@ import { isMovieWatchedLocal, movieWatchedVersion, subscribeMovieWatched } from 
 import { isWatchedFlagged } from "./watched-flag";
 import { getEpisodeProgress } from "./episode-progress";
 import { fetchEpisodeList } from "./series-episodes";
+import { useSettings } from "./settings";
+import { isAnimePlayback, watchedThreshold } from "./watched-threshold";
 
 type ProviderState = { provider: string; watched: Set<string> | null };
 export type ContextWatchedInput = {
@@ -456,6 +458,10 @@ export function localWatched(input: ContextWatchedInput, key: string): boolean |
     undefined,
     mappedSeason,
     mappedEpisode,
+    undefined,
+    undefined,
+    undefined,
+    isAnimePlayback({ meta: input.meta, episode: input.episode }),
   ).watched
     ? true
     : undefined;
@@ -493,6 +499,14 @@ function subscribeAccounts(listener: () => void) {
 }
 
 export function useContextWatchedState(input: ContextWatchedInput | null, session?: number) {
+  const { settings } = useSettings();
+  const thresholdRatio = input
+    ? watchedThreshold(
+        settings,
+        isAnimePlayback({ meta: input.meta, episode: input.episode }),
+        85,
+      ) / 100
+    : 0.85;
   const { user, authKey } = useAuth();
   useSyncExternalStore(subscribeLocal, () => `${manualWatchedVersion()}:${movieWatchedVersion()}`);
   const accounts = useSyncExternalStore(subscribeAccounts, () => accountVersion);
@@ -510,6 +524,7 @@ export function useContextWatchedState(input: ContextWatchedInput | null, sessio
         input.episode,
         input.episodeScope,
         input.episodeProjection,
+        thresholdRatio,
         revision,
         accounts,
         user?._id,

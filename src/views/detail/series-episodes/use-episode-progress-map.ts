@@ -3,6 +3,8 @@ import { getEpisodeProgress, createEpisodeProgressSnapshot } from "@/lib/episode
 import { episodeSpoilerMasks, spoilerMaskFor, type SpoilerMask } from "@/lib/spoilers";
 import type { Episode } from "@/lib/providers/tmdb";
 import { airedOnly } from "../helpers";
+import { watchedThreshold } from "@/lib/watched-threshold";
+import type { Settings } from "@/lib/settings/types";
 
 export function useEpisodeProgressMap({
   episodes,
@@ -23,8 +25,10 @@ export function useEpisodeProgressMap({
   simklWatched?: Set<string>;
   pmdbWatched?: Set<string>;
   mwVersion: number;
-  settings: Parameters<typeof spoilerMaskFor>[0];
+  settings: Parameters<typeof spoilerMaskFor>[0] &
+    Pick<Settings, "animeWatchedThreshold" | "nonAnimeWatchedThreshold">;
 }) {
+  const watchedThresholdValue = watchedThreshold(settings, false, 85);
   const progressByEp = useMemo(() => {
     const local = createEpisodeProgressSnapshot();
     const m = new Map<number, ReturnType<typeof getEpisodeProgress>>();
@@ -60,6 +64,7 @@ export function useEpisodeProgressMap({
     simklWatched,
     pmdbWatched,
     mwVersion,
+    watchedThresholdValue,
   ]);
 
   const nextUpEp = useMemo(() => {

@@ -236,17 +236,17 @@ test("the worker retains completed sources while only the final CW row hides unr
   assert.match(hook, /restoredDisplay\.advanced\.get\(i\._id\)/);
   assert.match(
     hook,
-    /function isPlayableCwDisplay\(\s*i: LibraryItem,\s*advancementEnabled: boolean,\s*unresolved\?: ReadonlySet<string>,?\s*\)/,
+    /function isPlayableCwDisplay\(\s*i: LibraryItem,\s*advancementEnabled: boolean,\s*unresolved\?: ReadonlySet<string>,\s*finishRatio\s*=\s*watchedThresholdForId\(i\._id, isAnimeCwItem\(i\), FINISHED_PCT\) \/ 100,?\s*\)/,
   );
   assert.match(hook, /if \(!isCwDisplayReady\(i\)\) return false/);
   assert.match(
     hook,
-    /\.filter\(\s*\(i\) =>\s*isPlayableCwDisplay\(i, enabled\) &&\s*!isCwDismissed\(i\) &&\s*\(animeMode !== "exclude" \|\| !isAnimeCwItem\(i\)\)/,
+    /\.filter\(\s*\(i\) =>\s*isPlayableCwDisplay\(i, enabled, undefined, watchedThresholdFor\(i\)\) &&\s*!isCwDismissed\(i\) &&\s*\(animeMode !== "exclude" \|\| !isAnimeCwItem\(i\)\)/,
   );
   assert.match(hook, /\.map\(\(i\) => displayAdvanced\.get\(i\._id\) \?\? i\)/);
   assert.match(
     hook,
-    /\.filter\(\s*\(i\) =>\s*isPlayableCwDisplay\(i, enabled, unresolvedDisplayIds\) &&\s*!displayRemoved\.has\(i\._id\)/,
+    /\.filter\(\s*\(i\) =>\s*isPlayableCwDisplay\(i, enabled, unresolvedDisplayIds, watchedThresholdFor\(i\)\) &&\s*!displayRemoved\.has\(i\._id\)/,
   );
 });
 

@@ -9,6 +9,8 @@ import {
 import { readActiveProfileIdentity } from "@/lib/profiles";
 import { getPlaybackPosition } from "@/lib/player/playback-clock";
 import type { PlayerSrc } from "@/lib/view";
+import { useSettings } from "@/lib/settings";
+import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
 
 const MIN_POSITION_SEC = 6;
 const TICK_MS = 30_000;
@@ -33,6 +35,10 @@ export function useNuvioScrobble({
   const lastPushedPosRef = useRef<number>(0);
   const lastPushedTimeRef = useRef<number>(0);
   const watchedReportedRef = useRef<boolean>(false);
+  const { settings } = useSettings();
+  const watchedThresholdRatio = watchedThreshold(settings, isAnimePlayback(src), 90) / 100;
+  const watchedThresholdRatioRef = useRef(watchedThresholdRatio);
+  watchedThresholdRatioRef.current = watchedThresholdRatio;
   const isPushingRef = useRef<boolean>(false);
   const pinnedProfileTargetRef = useRef<number | null>(null);
   const pendingPushRef = useRef<string | null>(null);
@@ -90,7 +96,7 @@ export function useNuvioScrobble({
     lastPushedTimeRef.current = Date.now();
 
     const progressPct = effectivePos / currentSnap.durationSec;
-    if (progressPct >= 0.9 && !watchedReportedRef.current) {
+    if (progressPct >= watchedThresholdRatioRef.current && !watchedReportedRef.current) {
       watchedReportedRef.current = true;
       void markWatchedInNuvio(profileTarget, metaId, effSeason, effEpisode);
     }
@@ -147,7 +153,7 @@ export function useNuvioScrobble({
       const progressPct = clockPos / curSnap.durationSec;
       const profileTarget = resolvePinnedProfileTarget();
 
-      if (progressPct >= 0.9 && !watchedReportedRef.current) {
+      if (progressPct >= watchedThresholdRatioRef.current && !watchedReportedRef.current) {
         watchedReportedRef.current = true;
         void markWatchedInNuvio(profileTarget, metaId, effSeason, effEpisode);
       }

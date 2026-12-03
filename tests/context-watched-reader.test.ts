@@ -49,6 +49,19 @@ function harness() {
   ];
   const mocks: Record<string, unknown> = {
     react: {},
+    "./settings": {
+      useSettings: () => ({
+        settings: { animeWatchedThreshold: 85, nonAnimeWatchedThreshold: 85 },
+      }),
+    },
+    "./watched-threshold": {
+      isAnimePlayback: ({ meta }: { meta: { type: string; id: string } }) =>
+        meta.type === "anime" || /^(kitsu|mal|anilist|anidb):/.test(meta.id),
+      watchedThreshold: (
+        settings: { animeWatchedThreshold: number; nonAnimeWatchedThreshold: number },
+        anime: boolean,
+      ) => (anime ? settings.animeWatchedThreshold : settings.nonAnimeWatchedThreshold),
+    },
     "./cinemeta": {
       meta: async (_type: string, _id: string, force = false) => {
         metadataReads++;

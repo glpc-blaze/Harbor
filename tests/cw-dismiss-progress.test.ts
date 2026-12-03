@@ -434,6 +434,7 @@ function advanceHarness(
     "@/lib/settings": {
       useSettings: () => ({ settings: { cwHideCaughtUp: false, cwSources: { simkl: false } } }),
     },
+    "@/lib/watched-threshold": { watchedThreshold: () => 85, watchedThresholdForId: () => 85 },
     "@/lib/providers/jikan": { franchiseDedupKey: (name: string) => name.toLowerCase() },
     "@/lib/cw-anime-identity": {
       dedupeAnimeCw: dedupeWithSameIdentity,
@@ -720,6 +721,7 @@ test("external backfills preserve dismissals and save true remote progress only 
     const session = {};
     const remoteTime = Date.parse("2026-09-13T10:00:00Z");
     const mocks: Record<string, unknown> = {
+      "@/lib/watched-threshold": { watchedThresholdForId: () => 85 },
       "./session": { getSession: () => session },
       "./ids": simklIds,
       "./client": {

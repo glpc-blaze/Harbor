@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { noteNotify } from "@/lib/render-cause";
+import { watchedThresholdForId } from "@/lib/watched-threshold";
 import { detectAnimeForCw } from "@/lib/anime-detect";
 import {
   clearCachedSimklPlaybackItems,
@@ -128,7 +129,7 @@ function isEligibleTrackerPlayback(i: LibraryItem): boolean {
   const offset = i.state?.timeOffset ?? 0;
   const dur = i.state?.duration ?? 0;
   if (offset <= 0 || (i.state?.flaggedWatched ?? 0) > 0) return false;
-  if (dur > 0 && offset / dur >= 0.9) return false;
+  if (dur > 0 && offset / dur >= watchedThresholdForId(i._id, i.isAnime, 90) / 100) return false;
   return true;
 }
 
