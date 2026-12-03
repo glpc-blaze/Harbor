@@ -4,23 +4,32 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   HOTKEYS,
   HOTKEY_MAP,
+  DIGIT_GROUP_OFF,
+  bindingsOverlap,
+  digitGroup,
+  digitModifier,
   effectiveBinding,
   eventToBinding,
-  formatBindingForDisplay,
+  formatHotkeyBinding,
   isModifierOnly,
   isTypingTarget,
+  sharesKeys,
   type HotkeyDef,
   type HotkeyId,
   type HotkeyScope,
 } from "@/lib/hotkeys";
 import { isBackKey } from "@/lib/keyboard-navigation/geometry";
 import {
+  CLIP_LENGTH_MAX_SEC,
+  CLIP_LENGTH_MIN_SEC,
+  CLIP_LENGTH_PRESETS,
   HALF_SPEED_MAX,
   HALF_SPEED_MIN,
   SEEK_STEP_MAX_SEC,
   SEEK_STEP_MIN_SEC,
   SPEED_STEP_MAX,
   SPEED_STEP_MIN,
+  sanitizeClipLength,
   sanitizeHalfSpeedRate,
   sanitizeSeekStep,
   sanitizeSpeedStep,
@@ -97,12 +106,13 @@ export function HotkeysPanel() {
       }
       if (DPAD_KEYCODES.has(e.keyCode)) return;
       if (isModifierOnly(e)) return;
-      const binding = eventToBinding(e);
+      const binding = digitGroup(capturing) ? digitModifier(e) : eventToBinding(e);
+      if (binding == null) return;
       const dupe = HOTKEYS.find(
         (h) =>
           h.id !== capturing &&
-          h.scope === HOTKEY_MAP[capturing].scope &&
-          effectiveBinding(h.id, overrides) === binding,
+          sharesKeys(h.scope, HOTKEY_MAP[capturing].scope) &&
+          bindingsOverlap(capturing, binding, h.id, effectiveBinding(h.id, overrides)),
       );
       if (dupe) {
         setConflict({ target: capturing, existing: dupe.id, binding });
@@ -171,7 +181,7 @@ export function HotkeysPanel() {
         <>
           <p className={`max-w-[70ch] ${ROW_DESC}`}>
             {t(
-              "Click any binding to rebind it. Press Esc while capturing to cancel. Letters ignore Shift (so K and Shift+K trigger the same action).",
+              "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.",
             )}
           </p>
 
@@ -209,7 +219,7 @@ export function HotkeysPanel() {
                         conflict={
                           conflict?.target === def.id
                             ? t("{key} is used for {action}. Press another key or cancel.", {
-                                key: formatBindingForDisplay(conflict.binding),
+                                key: formatHotkeyBinding(conflict.target, conflict.binding),
                                 action: t(HOTKEY_MAP[conflict.existing].label),
                               })
                             : undefined
@@ -314,6 +324,23 @@ export function HotkeysPanel() {
               onForward={(seekForwardStepLongSec) => update({ seekForwardStepLongSec })}
             />
             <SettingRow
+              label={t("Clip length")}
+              desc={t("How many seconds Save video clip keeps, counting back from where you are.")}
+            >
+              <NumberField
+                value={settings.clipLengthSec}
+                min={CLIP_LENGTH_MIN_SEC}
+                max={CLIP_LENGTH_MAX_SEC}
+                step={1}
+                suffix="s"
+                presets={[...CLIP_LENGTH_PRESETS]}
+                format={(n) => `${n}s`}
+                sanitize={(n) => sanitizeClipLength(n, settings.clipLengthSec)}
+                ariaLabel={t("Clip length")}
+                onChange={(clipLengthSec) => update({ clipLengthSec })}
+              />
+            </SettingRow>
+            <SettingRow
               label={t("Slow speed")}
               desc={t("The speed the Toggle slow speed shortcut switches to from normal speed.")}
             >
@@ -348,6 +375,14 @@ export function HotkeysPanel() {
                 />
               </div>
             </SettingRow>
+            <ToggleRow
+              label={t("Scroll over the speed button to change speed")}
+              sub={t(
+                "Wheel up speeds playback up and wheel down slows it down, by the speed step above.",
+              )}
+              value={settings.playerSpeedWheel}
+              onChange={(v) => update({ playerSpeedWheel: v })}
+            />
           </Section>
         </>
       )}
@@ -588,10 +623,12 @@ function HotkeyRow({
         {isCapturing ? (
           <>
             <Keyboard size={18} strokeWidth={2.2} />
-            {t("Press a key…")}
+            {digitGroup(def.id) ? t("Press a modifier + digit…") : t("Press a key…")}
           </>
+        ) : digitGroup(def.id) && binding === DIGIT_GROUP_OFF ? (
+          t("Off")
         ) : (
-          formatBindingForDisplay(binding)
+          formatHotkeyBinding(def.id, binding)
         )}
       </button>
     </SettingRow>

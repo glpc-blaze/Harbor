@@ -38,6 +38,8 @@ export type CustomTheme = Omit<ThemePreset, "id"> & {
   js?: string;
   html?: string;
   customFontId?: string | null;
+  // Set only by the file import; parseThemeJson never reads it, so a file cannot mark itself.
+  origin?: "imported";
 };
 
 const subscribers = new Set<() => void>();

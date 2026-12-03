@@ -83,6 +83,8 @@ type ResumeSession = {
   position: number;
   lastSaved: number;
   refractViewing: { completed: boolean };
+  /** "pushing" while a Stremio watched push is in flight, "done" once it landed this session. */
+  stremioWatched?: "pushing" | "done";
 };
 
 function getNuvioOwnerId(): string | undefined {
@@ -250,25 +252,25 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
     }
     if (typeof cs === "number") setViewedSeason(id, cs);
     if (isExternalPlaylistId(id)) return;
+    // Playback history is keyed by the raw season, like the picker, switcher and exit hook that read and clear it.
     if (writeSource) {
       if (s.streamRef) {
         savePlayback(
           id,
           { ...s.streamRef, url: s.historyUrl ?? s.url, title: s.meta.name },
-          cs,
+          se,
           ep,
         );
       } else {
-        savePlayback(id, { title: s.meta.name, parsedTitle: s.meta.name }, cs, ep);
+        savePlayback(id, { title: s.meta.name, parsedTitle: s.meta.name }, se, ep);
       }
     }
-    if (
+    const seriesFinished =
       (s.meta.type === "series" || s.meta.type === "anime" || isAnimeId(id)) &&
       typeof cs === "number" &&
       typeof ep === "number" &&
-      finished &&
-      !isManuallyWatched(id, cs, ep)
-    ) {
+      finished;
+    if (seriesFinished && !isManuallyWatched(id, cs, ep)) {
       recordManualWatchedMeta(id, {
         type: "series",
         name: s.meta.name,
@@ -277,7 +279,18 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
       });
       for (const coveredEpisode of covered.length ? covered : [ep])
         setManualWatched(id, cs, coveredEpisode, true);
-      void syncSeriesWatchedToStremio(s.meta, rv ? rid : null);
+    }
+    // Kept apart from the local mark so a failed push retries on the next tick.
+    if (seriesFinished && current.stremioWatched == null && isManuallyWatched(id, cs, ep)) {
+      current.stremioWatched = "pushing";
+      void syncSeriesWatchedToStremio(s.meta, rv ? rid : null).then(
+        (ok) => {
+          current.stremioWatched = ok ? "done" : undefined;
+        },
+        () => {
+          current.stremioWatched = undefined;
+        },
+      );
     }
     if (s.meta.type === "movie" && finished) {
       setMovieWatchedLocal(id, true);

@@ -84,6 +84,7 @@ function harness(
       },
     },
     "@/lib/streams/anime-identity-core": {
+      aniZipEntryEpisode: () => undefined,
       isForeignSplitSeason: () => false,
       splitFranchiseDisplaySeason: () => undefined,
     },
@@ -954,6 +955,11 @@ function realLocalCw(
         };
       if (name === "./active-profile-id")
         return { isNuvioProviderActive: () => false, getNuvioActiveSlot: () => 1 };
+      if (name === "./durable-store")
+        return {
+          durableSetItem: (key: string, value: string) => localStorage.setItem(key, value),
+          syncDurableStore: () => {},
+        };
       throw new Error(`Unexpected dependency ${name}`);
     },
     exports,

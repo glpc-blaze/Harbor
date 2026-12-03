@@ -68,6 +68,10 @@ test("a large episode scan reads storage once and a fresh snapshot follows profi
     "./active-profile-id": h.profiles,
     "@/lib/render-cause": { noteNotify: () => {} },
     "@/lib/storage-recovery": { persistCritical: (key, value) => h.data.set(key, value) },
+    "@/lib/durable-store": {
+      durableSetItem: (key, value) => h.data.set(key, value),
+      syncDurableStore: () => {},
+    },
   });
   const progress = h.load("episode-progress", {
     "@/lib/manual-watched": manual,
@@ -266,6 +270,7 @@ test("Nuvio watched stores isolate accounts offline, retain both owners, and nev
   const manual = h.load("manual-watched", {
     "./active-profile-id": h.profiles,
     "@/lib/storage-recovery": { persistCritical },
+    "@/lib/durable-store": { durableSetItem: persistCritical, syncDurableStore: () => {} },
     "@/lib/render-cause": { noteNotify() {} },
   });
   const activate = (id, slot = 1) => {

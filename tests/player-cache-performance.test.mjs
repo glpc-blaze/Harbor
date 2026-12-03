@@ -16,8 +16,9 @@ function load(file, storage, fetcher, idb = {}) {
     },
     stringify: JSON.stringify,
   };
-  new Function("require", "exports", "localStorage", "fetch", "JSON", code)(
+  new Function("require", "exports", "localStorage", "JSON", code)(
     () => ({
+      safeFetch: fetcher,
       mappingStore: () => ({}),
       privateCwProfileId: () => "",
       isNuvioProviderActive: () => false,
@@ -27,7 +28,6 @@ function load(file, storage, fetcher, idb = {}) {
     }),
     api,
     storage,
-    fetcher,
     json,
   );
   return { api, parses: () => parses };

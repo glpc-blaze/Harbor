@@ -7,18 +7,25 @@ use std::collections::HashMap;
 use std::os::windows::process::CommandExt;
 
 #[derive(Clone, Debug, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct TranscodeProfile {
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub fragmented_mp4: bool,
     #[serde(default = "default_max_height")]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub max_height: u32,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_h264: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_aac: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub force_stereo: bool,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional))]
     pub max_video_kbps: Option<u32>,
 }
 
@@ -579,7 +586,7 @@ pub async fn handle_transcode(
     };
     crate::proc_guard::adopt(&child);
 
-    let stdout = match child.stdout.take() {
+    let stdout = match crate::child_pipe::take_stdout(&mut child) {
         Some(s) => s,
         None => {
             return (StatusCode::INTERNAL_SERVER_ERROR, "ffmpeg stdout missing").into_response();
@@ -588,7 +595,7 @@ pub async fn handle_transcode(
 
     // Drain ffmpeg's stderr line-by-line so users see what's happening / what
     // went wrong. Crucial for diagnosing "video doesn't appear" on the cast device.
-    if let Some(stderr) = child.stderr.take() {
+    if let Some(stderr) = crate::child_pipe::take_stderr(&mut child) {
         tokio::spawn(async move {
             use tokio::io::AsyncBufReadExt;
             let mut reader = tokio::io::BufReader::new(stderr).lines();

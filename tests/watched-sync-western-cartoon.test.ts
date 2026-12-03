@@ -40,7 +40,10 @@ test("watched-to-Stremio sync gates on the id SCHEME, never fuzzy anime detectio
     !/isDetectedAnime/.test(episodeWatched),
     "stremio-episode-watched must not gate on isDetectedAnime",
   );
-  assert.match(episodeWatched, /if \(ANIME_ID\.test\(id\) \|\| meta\.type === "anime"\) return;/);
+  assert.match(
+    episodeWatched,
+    /if \(ANIME_ID\.test\(id\) \|\| meta\.type === "anime"\) return true;/,
+  );
 });
 
 test("detail-page watched reconciliation is unblocked for tt cartoons", () => {

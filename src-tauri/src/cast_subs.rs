@@ -6,19 +6,23 @@ use std::time::Duration;
 use uuid::Uuid;
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields))]
 pub struct CastSub {
+    #[cfg_attr(test, ts(type = r#""external" | "embedded""#))]
     pub kind: String,
     #[serde(default)]
     pub url: Option<String>,
     #[serde(default)]
     pub src_index: Option<u32>,
     #[serde(default)]
+    #[cfg_attr(test, ts(optional, type = r#""srt" | "ass" | "ssa" | "vtt""#))]
     pub format: Option<String>,
     #[serde(default)]
     pub off: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub struct CastSubStyle {
     #[serde(default = "default_font_size")]
     pub font_size: u32,
@@ -31,9 +35,11 @@ pub struct CastSubStyle {
     #[serde(default = "default_margin")]
     pub margin_y: u32,
     #[serde(default = "default_align")]
+    #[cfg_attr(test, ts(type = r#""left" | "center" | "right""#))]
     pub align_x: String,
     /// Draw the text on a translucent box instead of an outline.
     #[serde(default)]
+    #[cfg_attr(test, ts(optional = nullable))]
     pub background: bool,
 }
 
@@ -461,10 +467,13 @@ async fn shift_subtitle(input: &Path, seek_start: f64, delay: f64, dir: &Path) -
     if delay.abs() > 0.0005 {
         args.extend(["-itsoffset".into(), format!("{delay:.3}").into()]);
     }
+    args.extend(["-i".into(), input.into()]);
+    // An input -ss on a subtitle file snaps back to the cue before the target and delays every line; seek the output.
     if seek_start > 0.0 {
         args.extend(["-ss".into(), format!("{seek_start:.3}").into()]);
+        args.extend(["-output_ts_offset".into(), format!("-{seek_start:.3}").into()]);
     }
-    args.extend(["-i".into(), input.into(), "-c:s".into(), codec.into()]);
+    args.extend(["-c:s".into(), codec.into()]);
     run_ffmpeg(args, out, SUBTITLE_JOB_TIMEOUT).await
 }
 
@@ -537,5 +546,26 @@ mod encoding_tests {
         let boxed = build_force_style(&CastSubStyle { background: true, ..CastSubStyle::default() });
         assert!(boxed.contains("BorderStyle=3"));
         assert!(build_force_style(&CastSubStyle::default()).contains("BorderStyle=1"));
+    }
+
+    #[tokio::test]
+    async fn a_shifted_subtitle_keeps_each_line_at_its_own_time() {
+        if crate::transcode::locate_ffmpeg().is_none() {
+            eprintln!("ffmpeg not found; skipping the subtitle shift check");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("harbor-shift-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let input = dir.join("in.srt");
+        // The 18 s gap before the target is what an input seek snapped back across.
+        std::fs::write(&input, "1\n00:37:40,969 --> 00:37:43,790\nEarlier\n\n2\n00:38:06,429 --> 00:38:08,668\nTarget\n").unwrap();
+        let on_time = shift_subtitle(&input, 2279.36, 0.0, &dir).await.expect("shifted file");
+        let delayed = shift_subtitle(&input, 2279.36, 2.0, &dir).await.expect("delayed file");
+        let on_time = std::fs::read_to_string(on_time).unwrap();
+        let delayed = std::fs::read_to_string(delayed).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(on_time.contains("00:00:07,069 --> 00:00:09,308\nTarget"), "{on_time}");
+        assert!(!on_time.contains("Earlier"), "{on_time}");
+        assert!(delayed.contains("00:00:09,069 --> 00:00:11,308\nTarget"), "{delayed}");
     }
 }

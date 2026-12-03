@@ -254,12 +254,14 @@ pub(crate) fn locate_mpv() -> Option<PathBuf> {
     None
 }
 
+// The owner pid lets proc_guard::reap_orphans tell a live Harbor's helper from an orphan.
 fn shadow_pipe(session: &str) -> String {
+    let name = format!("harbor-thumbs-{}-{}", std::process::id(), session);
     if cfg!(windows) {
-        format!("\\\\.\\pipe\\harbor-thumbs-{}", session)
+        format!("\\\\.\\pipe\\{name}")
     } else {
         std::env::temp_dir()
-            .join(format!("harbor-thumbs-{}.sock", session))
+            .join(format!("{name}.sock"))
             .to_string_lossy()
             .into_owned()
     }
@@ -967,6 +969,7 @@ async fn spawn_shadow(
         format!("--input-ipc-server={}", pipe),
         format!("--user-agent={}", user_agent),
         "--no-config".into(),
+        "--media-controls=no".into(),
         "--no-audio".into(),
         "--no-sub".into(),
         "--vo=null".into(),
@@ -1194,11 +1197,21 @@ fn spawn_ipc(
 #[cfg(test)]
 mod cache_tests {
     use super::{
-        handle_line, ipc_request, next_bucket, send_ipc_message, should_cancel, timeline_buckets,
-        ThumbCache, ThumbsState, PREFETCH_MAX_ATTEMPTS,
+        handle_line, ipc_request, next_bucket, send_ipc_message, shadow_pipe, should_cancel,
+        timeline_buckets, ThumbCache, ThumbsState, PREFETCH_MAX_ATTEMPTS,
     };
+    use crate::proc_guard::{helper_owner, HelperOwner};
     use serde_json::json;
     use std::time::Duration;
+
+    #[test]
+    fn shadow_pipe_names_this_process_as_its_owner() {
+        let session = uuid::Uuid::new_v4().simple().to_string();
+        assert_eq!(
+            helper_owner(&format!("--input-ipc-server={}", shadow_pipe(&session))),
+            Some(HelperOwner::Pid(std::process::id()))
+        );
+    }
 
     #[tokio::test]
     async fn ipc_metadata_response_preserves_data_and_reports_errors() {

@@ -31,13 +31,64 @@ export function episodeVariantMatch(text: string, season: number | null, episode
 export function matchEpisodeFileIndex(names: string[], hint: EpisodeHint | undefined): number {
   if (!hint || hint.season == null || hint.episode == null) return -1;
   const re = episodeFileRegex(hint.season, hint.episode);
-  let anyMatch = -1;
   for (let i = 0; i < names.length; i++) {
     const name = names[i] ?? "";
+    if (!VIDEO_EXT_RE.test(name)) continue;
     const span = parseEpisodeSpan(name);
-    if (!(span ? episodeSpanContains(span, hint.season, hint.episode) : re.test(name))) continue;
-    if (VIDEO_EXT_RE.test(name)) return i;
-    if (anyMatch < 0) anyMatch = i;
+    if (span ? episodeSpanContains(span, hint.season, hint.episode) : re.test(name)) return i;
   }
-  return anyMatch;
+  return -1;
+}
+
+export type EpisodeFilePick<T> =
+  | { ok: true; file: T }
+  | { ok: false; code: "no-video-file" | "episode-unconfirmed" };
+
+export type EpisodeFileFields<T> = {
+  name: (file: T) => string;
+  size: (file: T) => number;
+  isVideo: (name: string) => boolean;
+};
+
+export function isSeriesHint(
+  hint: EpisodeHint | undefined,
+): hint is { season: number; episode: number } {
+  return hint != null && hint.season != null && hint.episode != null;
+}
+
+function namesOtherEpisode(name: string, season: number, episode: number): boolean {
+  const span = parseEpisodeSpan(name);
+  return span != null && !episodeSpanContains(span, season, episode);
+}
+
+export function pickEpisodeFile<T>(
+  files: T[],
+  fileIdx: number | undefined,
+  hint: EpisodeHint | undefined,
+  fields: EpisodeFileFields<T>,
+): EpisodeFilePick<T> {
+  if (files.length === 0) return { ok: false, code: "no-video-file" };
+  const series = isSeriesHint(hint);
+  const indexed = fileIdx != null ? files[fileIdx] : undefined;
+  if (indexed) {
+    const name = fields.name(indexed);
+    if (!series || (fields.isVideo(name) && matchEpisodeFileIndex([name], hint) === 0)) {
+      return { ok: true, file: indexed };
+    }
+  }
+  const videos = files.filter((f) => fields.isVideo(fields.name(f)));
+  const pool = videos.length > 0 ? videos : files;
+  const mi = matchEpisodeFileIndex(pool.map(fields.name), hint);
+  if (mi >= 0) return { ok: true, file: pool[mi] };
+  if (!isSeriesHint(hint)) {
+    return { ok: true, file: pool.slice().sort((a, b) => fields.size(b) - fields.size(a))[0] };
+  }
+  // Absolute-numbered and single-episode releases name no season, so a lone or indexed video naming no other episode still counts.
+  const plausible = (f: T) => {
+    const name = fields.name(f);
+    return fields.isVideo(name) && !namesOtherEpisode(name, hint.season, hint.episode);
+  };
+  if (indexed && plausible(indexed)) return { ok: true, file: indexed };
+  if (videos.length === 1 && plausible(videos[0])) return { ok: true, file: videos[0] };
+  return { ok: false, code: "episode-unconfirmed" };
 }

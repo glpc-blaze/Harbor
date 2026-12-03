@@ -1,6 +1,8 @@
 import { isNuvioProviderActive } from "@/lib/active-profile-id";
 import { persistCritical } from "./storage-recovery";
 import { purgeGameNotes } from "./games/game-notes";
+import { syncDurableStore } from "./durable-store";
+import { stremioSessionKey, writeStremioSession } from "./stremio-session";
 import {
   createContext,
   useCallback,
@@ -139,6 +141,10 @@ const PROFILE_KEY_PREFIXES = [
   "harbor.playback-history.v1.",
   "harbor.watchlist.v1.",
   "harbor.watchlist.aggregate.v1.",
+  "harbor.customlists.v1.",
+  "harbor.customlists.",
+  "harbor.mangalists.v1.",
+  "harbor.collections.",
   "harbor.installed-addons.",
   "harbor.addons.disabled.",
   "harbor.stremio.freshwatched.v1.",
@@ -151,6 +157,8 @@ function purgeProfileStorage(id: string): void {
     /* Keep the existing profile cleanup best-effort. */
   }
   try {
+    // Also drops the session's secrets.json mirror, so a later WebView wipe cannot bring it back.
+    writeStremioSession(id, null);
     for (const prefix of PROFILE_KEY_PREFIXES) localStorage.removeItem(`${prefix}${id}`);
     localStorage.removeItem(`harbor.games.search-history.v1:${encodeURIComponent(id)}`);
     localStorage.removeItem(`harbor.league.pool:${encodeURIComponent(id)}`);
@@ -162,6 +170,7 @@ function purgeProfileStorage(id: string): void {
   } catch {
     /* ignore */
   }
+  syncDurableStore();
 }
 
 /**
@@ -596,7 +605,7 @@ function migrateLegacyStremioAuth(profiles: Profile[]): void {
     if (localStorage.getItem("harbor.auth.migrated.v1")) return;
     const primary = profiles.find((p) => p.isPrimary) ?? profiles[0];
     const legacy = localStorage.getItem("harbor.auth");
-    if (primary && legacy && !localStorage.getItem(`harbor.auth.${primary.id}`)) {
+    if (primary && legacy && !localStorage.getItem(stremioSessionKey(primary.id))) {
       let valid = false;
       try {
         const parsed = JSON.parse(legacy) as { authKey?: unknown; user?: unknown };
@@ -604,7 +613,7 @@ function migrateLegacyStremioAuth(profiles: Profile[]): void {
       } catch {
         valid = false;
       }
-      if (valid) localStorage.setItem(`harbor.auth.${primary.id}`, legacy);
+      if (valid) writeStremioSession(primary.id, legacy);
     }
     localStorage.setItem("harbor.auth.migrated.v1", "1");
   } catch {

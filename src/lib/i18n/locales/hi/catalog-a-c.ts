@@ -1430,8 +1430,6 @@ const catalogAC: Record<string, string> = {
   Checking: "जाँच हो रही है",
   "Checking SVP installation...": "SVP इंस्टॉलेशन की जाँच हो रही है...",
   "Checking availability": "उपलब्धता जाँची जा रही है",
-  "Checking harborcommunity.site for a newer build.":
-    "नए बिल्ड के लिए harborcommunity.site की जाँच हो रही है।",
   "Checking plots, cast, and scenes": "कथानक, कलाकारों और दृश्यों की जाँच हो रही है",
   "Checking sources and audio": "स्रोतों और ऑडियो की जाँच हो रही है",
   "Checking the local SVP and VapourSynth installation...":

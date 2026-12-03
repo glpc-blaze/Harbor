@@ -10,6 +10,7 @@ import {
   Flame,
   Repeat2,
   RotateCcw,
+  Send,
   Sparkles,
   Star,
 } from "lucide-react";
@@ -21,6 +22,9 @@ const COLLECTION_ICON: Record<string, LucideIcon> = {
   "anime-expo": Sparkles,
   eisner: Award,
 };
+import { requestShareToDm } from "@/lib/social/share-dm";
+import { hasAnyMangaSource } from "@/lib/manga/sources";
+import { isPortableMangaId } from "@/lib/manga/portable-title";
 import { useT } from "@/lib/i18n";
 import { Poster } from "@/components/poster";
 import { mangaBackdrop } from "@/lib/manga/backdrop";
@@ -392,7 +396,7 @@ export function MangaDetail({
     () => chapters.filter((c) => c.language === selectedLang),
     [chapters, selectedLang],
   );
-  const muInfo = useMangaUpdates(detail?.title);
+  const muInfo = useMangaUpdates(detail?.title, isPortableMangaId(mangaId) ? mangaId : undefined);
   const coverage = useMemo(
     () => (muInfo ? coverageOf(muInfo, langFiltered) : null),
     [muInfo, langFiltered],
@@ -631,6 +635,25 @@ export function MangaDetail({
                     )}
                   />
                 )}
+                {detail && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      requestShareToDm({
+                        type: "title",
+                        mediaType: "manga",
+                        id: mangaId,
+                        title: detail.title,
+                        poster: detail.cover,
+                      })
+                    }
+                    title={t("Send to a friend")}
+                    aria-label={t("Send to a friend")}
+                    className="inline-flex h-12 items-center gap-2 rounded-full bg-white/[0.06] px-5 text-[14px] font-medium text-ink ring-1 ring-inset ring-edge-soft transition-colors hover:bg-white/[0.10]"
+                  >
+                    <Send size={17} /> {t("Send to a friend")}
+                  </button>
+                )}
                 <MangaAddToListButton
                   mangaId={mangaId}
                   title={detail?.title ?? ""}
@@ -661,6 +684,15 @@ export function MangaDetail({
                 )}
               </div>
 
+              {isPortableMangaId(mangaId) && !chaptersPending && chapters.length === 0 && (
+                <p role="status" className="text-sm text-ink-muted">
+                  {t(
+                    hasAnyMangaSource()
+                      ? "No matching chapters are available on your sources."
+                      : "Add a manga source to read chapters.",
+                  )}
+                </p>
+              )}
               {enriched.description && (
                 <div style={{ maxWidth: descMaxWidth }}>
                   <p

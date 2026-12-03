@@ -60,6 +60,7 @@ test("manga detail recommendations use the title source and retain routed result
     },
   };
   const { searchMangaForTitleSource } = load("src/lib/manga/api.ts", {
+    "./portable-title": { isPortableMangaId: () => false },
     "@/lib/storage-recovery": {},
     "./sources": {
       ensureMangaSources: async () => {},

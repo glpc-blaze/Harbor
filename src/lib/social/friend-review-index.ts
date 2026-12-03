@@ -51,6 +51,16 @@ export function useTitleHoverSummary(
   );
 }
 
+/** Publish lightweight bulk results into the same cache used by hover ratings. */
+export function rememberTitleHoverSummary(
+  mediaType: string,
+  itemKey: string,
+  summary: HoverRatingSummary,
+): void {
+  summaries.set(summaryKey(mediaType, itemKey), summary);
+  for (const listener of listeners) listener();
+}
+
 function marksFromRatings(ratings: TitleRating[], total: number): FriendReviewMark[] {
   return ratings.map((rating) => ({
     handle: rating.handle,
@@ -83,8 +93,7 @@ export function ensureMarksForTitle(
         friends: marksFromRatings(summary.friends, summary.friends.length),
         community: marksFromRatings(summary.recentRatings, summary.total),
       };
-      summaries.set(key, next);
-      for (const listener of listeners) listener();
+      rememberTitleHoverSummary(contentType, contentId, next);
       return next;
     })
     .catch(() => undefined)

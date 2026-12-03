@@ -3,6 +3,7 @@ import { isDetectedAnime } from "@/lib/anime-detect";
 import { pickEpisodeTitle } from "@/lib/providers/anizip";
 import { animeMappingByKitsu } from "@/lib/providers/anime-mapping";
 import { resolveAnimeIdentity } from "@/lib/streams/anime-identity";
+import { aniZipEntryEpisode } from "@/lib/streams/anime-identity-core";
 import { resolveTrackerAnimeEntry } from "@/lib/anime-tracker-entry";
 import type { PlayEpisode } from "@/lib/view";
 
@@ -75,7 +76,7 @@ export async function resolveCwAnimePlayEpisode(
   }
   if (!identity) return null;
   const az = await animeMappingByKitsu(identity.kitsuId).catch(() => null);
-  const azEp = az?.episodes?.[String(identity.number)];
+  const azEp = aniZipEntryEpisode(az, identity.number);
   return {
     season: query.season ?? 1,
     episode: saved ? identity.number : (query.episode ?? identity.number),

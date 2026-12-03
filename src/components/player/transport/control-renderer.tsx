@@ -57,6 +57,7 @@ import { SubtitleMenu } from "../subtitle-menu";
 import { AudioMenu } from "../audio-menu";
 import { DownloadButton } from "./download-button";
 import { Tooltip } from "./tooltip";
+import { withHotkey } from "./hotkey-label";
 import { BigButton } from "./big-button";
 import { DvrButton } from "./dvr-button";
 import { VolumeControl } from "./volume-control";
@@ -66,6 +67,7 @@ import { AspectMenu } from "./aspect-menu";
 import { Anime4kMenu } from "./anime4k-menu";
 import { ShaderMenu } from "./shader-menu";
 import { HdrToggleBigBtn } from "./hdr-toggle-btn";
+import { AutoSkipMenu } from "./skip-toggle-btn";
 import { RtxHdrToggleBigBtn } from "./rtx-hdr-toggle-btn";
 import { RtxVsrToggleBigBtn } from "./rtx-vsr-toggle-btn";
 import type { Anime4kChoice } from "@/views/player/hooks/use-anime4k";
@@ -77,6 +79,14 @@ import { TimeStart, TimeEnd } from "./time-display";
 import { WindowControlButtons } from "./window-control-buttons";
 import { IdentifySongButton } from "@/components/identify-song-button";
 import { TitleWordmark } from "./title-wordmark";
+import { ExtraControl, isExtraControl, type ExtraButtonStyle } from "./extra-controls";
+import type { PlayerExtras } from "./player-extras";
+
+const bigExtraButton: ExtraButtonStyle = ({ onClick, ariaLabel, active, disabled, children }) => (
+  <BigButton onClick={onClick} ariaLabel={ariaLabel} active={active} disabled={disabled}>
+    {children}
+  </BigButton>
+);
 
 export type ControlContext = {
   t?: (key: string, vars?: Record<string, string | number>) => string;
@@ -156,6 +166,7 @@ export type ControlContext = {
   setSpeedMenuOpen: (v: boolean) => void;
   setAspectMenuOpen: (v: boolean) => void;
   setChapterMenuOpen: (v: boolean) => void;
+  setExtraMenuOpen?: (v: boolean) => void;
   cropMode?: string;
   onCropMode?: (id: string) => void;
   setAnime4kMenuOpen: (v: boolean) => void;
@@ -163,10 +174,26 @@ export type ControlContext = {
   onAnime4kMode?: (id: string) => void;
   anime4kAvailable?: boolean;
   homeServerQualityControl?: ReactNode;
+  extras?: PlayerExtras;
 };
 
 export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNode {
   const t = ctx.t ?? translate;
+  if (isExtraControl(id)) {
+    if (ctx.tight) return null;
+    return (
+      <ExtraControl
+        id={id}
+        ctx={{
+          extras: ctx.extras,
+          editing: ctx.editing,
+          Button: bigExtraButton,
+          iconSize: 22,
+          onMenuOpenChange: ctx.setExtraMenuOpen,
+        }}
+      />
+    );
+  }
   const state = getControlState(id, ctx);
   const iconUrl = getCustomIcon(ctx.customIcons, id, state);
   if (
@@ -185,7 +212,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
       if (!ctx.onBack) return null;
       const isMpv = ctx.engine === "mpv";
       return (
-        <Tooltip label={t("Back")} side="bottom">
+        <Tooltip label={withHotkey(t("Back"), "playerClose")} side="bottom">
           <ThreeLiquidGlassSurface
             radius="9999px"
             shaderRadius={0.48}
@@ -408,7 +435,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
       const sizeClass = ctx.tight ? "h-12 w-12" : ctx.compact ? "h-14 w-14" : "h-16 w-16";
       const iconSize = ctx.tight ? 28 : ctx.compact ? 32 : 36;
       return (
-        <Tooltip label={ctx.playing ? t("Pause") : t("Play")}>
+        <Tooltip label={withHotkey(ctx.playing ? t("Pause") : t("Play"), "playerPlayPause")}>
           <div
             className={`shrink-0 rounded-full ${sizeClass} transition-opacity duration-300 ${
               ctx.active ? "opacity-100" : "opacity-0"
@@ -464,7 +491,11 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
         <BigButton
           onClick={ctx.onPickAnother}
           ariaLabel={ctx.isLiveChannel ? t("TV Guide") : t("Switch stream")}
-          tooltip={ctx.isLiveChannel ? t("TV Guide") : t("Switch stream")}
+          tooltip={
+            ctx.isLiveChannel
+              ? withHotkey(t("TV Guide"), "playerTvGuide")
+              : withHotkey(t("Switch stream"), "playerStreamSwitcher")
+          }
         >
           {ctx.isLiveChannel ? (
             <NavGlyph name="guide" className="h-[22px] w-[22px]" />
@@ -585,6 +616,10 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
       if (ctx.tight || ctx.engine === "html5") return null;
       return <HdrToggleBigBtn />;
     }
+    case "skip-toggle": {
+      if (ctx.tight || ctx.isLiveChannel) return null;
+      return <AutoSkipMenu onOpenChange={ctx.setAnime4kMenuOpen} iconUrl={iconUrl} />;
+    }
     case "rtx-hdr-toggle": {
       if (ctx.tight || ctx.engine === "html5") return null;
       return <RtxHdrToggleBigBtn meta={ctx.meta} iconUrl={iconUrl} />;
@@ -622,7 +657,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
         <BigButton
           onClick={ctx.onScreenshot}
           ariaLabel={t("Screenshot")}
-          tooltip={t("Screenshot")}
+          tooltip={withHotkey(t("Screenshot"), "playerScreenshot")}
           iconUrl={iconUrl}
         >
           <Camera size={24} strokeWidth={1.9} />
@@ -639,7 +674,7 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
         <BigButton
           onClick={ctx.onPiP}
           ariaLabel={t("Picture in Picture")}
-          tooltip={t("Picture in Picture")}
+          tooltip={withHotkey(t("Picture in Picture"), "playerPip")}
         >
           <PictureInPicture2 size={22} strokeWidth={1.9} />
         </BigButton>
@@ -654,7 +689,10 @@ export function renderControl(id: PlayerControlId, ctx: ControlContext): ReactNo
         <BigButton
           onClick={ctx.onFullscreen}
           ariaLabel={t("Fullscreen")}
-          tooltip={ctx.fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
+          tooltip={withHotkey(
+            ctx.fullscreen ? t("Exit fullscreen") : t("Fullscreen"),
+            "playerFullscreen",
+          )}
         >
           {ctx.fullscreen ? (
             <Minimize size={22} strokeWidth={1.9} />

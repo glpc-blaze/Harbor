@@ -27,6 +27,7 @@ export function useAnimeProgressMap({
   entryMalWatched,
   entryAnilistBySource,
   entryMalBySource,
+  simklBySource,
   mwVersion,
   settings,
 }: {
@@ -43,6 +44,8 @@ export function useAnimeProgressMap({
   entryMalWatched?: Set<string>;
   entryAnilistBySource?: ReadonlyMap<string, Set<string>>;
   entryMalBySource?: ReadonlyMap<string, Set<string>>;
+  /** Simkl watched keys per source entry; "" holds the page's own rows. */
+  simklBySource?: ReadonlyMap<string, Set<string>>;
   mwVersion: number;
   settings: Parameters<typeof spoilerMaskFor>[0] &
     Pick<Settings, "animeWatchedThreshold" | "nonAnimeWatchedThreshold">;
@@ -84,7 +87,7 @@ export function useAnimeProgressMap({
           : isEntry
             ? entryAnilistWatched
             : entryAnilistBySource?.get(ep.sourceMetaId ?? ""),
-        undefined,
+        simklBySource?.get(ep.sourceMetaId ?? ""),
         isCurrent
           ? malWatched
           : isEntry
@@ -112,7 +115,7 @@ export function useAnimeProgressMap({
           traktWatched,
           undefined,
           anilistWatched,
-          undefined,
+          simklBySource?.get(""),
           malWatched,
           ep.imdbSeason,
           ep.imdbEpisode,
@@ -139,6 +142,7 @@ export function useAnimeProgressMap({
     entryMalWatched,
     entryAnilistBySource,
     entryMalBySource,
+    simklBySource,
     mwVersion,
     watchedThresholdValue,
   ]);

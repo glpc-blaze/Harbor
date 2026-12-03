@@ -21,6 +21,18 @@ test("unrelated rerenders cannot replace the live clock with a stale snapshot be
   assert.equal(h.writes.at(-1)?.[1], 605000);
 });
 
+test("playback history uses the raw season the picker reads, not the IMDb-mapped one", () => {
+  const h = resumeAutosaveHarness();
+  const p = playbackParams();
+  p.src.streamRef = { infoHash: "mapped", addonId: "aiostreams" };
+  p.src.episode = { ...p.src.episode, imdbSeason: 3 };
+  h.render(p);
+  h.render({ ...p, snap: { ...p.snap, status: "playing", positionSec: 300, durationSec: 3600 } });
+  h.clock(300);
+  h.tick();
+  assert.deepEqual(h.history.at(-1)?.slice(2), [1, 1]);
+});
+
 test("seeking backwards saves the actual new position instead of the furthest position", () => {
   const h = resumeAutosaveHarness();
   const p = playbackParams();
@@ -180,6 +192,28 @@ test("normal completion still records the watched episode and clears its resume 
   assert.deepEqual(h.watched[0], ["tt100", 1, 1, true]);
   assert.deepEqual(h.cleared[0], ["tt100", 1, 1, "fixture"]);
   assert.equal(h.synced[0]?.[1], "tt100");
+});
+
+test("a failed Stremio watched push retries after the episode is already marked locally", async () => {
+  const h = resumeAutosaveHarness();
+  const results = [false, true];
+  h.setStremioPush(() => results.shift() ?? true);
+  let p = playbackParams();
+  h.render(p);
+  p = { ...p, snap: { ...p.snap, status: "playing", positionSec: 3500, durationSec: 3600 } };
+  h.render(p);
+  h.clock(3500);
+  h.tick();
+  assert.equal(h.synced.length, 1);
+  await new Promise((r) => setTimeout(r, 0));
+  h.clock(3510);
+  h.tick();
+  assert.equal(h.watched.length, 1, "the local mark is written once");
+  assert.equal(h.synced.length, 2, "the failed push is retried");
+  await new Promise((r) => setTimeout(r, 0));
+  h.clock(3520);
+  h.tick();
+  assert.equal(h.synced.length, 2, "a landed push is not repeated");
 });
 
 test("loading with stale telemetry cannot save progress for an episode that never starts", () => {

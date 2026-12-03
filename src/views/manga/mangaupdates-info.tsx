@@ -1,3 +1,4 @@
+import { portableMangaInfo } from "@/lib/manga/portable-title";
 import { useEffect, useState, type ReactNode } from "react";
 import mangaUpdatesLogo from "@/assets/mangaupdates.png";
 import { ChevronDown, ExternalLink, Loader2, Star } from "lucide-react";
@@ -73,13 +74,13 @@ export function enrichManga(detail: MangaSummary | null, info: MangaUpdatesInfo 
   };
 }
 
-export function useMangaUpdates(title?: string): MangaUpdatesInfo | null {
+export function useMangaUpdates(title?: string, portableId?: string): MangaUpdatesInfo | null {
   const [info, setInfo] = useState<MangaUpdatesInfo | null>(null);
   useEffect(() => {
     setInfo(null);
     if (!title) return;
     let cancelled = false;
-    void mangaUpdatesFor(title)
+    void (portableId ? portableMangaInfo(portableId) : mangaUpdatesFor(title))
       .then((res) => {
         if (!cancelled) setInfo(res);
       })
@@ -87,7 +88,7 @@ export function useMangaUpdates(title?: string): MangaUpdatesInfo | null {
     return () => {
       cancelled = true;
     };
-  }, [title]);
+  }, [title, portableId]);
   return info;
 }
 

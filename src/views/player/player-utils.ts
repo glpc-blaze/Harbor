@@ -1,6 +1,7 @@
 import { createHtml5Bridge } from "@/lib/player/html5";
 import { createMpvBridge, probeMpv, type MpvRect } from "@/lib/player/mpv";
 import { createExternalMpvBridge, type ExternalMpvOptions } from "@/lib/player/external-mpv";
+import type { MpvDiskCache } from "@/lib/player/disk-cache";
 import type { PlayerBridge } from "@/lib/player/bridge";
 import type { MonitorInfo } from "@/lib/monitors";
 import { isLinuxDesktop, isMacDesktop, isWindowsDesktop } from "@/lib/platform";
@@ -69,6 +70,7 @@ export async function pickBridge(
     renderer?: "gpu-next" | "gpu";
     forceYuv420p?: boolean;
     extraOptions?: string;
+    diskCache?: MpvDiskCache | null;
     separateDisplay?: MonitorInfo | null;
     separateCoverTaskbar?: boolean;
     getEmbedRect?: () => Promise<MpvRect | null> | MpvRect | null;

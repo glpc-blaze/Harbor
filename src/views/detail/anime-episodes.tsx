@@ -57,6 +57,7 @@ import { AnimeAiBar } from "./anime-episodes/anime-ai-bar";
 import { useAnimeAiSearch } from "./anime-episodes/use-anime-ai-search";
 import { useAnimeProgressMap } from "./anime-episodes/use-anime-progress-map";
 import { useEntryTrackerWatched } from "./anime-episodes/use-entry-tracker-watched";
+import { useSimklAnimeWatched } from "./anime-episodes/use-simkl-anime-watched";
 import { useAnimePreferredSeason } from "./anime-episodes/use-anime-preferred-season";
 import { useAnimeTvdbPanel } from "./anime-episodes/use-anime-tvdb-panel";
 import { animeUpToEpisodeSlice } from "./anime-episodes/up-to-episodes";
@@ -86,6 +87,8 @@ import {
 } from "@/lib/providers/anime-episode-enrich";
 import { useEntryEpisodeRatings } from "./use-episode-imdb-ratings";
 import { TvdbOrderPanel } from "./series-episodes/tvdb-order-panel";
+import { SeasonStepper, pickerStepKeys } from "./season-stepper";
+import { useEpisodeAutoScroll, type AutoScrollTarget } from "./use-episode-auto-scroll";
 import { SeasonExplorer } from "./season-explorer";
 import { useSeasonExplorerView } from "./use-season-explorer";
 import { kitsuSearchAnime, parseKitsuId } from "@/lib/providers/kitsu";
@@ -718,6 +721,11 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     return changed ? out : filled;
   }, [baseDisplay, proxyImages, franchiseEpisodes, artwork, unairedIds, soloEntry]);
   const multiEntryWatched = useEntryTrackerWatched(displayEpisodes);
+  const simklBySource = useSimklAnimeWatched(
+    displayEpisodes,
+    [trackId, meta.id].find((id) => id && /^(kitsu|mal|anilist|anidb):\d+$/.test(id)) ?? null,
+    imdbId ?? (meta.id.startsWith("tt") ? meta.id : null),
+  );
   const displaySourceId = useMemo(() => {
     const ids = new Set<string>();
     for (const e of displayEpisodes) if (e.sourceMetaId != null) ids.add(e.sourceMetaId);
@@ -843,6 +851,7 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     entryMalWatched,
     entryAnilistBySource: multiEntryWatched.anilist,
     entryMalBySource: multiEntryWatched.mal,
+    simklBySource,
     mwVersion,
     settings,
   });
@@ -944,9 +953,51 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
     return () => io.disconnect();
   }, [showSentinel, grow, scrollRef]);
 
+  const isOneOff = meta.type === "movie" || episodes.length <= 1;
+  const autoScrollTarget = useMemo<AutoScrollTarget>(
+    () =>
+      nextUpNum == null
+        ? null
+        : { episode: nextUpNum, id: nextUpId, first: orderedEpisodes[0]?.id === nextUpId },
+    [nextUpNum, nextUpId, orderedEpisodes],
+  );
+  const markPicked = useEpisodeAutoScroll({
+    scrollRef,
+    scopeKey: meta.id,
+    seasonKey: `${activeEntryId}:${tvdbPanel.panel?.activeKey ?? order?.activeKey ?? ""}`,
+    target: autoScrollTarget,
+    ready: !isOneOff && displayEpisodes.length > 0 && !(tvdbPanel.active && !tvdbPanel.panel),
+    beforeScroll: reveal,
+  });
+  const pickSeason = useCallback(
+    (key: string) => {
+      markPicked();
+      onPickerSelect(key);
+    },
+    [markPicked, onPickerSelect],
+  );
+  const pickTvdbSeason = useCallback(
+    (key: string) => {
+      markPicked();
+      onTvdbSelect(key);
+    },
+    [markPicked, onTvdbSelect],
+  );
+  const pickEntry = useCallback(
+    (entryId: string) => {
+      markPicked();
+      onSelectEntry(entryId);
+    },
+    [markPicked, onSelectEntry],
+  );
+  const franchiseStepKeys = useMemo(
+    () => pickerFranchise.filter((f) => !isFranchiseExtra(f)).map((f) => f.meta.id),
+    [pickerFranchise],
+  );
+
   const didJumpRef = useRef("");
   useEffect(() => {
-    if (order || tvdbPanel.panel) return;
+    if (settings.episodeAutoScroll || order || tvdbPanel.panel) return;
     if (nextUpNum == null || didJumpRef.current === meta.id) return;
     const idx = episodes.findIndex((ep) => ep.id === nextUpId);
     if (idx < 12) return;
@@ -958,9 +1009,8 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
       center: true,
       epId: nextUpId,
     });
-  }, [nextUpNum, nextUpId, episodes, meta.id, reveal, scrollRef]);
+  }, [settings.episodeAutoScroll, nextUpNum, nextUpId, episodes, meta.id, reveal, scrollRef]);
 
-  const isOneOff = meta.type === "movie" || episodes.length <= 1;
   const downloadEpisodes = useMemo(
     () =>
       displayEpisodes.map((e) => ({
@@ -1035,7 +1085,7 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
           data={explorer}
           background={meta.background}
           activeKey={tvdbPanel.panel?.activeKey ?? franchiseActiveKey ?? explorerPicker.activeKey}
-          onSelect={tvdbPanel.panel ? onTvdbSelect : onPickerSelect}
+          onSelect={tvdbPanel.panel ? pickTvdbSeason : pickSeason}
         />
       )}
       <div data-scroll-anchor="detail-episodes" className="flex flex-col gap-4">
@@ -1096,30 +1146,48 @@ export const AnimeEpisodes = memo(function AnimeEpisodes({
                 />
               ) : null
             ) : tvdbPanel.panel ? (
-              <TvdbOrderPanel
-                items={explorer.items}
+              <SeasonStepper
+                keys={pickerStepKeys(tvdbPanel.panel.items)}
                 activeKey={tvdbPanel.panel.activeKey}
-                onSelect={onTvdbSelect}
-                orderTypes={tvdbPanel.panel.orderTypes}
-                activeType={tvdbPanel.panel.activeType}
-                onSelectType={(v) =>
-                  update({ tvdbSeasonType: v as typeof settings.tvdbSeasonType })
-                }
-              />
+                onSelect={pickTvdbSeason}
+              >
+                <TvdbOrderPanel
+                  items={explorer.items}
+                  activeKey={tvdbPanel.panel.activeKey}
+                  onSelect={pickTvdbSeason}
+                  orderTypes={tvdbPanel.panel.orderTypes}
+                  activeType={tvdbPanel.panel.activeType}
+                  onSelectType={(v) =>
+                    update({ tvdbSeasonType: v as typeof settings.tvdbSeasonType })
+                  }
+                />
+              </SeasonStepper>
             ) : tvdbPanel.active ? (
               <div aria-hidden className="h-10 w-44 animate-pulse rounded-full bg-white/[0.06]" />
             ) : effectiveOrder ? (
-              <SeasonArcPicker
-                items={explorer.items}
+              <SeasonStepper
+                keys={pickerStepKeys(pickerItems)}
                 activeKey={franchiseActiveKey ?? effectiveOrder.activeKey}
-                onSelect={onPickerSelect}
-              />
+                onSelect={pickSeason}
+              >
+                <SeasonArcPicker
+                  items={explorer.items}
+                  activeKey={franchiseActiveKey ?? effectiveOrder.activeKey}
+                  onSelect={pickSeason}
+                />
+              </SeasonStepper>
             ) : franchise.length > 1 ? (
-              <AnimeSeasonPicker
-                franchise={pickerFranchise}
-                activeEntryId={activeEntryId}
-                onSelectEntry={onSelectEntry}
-              />
+              <SeasonStepper
+                keys={franchiseStepKeys}
+                activeKey={activeEntryId}
+                onSelect={pickEntry}
+              >
+                <AnimeSeasonPicker
+                  franchise={pickerFranchise}
+                  activeEntryId={activeEntryId}
+                  onSelectEntry={pickEntry}
+                />
+              </SeasonStepper>
             ) : null}
           </div>
         </div>

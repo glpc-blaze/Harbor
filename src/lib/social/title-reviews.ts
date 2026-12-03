@@ -20,7 +20,7 @@ import {
   tmdbFromImdbCached,
   tmdbImdbCached,
 } from "@/lib/providers/tmdb/tmdb-imdb-resolve";
-import { loadStoredSettings } from "@/lib/settings/load";
+import { getTmdbKey } from "@/lib/settings/tmdb-key";
 import { meta as cinemetaMeta } from "@/lib/cinemeta";
 
 /**
@@ -76,7 +76,7 @@ function ratingFromHub(item: HubReview): TitleRating | null {
 async function resolveTitleIdentity(target: TitleRef): Promise<void> {
   if (target.mediaType !== "movie" && target.mediaType !== "series") return;
   try {
-    const key = loadStoredSettings().tmdbKey;
+    const key = getTmdbKey();
     if (key && target.itemKey.startsWith("tmdb:")) {
       await tmdbImdbId(key, target.itemKey);
     } else if (key && /^tt\d+$/.test(target.itemKey)) {

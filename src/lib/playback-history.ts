@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { durableSetItem, syncDurableStore } from "./durable-store";
 import type { AddonProgress } from "./streams/addons";
 import type { PlayerSrc } from "./view";
 import type { PlaybackAudioChoice } from "./player/audio-choice";
@@ -253,6 +254,7 @@ function migrateLegacy(): void {
     const perKey = STORAGE_KEY_PREFIX + pid;
     if (!localStorage.getItem(perKey)) localStorage.setItem(perKey, legacy);
     localStorage.removeItem(LEGACY_STORAGE_KEY);
+    syncDurableStore();
   } catch {
     /* noop */
   }
@@ -411,7 +413,7 @@ function readAll(includeExpired = false): Record<string, PlaybackEntry> {
     }
     if (scrubbed) {
       try {
-        localStorage.setItem(storeKey(), JSON.stringify(fresh));
+        durableSetItem(storeKey(), JSON.stringify(fresh));
       } catch {
         // Reads remain safe when storage is unavailable; a later read can retry.
       }
@@ -456,7 +458,7 @@ function writeAll(map: Record<string, PlaybackEntry>): void {
       const sorted = Object.entries(map).sort((a, b) => b[1].savedAt - a[1].savedAt);
       map = Object.fromEntries(sorted.slice(0, MAX_ENTRIES));
     }
-    localStorage.setItem(storeKey(), JSON.stringify(persistableEntries(map)));
+    durableSetItem(storeKey(), JSON.stringify(persistableEntries(map)));
   } catch {
     // A failed replacement must leave the last persisted source/session intact.
     return;
@@ -555,7 +557,7 @@ export function recordActualPlayback(playback: ActualPlayback): boolean {
   };
   const entries = Object.entries(next).sort((a, b) => b[1].savedAt - a[1].savedAt);
   try {
-    localStorage.setItem(
+    durableSetItem(
       storeKey(),
       JSON.stringify(persistableEntries(Object.fromEntries(entries.slice(0, MAX_ENTRIES)))),
     );
@@ -841,7 +843,7 @@ export function cacheActualPlaybackSubtitle(
     },
   };
   try {
-    localStorage.setItem(storeKey(), JSON.stringify(persistableEntries(all)));
+    durableSetItem(storeKey(), JSON.stringify(persistableEntries(all)));
   } catch {
     return false;
   }

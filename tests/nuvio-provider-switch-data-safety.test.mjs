@@ -130,6 +130,10 @@ test("Stremio CW sanitation removes only Nuvio-origin cards", () => {
         isNuvioProviderActive: () => false,
         getNuvioActiveSlot: () => 1,
       },
+      "./durable-store": {
+        durableSetItem: (key, value) => data.set(key, String(value)),
+        syncDurableStore: () => {},
+      },
     },
     storageFrom(data),
   );

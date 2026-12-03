@@ -461,8 +461,6 @@ const settings: Record<string, string> = {
   "Check the spelling or try a shorter search.":
     "Yazımı kontrol edin veya daha kısa bir arama yapmayı deneyin.",
   "Check your connection and try again.": "Bağlantınızı kontrol edip tekrar deneyin.",
-  "Checking harborcommunity.site for a newer build.":
-    "Daha yeni bir derleme için harborcommunity.site kontrol ediliyor.",
   "Checking plots, cast, and scenes": "Konular, oyuncular ve sahneler inceleniyor",
   "Checking sources and audio": "Kaynaklar ve ses kontrol ediliyor",
   "Checking with TMDB…": "TMDB ile kontrol ediliyor…",
@@ -1213,8 +1211,6 @@ const settings: Record<string, string> = {
     "Harbor birkaç saatte bir otomatik olarak kontrol eder.",
   "Harbor checks harborcommunity.site for new versions and installs them in place.":
     "Harbor yeni sürümleri harborcommunity.site üzerinden kontrol eder ve mevcut kurulumun üzerine yükler.",
-  "Harbor checks harborcommunity.site for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
-    "Harbor, harborcommunity.site üzerinden yeni sürümleri kontrol eder ve mevcut kurulumun üzerine yükler. Siz onaylamadan hiçbir şey yüklenmez ve reddettiğiniz bir güncelleme için bir daha bildirim almazsınız.",
   "Harbor couldn't analyze the audio for this source. Try again or adjust it manually.":
     "Harbor bu kaynağın sesini analiz edemedi. Tekrar deneyin veya elle ayarlayın.",
   "Harbor couldn't find a reliable timing correction for this subtitle.":

@@ -227,6 +227,7 @@ export function markMovieWatchedStremio(
   }));
 }
 
+/** Resolves `null` when the title is skipped on purpose, otherwise whether the write landed. */
 export async function setEpisodesWatchedStremio(
   authKey: string,
   meta: Meta,
@@ -234,13 +235,13 @@ export async function setEpisodesWatchedStremio(
   videos: CinemetaVideo[] | undefined,
   localWatched: Set<string>,
   localUnwatched: Set<string>,
-): Promise<boolean> {
-  if (isNuvioProviderActive()) return false;
-  if (ANIME_ID.test(meta.id) || meta.type === "anime") return false;
+): Promise<boolean | null> {
+  if (isNuvioProviderActive()) return null;
+  if (ANIME_ID.test(meta.id) || meta.type === "anime") return null;
   if (/^tt\d+$/.test(meta.id) && !isDetectedAnime(meta.id)) {
     await detectAnimeForCw([{ _id: meta.id, type: "series" }]);
   }
-  if (isDetectedAnime(meta.id)) return false;
+  if (isDetectedAnime(meta.id)) return null;
   return putWithState(authKey, meta, canonicalId, async (base) => {
     const server = await decodeWatchedEpisodes(base?.state?.watched, videos, true);
     const merged = new Set(server);

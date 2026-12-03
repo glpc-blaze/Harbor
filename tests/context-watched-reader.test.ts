@@ -535,6 +535,12 @@ test("strict anime entry readers reject missing content and accept verified abse
         if (name === "./session")
           return { getSession: () => null, subscribeSession: () => () => {} };
         if (name === "@/lib/active-profile-id") return { activeProfileId: () => "test" };
+        if (name === "@/lib/safe-fetch")
+          return {
+            safeFetch: async () => {
+              throw new Error("unexpected live request");
+            },
+          };
         throw new Error(`Unexpected tracker dependency: ${name}`);
       },
       module,

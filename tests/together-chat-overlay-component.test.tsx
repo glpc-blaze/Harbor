@@ -11,6 +11,7 @@ import * as icons from "lucide-react";
 import * as messagesLib from "../src/lib/together/chat-overlay-messages.ts";
 import * as colors from "../src/lib/together/colors.ts";
 import * as dismiss from "../src/lib/together/chat-history-dismiss.ts";
+import * as hotkeys from "../src/lib/hotkeys.ts";
 
 type Msg = { from: string; name: string; text: string; at: number };
 
@@ -46,6 +47,7 @@ function setup(keepHistoryOpen: boolean, messages: Msg[], forceVisible = false) 
     "@/lib/together/colors": colors,
     "@/lib/together/chat-overlay-messages": messagesLib,
     "@/lib/together/chat-history-dismiss": dismiss,
+    "@/lib/hotkeys": hotkeys,
     "@/lib/together/use-self-identity": {
       useSelfIdentity: () => ({ avatar: null, color: null }),
     },

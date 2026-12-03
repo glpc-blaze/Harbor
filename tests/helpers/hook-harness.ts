@@ -33,10 +33,16 @@ export function hookHarness(
         },
       ];
     },
+    useCallback(callback: any) {
+      return callback;
+    },
     useMemo(create: () => any, deps: any[]) {
       const i = mi++;
       if (!memos[i] || !same(memos[i].deps, deps)) memos[i] = { deps, value: create() };
       return memos[i].value;
+    },
+    useCallback(fn: any, deps: any[]) {
+      return react.useMemo(() => fn, deps);
     },
     useEffect(run: () => any, deps: any[]) {
       const i = ei++;

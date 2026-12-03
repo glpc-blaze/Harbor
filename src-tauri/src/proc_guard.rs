@@ -55,32 +55,65 @@ pub fn reap_orphans() {
     reap_platform();
 }
 
-/// IPC pipe-name markers of the mpv helpers Harbor starts for thumbnails and multiview.
-/// The Unix path below hands the same two markers to pkill.
-#[cfg(any(windows, test))]
-const HELPER_SIGNATURES: [&str; 2] = ["harbor-thumbs-", "harbor-mv-"];
+/// IPC pipe-name marker of the thumbnail helper: `harbor-thumbs-<owner pid>-<session>`.
+const THUMBS_PIPE_PREFIX: &str = "harbor-thumbs-";
+/// IPC pipe-name marker of a multiview helper: `harbor-mv-<slot>-<owner pid>`.
+const MULTIVIEW_PIPE_PREFIX: &str = "harbor-mv-";
 
-#[cfg(any(windows, test))]
+/// Who started an mpv helper, as read from its IPC pipe name.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum HelperOwner {
+    Pid(u32),
+    /// No owner pid in the name, which only a Harbor without pid-scoped names writes.
+    Unknown,
+}
+
+fn leading_number(text: &str) -> Option<(u32, &str)> {
+    let end = text
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(text.len());
+    Some((text[..end].parse().ok()?, &text[end..]))
+}
+
+/// The owner of the helper this command-line argument names, or `None` for no Harbor helper pipe.
+pub(crate) fn helper_owner(arg: &str) -> Option<HelperOwner> {
+    let arg = arg.to_ascii_lowercase();
+    let owner = match arg.find(THUMBS_PIPE_PREFIX) {
+        Some(at) => leading_number(&arg[at + THUMBS_PIPE_PREFIX.len()..])
+            .filter(|(_, rest)| rest.starts_with('-'))
+            .map(|(pid, _)| pid),
+        None => {
+            let at = arg.find(MULTIVIEW_PIPE_PREFIX)?;
+            leading_number(&arg[at + MULTIVIEW_PIPE_PREFIX.len()..])
+                .and_then(|(_, rest)| rest.strip_prefix('-'))
+                .and_then(leading_number)
+                .map(|(pid, _)| pid)
+        }
+    };
+    Some(owner.map_or(HelperOwner::Unknown, HelperOwner::Pid))
+}
+
 fn is_mpv_image(name: &std::ffi::OsStr) -> bool {
     name.to_string_lossy()
         .to_ascii_lowercase()
         .starts_with("mpv")
 }
 
-#[cfg(any(windows, test))]
-fn is_helper_command_line(args: &[std::ffi::OsString]) -> bool {
-    args.iter().any(|arg| {
-        let arg = arg.to_string_lossy().to_ascii_lowercase();
-        HELPER_SIGNATURES
-            .iter()
-            .any(|signature| arg.contains(signature))
-    })
+fn command_line_owner(args: &[std::ffi::OsString]) -> Option<HelperOwner> {
+    args.iter()
+        .find_map(|arg| helper_owner(&arg.to_string_lossy()))
 }
 
-// Runs on the setup thread before the window can appear, so it must not start a helper
-// process. Image names come from a process snapshot, which opens nothing. sysinfo opens
-// every process it is asked about, so it is asked only about the ones named mpv*, and
-// only to read their command line.
+/// Orphaned once the owner exited; a live owner pid keeps the helper even if that pid was reused.
+fn should_reap(owner: Option<HelperOwner>, is_alive: impl Fn(u32) -> bool) -> bool {
+    match owner {
+        None => false,
+        Some(HelperOwner::Unknown) => true,
+        Some(HelperOwner::Pid(pid)) => !is_alive(pid),
+    }
+}
+
+// Setup thread, before the window: start no process. Snapshots open none; sysinfo reads only mpv* command lines.
 #[cfg(windows)]
 fn reap_platform() {
     use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
@@ -91,6 +124,7 @@ fn reap_platform() {
     if candidates.is_empty() {
         return;
     }
+    let running: std::collections::HashSet<u32> = win::process_ids(|_| true).into_iter().collect();
     let mut system = System::new();
     system.refresh_processes_specifics(
         ProcessesToUpdate::Some(&candidates),
@@ -99,10 +133,11 @@ fn reap_platform() {
     );
     for pid in candidates {
         // The name is checked again: this is sysinfo's own, later look at the process.
-        let orphaned = system.process(pid).is_some_and(|process| {
-            is_mpv_image(process.name()) && is_helper_command_line(process.cmd())
-        });
-        if orphaned {
+        let owner = system
+            .process(pid)
+            .filter(|process| is_mpv_image(process.name()))
+            .and_then(|process| command_line_owner(process.cmd()));
+        if should_reap(owner, |owner| running.contains(&owner)) {
             win::terminate(pid.as_u32());
         }
     }
@@ -110,15 +145,32 @@ fn reap_platform() {
 
 #[cfg(not(windows))]
 fn reap_platform() {
-    for signature in ["harbor-thumbs-", "harbor-mv-"] {
-        let _ = std::process::Command::new("pkill")
-            .args(["-9", "-f", signature])
-            .output();
+    use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+    let mut system = System::new();
+    // Without tasks: on Linux sysinfo would otherwise list every thread as a process.
+    system.refresh_processes_specifics(
+        ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing()
+            .without_tasks()
+            .with_cmd(UpdateKind::Always),
+    );
+    for process in system.processes().values() {
+        let owner = if is_mpv_image(process.name()) {
+            command_line_owner(process.cmd())
+        } else {
+            None
+        };
+        if should_reap(owner, |owner| {
+            system.process(Pid::from_u32(owner)).is_some()
+        }) {
+            process.kill();
+        }
     }
 }
 
 #[cfg(windows)]
-mod win {
+pub(crate) mod win {
     use std::sync::OnceLock;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
@@ -217,11 +269,15 @@ mod win {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_helper_command_line, is_mpv_image};
+    use super::{command_line_owner, helper_owner, is_mpv_image, should_reap, HelperOwner};
     use std::ffi::{OsStr, OsString};
 
     fn args(list: &[&str]) -> Vec<OsString> {
         list.iter().map(OsString::from).collect()
+    }
+
+    fn reaped(arg: &str, alive: &[u32]) -> bool {
+        should_reap(helper_owner(arg), |pid| alive.contains(&pid))
     }
 
     #[test]
@@ -235,23 +291,83 @@ mod tests {
     }
 
     #[test]
-    fn only_harbor_helper_pipes_mark_an_orphan() {
-        assert!(is_helper_command_line(&args(&[
-            "mpv.exe",
+    fn helper_pipe_names_yield_their_owner_pid() {
+        assert_eq!(
+            helper_owner(r"--input-ipc-server=\\.\pipe\harbor-thumbs-4242-0123abcd"),
+            Some(HelperOwner::Pid(4242))
+        );
+        assert_eq!(
+            helper_owner("--input-ipc-server=/tmp/harbor-thumbs-77-9f9f.sock"),
+            Some(HelperOwner::Pid(77))
+        );
+        assert_eq!(
+            helper_owner(r"--input-ipc-server=\\.\pipe\HARBOR-MV-3-4242"),
+            Some(HelperOwner::Pid(4242))
+        );
+        assert_eq!(
+            helper_owner("--input-ipc-server=/tmp/harbor-mv-0-77.sock"),
+            Some(HelperOwner::Pid(77))
+        );
+    }
+
+    #[test]
+    fn old_helper_pipe_names_have_no_owner() {
+        // A uuid session can start with digits, so only digits followed by `-` count as a pid.
+        for arg in [
             r"--input-ipc-server=\\.\pipe\harbor-thumbs-1a2b",
-            "--vo=null",
-        ])));
-        assert!(is_helper_command_line(&args(&[
-            "mpv.exe",
-            r"--input-ipc-server=\\.\pipe\HARBOR-MV-7",
-        ])));
-        // The user's own external player and unrelated mpv instances must survive.
-        assert!(!is_helper_command_line(&args(&[
-            "mpv.exe",
-            r"--input-ipc-server=\\.\pipe\harbor-external-mpv-9",
+            r"--input-ipc-server=\\.\pipe\harbor-thumbs-0123abcd",
+            "--input-ipc-server=/tmp/harbor-thumbs-abcd.sock",
+            r"--input-ipc-server=\\.\pipe\harbor-mv-7",
+            "--input-ipc-server=/tmp/harbor-mv-.sock",
+        ] {
+            assert_eq!(helper_owner(arg), Some(HelperOwner::Unknown), "{arg}");
+        }
+    }
+
+    #[test]
+    fn non_helper_arguments_name_no_owner() {
+        for arg in [
+            r"--input-ipc-server=\\.\pipe\harbor-external-mpv-9-abcd",
+            "/tmp/harbor-external-mpv-9-abcd.sock",
             "movie.mkv",
-        ])));
-        assert!(!is_helper_command_line(&args(&["mpv.exe", "movie.mkv"])));
-        assert!(!is_helper_command_line(&[]));
+            "",
+        ] {
+            assert_eq!(helper_owner(arg), None, "{arg}");
+        }
+        assert_eq!(command_line_owner(&args(&["mpv.exe", "movie.mkv"])), None);
+        assert_eq!(command_line_owner(&[]), None);
+        assert_eq!(
+            command_line_owner(&args(&[
+                "mpv.exe",
+                r"--input-ipc-server=\\.\pipe\harbor-thumbs-12-ab",
+                "--vo=null",
+            ])),
+            Some(HelperOwner::Pid(12))
+        );
+    }
+
+    #[test]
+    fn helper_with_a_live_owner_is_left_alone() {
+        assert!(!reaped(r"\\.\pipe\harbor-thumbs-4242-0123abcd", &[4242]));
+        assert!(!reaped(r"\\.\pipe\harbor-mv-1-4242", &[1, 4242]));
+    }
+
+    #[test]
+    fn helper_with_a_dead_owner_is_reaped() {
+        assert!(reaped(r"\\.\pipe\harbor-thumbs-4242-0123abcd", &[1, 99]));
+        assert!(reaped("/tmp/harbor-mv-1-4242.sock", &[1]));
+    }
+
+    #[test]
+    fn old_format_helper_without_an_owner_is_reaped() {
+        assert!(reaped(r"\\.\pipe\harbor-thumbs-0123abcd", &[123]));
+        assert!(reaped(r"\\.\pipe\harbor-mv-7", &[7]));
+    }
+
+    #[test]
+    fn unrelated_mpv_is_never_reaped() {
+        assert!(!reaped(r"\\.\pipe\harbor-external-mpv-9-abcd", &[]));
+        assert!(!reaped("movie.mkv", &[]));
+        assert!(!should_reap(None, |_| false));
     }
 }

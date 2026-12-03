@@ -42,6 +42,7 @@ function addonsHarness(response) {
     "./auth": {},
     "./addons": {},
     "./addons-store/reorder": {},
+    "./durable-store": { durableSetItem: (key, value) => localStorage.setItem(key, value) },
   });
   const streams = load(
     "src/lib/streams/addons.ts",

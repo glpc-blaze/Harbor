@@ -32,6 +32,7 @@ import { SongIdToast } from "@/components/song-id-toast";
 import { useCastModalPlay } from "./use-cast-modal-play";
 import { useHeroLogos } from "@/components/anime-hero/use-hero-logos";
 import { useReportPlayerControlsInset } from "@/lib/player/controls-inset";
+import type { PlayerExtras } from "./transport/player-extras";
 
 // This is the mouse-era transport. Big Picture suppresses it outright and
 // renders views/big-picture/player instead, so nothing here scales for ten feet.
@@ -100,6 +101,7 @@ export function Transport({
   onOpenDvr,
   sleep,
   homeServerQualityControl,
+  extras,
 }: {
   snap: PlayerSnapshot;
   isLive?: boolean;
@@ -165,6 +167,7 @@ export function Transport({
   onOpenDvr?: () => void;
   sleep?: import("@/views/player/hooks/use-sleep-timer").SleepTimerState;
   homeServerQualityControl?: import("react").ReactNode;
+  extras?: PlayerExtras;
 }) {
   const t = useT();
   const { settings } = useSettings();
@@ -180,6 +183,7 @@ export function Transport({
   const [anime4kMenuOpen, setAnime4kMenuOpen] = useState(false);
   const [castModalOpen, setCastModalOpen] = useState(false);
   const [chapterMenuOpen, setChapterMenuOpen] = useState(false);
+  const [extraMenuOpen, setExtraMenuOpen] = useState(false);
   const [chromeConfig, setChromeConfig] = useState<PlayerChromeConfig>(() =>
     readPlayerChromeConfig("default"),
   );
@@ -213,7 +217,8 @@ export function Transport({
         speedMenuOpen ||
         aspectMenuOpen ||
         anime4kMenuOpen ||
-        chapterMenuOpen,
+        chapterMenuOpen ||
+        extraMenuOpen,
     );
   }, [
     audioMenuOpen,
@@ -222,6 +227,7 @@ export function Transport({
     aspectMenuOpen,
     anime4kMenuOpen,
     chapterMenuOpen,
+    extraMenuOpen,
     onMenuOpenChange,
   ]);
   useEffect(() => {
@@ -316,6 +322,7 @@ export function Transport({
         onOpenDvr={onOpenDvr}
         sleep={sleep}
         homeServerQualityControl={homeServerQualityControl}
+        extras={extras}
       />
     );
   }
@@ -447,6 +454,7 @@ export function Transport({
     setSpeedMenuOpen,
     setAspectMenuOpen,
     setChapterMenuOpen,
+    setExtraMenuOpen,
     cropMode,
     onCropMode,
     setAnime4kMenuOpen,
@@ -454,6 +462,7 @@ export function Transport({
     onAnime4kMode,
     anime4kAvailable,
     homeServerQualityControl,
+    extras,
   };
   const fadeClassName = `transition-opacity duration-300 ${visible ? "opacity-100" : "opacity-0"}`;
   const renderFadedControl = (id: PlayerControlId) => {

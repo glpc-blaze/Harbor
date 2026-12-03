@@ -15,6 +15,10 @@ function componentLoader(extra: Record<string, unknown> = {}) {
   const wrap = ({ children }: { children?: React.ReactNode }) =>
     React.createElement("div", null, children);
   const deps: Record<string, unknown> = {
+    "@/components/dropdown": { Dropdown: () => null },
+    "@/lib/social/profile-rating-engagement": {
+      loadProfileRatingEngagement: async () => new Map(),
+    },
     react: React,
     "react/jsx-runtime": jsxRuntime,
     "react-dom": ReactDom,
@@ -25,6 +29,7 @@ function componentLoader(extra: Record<string, unknown> = {}) {
       Poster: ({ src }: { src?: string }) => React.createElement("img", { src, alt: "Poster" }),
     },
     "@/components/arrowed-scroll-row": { ArrowedScrollRow: wrap },
+    "@/components/ratings/profile-review-actions": { ProfileReviewActions: () => null },
     "@/components/ratings/mutual-match-badge": { MutualMatchBadge: () => null },
     "@/components/icons/written-review-icon": { WrittenReviewIcon: () => null },
     "./mutual-ratings": { MutualRatings: () => null },

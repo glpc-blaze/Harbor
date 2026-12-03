@@ -789,6 +789,125 @@ const settingsRefinements: Record<string, string> = {
   "The settings sidebar uses a separate icon set, not drawn by Abiyyu.":
     "Thanh bên cài đặt sử dụng một bộ biểu tượng riêng, không do Abiyyu vẽ.",
   "Controller button glyphs:": "Ký hiệu nút tay cầm:",
+  "Previous season": "Mùa trước",
+  "Next season": "Mùa sau",
+  "Jump to the next unwatched episode": "Nhảy tới tập chưa xem tiếp theo",
+  "Scroll the episode list to the first episode you have not watched when you open a show or change season.":
+    "Cuộn danh sách tập tới tập đầu tiên bạn chưa xem khi mở một chương trình hoặc đổi mùa.",
+  "Loading releases…": "Đang tải lịch phát hành…",
+  "Checking {done} of {total} titles": "Đang kiểm tra {done}/{total} tựa",
+  "Undo skip": "Hoàn tác bỏ qua",
+  "Hide Undo skip": "Ẩn Hoàn tác bỏ qua",
+  "Jump back to where you were before the last skip, while Undo skip is showing.":
+    "Quay lại vị trí trước lần bỏ qua gần nhất, khi nút Hoàn tác bỏ qua còn hiển thị.",
+  "Skip intro / credits": "Bỏ qua phần mở đầu / phần kết",
+  "Skip the intro, recap, credits or ad that is playing now.":
+    "Bỏ qua phần mở đầu, phần tóm tắt, phần kết hoặc quảng cáo đang phát.",
+  "Auto-skip": "Tự động bỏ qua",
+  Recaps: "Phần tóm tắt",
+  Credits: "Phần kết",
+  "Injected ads": "Quảng cáo chèn vào",
+  "Scroll over the speed button to change speed": "Cuộn trên nút tốc độ để đổi tốc độ",
+  "Wheel up speeds playback up and wheel down slows it down, by the speed step above.":
+    "Lăn lên để tăng tốc, lăn xuống để giảm tốc, theo bước tốc độ ở trên.",
+  Resumed: "Đã tiếp tục",
+  "Speed pop-up": "Bảng tốc độ",
+  "Speed pop-up while watching": "Hiện tốc độ khi xem",
+  "Speed pop-up position": "Vị trí bảng tốc độ",
+  "Show the playback speed when you change it with a shortcut or the speed menu.":
+    "Hiển thị tốc độ phát khi bạn thay đổi bằng phím tắt hoặc menu tốc độ.",
+  "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
+    "Điều khiển này chưa được ghép nối. Hãy quét lại mã QR trong phần cài đặt Harbor trên máy tính.",
+  "Pair {name} with this Harbor?": "Ghép nối {name} với Harbor này?",
+  "Type this code on that computer. Only pair computers you trust.":
+    "Nhập mã này trên máy tính đó. Chỉ ghép nối các máy tính bạn tin tưởng.",
+  "Another computer": "Máy tính khác",
+  "Paired computers": "Máy tính đã ghép nối",
+  "These computers paired with this Harbor and can send it titles with Play on.":
+    "Các máy tính này đã ghép nối với Harbor này và có thể gửi nội dung đến nó bằng Play on.",
+  "No computer has paired with this Harbor yet.": "Chưa có máy tính nào ghép nối với Harbor này.",
+  "This theme's script is turned off": "Tập lệnh của chủ đề này đang tắt",
+  "This theme's script is running": "Tập lệnh của chủ đề này đang chạy",
+  "Theme scripts get full access to Harbor and your files. Only run a script from a theme you trust.":
+    "Tập lệnh chủ đề có toàn quyền truy cập Harbor và tệp của bạn. Chỉ chạy tập lệnh từ chủ đề bạn tin tưởng.",
+  "Run this theme's script": "Chạy tập lệnh của chủ đề này",
+  "Turn off script": "Tắt tập lệnh",
+  "Previous channel (Live TV)": "Kênh trước (TV trực tiếp)",
+  "Stop GIF recording": "Dừng quay GIF",
+  "Save the last {n} seconds": "Lưu {n} giây gần nhất",
+  "Clip length": "Độ dài clip",
+  "How many seconds Save video clip keeps, counting back from where you are.":
+    "Số giây mà Lưu clip video giữ lại, tính ngược từ vị trí hiện tại.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.":
+    "Lưu những giây cuối của video, theo Độ dài clip, thành clip có âm thanh, có hoặc không có phụ đề. Lưu vào Pictures/Harbor.",
+  "Cycle subtitles backward": "Chuyển phụ đề ngược lại",
+  "Cycle through subtitle tracks in reverse order.": "Chuyển qua các phụ đề theo thứ tự ngược.",
+  "Set loop start (A)": "Đặt điểm bắt đầu lặp (A)",
+  "Mark where the A-B loop starts.": "Đánh dấu nơi vòng lặp A-B bắt đầu.",
+  "Set loop end (B)": "Đặt điểm kết thúc lặp (B)",
+  "Mark where the A-B loop ends; playback then repeats between the two marks.":
+    "Đánh dấu nơi vòng lặp A-B kết thúc; sau đó phát lặp giữa hai điểm.",
+  "Clear the A-B loop and play on normally.": "Xóa vòng lặp A-B và phát tiếp bình thường.",
+  "Click any binding to rebind it. Press Esc while capturing to cancel. Shift counts, so K and Shift+K can do different things.":
+    "Nhấp vào phím tắt bất kỳ để đổi. Nhấn Esc trong khi ghi để hủy. Shift được tính, nên K và Shift+K có thể làm việc khác nhau.",
+  "A-B loop": "Lặp A-B",
+  "Looping {a} – {b}": "Đang lặp {a} – {b}",
+  "Start set at {a}": "Điểm đầu {a}",
+  "Show stats": "Hiện thống kê",
+  "Hide stats": "Ẩn thống kê",
+  "Open search": "Mở tìm kiếm",
+  "Open or close the search overlay.": "Mở hoặc đóng ô tìm kiếm.",
+  "Next room": "Mục tiếp theo",
+  "Go to the next room in the sidebar. Off while the player is open.":
+    "Chuyển sang mục tiếp theo trên thanh bên. Tắt khi trình phát đang mở.",
+  "Previous room": "Mục trước",
+  "Go to the previous room in the sidebar. Off while the player is open.":
+    "Chuyển sang mục trước trên thanh bên. Tắt khi trình phát đang mở.",
+  "Go to room 1-9": "Đến mục 1-9",
+  "Hold this modifier and press 1-9 to open that sidebar room. When changing it, press any digit with the modifier you want, or Delete to turn it off. Off while the player is open.":
+    "Giữ phím bổ trợ này và nhấn 1-9 để mở mục đó trên thanh bên. Để thay đổi, nhấn một chữ số bất kỳ cùng phím bổ trợ bạn muốn, hoặc Delete để tắt. Tắt khi trình phát đang mở.",
+  "Toggle window fullscreen": "Bật/tắt toàn màn hình cửa sổ",
+  "Make Harbor's window fill the screen, or restore it.":
+    "Cho cửa sổ Harbor phủ kín màn hình hoặc khôi phục lại.",
+  "Toggle memory monitor": "Bật/tắt theo dõi bộ nhớ",
+  "Show or hide the memory and cache monitor.": "Hiện hoặc ẩn bảng theo dõi bộ nhớ và bộ nhớ đệm.",
+  "Show test error page": "Hiện trang lỗi thử nghiệm",
+  "Open Harbor's error page with a sample error, to check how it looks.":
+    "Mở trang lỗi của Harbor với một lỗi mẫu để kiểm tra giao diện.",
+  "Jump through video 0-9": "Nhảy trong video 0-9",
+  "Press 0-9 to jump to that tenth of the video (0 is the start, 5 the middle). When changing it, press any digit with the modifier you want, or Delete to turn it off.":
+    "Nhấn 0-9 để nhảy đến phần mười đó của video (0 là đầu, 5 là giữa). Để thay đổi, nhấn một chữ số bất kỳ cùng phím bổ trợ bạn muốn, hoặc Delete để tắt.",
+  "Write a chat message": "Viết tin nhắn trò chuyện",
+  "Open the watch-party chat box (in a Together room).":
+    "Mở ô trò chuyện của buổi xem chung (trong phòng Together).",
+  "Enter or exit fullscreen while reading.": "Bật hoặc tắt toàn màn hình khi đọc.",
+  "Press {key}": "Nhấn {key}",
+  "Press a modifier + digit…": "Nhấn phím bổ trợ + chữ số…",
+  Developer: "Nhà phát triển",
+  "Jump to {time}": "Chuyển đến {time}",
+  "Start set": "Đã đặt điểm đầu",
+  "End set": "Đã đặt điểm cuối",
+  "Checking GitHub for a newer build.": "Đang kiểm tra bản dựng mới hơn trên GitHub.",
+  "Harbor checks its GitHub releases for new versions and installs them in place. Nothing installs until you choose to, and a dismissed update never nags you again.":
+    "Harbor kiểm tra phiên bản mới trên GitHub và cài đặt trực tiếp. Không có gì được cài đặt cho đến khi bạn chọn, và bản cập nhật đã bỏ qua sẽ không nhắc lại.",
+  "Harbor offers the newest build again on its next check. Dismiss that update to stay on the earlier one.":
+    "Harbor sẽ đề xuất lại bản dựng mới nhất ở lần kiểm tra tiếp theo. Hãy bỏ qua bản cập nhật đó để giữ phiên bản trước.",
+  "Disk cache": "Bộ nhớ đệm trên đĩa",
+  "Buffer streams in a folder on disk instead of memory. Useful on low-memory computers or for big remuxes. Off keeps buffering in memory.":
+    "Đệm luồng vào một thư mục trên đĩa thay vì bộ nhớ. Hữu ích cho máy ít bộ nhớ hoặc bản remux lớn. Khi tắt, việc đệm vẫn ở trong bộ nhớ.",
+  "Cache streams on disk": "Lưu đệm luồng trên đĩa",
+  "mpv writes buffered video to the cache folder, up to the size limit. The folder is emptied when Harbor closes and removed when you turn this off. Applies when playback restarts.":
+    "mpv ghi video đã đệm vào thư mục bộ nhớ đệm, tối đa đến giới hạn dung lượng. Thư mục được dọn trống khi đóng Harbor và bị xóa khi bạn tắt tùy chọn này. Áp dụng từ lần phát tiếp theo.",
+  "Cache size limit": "Giới hạn dung lượng bộ nhớ đệm",
+  "Maximum disk space used for one video's cache, ahead and behind.":
+    "Dung lượng đĩa tối đa cho bộ nhớ đệm của một video, phía trước và phía sau.",
+  "Pick a drive with room to spare. Harbor only writes inside its own subfolder.":
+    "Chọn ổ đĩa còn nhiều chỗ trống. Harbor chỉ ghi vào thư mục con của riêng nó.",
+  "Disk cache folder": "Thư mục bộ nhớ đệm trên đĩa",
+  "Harbor couldn't find this episode's file in this source. Pick another source.":
+    "Harbor không tìm thấy tệp của tập này trong nguồn này. Hãy chọn nguồn khác.",
+  "Your debrid couldn't serve the selected file from this source. Pick another source.":
+    "Dịch vụ debrid của bạn không thể cung cấp tệp đã chọn từ nguồn này. Hãy chọn nguồn khác.",
 };
 
 export default settingsRefinements;

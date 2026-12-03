@@ -407,13 +407,20 @@ export function EditorOverlay({
   );
 }
 
-const LIVE_ONLY_CONTROLS = new Set<PlayerControlId>(["dvr"]);
+const LIVE_ONLY_CONTROLS = new Set<PlayerControlId>(["dvr", "prev-channel"]);
 const NOT_IN_LIVE_CONTROLS = new Set<PlayerControlId>([
   "download",
+  "jump-start",
+  "jump-end",
+  "jump-digits",
+  "ab-loop",
+  "gif-record",
+  "clip-record",
   "seek-back",
   "seek-forward",
   "prev-episode",
   "next-episode",
+  "skip-toggle",
 ]);
 
 function controlAppliesToMode(id: PlayerControlId, mode: PlayerMode): boolean {

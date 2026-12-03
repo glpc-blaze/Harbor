@@ -1,6 +1,11 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
+import { createLibraryCache } from "./library-cache";
 import { dlog, dwarn } from "@/lib/debug";
-import { matchEpisodeFileIndex, type EpisodeHint } from "@/lib/streams/episode-file";
+import {
+  pickEpisodeFile,
+  type EpisodeFilePick,
+  type EpisodeHint,
+} from "@/lib/streams/episode-file";
 import {
   hashFromMagnet,
   magnetFromHash,
@@ -17,7 +22,7 @@ const VIDEO_EXTS = [".mkv", ".mp4", ".avi", ".m4v", ".webm", ".ts", ".mov", ".wm
 const POLL_DELAY_MS = 1000;
 const POLL_MAX_ATTEMPTS = 30;
 const LIBRARY_TTL_MS = 5 * 60_000;
-const LIBRARY_CACHE = new Map<string, { at: number; data: LibraryEntry[] }>();
+const LIBRARY_CACHE = createLibraryCache(LIBRARY_TTL_MS);
 
 export function createTorbox(apiKey: string): DebridStore {
   const headers = (extra?: HeadersInit): HeadersInit => ({
@@ -225,8 +230,9 @@ export function createTorbox(apiKey: string): DebridStore {
       };
     }
 
-    const file = pickTbFile(info.files ?? [], fileIdx, hint);
-    if (!file) return { ok: false, code: "no-video-file", status: 0 };
+    const pick = pickTbFile(info.files ?? [], fileIdx, hint);
+    if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
+    const file = pick.file;
 
     const dl = await get<TbEnvelope<string>>(
       `/torrents/requestdl?token=${encodeURIComponent(apiKey)}&torrent_id=${id}&file_id=${file.id}&zip_link=false`,
@@ -291,9 +297,7 @@ export function createTorbox(apiKey: string): DebridStore {
 
   async function listLibrary(signal: AbortSignal): Promise<DebridResult<LibraryEntry[]>> {
     const cached = LIBRARY_CACHE.get(apiKey);
-    if (cached && Date.now() - cached.at < LIBRARY_TTL_MS) {
-      return { ok: true, data: cached.data };
-    }
+    if (cached) return { ok: true, data: cached };
     const r = await get<TbEnvelope<TbTorrent[]>>("/torrents/mylist?bypass_cache=true", signal);
     if (!r.ok) {
       dwarn("[torbox] listLibrary failed", { code: r.code, status: r.status });
@@ -315,7 +319,7 @@ export function createTorbox(apiKey: string): DebridStore {
         })),
       }));
     dlog(`[torbox] listLibrary → ${data.length} ready torrents in your library`);
-    LIBRARY_CACHE.set(apiKey, { at: Date.now(), data });
+    LIBRARY_CACHE.set(apiKey, data);
     return { ok: true, data };
   }
 
@@ -397,19 +401,12 @@ function pickTbFile(
   files: TbFile[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
-): TbFile | null {
-  if (files.length === 0) return null;
-  if (fileIdx != null && files[fileIdx]) return files[fileIdx];
-  const videos = files.filter((f) =>
-    VIDEO_EXTS.some((ext) => (f.short_name ?? f.name ?? "").toLowerCase().endsWith(ext)),
-  );
-  const pool = videos.length > 0 ? videos : files;
-  const mi = matchEpisodeFileIndex(
-    pool.map((f) => f.short_name ?? f.name ?? ""),
-    hint,
-  );
-  if (mi >= 0) return pool[mi];
-  return pool.slice().sort((a, b) => (b.size ?? 0) - (a.size ?? 0))[0] ?? null;
+): EpisodeFilePick<TbFile> {
+  return pickEpisodeFile(files, fileIdx, hint, {
+    name: (f) => f.short_name ?? f.name ?? "",
+    size: (f) => f.size ?? 0,
+    isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+  });
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {

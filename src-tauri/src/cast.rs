@@ -6,7 +6,7 @@ use rust_cast::{
     },
     CastDevice, ChannelMessage,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::str::FromStr;
@@ -588,31 +588,62 @@ fn wants_hls(kind: &str, options: &CastOptions) -> bool {
     kind != "dlna" || options.stream_format == "hls"
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS), ts(optional_fields = nullable))]
+pub struct CastLoadArgs {
+    pub host: String,
+    pub port: u16,
+    pub url: String,
+    pub title: Option<String>,
+    pub poster: Option<String>,
+    pub content_type: Option<String>,
+    pub start_time_sec: Option<f64>,
+    #[cfg_attr(test, ts(optional = nullable, type = r#""chromecast" | "dlna" | "roku" | "airplay""#))]
+    pub kind: Option<String>,
+    pub control_url: Option<String>,
+    pub headers: Option<HashMap<String, String>>,
+    pub transcode: Option<bool>,
+    pub profile: Option<TranscodeProfile>,
+    pub subtitle: Option<CastSub>,
+    pub sub_style: Option<CastSubStyle>,
+    pub audio_only: Option<bool>,
+    pub audio_track_ordinal: Option<u32>,
+    pub audio_start_paused: Option<bool>,
+    pub options: Option<CastOptions>,
+    pub device_id: Option<String>,
+    pub source_width: Option<u32>,
+    pub source_height: Option<u32>,
+}
+
 #[tauri::command]
 pub async fn cast_load(
     proxy_state: tauri::State<'_, ProxyState>,
-    host: String,
-    port: u16,
-    url: String,
-    title: Option<String>,
-    poster: Option<String>,
-    content_type: Option<String>,
-    start_time_sec: Option<f64>,
-    kind: Option<String>,
-    control_url: Option<String>,
-    headers: Option<std::collections::HashMap<String, String>>,
-    transcode: Option<bool>,
-    profile: Option<TranscodeProfile>,
-    subtitle: Option<CastSub>,
-    sub_style: Option<CastSubStyle>,
-    audio_only: Option<bool>,
-    audio_track_ordinal: Option<u32>,
-    audio_start_paused: Option<bool>,
-    options: Option<CastOptions>,
-    device_id: Option<String>,
-    source_width: Option<u32>,
-    source_height: Option<u32>,
+    args: CastLoadArgs,
 ) -> Result<CastLoadInfo, String> {
+    let CastLoadArgs {
+        host,
+        port,
+        url,
+        title,
+        poster,
+        content_type,
+        start_time_sec,
+        kind,
+        control_url,
+        headers,
+        transcode,
+        profile,
+        subtitle,
+        sub_style,
+        audio_only,
+        audio_track_ordinal,
+        audio_start_paused,
+        options,
+        device_id,
+        source_width,
+        source_height,
+    } = args;
     let kind_str = kind.unwrap_or_else(|| "chromecast".into());
     let _operation = TRANSPORT_OPS.lock().await;
     let control_url = required_control_url(&kind_str, control_url)?;
@@ -904,7 +935,7 @@ async fn load_dlna_rediscovering(
     start: Option<f64>,
     mime: Option<String>,
 ) -> Result<String, String> {
-    let first = dlna::load(control_url.clone(), url.to_string(), title.clone(), start, mime.clone(), false).await;
+    let first = dlna::load(control_url.clone(), url.to_string(), title.clone(), start, mime.clone(), false, None).await;
     let error = match first {
         Ok(()) => return Ok(control_url),
         Err(error) => error,
@@ -915,7 +946,7 @@ async fn load_dlna_rediscovering(
     }) else {
         return Err(error);
     };
-    dlna::load(fresh.clone(), url.to_string(), title, start, mime, false).await.map(|_| fresh)
+    dlna::load(fresh.clone(), url.to_string(), title, start, mime, false, None).await.map(|_| fresh)
 }
 
 /// Probes the source and prepares the subtitle once; every restart of this cast reuses both.
@@ -993,7 +1024,9 @@ async fn start_converted(
         fast_seek,
         plan,
         stats: stats.clone(),
+        duration_sec: reload.probe.as_ref().map(|p| p.duration).filter(|d| *d > start),
     };
+    let seekable_sec = job.duration_sec.filter(|_| !reload.hls).map(|d| d - start);
     let registered = proxy.register_cast_job(job, &reload.host, reload.hls).await?;
     let stream_id = registered.session_id.clone();
     let extra = SessionExtra {
@@ -1010,7 +1043,7 @@ async fn start_converted(
         ("dlna" | "roku", None) => Err(format!("{} device missing its control URL", reload.kind)),
         ("dlna", Some(cu)) => {
             let mime = reload.hls.then(|| "application/vnd.apple.mpegurl".to_string());
-            let mut result = dlna::load(cu.clone(), registered.url.clone(), reload.title.clone(), Some(start), mime.clone(), true)
+            let mut result = dlna::load(cu.clone(), registered.url.clone(), reload.title.clone(), Some(start), mime.clone(), true, seekable_sec)
                 .await
                 .map(|_| cu.clone());
             if result.is_err() {
@@ -1019,7 +1052,7 @@ async fn start_converted(
                     Some(id) => dlna::rediscover(id).await,
                     None => None,
                 } {
-                    result = dlna::load(fresh.clone(), registered.url.clone(), reload.title.clone(), Some(start), mime, true)
+                    result = dlna::load(fresh.clone(), registered.url.clone(), reload.title.clone(), Some(start), mime, true, seekable_sec)
                         .await
                         .map(|_| fresh);
                 }
@@ -2343,7 +2376,7 @@ mod live_tv_tests {
             );
             eprintln!("[live-stream]   plan {:?}", plan.summary);
             let stats = SharedStats::default();
-            let job = CastJob { url: media.clone(), headers: HashMap::new(), seek_sec: 600.0, fast_seek: false, plan, stats: stats.clone() };
+            let job = CastJob { url: media.clone(), headers: HashMap::new(), seek_sec: 600.0, fast_seek: false, plan, stats: stats.clone(), duration_sec: None };
             let started = std::time::Instant::now();
             let registered = proxy.register_cast_job(job, "127.0.0.1", reload.hls).await.expect("register");
             let sample = if reload.hls {
@@ -2357,7 +2390,7 @@ mod live_tv_tests {
                 client.get(&seg_url).send().await.expect("segment").bytes().await.expect("segment body").to_vec()
             } else {
                 let mut response = client.get(&registered.url).send().await.expect("stream");
-                assert_eq!(response.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("video/mp2t"));
+                assert_eq!(response.headers().get("content-type").and_then(|v| v.to_str().ok()), Some("video/mpeg"));
                 let mut bytes = Vec::new();
                 while bytes.len() < 6 * 1024 * 1024 {
                     match tokio::time::timeout(Duration::from_secs(30), response.chunk()).await {
@@ -2503,5 +2536,27 @@ mod live_tv_tests {
         }
         proxy.stop_all_hls().await;
         assert!(failures.is_empty(), "{failures:#?}");
+    }
+}
+
+#[cfg(test)]
+mod ipc_tests {
+    use super::CastLoadArgs;
+    use crate::cast_subs::{CastSub, CastSubStyle};
+    use crate::cast_transcode::CastOptions;
+    use crate::transcode::TranscodeProfile;
+    use ts_rs::TS;
+
+    #[test]
+    fn export_bindings() {
+        let cfg = ts_rs::Config::default();
+        let decls = [
+            CastLoadArgs::decl(&cfg),
+            CastOptions::decl(&cfg),
+            CastSub::decl(&cfg),
+            CastSubStyle::decl(&cfg),
+            TranscodeProfile::decl(&cfg),
+        ];
+        crate::ipc_bindings::check("cast-ipc.ts", "src/cast.rs", &decls);
     }
 }

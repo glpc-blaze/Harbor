@@ -150,6 +150,9 @@ test("logout invalidates a pending inbox and late errors cannot affect a new log
       unread: 0,
       loading: false,
       error: null,
+      outbox: [],
+      capabilities: {},
+      readReceipts: true,
     });
     assert.equal(f.requests[0].signal.aborted, true);
     f.switchAccount("account-b");
