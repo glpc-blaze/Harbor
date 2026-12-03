@@ -248,8 +248,7 @@ export function ChatOverlay({
               role="group"
               aria-label={t("Reactions")}
               onKeyDown={(e) => {
-                // The player's window shortcuts own Space and the arrows; inside the row
-                // Space reacts with the focused button and the arrows move between them.
+                // Inside the row Space reacts with the focused button and the arrows move between them.
                 if (![" ", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
                 e.stopPropagation();
                 // TV spatial navigation (a capture listener) may already have moved focus.

@@ -4,10 +4,7 @@ import type { PanelCorner } from "@/lib/player-chrome";
 export const REACTION_BURST = 5;
 export const REACTION_WINDOW_MS = 2_000;
 
-/**
- * Allows what the relay will pass on, so a fast tapper never sees reactions
- * on their own screen that nobody else received.
- */
+/** Allows only what the relay passes on, so a fast tapper never sees reactions nobody else received. */
 export function createReactionLimiter(
   burst = REACTION_BURST,
   windowMs = REACTION_WINDOW_MS,

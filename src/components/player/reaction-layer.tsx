@@ -1,9 +1,6 @@
 import type { FloatingReaction } from "@/views/player/hooks/use-floating-reactions";
 
-/**
- * Reactions rise along the right edge, above the controls and clear of the
- * subtitles. They are decoration for sighted viewers; the chat carries words.
- */
+/** Reactions rise along the right edge, above the controls and clear of the subtitles; decoration only. */
 export function ReactionLayer({
   reactions,
   side = "right",

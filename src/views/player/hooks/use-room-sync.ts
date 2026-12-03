@@ -427,8 +427,7 @@ export function useRoomSync(params: {
     bridgeRef.current?.play({ reason: "room-hold" }).catch(() => {});
   };
 
-  // Tell the room when this guest is stuck buffering, so the host can wait (relay v12+),
-  // and how far it is from the host when that is more than anyone could miss (v13+).
+  // Reports buffering (relay v12+) and a noticeable distance from the host (v13+).
   const statusSupported = (roomSnapshot.relayVersion ?? 0) >= RELAY_SYNC_STATUS_VERSION;
   const offsetSupported = (roomSnapshot.relayVersion ?? 0) >= RELAY_SOCIAL_VERSION;
   useEffect(() => {
