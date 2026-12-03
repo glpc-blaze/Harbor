@@ -1,4 +1,21 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name} perdió la conexión. Esperando a que vuelva…",
+  "When someone drops": "Cuando alguien se desconecta",
+  "Keep playing": "Seguir reproduciendo",
+  "Always wait": "Esperar siempre",
+  "Everyone else carries on": "Los demás siguen viendo",
+  "Pauses and waits in rooms of up to 3 people": "Pausa y espera en salas de hasta 3 personas",
+  "Pauses and waits up to 2 minutes for them to rejoin":
+    "Pausa y espera hasta 2 minutos a que vuelvan",
+  "Waiting for {names} to reconnect…": "Esperando a que {names} se reconecten…",
+  "Rejoin watch party": "Volver a la sesión",
+  Rejoin: "Volver a unirse",
+  "Update your relay to use this": "Actualiza tu relay para usar esto",
+  "Waiting for {names} to load…": "Esperando a que {names} carguen…",
+  "Start when everyone is ready": "Empezar cuando todos estén listos",
+  "Counts down, then plays for the room": "Hace una cuenta atrás y luego reproduce para la sala",
+  "Starting in {n}… Cancel": "Empieza en {n}… Cancelar",
   "Starting together in {n}…": "Empezamos juntos en {n}…",
   "Waiting for {name} to load…": "Esperando a que {name} cargue…",
   "Waiting for {name}…": "Esperando a {name}…",
@@ -941,6 +958,15 @@ const coverage: Record<string, string> = {
   "Movies and series watched threshold": "Umbral de visionado de películas y series",
   "Mark movies and series episodes watched and sync tracker progress after this much playback.":
     "Marca los episodios de películas y series como vistos y sincroniza el progreso de los rastreadores al alcanzar este porcentaje de reproducción.",
+  "Only I control playback": "Solo yo controlo la reproducción",
+  "Guests can't play, pause or skip": "Los invitados no pueden reproducir, pausar ni saltar",
+  "{name} locked playback": "{name} bloqueó la reproducción",
+  "{name} unlocked playback": "{name} desbloqueó la reproducción",
+  "Only {name} can control playback": "Solo {name} puede controlar la reproducción",
+  "{name} paused": "{name} pausó",
+  "{name} resumed": "{name} reanudó",
+  "{name} skipped to {time}": "{name} saltó a {time}",
+  "{name} skipped": "{name} saltó",
 };
 
 export default coverage;

@@ -1,4 +1,22 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name} a perdu la connexion. En attente de son retour…",
+  "When someone drops": "Quand quelqu'un se déconnecte",
+  "Keep playing": "Continuer la lecture",
+  "Always wait": "Toujours attendre",
+  "Everyone else carries on": "Les autres continuent de regarder",
+  "Pauses and waits in rooms of up to 3 people":
+    "Met en pause et attend dans les salons de 3 personnes maximum",
+  "Pauses and waits up to 2 minutes for them to rejoin":
+    "Met en pause et attend jusqu'à 2 minutes son retour",
+  "Waiting for {names} to reconnect…": "En attente de la reconnexion de {names}…",
+  "Rejoin watch party": "Rejoindre la séance",
+  Rejoin: "Rejoindre",
+  "Update your relay to use this": "Mettez à jour votre relais pour utiliser cette option",
+  "Waiting for {names} to load…": "En attente du chargement de {names}…",
+  "Start when everyone is ready": "Démarrer quand tout le monde est prêt",
+  "Counts down, then plays for the room": "Compte à rebours, puis lecture pour le salon",
+  "Starting in {n}… Cancel": "Début dans {n}… Annuler",
   "Starting together in {n}…": "Départ ensemble dans {n}…",
   "Waiting for {name} to load…": "En attente du chargement de {name}…",
   "Waiting for {name}…": "En attente de {name}…",
@@ -1166,6 +1184,16 @@ const coverage: Record<string, string> = {
   "Movies and series watched threshold": "Seuil de visionnage des films et séries",
   "Mark movies and series episodes watched and sync tracker progress after this much playback.":
     "Marquer les épisodes de films et de séries comme vus et synchroniser la progression des services après avoir regardé cette part du contenu.",
+  "Only I control playback": "Je suis seul à contrôler la lecture",
+  "Guests can't play, pause or skip":
+    "Les invités ne peuvent ni lire, ni mettre en pause, ni sauter",
+  "{name} locked playback": "{name} a verrouillé la lecture",
+  "{name} unlocked playback": "{name} a déverrouillé la lecture",
+  "Only {name} can control playback": "Seul {name} peut contrôler la lecture",
+  "{name} paused": "{name} a mis en pause",
+  "{name} resumed": "{name} a repris la lecture",
+  "{name} skipped to {time}": "{name} est passé à {time}",
+  "{name} skipped": "{name} a sauté un passage",
 };
 
 export default coverage;

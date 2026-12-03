@@ -1,4 +1,19 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…": "{name} 断开了连接，正在等待其返回…",
+  "When someone drops": "有人掉线时",
+  "Keep playing": "继续播放",
+  "Always wait": "始终等待",
+  "Everyone else carries on": "其他人继续观看",
+  "Pauses and waits in rooms of up to 3 people": "在不超过 3 人的房间中暂停等待",
+  "Pauses and waits up to 2 minutes for them to rejoin": "暂停并最多等待 2 分钟让对方重新加入",
+  "Waiting for {names} to reconnect…": "正在等待 {names} 重新连接…",
+  "Rejoin watch party": "重新加入一起看",
+  Rejoin: "重新加入",
+  "Update your relay to use this": "更新你的中继以使用此功能",
+  "Waiting for {names} to load…": "正在等待 {names} 加载…",
+  "Start when everyone is ready": "所有人准备好后开始",
+  "Counts down, then plays for the room": "倒计时后为整个房间播放",
+  "Starting in {n}… Cancel": "{n} 秒后开始…取消",
   "Starting together in {n}…": "{n} 秒后一起开始…",
   "Waiting for {name} to load…": "正在等待 {name} 加载…",
   "Waiting for {name}…": "正在等待 {name}…",
@@ -903,6 +918,15 @@ const coverage: Record<string, string> = {
   "Movies and series watched threshold": "电影和剧集观看阈值",
   "Mark movies and series episodes watched and sync tracker progress after this much playback.":
     "播放达到此比例后，将电影和剧集标记为已看并同步追踪器进度。",
+  "Only I control playback": "仅由我控制播放",
+  "Guests can't play, pause or skip": "访客无法播放、暂停或跳转",
+  "{name} locked playback": "{name} 锁定了播放控制",
+  "{name} unlocked playback": "{name} 解除了播放控制锁定",
+  "Only {name} can control playback": "只有 {name} 可以控制播放",
+  "{name} paused": "{name} 暂停了播放",
+  "{name} resumed": "{name} 继续了播放",
+  "{name} skipped to {time}": "{name} 跳转到了 {time}",
+  "{name} skipped": "{name} 跳过了一段",
 };
 
 export default coverage;

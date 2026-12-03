@@ -1,4 +1,20 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…":
+    "{name}: utracono połączenie. Czekamy na powrót…",
+  "When someone drops": "Gdy ktoś się rozłączy",
+  "Keep playing": "Odtwarzaj dalej",
+  "Always wait": "Zawsze czekaj",
+  "Everyone else carries on": "Pozostali oglądają dalej",
+  "Pauses and waits in rooms of up to 3 people": "Wstrzymuje i czeka w pokojach do 3 osób",
+  "Pauses and waits up to 2 minutes for them to rejoin": "Wstrzymuje i czeka do 2 minut na powrót",
+  "Waiting for {names} to reconnect…": "Czekamy, aż {names} połączą się ponownie…",
+  "Rejoin watch party": "Wróć do wspólnego oglądania",
+  Rejoin: "Wróć",
+  "Update your relay to use this": "Zaktualizuj przekaźnik, aby z tego korzystać",
+  "Waiting for {names} to load…": "Czekamy, aż {names} się wczytają…",
+  "Start when everyone is ready": "Zacznij, gdy wszyscy będą gotowi",
+  "Counts down, then plays for the room": "Odlicza, a potem odtwarza dla pokoju",
+  "Starting in {n}… Cancel": "Start za {n}… Anuluj",
   "Starting together in {n}…": "Wspólny start za {n}…",
   "Waiting for {name} to load…": "Czekamy, aż {name} się wczyta…",
   "Waiting for {name}…": "Oczekiwanie na {name}…",
@@ -1105,6 +1121,15 @@ const coverage: Record<string, string> = {
   "Movies and series watched threshold": "Próg obejrzenia filmów i seriali",
   "Mark movies and series episodes watched and sync tracker progress after this much playback.":
     "Oznacz odcinki filmów i seriali jako obejrzane i synchronizuj postęp trackerów po odtworzeniu tej części odcinka.",
+  "Only I control playback": "Tylko ja steruję odtwarzaniem",
+  "Guests can't play, pause or skip": "Goście nie mogą odtwarzać, wstrzymywać ani przewijać",
+  "{name} locked playback": "{name}: odtwarzanie zablokowane",
+  "{name} unlocked playback": "{name}: odtwarzanie odblokowane",
+  "Only {name} can control playback": "Tylko {name} może sterować odtwarzaniem",
+  "{name} paused": "{name}: pauza",
+  "{name} resumed": "{name}: wznowiono",
+  "{name} skipped to {time}": "{name}: przewinięto do {time}",
+  "{name} skipped": "{name}: przewinięto",
 };
 
 export default coverage;

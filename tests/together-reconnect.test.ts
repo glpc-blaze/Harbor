@@ -370,3 +370,44 @@ test("host sample and start times are sent in relay time", () => {
   assert.equal(sent.sampledAt, 105000);
   assert.equal(sent.playAt, 106000);
 });
+
+test("a guest that reconnects after a crash no longer counts as buffering", () => {
+  const h = harness();
+  h.client.join("ABC123");
+  h.joined();
+  const socket = h.sockets[0];
+  socket.message({ t: "participant-joined", participant: { id: "guest", name: "Guest" } });
+  socket.message({ t: "participant-status", clientId: "guest", phase: "buffering" });
+  assert.equal(h.client.getSnapshot().participantStatus.guest, "buffering");
+  socket.message({ t: "participant-joined", participant: { id: "guest", name: "Guest" } });
+  assert.equal(h.client.getSnapshot().participantStatus.guest, undefined);
+  socket.message({ t: "participant-status", clientId: "guest", phase: "buffering" });
+  socket.message({ t: "participant-left", clientId: "guest" });
+  assert.equal(h.client.getSnapshot().participantStatus.guest, undefined);
+});
+
+test("a participant whose connection dropped is shown as away", () => {
+  const h = harness();
+  h.client.join("ABC123");
+  const socket = h.sockets.at(-1)!;
+  socket.open();
+  socket.message({
+    t: "joined",
+    participants: [
+      { id: "self", name: "Fixture" },
+      { id: "host", name: "Host", ready: true },
+    ],
+    hostClientId: "host",
+    state: null,
+    started: true,
+    srvAt: 100000,
+  });
+  socket.message({ t: "participant-away", clientId: "host" });
+  const snap = h.client.getSnapshot();
+  assert.equal(snap.participants.find((p: any) => p.id === "host").away, true);
+  assert.equal(snap.hostAway, true);
+  socket.message({ t: "participant-joined", participant: { id: "host", name: "Host" } });
+  const back = h.client.getSnapshot();
+  assert.equal(back.participants.find((p: any) => p.id === "host").away, undefined);
+  assert.equal(back.hostAway, false);
+});

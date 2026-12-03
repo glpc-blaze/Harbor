@@ -81,6 +81,7 @@ function harness(options: { cast?: boolean; started?: boolean; nudge?: boolean }
       : undefined,
   };
   const sets: any[] = [];
+  const intervals: (() => void)[] = [];
   const mocks: Record<string, any> = {
     react: {
       useState: (initial: any) => [initial, (v: any) => sets.push(v)],
@@ -140,8 +141,10 @@ function harness(options: { cast?: boolean; started?: boolean; nudge?: boolean }
     exports,
     { now: () => now },
     {
-      setInterval: () => 1,
-      clearInterval: () => {},
+      setInterval: (fn: () => void) => (intervals.push(fn), intervals.length),
+      clearInterval: (id: number) => {
+        intervals[id - 1] = () => {};
+      },
       setTimeout: (fn: () => void, ms: number) => timers.push({ fn, at: now + ms }),
       clearTimeout: () => {},
     },
@@ -166,9 +169,13 @@ function harness(options: { cast?: boolean; started?: boolean; nudge?: boolean }
   return {
     params,
     notices: () => sets.filter((v) => v && typeof v === "object" && "kind" in v),
+    tick: () => {
+      for (const fn of intervals) fn();
+    },
     calls,
     render,
     state,
+    activity: () => sets.filter((v) => v && typeof v === "object" && "by" in v),
     emit: (patch: any = {}) => {
       for (const cb of states) cb(state(patch));
     },
@@ -364,6 +371,31 @@ test("catch-up does not repeatedly seek while the player is still buffering", ()
   assert.ok(h.calls.some((c) => c[0] === "play"));
 });
 
+test("a guest reports buffering after 1 s of stalling and ready once 2 s are buffered", () => {
+  const h = harness();
+  const sent: string[] = [];
+  h.params.roomSnapshot = { ...h.params.roomSnapshot, relayVersion: 12 };
+  h.params.sendStatus = (phase: string) => sent.push(phase);
+  h.render();
+  h.params.snap.buffering = true;
+  h.render();
+  h.tick();
+  h.advance(500);
+  h.tick();
+  assert.deepEqual(sent, [], "a short hiccup is not reported");
+  h.advance(600);
+  h.tick();
+  assert.deepEqual(sent, ["buffering"]);
+  h.params.snap.buffering = false;
+  h.render();
+  h.buffered(1);
+  h.tick();
+  assert.deepEqual(sent, ["buffering"], "1 s buffered is not enough to hold up again");
+  h.buffered(2.5);
+  h.tick();
+  assert.deepEqual(sent, ["buffering", "ready"]);
+});
+
 test("a buffering host stops guests once instead of replaying the same second", () => {
   const h = harness();
   h.render();
@@ -441,4 +473,63 @@ test("guests ignore host states until the room has started", () => {
   h.render();
   h.emit({ playing: false });
   assert.ok(!h.calls.some((c) => c[0] === "seek"));
+});
+
+test("a guest holds on the current frame when a host that waits for drops goes away", () => {
+  const h = harness();
+  h.params.roomSnapshot = {
+    ...h.params.roomSnapshot,
+    hostAway: true,
+    syncState: h.state({ waitOnDrop: true }),
+  };
+  h.render();
+  assert.ok(h.calls.some((c) => c[0] === "pause"));
+});
+
+test("a guest keeps playing when the host goes away without asking to wait", () => {
+  const h = harness();
+  h.render();
+  h.clear();
+  h.params.roomSnapshot = { ...h.params.roomSnapshot, hostAway: true };
+  h.render();
+  assert.ok(!h.calls.some((c) => c[0] === "pause"));
+});
+
+test("a guest sees who paused, but not old news, its own action or a repeat", () => {
+  const h = harness();
+  h.render();
+  const cause = (id: number, by = "other") => ({ by, action: "pause", id });
+  // The first state carries a cause from before this guest arrived.
+  h.emit({ playing: false, updatedAt: h.now(), sampledAt: h.now(), cause: cause(1) });
+  assert.equal(h.activity().length, 0);
+  h.advance(100);
+  h.emit({ playing: true, updatedAt: h.now(), sampledAt: h.now(), cause: cause(2) });
+  h.advance(100);
+  h.emit({ playing: false, updatedAt: h.now(), sampledAt: h.now(), cause: cause(3) });
+  // A heartbeat repeats the same cause.
+  h.advance(100);
+  h.emit({ playing: false, updatedAt: h.now(), sampledAt: h.now(), cause: cause(3) });
+  h.advance(100);
+  h.emit({ playing: false, updatedAt: h.now(), sampledAt: h.now(), cause: cause(4, "guest") });
+  assert.deepEqual(
+    h.activity().map((a: any) => [a.by, a.action]),
+    [
+      ["other", "pause"],
+      ["other", "pause"],
+    ],
+  );
+});
+
+test("a seek notice says where the room jumped to", () => {
+  const h = harness();
+  h.render();
+  h.emit({ updatedAt: h.now(), sampledAt: h.now() });
+  h.advance(100);
+  h.emit({
+    positionSeconds: 2530,
+    updatedAt: h.now(),
+    sampledAt: h.now(),
+    cause: { by: "other", action: "seek", id: 9 },
+  });
+  assert.equal(h.activity().at(-1).positionSeconds, 2530);
 });

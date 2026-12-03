@@ -1,4 +1,20 @@
 const coverage: Record<string, string> = {
+  "{name} lost connection. Waiting for them to come back…": "انقطع اتصال {name}. في انتظار عودته…",
+  "When someone drops": "عند انقطاع أحدهم",
+  "Keep playing": "متابعة التشغيل",
+  "Always wait": "الانتظار دائمًا",
+  "Everyone else carries on": "يتابع الآخرون المشاهدة",
+  "Pauses and waits in rooms of up to 3 people":
+    "يتوقف مؤقتًا وينتظر في الغرف التي تضم 3 أشخاص كحد أقصى",
+  "Pauses and waits up to 2 minutes for them to rejoin": "يتوقف مؤقتًا وينتظر حتى دقيقتين لعودتهم",
+  "Waiting for {names} to reconnect…": "في انتظار إعادة اتصال {names}…",
+  "Rejoin watch party": "العودة إلى جلسة المشاهدة",
+  Rejoin: "العودة",
+  "Update your relay to use this": "حدّث المرحّل لاستخدام هذا",
+  "Waiting for {names} to load…": "في انتظار تحميل {names}…",
+  "Start when everyone is ready": "البدء عندما يكون الجميع جاهزين",
+  "Counts down, then plays for the room": "يعدّ تنازليًا ثم يشغّل للغرفة",
+  "Starting in {n}… Cancel": "البدء خلال {n}… إلغاء",
   "Starting together in {n}…": "سنبدأ معًا خلال {n}…",
   "Waiting for {name} to load…": "في انتظار تحميل {name}…",
   "Waiting for {name}…": "في انتظار {name}…",
@@ -673,6 +689,15 @@ const coverage: Record<string, string> = {
   "Movies and series watched threshold": "نسبة المشاهدة المطلوبة للأفلام والمسلسلات",
   "Mark movies and series episodes watched and sync tracker progress after this much playback.":
     "اعتبر الأفلام وحلقات المسلسلات مُشاهَدة وزامن تقدّمك في خدمات التتبّع بعد مشاهدة هذه النسبة من العمل.",
+  "Only I control playback": "أنا فقط أتحكم في التشغيل",
+  "Guests can't play, pause or skip": "لا يمكن للضيوف التشغيل أو الإيقاف المؤقت أو التخطي",
+  "{name} locked playback": "قفل {name} التحكم في التشغيل",
+  "{name} unlocked playback": "ألغى {name} قفل التحكم في التشغيل",
+  "Only {name} can control playback": "{name} فقط يمكنه التحكم في التشغيل",
+  "{name} paused": "أوقف {name} التشغيل مؤقتًا",
+  "{name} resumed": "استأنف {name} التشغيل",
+  "{name} skipped to {time}": "انتقل {name} إلى {time}",
+  "{name} skipped": "تخطّى {name} جزءًا",
 };
 
 export default coverage;
