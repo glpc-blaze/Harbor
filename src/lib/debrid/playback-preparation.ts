@@ -1,4 +1,4 @@
-import type { EpisodeHint } from "@/lib/streams/episode-file";
+import { sameTorrentFile, type EpisodeHint } from "@/lib/streams/episode-file";
 import type { ParsedStream, ScoredStream } from "@/lib/streams/types";
 import { magnetFromHash, type DebridStore, type DirectLink } from "./types";
 
@@ -6,6 +6,7 @@ const PREPARED_LINK_TTL_MS = 2 * 60 * 1000;
 const MAX_PREPARES_PER_MINUTE = 6;
 const MAX_PREPARES_PER_HOUR = 30;
 const MAX_CACHE_ENTRIES = 64;
+const CONFIRMED_SIZE_TOLERANCE = 0.05;
 
 type PreparedEntry = {
   data: DirectLink;
@@ -37,6 +38,29 @@ function normalizedHash(stream: ParsedStream | ScoredStream): string | null {
   return hash || null;
 }
 
+function declaredFileName(stream: ParsedStream | ScoredStream): string | undefined {
+  return stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName;
+}
+
+function declaredFileSize(stream: ParsedStream | ScoredStream): number | null {
+  const size = stream.behaviorHints?.videoSize ?? stream.size;
+  return size != null && size > 0 ? size : null;
+}
+
+// Without a declared name or size, no confirmed file can be checked against the row.
+function canBindFile(stream: ParsedStream | ScoredStream): boolean {
+  return declaredFileName(stream) != null || declaredFileSize(stream) != null;
+}
+
+// The link serves only the file the provider confirmed when preparing it: the row's declared name, else its declared size.
+function confirmsRequestedFile(stream: ParsedStream | ScoredStream, link: DirectLink): boolean {
+  const name = declaredFileName(stream);
+  if (name) return link.filename != null && sameTorrentFile(link.filename, name);
+  const size = declaredFileSize(stream);
+  if (size == null || link.filesize == null || link.filesize <= 0) return false;
+  return Math.abs(link.filesize - size) <= size * CONFIRMED_SIZE_TOLERANCE;
+}
+
 function preparationKey(
   stream: ParsedStream | ScoredStream,
   debrid: DebridStore,
@@ -49,7 +73,7 @@ function preparationKey(
     clientId(debrid),
     hash,
     stream.fileIdx ?? "",
-    stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? "",
+    declaredFileName(stream) ?? "",
     hint?.season ?? "",
     hint?.episode ?? "",
   ].join("|");
@@ -138,7 +162,7 @@ async function prepareOne(
         stream.fileIdx,
         signal,
         hint,
-        stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName,
+        declaredFileName(stream),
       );
       if (!result.ok || signal.aborted) return null;
       prepared.set(key, {
@@ -167,7 +191,7 @@ function selectPreparationCandidates(
   const seen = new Set<string>();
   for (const stream of streams) {
     if (selected.length >= 2) break;
-    if (stream.url || !stream.infoHash) continue;
+    if (stream.url || !stream.infoHash || !canBindFile(stream)) continue;
     const debrid = debrids.find((candidate) => isVerifiedFor(stream, candidate));
     if (!debrid) continue;
     const key = preparationKey(stream, debrid, hint);
@@ -220,11 +244,10 @@ export async function getPreparedDebridLink(
   signal: AbortSignal,
 ): Promise<DirectLink | null> {
   const key = preparationKey(stream, debrid, hint);
-  if (!key) return null;
-  const cached = cachedLink(key);
-  if (cached) return cached;
+  if (!key || !canBindFile(stream)) return null;
   const pending = inFlight.get(key);
-  return pending ? waitForPending(pending, signal) : null;
+  const link = cachedLink(key) ?? (pending ? await waitForPending(pending, signal) : null);
+  return link && confirmsRequestedFile(stream, link) ? link : null;
 }
 
 export function invalidatePreparedDebridLink(
