@@ -218,6 +218,7 @@ export async function resolveStream(
     if (signal.aborted) return { ok: false, code: "aborted", tried };
   }
   const magnet = magnetFromHash(stream.infoHash);
+  const fileName = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName;
   for (const d of sorted) {
     if (signal.aborted) {
       return { ok: false, code: "aborted", tried };
@@ -225,7 +226,7 @@ export async function resolveStream(
     const prepared = await getPreparedDebridLink(stream, d, hint, signal);
     const r: DebridResult<DirectLink> = prepared
       ? { ok: true, data: prepared }
-      : await d.playableUrl(magnet, stream.fileIdx, signal, hint);
+      : await d.playableUrl(magnet, stream.fileIdx, signal, hint, fileName);
     if (!r.ok) {
       tried.push({ slug: d.slug, code: r.code });
       if (r.code === "aborted") return { ok: false, code: "aborted", tried };
@@ -319,6 +320,7 @@ export async function resolveViaDebrids(
   hint?: EpisodeHint,
   /** A previous media-open failed; never retry the same prepared signed link. */
   refreshAfterFailure = false,
+  fileName?: string,
 ): Promise<ResolveResult> {
   if (!hash || debrids.length === 0) return { ok: false, code: "no-debrid-configured", tried: [] };
   const stream = { infoHash: hash, fileIdx, cached } as unknown as ScoredStream;
@@ -339,7 +341,7 @@ export async function resolveViaDebrids(
       : await getPreparedDebridLink(stream, d, hint, signal);
     const r: DebridResult<DirectLink> = prepared
       ? { ok: true, data: prepared }
-      : await d.playableUrl(magnet, fileIdx, signal, hint);
+      : await d.playableUrl(magnet, fileIdx, signal, hint, fileName);
     if (!r.ok) {
       tried.push({ slug: d.slug, code: r.code });
       if (r.code === "aborted") return { ok: false, code: "aborted", tried };

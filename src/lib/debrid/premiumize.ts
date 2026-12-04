@@ -114,6 +114,7 @@ export function createPremiumize(apiKey: string): DebridStore {
     fileIdx: number | undefined,
     signal: AbortSignal,
     hint?: EpisodeHint,
+    fileName?: string,
   ): Promise<DebridResult<DirectLink>> {
     const fullMagnet = magnetFromHash(magnet);
     const direct = await postForm<PmDirectDl>("/transfer/directdl", { src: fullMagnet }, signal);
@@ -122,7 +123,7 @@ export function createPremiumize(apiKey: string): DebridStore {
     if (content.length === 0) {
       return { ok: false, code: "not-cached", status: 0, raw: { hash: hashFromMagnet(magnet) } };
     }
-    const pick = pickPmFile(content, fileIdx, hint);
+    const pick = pickPmFile(content, fileIdx, hint, fileName);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
     const file = pick.file;
     const url =
@@ -205,12 +206,19 @@ function pickPmFile(
   content: PmFile[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
+  fileName?: string,
 ): EpisodeFilePick<PmFile> {
-  return pickEpisodeFile(content, fileIdx, hint, {
-    name: (f) => f.path ?? "",
-    size: (f) => Number(f.size ?? 0),
-    isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
-  });
+  return pickEpisodeFile(
+    content,
+    fileIdx,
+    hint,
+    {
+      name: (f) => f.path ?? "",
+      size: (f) => Number(f.size ?? 0),
+      isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+    },
+    fileName,
+  );
 }
 
 type PmEnvelope = {

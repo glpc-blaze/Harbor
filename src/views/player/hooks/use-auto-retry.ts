@@ -383,6 +383,7 @@ export function useAutoRetry(params: {
         {},
         hint,
         true, // The original debrid link failed to open; force fresh resolution.
+        src.streamRef?.resolvedFilename ?? undefined,
       )
         .then(async (r) => {
           if (!current()) return;

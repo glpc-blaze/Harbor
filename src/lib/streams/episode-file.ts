@@ -48,6 +48,8 @@ export type EpisodeFileFields<T> = {
   name: (file: T) => string;
   size: (file: T) => number;
   isVideo: (name: string) => boolean;
+  /** Torrent-relative path when the provider lists one; defaults to `name`. */
+  path?: (file: T) => string;
 };
 
 export function isSeriesHint(
@@ -66,10 +68,15 @@ export function pickEpisodeFile<T>(
   fileIdx: number | undefined,
   hint: EpisodeHint | undefined,
   fields: EpisodeFileFields<T>,
+  fileName?: string,
 ): EpisodeFilePick<T> {
   if (files.length === 0) return { ok: false, code: "no-video-file" };
   const series = isSeriesHint(hint);
-  const indexed = fileIdx != null ? files[fileIdx] : undefined;
+  // A movie keeps the addon's index when its name gives no answer; a series is matched by episode instead.
+  const idx =
+    providerFileIndex(files.map(fields.path ?? fields.name), fileIdx, fileName) ??
+    (series ? undefined : fileIdx);
+  const indexed = idx != null ? files[idx] : undefined;
   if (indexed) {
     const name = fields.name(indexed);
     if (!series || (fields.isVideo(name) && matchEpisodeFileIndex([name], hint) === 0)) {
@@ -108,4 +115,32 @@ export function correctedEpisodeFileIndex(
   if (!span || episodeSpanContains(span, hint.season, hint.episode)) return chosen;
   const match = matchEpisodeFileIndex(names, hint);
   return match >= 0 ? match : chosen;
+}
+
+function torrentPath(name: string): string {
+  return name.normalize("NFC").replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+/** True when both name the same torrent file: equal, or one is the other's path tail after a `/`. */
+export function sameTorrentFile(a: string, b: string): boolean {
+  const x = torrentPath(a);
+  const y = torrentPath(b);
+  if (!x || !y) return false;
+  return x === y || x.endsWith(`/${y}`) || y.endsWith(`/${x}`);
+}
+
+// fileIdx counts the torrent's files, not this listing's; undefined when the declared name matches no listed file or several.
+export function providerFileIndex(
+  names: string[],
+  fileIdx: number | undefined,
+  fileName: string | undefined,
+): number | undefined {
+  if (!fileName) return fileIdx;
+  let found = -1;
+  for (let i = 0; i < names.length; i++) {
+    if (!sameTorrentFile(names[i] ?? "", fileName)) continue;
+    if (found >= 0) return undefined;
+    found = i;
+  }
+  return found >= 0 ? found : undefined;
 }

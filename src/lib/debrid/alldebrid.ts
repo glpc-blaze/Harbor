@@ -124,6 +124,7 @@ export function createAllDebrid(apiKey: string): DebridStore {
     fileIdx: number | undefined,
     signal: AbortSignal,
     hint?: EpisodeHint,
+    fileName?: string,
   ): Promise<DebridResult<DirectLink>> {
     const fullMagnet = magnetFromHash(magnet);
     const hash = hashFromMagnet(magnet);
@@ -158,7 +159,7 @@ export function createAllDebrid(apiKey: string): DebridStore {
         continue;
       }
       if (entry.statusCode === READY_STATUS_CODE) {
-        const pick = pickAdLink(entry.links ?? [], fileIdx, hint);
+        const pick = pickAdLink(entry.links ?? [], fileIdx, hint, fileName);
         if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
         chosenLink = pick.file;
         break;
@@ -290,12 +291,19 @@ function pickAdLink(
   links: AdMagnetLink[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
+  fileName?: string,
 ): EpisodeFilePick<AdMagnetLink> {
-  return pickEpisodeFile(links, fileIdx, hint, {
-    name: (l) => l.filename,
-    size: (l) => l.size ?? 0,
-    isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
-  });
+  return pickEpisodeFile(
+    links,
+    fileIdx,
+    hint,
+    {
+      name: (l) => l.filename,
+      size: (l) => l.size ?? 0,
+      isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+    },
+    fileName,
+  );
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {

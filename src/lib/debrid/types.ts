@@ -70,6 +70,8 @@ export type DebridStore = {
     fileIdx: number | undefined,
     signal: AbortSignal,
     hint?: EpisodeHint,
+    /** The addon's declared file name, used to find fileIdx's file in this provider's listing. */
+    fileName?: string,
   ): Promise<DebridResult<DirectLink>>;
   queueCache?(magnet: string, signal: AbortSignal): Promise<DebridResult<{ id: string }>>;
   listLibrary(signal: AbortSignal): Promise<DebridResult<LibraryEntry[]>>;

@@ -138,6 +138,7 @@ async function prepareOne(
         stream.fileIdx,
         signal,
         hint,
+        stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName,
       );
       if (!result.ok || signal.aborted) return null;
       prepared.set(key, {
