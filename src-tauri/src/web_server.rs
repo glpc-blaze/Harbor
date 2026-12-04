@@ -262,12 +262,39 @@ async fn manga_img_proxy(uri: axum::http::Uri) -> Response<Body> {
         .and_then(|v| v.to_str().ok())
         .unwrap_or("image/jpeg")
         .to_string();
-    let Ok(bytes) = upstream.bytes().await else {
+    let Some(bytes) = read_capped(upstream, crate::http_fetch::MAX_CHAPTER_IMAGE_BYTES).await
+    else {
         return empty_response(StatusCode::BAD_GATEWAY);
     };
+    manga_img_response(status, &ctype, bytes)
+}
+
+// The caller needs no pairing key, so it must not make Harbor buffer a body of any size.
+async fn read_capped(mut response: reqwest::Response, max: u64) -> Option<Vec<u8>> {
+    if response.content_length().is_some_and(|size| size > max) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.ok()? {
+        if (bytes.len() as u64).saturating_add(chunk.len() as u64) > max {
+            return None;
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Some(bytes)
+}
+
+// This origin also serves the web UI, so a reply the remote host labels as HTML or script
+// must not run here: no sniffing, and a sandbox without scripts or same-origin access.
+fn manga_img_response(status: StatusCode, ctype: &str, bytes: Vec<u8>) -> Response<Body> {
     Response::builder()
         .status(status)
         .header(header::CONTENT_TYPE, ctype)
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
+        .header(
+            header::CONTENT_SECURITY_POLICY,
+            "sandbox; default-src 'none'",
+        )
         .header(header::ACCESS_CONTROL_ALLOW_ORIGIN, "*")
         .header(header::CACHE_CONTROL, "public, max-age=86400")
         .body(Body::from(bytes))
@@ -564,7 +591,8 @@ pub async fn remote_ws_client_count() -> Result<usize, String> {
 mod tests {
     use super::{
         direct_allowed_unauthed, generate_token, is_valid_token, key_matches, manga_img_proxy,
-        manga_img_redirect, manga_img_target, outbound_allowed_unauthed, query_key, ClientRegistry,
+        manga_img_redirect, manga_img_response, manga_img_target, outbound_allowed_unauthed,
+        query_key, read_capped, ClientRegistry,
     };
     use axum::http::StatusCode;
 
@@ -619,6 +647,26 @@ mod tests {
             manga_img_redirect(&page, reqwest::StatusCode::OK, Some("/p/2.jpg")),
             None
         );
+    }
+
+    #[tokio::test]
+    async fn manga_image_bodies_over_the_cap_are_refused() {
+        let reply = |body: &'static str| reqwest::Response::from(axum::http::Response::new(body));
+        assert_eq!(
+            read_capped(reply("0123456789"), 10).await,
+            Some(b"0123456789".to_vec())
+        );
+        assert_eq!(read_capped(reply("0123456789"), 9).await, None);
+    }
+
+    #[test]
+    fn a_proxied_page_cannot_run_as_the_web_ui() {
+        let response = manga_img_response(StatusCode::OK, "text/html", b"<script>".to_vec());
+        let headers = response.headers();
+        assert_eq!(headers["x-content-type-options"], "nosniff");
+        let csp = headers["content-security-policy"].to_str().unwrap();
+        assert!(csp.starts_with("sandbox;"), "{csp}");
+        assert!(csp.contains("default-src 'none'"), "{csp}");
     }
 
     #[test]

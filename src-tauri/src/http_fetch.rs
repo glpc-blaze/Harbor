@@ -1308,7 +1308,7 @@ pub(crate) fn browser_request(args: &HarborFetchArgs) -> Option<BrowserRequest> 
     })
 }
 
-const MAX_CHAPTER_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
+pub(crate) const MAX_CHAPTER_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
 
 // This is an explicit reader-only opt-in, never a blanket binary-fetch fallback.
 // Do not use a remote page as a challenge solver for authenticated requests.
