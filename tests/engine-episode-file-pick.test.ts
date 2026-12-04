@@ -1,0 +1,142 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+import * as episodeFile from "../src/lib/streams/episode-file.ts";
+import * as stremioStream from "../src/lib/torrent/stremio-stream.ts";
+
+type File = { idx: number; name: string; length: number };
+type EngineOptions = { files: File[]; remote?: boolean };
+
+function engineResolver({ files, remote = false }: EngineOptions) {
+  const calls = { add: 0, select: [] as number[], remoteCreate: 0, removed: [] as string[] };
+  const output = ts.transpileModule(readFileSync("src/lib/streams/resolve.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const modules: Record<string, unknown> = {
+    "@/lib/safe-fetch": { safeFetch: fetch },
+    "@tauri-apps/api/core": { invoke: async () => null },
+    "@/lib/debug": { dwarn: () => {} },
+    "@/lib/download/downloads-store": { completedTorrentDownloadFor: async () => null },
+    "./cached": { hasUncachedMarker: () => false, isP2pStream: () => true },
+    "./p2p-prewarm": { prewarmP2pStream: () => null },
+    "./stream-subtitles": { streamSubtitles: () => [] },
+    "@/lib/debrid/types": { magnetFromHash: (hash: string) => `magnet:?xt=urn:btih:${hash}` },
+    "@/lib/debrid/playback-preparation": {
+      getPreparedDebridLink: async () => null,
+      invalidatePreparedDebridLink: () => {},
+    },
+    "@/lib/torrent/local-engine": {
+      beginTorrentPlaybackHandoff: () => {},
+      lastEngineAddError: () => null,
+      scheduleAbandonedTorrentRemoval: (hash: string) => calls.removed.push(hash),
+      torrentEngineAdd: async () => {
+        calls.add++;
+        return { info_hash: "ABC", files, stream_base: "http://127.0.0.1:1" };
+      },
+      torrentEngineSelect: async (_hash: string, idx: number) => {
+        calls.select.push(idx);
+        return true;
+      },
+    },
+    "@/lib/torrent/stremio-stream": {
+      ...stremioStream,
+      createAndListFiles: async () => {
+        calls.remoteCreate++;
+        return { files, guessedFileIdx: null };
+      },
+      directTorrentEnabled: () => true,
+      engineP2pEligible: () => true,
+      localTorrentAllowed: () => true,
+    },
+    "@/lib/stremio-server": {
+      probeStremioServer: async () => true,
+      remoteStreamServerStrict: () => false,
+      remoteStreamServerUrl: () => (remote ? "http://remote.example:11470" : ""),
+    },
+    "./episode-file": episodeFile,
+  };
+  const api: Record<string, unknown> = {};
+  new Function("require", "exports", output)((name: string) => {
+    if (!(name in modules)) throw new Error(`Unexpected import ${name}`);
+    return modules[name];
+  }, api);
+  const resolveStream = api.resolveStream as (...args: unknown[]) => Promise<any>;
+  const play = (stream: Record<string, unknown>, hint?: { season: number; episode: number }) =>
+    resolveStream(
+      { infoHash: "abc", sources: [], ...stream },
+      [],
+      new AbortController().signal,
+      true,
+      true,
+      hint,
+      true,
+      false,
+    );
+  return { play, calls };
+}
+
+const GB = 1024 ** 3;
+const packWithoutEpisode: File[] = [
+  { idx: 0, name: "Show.S02E01.1080p.mkv", length: 2 * GB },
+  { idx: 1, name: "Show.S02E02.1080p.mkv", length: 3 * GB },
+  { idx: 2, name: "Show.S02E03.1080p.mkv", length: 2 * GB },
+];
+
+test("a season pack without the requested episode fails as episode-unconfirmed", async () => {
+  const { play, calls } = engineResolver({ files: packWithoutEpisode });
+  const result = await play({}, { season: 2, episode: 5 });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "episode-unconfirmed");
+  assert.deepEqual(calls.select, []);
+  assert.deepEqual(calls.removed, ["ABC"]);
+});
+
+test("the remote engine reports an unconfirmed episode without trying the local engine", async () => {
+  const { play, calls } = engineResolver({ files: packWithoutEpisode, remote: true });
+  const result = await play({}, { season: 2, episode: 5 });
+  assert.equal(result.code, "episode-unconfirmed");
+  assert.equal(calls.remoteCreate, 1);
+  assert.equal(calls.add, 0);
+});
+
+test("a hosted torrent URL is not played when the engine cannot confirm the episode", async () => {
+  const { play } = engineResolver({ files: packWithoutEpisode });
+  const result = await play(
+    { url: "https://hosted.strem.io/0123456789abcdef0123456789abcdef01234567/1" },
+    { season: 2, episode: 5 },
+  );
+  assert.equal(result.code, "episode-unconfirmed");
+});
+
+test("the file naming the requested episode is selected", async () => {
+  const { play, calls } = engineResolver({ files: packWithoutEpisode });
+  const result = await play({}, { season: 2, episode: 3 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.fileIdx, 2);
+  assert.deepEqual(calls.select, [2]);
+});
+
+test("the only video plays when it names no other episode", async () => {
+  const files = [
+    { idx: 0, name: "Show.Episode.Five.mkv", length: GB },
+    { idx: 1, name: "Show.nfo", length: 100 },
+  ];
+  const { play } = engineResolver({ files });
+  const result = await play({}, { season: 2, episode: 5 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.fileIdx, 0);
+});
+
+test("movies keep the largest video file", async () => {
+  const files = [
+    { idx: 0, name: "Movie.Sample.mkv", length: 50 * 1024 ** 2 },
+    { idx: 1, name: "Movie.2024.1080p.mkv", length: 8 * GB },
+    { idx: 2, name: "Movie.Extras.mkv", length: GB },
+  ];
+  const { play, calls } = engineResolver({ files });
+  const result = await play({});
+  assert.equal(result.ok, true);
+  assert.equal(result.data.fileIdx, 1);
+  assert.deepEqual(calls.select, [1]);
+});
