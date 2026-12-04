@@ -71,8 +71,12 @@ export function isHostedTorrentServerUrl(url: string | null | undefined): boolea
   return parsed.port === String(DEFAULT_BUNDLED_PORT);
 }
 
+export function isVideoFileName(name: string): boolean {
+  return VIDEO_EXT.test(name);
+}
+
 export function isVideoFile(f: TorrentFile): boolean {
-  return VIDEO_EXT.test(f.name);
+  return isVideoFileName(f.name);
 }
 
 export type CreatedTorrent = { files: TorrentFile[]; guessedFileIdx: number | null };
