@@ -9,6 +9,7 @@ import {
 export type TorrentFile = {
   idx: number;
   name: string;
+  path: string;
   length: number;
 };
 
@@ -117,6 +118,7 @@ export async function createAndListFiles(
     const files = raw.map((f, idx) => ({
       idx: typeof f.idx === "number" ? f.idx : idx,
       name: fileName(f),
+      path: (f.path || fileName(f)).replace(/\\/g, "/"),
       length: Number(f.length ?? f.size ?? 0) || 0,
     }));
     const guessedFileIdx =
