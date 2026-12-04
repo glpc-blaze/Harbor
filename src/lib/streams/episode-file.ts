@@ -1,7 +1,31 @@
 export type EpisodeHint = { season: number | null; episode: number | null };
-import { episodeSpanContains, parseEpisodeSpan } from "@/lib/episode-span";
+import { episodeSpanContains, parseEpisodeSpan, type EpisodeSpan } from "@/lib/episode-span";
 
 const VIDEO_EXT_RE = /\.(mkv|mp4|avi|mov|m4v|webm|ts|flv|wmv|m2ts|mpg|mpeg|ogv|3gp)(\?|#|$)/i;
+const SEASON_DIR_RE = /^(?:season|s)[ ._-]*0*(\d{1,3})$/i;
+const BARE_EPISODE_RE = /^(?:e|ep|episode)?[ ._-]*0*(\d{1,4})(?=$|[ ._-])/i;
+
+function pathSegments(name: string): string[] {
+  return name.split(/[\\/]/).filter(Boolean);
+}
+
+function baseName(name: string): string {
+  return pathSegments(name).pop() ?? name;
+}
+
+// A bare `03.mkv` / `E03.mkv` names an episode only directly inside a `Season 2` / `S02` folder.
+export function fileEpisodeSpan(name: string): EpisodeSpan | null {
+  const segments = pathSegments(name);
+  const base = segments.pop() ?? name;
+  const span = parseEpisodeSpan(base);
+  if (span) return span;
+  const bare = BARE_EPISODE_RE.exec(base.replace(/\.[a-z0-9]{2,4}$/i, ""));
+  const seasonDir = SEASON_DIR_RE.exec((segments[segments.length - 1] ?? "").trim());
+  if (!bare || !seasonDir) return null;
+  const season = Number(seasonDir[1]);
+  const episode = Number(bare[1]);
+  return season > 0 && episode > 0 ? { season, episode, episodeEnd: episode } : null;
+}
 
 export function episodeFileRegex(season: number, episode: number): RegExp {
   const s = String(season).padStart(2, "0");
@@ -34,8 +58,10 @@ export function matchEpisodeFileIndex(names: string[], hint: EpisodeHint | undef
   for (let i = 0; i < names.length; i++) {
     const name = names[i] ?? "";
     if (!VIDEO_EXT_RE.test(name)) continue;
-    const span = parseEpisodeSpan(name);
-    if (span ? episodeSpanContains(span, hint.season, hint.episode) : re.test(name)) return i;
+    const span = fileEpisodeSpan(name);
+    if (span ? episodeSpanContains(span, hint.season, hint.episode) : re.test(baseName(name))) {
+      return i;
+    }
   }
   return -1;
 }
@@ -57,7 +83,7 @@ export function isSeriesHint(
 }
 
 function namesOtherEpisode(name: string, season: number, episode: number): boolean {
-  const span = parseEpisodeSpan(name);
+  const span = fileEpisodeSpan(name);
   return span != null && !episodeSpanContains(span, season, episode);
 }
 
@@ -104,7 +130,7 @@ export function correctedEpisodeFileIndex(
   hint: EpisodeHint | undefined,
 ): number {
   if (!hint || hint.season == null || hint.episode == null) return chosen;
-  const span = parseEpisodeSpan(names[chosen] ?? "");
+  const span = fileEpisodeSpan(names[chosen] ?? "");
   if (!span || episodeSpanContains(span, hint.season, hint.episode)) return chosen;
   const match = matchEpisodeFileIndex(names, hint);
   return match >= 0 ? match : chosen;

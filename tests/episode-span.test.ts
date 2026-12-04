@@ -109,3 +109,27 @@ test("file selection never returns a subtitle or other non-video match", () => {
     1,
   );
 });
+
+test("a bare episode file name counts only directly inside a season folder", () => {
+  const names = [
+    "Show/Season 1/03.mkv",
+    "Show/S02/E03.mkv",
+    "Show/Season 2/Extras/03.mkv",
+    "Show/Season 2/Episode 04.mkv",
+  ];
+  assert.equal(matchEpisodeFileIndex(names, { season: 2, episode: 3 }), 1);
+  assert.equal(matchEpisodeFileIndex(names, { season: 2, episode: 4 }), 3);
+  assert.equal(matchEpisodeFileIndex(names, { season: 1, episode: 3 }), 0);
+  assert.equal(matchEpisodeFileIndex(["Show/Extras/03.mkv"], { season: 1, episode: 3 }), -1);
+});
+
+test("a folder naming a season pack does not override the file name", () => {
+  const names = ["Show.S02E01-E02/Show.S02E01.mkv", "Show.S02E01-E02/Show.S02E02.mkv"];
+  assert.equal(matchEpisodeFileIndex(names, { season: 2, episode: 2 }), 1);
+});
+
+test("a season-folder file index naming another episode is corrected", () => {
+  const pack = ["Show/Season 1/01.mkv", "Show/Season 2/01.mkv", "Show/Season 2/02.mkv"];
+  assert.equal(correctedEpisodeFileIndex(pack, 0, { season: 2, episode: 2 }), 2);
+  assert.equal(correctedEpisodeFileIndex(pack, 2, { season: 2, episode: 2 }), 2);
+});
