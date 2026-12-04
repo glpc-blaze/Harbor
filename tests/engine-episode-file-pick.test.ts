@@ -5,10 +5,11 @@ import ts from "typescript";
 import * as episodeFile from "../src/lib/streams/episode-file.ts";
 import * as stremioStream from "../src/lib/torrent/stremio-stream.ts";
 
-type File = { idx: number; name: string; length: number };
+type File = { idx: number; name: string; path?: string; length: number };
 type EngineOptions = { files: File[]; remote?: boolean };
 
-function engineResolver({ files, remote = false }: EngineOptions) {
+function engineResolver({ files: listed, remote = false }: EngineOptions) {
+  const files = listed.map((f) => ({ ...f, path: f.path ?? f.name }));
   const calls = { add: 0, select: [] as number[], remoteCreate: 0, removed: [] as string[] };
   const output = ts.transpileModule(readFileSync("src/lib/streams/resolve.ts", "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -139,4 +140,42 @@ test("movies keep the largest video file", async () => {
   assert.equal(result.ok, true);
   assert.equal(result.data.fileIdx, 1);
   assert.deepEqual(calls.select, [1]);
+});
+
+const twoSeasonPack: File[] = [1, 2].flatMap((season) =>
+  [1, 2, 3].map((episode, i) => ({
+    idx: (season - 1) * 3 + i,
+    name: `Episode 0${episode}.mkv`,
+    path: `Show/Season 0${season}/Episode 0${episode}.mkv`,
+    length: (season === 1 && episode === 3 ? 4 : 2) * GB,
+  })),
+);
+
+test("a pack with per-season folders and bare episode names picks the requested season", async () => {
+  const { play, calls } = engineResolver({ files: twoSeasonPack });
+  const result = await play({}, { season: 2, episode: 3 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.fileIdx, 5);
+  assert.deepEqual(calls.select, [5]);
+});
+
+test("the remote engine also matches the season folder of a file path", async () => {
+  const { play } = engineResolver({ files: twoSeasonPack, remote: true });
+  const result = await play({}, { season: 2, episode: 2 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.fileIdx, 4);
+});
+
+test("an addon index into the wrong season folder is corrected", async () => {
+  const { play, calls } = engineResolver({ files: twoSeasonPack });
+  const result = await play({ fileIdx: 2 }, { season: 2, episode: 3 });
+  assert.equal(result.ok, true);
+  assert.deepEqual(calls.select, [5]);
+});
+
+test("a season absent from the pack folders is unconfirmed", async () => {
+  const { play, calls } = engineResolver({ files: twoSeasonPack });
+  const result = await play({}, { season: 3, episode: 1 });
+  assert.equal(result.code, "episode-unconfirmed");
+  assert.deepEqual(calls.select, []);
 });

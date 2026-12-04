@@ -5,6 +5,8 @@ mod init_wait_tests;
 mod lifecycle;
 #[cfg(test)]
 mod live_tests;
+#[cfg(test)]
+mod engine_file_tests;
 mod netcheck;
 mod selftest;
 mod stream_route;
@@ -340,7 +342,28 @@ pub struct EngineStatusDto {
 pub struct EngineFile {
     idx: usize,
     name: String,
+    path: String,
     length: u64,
+}
+
+impl EngineFile {
+    fn new(idx: usize, relative: &std::path::Path, length: u64) -> Self {
+        let path = relative
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy())
+            .collect::<Vec<_>>()
+            .join("/");
+        let name = relative
+            .file_name()
+            .map(|s| s.to_string_lossy().to_string())
+            .unwrap_or_else(|| path.clone());
+        EngineFile {
+            idx,
+            name,
+            path,
+            length,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -844,15 +867,7 @@ async fn add_result_from_handle(
             m.file_infos
                 .iter()
                 .enumerate()
-                .map(|(idx, fi)| EngineFile {
-                    idx,
-                    name: fi
-                        .relative_filename
-                        .file_name()
-                        .map(|s| s.to_string_lossy().to_string())
-                        .unwrap_or_else(|| fi.relative_filename.to_string_lossy().to_string()),
-                    length: fi.len,
-                })
+                .map(|(idx, fi)| EngineFile::new(idx, &fi.relative_filename, fi.len))
                 .collect::<Vec<_>>()
         })
         .map_err(|e| format!("{e:#}"))?;
@@ -1014,15 +1029,7 @@ pub(crate) async fn ensure_added(
                 m.file_infos
                     .iter()
                     .enumerate()
-                    .map(|(idx, fi)| EngineFile {
-                        idx,
-                        name: fi
-                            .relative_filename
-                            .file_name()
-                            .map(|s| s.to_string_lossy().to_string())
-                            .unwrap_or_else(|| fi.relative_filename.to_string_lossy().to_string()),
-                        length: fi.len,
-                    })
+                    .map(|(idx, fi)| EngineFile::new(idx, &fi.relative_filename, fi.len))
                     .collect::<Vec<_>>()
             })
             .map_err(|e| format!("{e:#}"))?;
