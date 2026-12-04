@@ -196,6 +196,7 @@ export function createTorbox(apiKey: string): DebridStore {
     id: number,
     fileIdx: number | undefined,
     hint: EpisodeHint | undefined,
+    fileName: string | undefined,
     hash: string,
     signal: AbortSignal,
     bailOnMissing: boolean,
@@ -230,7 +231,7 @@ export function createTorbox(apiKey: string): DebridStore {
       };
     }
 
-    const pick = pickTbFile(info.files ?? [], fileIdx, hint);
+    const pick = pickTbFile(info.files ?? [], fileIdx, hint, fileName);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
     const file = pick.file;
 
@@ -256,13 +257,14 @@ export function createTorbox(apiKey: string): DebridStore {
     fileIdx: number | undefined,
     signal: AbortSignal,
     hint?: EpisodeHint,
+    fileName?: string,
   ): Promise<DebridResult<DirectLink>> {
     const fullMagnet = magnetFromHash(magnet);
     const hash = hashFromMagnet(magnet);
 
     const known = knownIds.get(hash);
     if (known != null) {
-      const reused = await finishResolve(known, fileIdx, hint, hash, signal, true);
+      const reused = await finishResolve(known, fileIdx, hint, fileName, hash, signal, true);
       if (reused.ok || reused.code !== "missing") return reused;
       knownIds.delete(hash);
     }
@@ -275,7 +277,15 @@ export function createTorbox(apiKey: string): DebridStore {
         knownIds.set(hash, found.keep.id);
         if (found.extras.length) void cleanupDuplicates(found.extras, signal);
         dlog(`[torbox] reusing existing torrent ${found.keep.id} for ${hash}`);
-        const reused = await finishResolve(found.keep.id, fileIdx, hint, hash, signal, true);
+        const reused = await finishResolve(
+          found.keep.id,
+          fileIdx,
+          hint,
+          fileName,
+          hash,
+          signal,
+          true,
+        );
         if (reused.ok || reused.code !== "missing") return reused;
         knownIds.delete(hash);
       }
@@ -292,7 +302,7 @@ export function createTorbox(apiKey: string): DebridStore {
     knownIds.set(hash, id);
     rawListCache = null;
 
-    return finishResolve(id, fileIdx, hint, hash, signal, false);
+    return finishResolve(id, fileIdx, hint, fileName, hash, signal, false);
   }
 
   async function listLibrary(signal: AbortSignal): Promise<DebridResult<LibraryEntry[]>> {
@@ -401,12 +411,20 @@ function pickTbFile(
   files: TbFile[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
+  fileName?: string,
 ): EpisodeFilePick<TbFile> {
-  return pickEpisodeFile(files, fileIdx, hint, {
-    name: (f) => f.name ?? f.short_name ?? "",
-    size: (f) => f.size ?? 0,
-    isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
-  });
+  return pickEpisodeFile(
+    files,
+    fileIdx,
+    hint,
+    {
+      name: (f) => f.name ?? f.short_name ?? "",
+      size: (f) => f.size ?? 0,
+      isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+      path: (f) => f.name ?? f.short_name ?? "",
+    },
+    fileName,
+  );
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {

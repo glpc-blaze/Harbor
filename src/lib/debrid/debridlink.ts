@@ -122,6 +122,7 @@ export function createDebridLink(apiKey: string): DebridStore {
     fileIdx: number | undefined,
     signal: AbortSignal,
     hint?: EpisodeHint,
+    fileName?: string,
   ): Promise<DebridResult<DirectLink>> {
     const fullMagnet = magnetFromHash(magnet);
     const hash = hashFromMagnet(magnet);
@@ -171,7 +172,7 @@ export function createDebridLink(apiKey: string): DebridStore {
       };
     }
 
-    const pick = pickDlFile(info.files ?? [], fileIdx, hint);
+    const pick = pickDlFile(info.files ?? [], fileIdx, hint, fileName);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
     const file = pick.file;
     if (!file.downloadUrl) return { ok: false, code: "no-link", status: 0 };
@@ -277,12 +278,19 @@ function pickDlFile(
   files: DlFile[],
   fileIdx: number | undefined,
   hint?: EpisodeHint,
+  fileName?: string,
 ): EpisodeFilePick<DlFile> {
-  return pickEpisodeFile(files, fileIdx, hint, {
-    name: (f) => f.name ?? "",
-    size: (f) => f.size ?? 0,
-    isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
-  });
+  return pickEpisodeFile(
+    files,
+    fileIdx,
+    hint,
+    {
+      name: (f) => f.name ?? "",
+      size: (f) => f.size ?? 0,
+      isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+    },
+    fileName,
+  );
 }
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {

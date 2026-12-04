@@ -1,6 +1,11 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { createLibraryCache } from "./library-cache";
-import { isSeriesHint, pickEpisodeFile, type EpisodeHint } from "@/lib/streams/episode-file";
+import {
+  isSeriesHint,
+  pickEpisodeFile,
+  providerFileIndex,
+  type EpisodeHint,
+} from "@/lib/streams/episode-file";
 import {
   hashFromMagnet,
   magnetFromHash,
@@ -90,6 +95,7 @@ export function createRealDebrid(apiKey: string): DebridStore {
     fileIdx: number | undefined,
     signal: AbortSignal,
     hint?: EpisodeHint,
+    fileName?: string,
   ): Promise<DebridResult<DirectLink>> {
     const hash = hashFromMagnet(magnet);
     const fullMagnet = magnetFromHash(magnet);
@@ -110,13 +116,26 @@ export function createRealDebrid(apiKey: string): DebridStore {
       files: RdFile[],
     ): { ok: true; idx: number | undefined } | { ok: false; code: string } => {
       if (!idxChecked && isSeriesHint(hint)) {
-        const pick = pickEpisodeFile(files, fileIdx, hint, {
-          name: (f) => f.path,
-          size: (f) => f.bytes,
-          isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
-        });
+        const pick = pickEpisodeFile(
+          files,
+          fileIdx,
+          hint,
+          {
+            name: (f) => f.path,
+            size: (f) => f.bytes,
+            isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+          },
+          fileName,
+        );
         if (!pick.ok) return pick;
         effIdx = files.indexOf(pick.file);
+      } else if (!idxChecked) {
+        effIdx =
+          providerFileIndex(
+            files.map((f) => f.path),
+            fileIdx,
+            fileName,
+          ) ?? fileIdx;
       }
       idxChecked = true;
       return { ok: true, idx: effIdx };

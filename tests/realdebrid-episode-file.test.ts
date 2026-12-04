@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import ts from "typescript";
-import { isSeriesHint, pickEpisodeFile } from "../src/lib/streams/episode-file.ts";
+import {
+  isSeriesHint,
+  pickEpisodeFile,
+  providerFileIndex,
+} from "../src/lib/streams/episode-file.ts";
 import { hashFromMagnet, magnetFromHash } from "../src/lib/debrid/types.ts";
 import { createLibraryCache } from "../src/lib/debrid/library-cache.ts";
 
@@ -12,7 +16,7 @@ function fixture(files: RdFile[]) {
   const requests: URL[] = [];
   const bodies: string[] = [];
   const mocks: Record<string, unknown> = {
-    "@/lib/streams/episode-file": { isSeriesHint, pickEpisodeFile },
+    "@/lib/streams/episode-file": { isSeriesHint, pickEpisodeFile, providerFileIndex },
     "./types": { hashFromMagnet, magnetFromHash },
     "./library-cache": { createLibraryCache },
     "@/lib/safe-fetch": {
