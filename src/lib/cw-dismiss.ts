@@ -30,6 +30,8 @@ let loadedKey: string | null = null;
 const dismissed = new Map<string, number>();
 const dismissedVid = new Map<string, string>();
 const dismissedPos = new Map<string, { s?: number; e?: number; p: number }>();
+// Per marker: activity stamps later than its capped time at dismissal; they are not new playback.
+const dismissedAhead = new Map<string, number[]>();
 const listeners = new Set<() => void>();
 let version = 0;
 
@@ -79,6 +81,7 @@ function loadDismissed(): void {
   dismissed.clear();
   dismissedVid.clear();
   dismissedPos.clear();
+  dismissedAhead.clear();
   const loadNow = Date.now();
   const add = (k: string, ms: number) => {
     const prev = dismissed.get(k);
@@ -98,8 +101,12 @@ function loadDismissed(): void {
           const t = (v as { t?: unknown }).t;
           if (typeof t === "number") {
             add(k, t);
-            const o = v as { v?: unknown; s?: unknown; e?: unknown; p?: unknown };
+            const o = v as { v?: unknown; s?: unknown; e?: unknown; p?: unknown; a?: unknown };
             if (typeof o.v === "string" && o.v) dismissedVid.set(k, o.v);
+            if (Array.isArray(o.a)) {
+              const ahead = o.a.filter((s): s is number => typeof s === "number" && s > t);
+              if (ahead.length > 0) dismissedAhead.set(k, ahead);
+            }
             if (typeof o.p === "number" && Number.isFinite(o.p)) {
               dismissedPos.set(k, {
                 s: typeof o.s === "number" ? o.s : undefined,
@@ -133,16 +140,18 @@ function persistDismissed(
   videos = dismissedVid,
   acknowledged = false,
   positions = dismissedPos,
+  ahead = dismissedAhead,
 ): void {
   try {
     const out: Record<
       string,
-      number | { t: number; v?: string; s?: number; e?: number; p?: number }
+      number | { t: number; v?: string; s?: number; e?: number; p?: number; a?: number[] }
     > = {};
     for (const [k, t] of times) {
       const v = videos.get(k);
       const pos = positions.get(k);
-      if (v || pos) {
+      const a = ahead.get(k);
+      if (v || pos || a) {
         out[k] = { t };
         if (v) out[k].v = v;
         if (pos) {
@@ -150,6 +159,7 @@ function persistDismissed(
           if (pos.e !== undefined) out[k].e = pos.e;
           out[k].p = pos.p;
         }
+        if (a) out[k].a = a;
       } else {
         out[k] = t;
       }
@@ -189,15 +199,26 @@ export function resolveEpisode(item: LibraryItem): { season?: number; episode?: 
   };
 }
 
-function itemActivity(item: LibraryItem): number {
-  const t = Math.max(parseMs(item._mtime), parseMs(item.state?.lastWatched));
+function activityStamps(item: LibraryItem, withMtime = true): number[] {
   const { season, episode } = resolveEpisode(item);
   const entry = readResumeEntry(item._id, season, episode);
+  const stamps = [parseMs(item.state?.lastWatched), entry?.t ?? 0];
+  if (withMtime) stamps.push(parseMs(item._mtime));
+  return stamps;
+}
+
+function aheadStamps(key: string, at: number, items: readonly LibraryItem[]): number[] {
+  const out = new Set((dismissedAhead.get(key) ?? []).filter((s) => s > at));
+  for (const item of items) for (const s of activityStamps(item)) if (s > at) out.add(s);
+  return [...out];
+}
+
+function itemActivity(item: LibraryItem): number {
   // Harbor's own resume (and external playback imports) write `harbor.resume` with
   // t=Date.now() without touching the Stremio cloud _mtime, so it must join the max
   // instead of being a fallback. Otherwise a same-episode resume after dismiss keeps
   // returning the dismissal-time _mtime and never un-dismisses.
-  return Math.max(t, entry?.t ?? 0);
+  return Math.max(...activityStamps(item));
 }
 
 function dismissProgressRatio(item: LibraryItem): number {
@@ -290,16 +311,15 @@ function isDismissedCheckpoint(
   dismissedAt: number,
   dismissedVid: string | undefined,
   pos: DismissCheckpoint | undefined,
+  ahead: readonly number[] = [],
 ): boolean {
   const { season, episode } = resolveEpisode(item);
-  const resume = readResumeEntry(item._id, season, episode);
   // Only real playback can lift a checkpoint dismissal. `_mtime` also moves for
   // library maintenance (name repair, cloud re-save, server clock skew), and
   // treating that as new progress is what made dismissed cards return.
-  const playbackActivity = Math.max(parseMs(item.state?.lastWatched), resume?.t ?? 0);
-  const activity =
-    pos != null ? playbackActivity : Math.max(playbackActivity, parseMs(item._mtime));
-  if (activity > dismissedAt) return false;
+  if (activityStamps(item, pos == null).some((at) => at > dismissedAt && !ahead.includes(at))) {
+    return false;
+  }
   const curVid = item.state?.video_id;
   // Further-ahead position on the same episode un-dismisses even when its timestamp
   // predates the dismissal (e.g. dismissed after watching elsewhere).
@@ -336,9 +356,11 @@ function isGroupedCheckpointDismissed(item: LibraryItem): boolean {
   let dismissedAt = -1;
   let dismissedVideo: string | undefined;
   let pos: { s?: number; e?: number; p: number } | undefined;
+  const ahead: number[] = [];
   for (const key of [...exactKeys, ...sourceKeys]) {
     const at = dismissed.get(key);
     if (at == null || at < dismissedAt) continue;
+    ahead.push(...(dismissedAhead.get(key) ?? []));
     if (at > dismissedAt) {
       dismissedAt = at;
       dismissedVideo = dismissedVid.get(key);
@@ -351,7 +373,7 @@ function isGroupedCheckpointDismissed(item: LibraryItem): boolean {
     }
   }
   if (dismissedAt < 0) return false;
-  return isDismissedCheckpoint(item, dismissedAt, dismissedVideo, pos);
+  return isDismissedCheckpoint(item, dismissedAt, dismissedVideo, pos, ahead);
 }
 
 export function isCwDismissed(item: LibraryItem): boolean {
@@ -374,6 +396,7 @@ export function isCwDismissed(item: LibraryItem): boolean {
     dismissedAt,
     dismissedVid.get(dismissedId),
     dismissedPos.get(dismissedId),
+    dismissedAhead.get(dismissedId),
   );
 }
 
@@ -515,6 +538,8 @@ export function dismissCw(
     const times = new Map(dismissed);
     const videos = new Map(dismissedVid);
     const positions = new Map(dismissedPos);
+    const aheads = new Map(dismissedAhead);
+    const groupItems = [...members, item];
     // A deduped card represents several independent library records. Store each
     // observed checkpoint locally so a provider-specific survivor cannot resurface.
     // Include the visible survivor's current state: up-next may have advanced it
@@ -533,7 +558,11 @@ export function dismissCw(
     // A later dismissal may arrive from a stale copy. Never lower an existing
     // checkpoint or timestamp, or the more advanced episode resurfaces beneath it.
     const apply = (key: string, checkpoint: DismissCheckpoint | undefined, video?: string) => {
-      times.set(key, Math.max(nowMs, dismissed.get(key) ?? 0));
+      const at = Math.max(nowMs, dismissed.get(key) ?? 0);
+      times.set(key, at);
+      const ahead = aheadStamps(key, at, groupItems);
+      if (ahead.length > 0) aheads.set(key, ahead);
+      else aheads.delete(key);
       if (checkpoint) {
         const merged = furthestCheckpoint(
           dismissedPos.get(key),
@@ -551,7 +580,7 @@ export function dismissCw(
       }
     };
     const sourceCheckpoints = new Map<string, SourceCheckpoint>();
-    for (const member of [...members, item]) {
+    for (const member of groupItems) {
       const ids = itemIds(member);
       const { season, episode } = resolveEpisode(member);
       const source = dismissalSource(member);
@@ -579,13 +608,15 @@ export function dismissCw(
     for (const [key, value] of sourceCheckpoints) {
       apply(key, value.checkpoint, value.video);
     }
-    persistDismissed(times, videos, options.acknowledged, positions);
+    persistDismissed(times, videos, options.acknowledged, positions, aheads);
     dismissed.clear();
     dismissedVid.clear();
     dismissedPos.clear();
+    dismissedAhead.clear();
     for (const [key, value] of times) dismissed.set(key, value);
     for (const [key, value] of videos) dismissedVid.set(key, value);
     for (const [key, value] of positions) dismissedPos.set(key, value);
+    for (const [key, value] of aheads) dismissedAhead.set(key, value);
     emit();
 
     const providerWrites: Promise<ProviderDismissResult>[] = [];
@@ -679,6 +710,7 @@ export function dismissCw(
   const times = new Map(dismissed);
   const videos = new Map(dismissedVid);
   const positions = new Map(dismissedPos);
+  const aheads = new Map(dismissedAhead);
   const ids = itemIds(item);
   const dismissVid = typeof item.state?.video_id === "string" ? item.state.video_id : undefined;
   const { season, episode } = resolveEpisode(item);
@@ -687,6 +719,9 @@ export function dismissCw(
     : undefined;
   for (const entryId of ids) {
     times.set(entryId, nowMs);
+    const ahead = aheadStamps(entryId, nowMs, [item]);
+    if (ahead.length > 0) aheads.set(entryId, ahead);
+    else aheads.delete(entryId);
     if (checkpoint) {
       const merged = furthestCheckpoint(
         dismissedPos.get(entryId),
@@ -713,13 +748,15 @@ export function dismissCw(
       times.set(key, Math.max(nowMs, dismissed.get(key) ?? 0));
     }
   }
-  persistDismissed(times, videos, options.acknowledged, positions);
+  persistDismissed(times, videos, options.acknowledged, positions, aheads);
   dismissed.clear();
   dismissedVid.clear();
   dismissedPos.clear();
+  dismissedAhead.clear();
   for (const [key, value] of times) dismissed.set(key, value);
   for (const [key, value] of videos) dismissedVid.set(key, value);
   for (const [key, value] of positions) dismissedPos.set(key, value);
+  for (const [key, value] of aheads) dismissedAhead.set(key, value);
   emit();
   const providerWrite =
     providerSources.length > 0 ? clearProviderPlayback(item, providerSources) : null;
@@ -856,6 +893,7 @@ export function undismissCw(id: string): void {
     if (dismissed.delete(v)) changed = true;
     if (dismissedVid.delete(v)) changed = true;
     if (dismissedPos.delete(v)) changed = true;
+    if (dismissedAhead.delete(v)) changed = true;
   }
   if (changed) {
     persistDismissed(dismissed, dismissedVid, false, dismissedPos);
