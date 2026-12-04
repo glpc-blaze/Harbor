@@ -20,19 +20,6 @@ pub fn value<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(
     Ok(T::deserialize(Value::deserialize(deserializer)?).unwrap_or_default())
 }
 
-/// Field reader for arrays: anything but an array reads as empty; elements that do not fit `T` are dropped.
-pub fn list<'de, D: Deserializer<'de>, T: DeserializeOwned>(
-    deserializer: D,
-) -> Result<Vec<T>, D::Error> {
-    Ok(match Value::deserialize(deserializer)? {
-        Value::Array(items) => items
-            .into_iter()
-            .filter_map(|item| T::deserialize(item).ok())
-            .collect(),
-        _ => Vec::new(),
-    })
-}
-
 /// Field reader for arrays of objects: anything but an array reads as `None`; each element reads through `object`.
 pub fn objects<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(
     deserializer: D,
