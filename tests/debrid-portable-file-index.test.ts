@@ -169,7 +169,8 @@ test("TorBox still verifies the episode when the declared name is ambiguous", as
     "Episode 05.mkv",
   );
   assert.equal(result.ok, true);
-  assert.deepEqual(f.requested, ["3"]);
+  // The name is ambiguous, so the index is verified instead: "Season 01/Episode 05.mkv" is S01E05.
+  assert.deepEqual(f.requested, ["1"]);
 });
 
 test("Real-Debrid unrestricts the declared movie, not the file at the addon's index", async () => {

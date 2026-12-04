@@ -506,14 +506,14 @@ function selectEngineFileIdx(
     const at = files.findIndex((f) => f.idx === addonIdx);
     if (at < 0) return addonIdx;
     const corrected = correctedEpisodeFileIndex(
-      files.map((f) => f.name),
+      files.map((f) => f.path),
       at,
       hint,
     );
     return files[corrected].idx;
   }
   const pick = pickEpisodeFile(files, undefined, hint, {
-    name: (f) => f.name,
+    name: (f) => f.path,
     size: (f) => f.length,
     isVideo: isVideoFileName,
   });

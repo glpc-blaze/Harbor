@@ -418,7 +418,7 @@ function pickTbFile(
     fileIdx,
     hint,
     {
-      name: (f) => f.short_name ?? f.name ?? "",
+      name: (f) => f.name ?? f.short_name ?? "",
       size: (f) => f.size ?? 0,
       isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
       path: (f) => f.name ?? f.short_name ?? "",
