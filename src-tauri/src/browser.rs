@@ -54,6 +54,16 @@ fn is_close_request(url: &Url) -> bool {
     url.scheme() == CLOSE_SCHEME
 }
 
+// browser_open is the fallback for links from addons, metadata and comments that the opener refused.
+fn is_web_url(url: &Url) -> bool {
+    matches!(url.scheme(), "http" | "https")
+}
+
+// A file:// URL can name a share on another host, and Windows signs in to it with the user's credentials.
+fn is_file_url(url: &Url) -> bool {
+    url.scheme() == "file"
+}
+
 // Runs inside the webview's navigation callback, so the close is dispatched instead of destroying the webview inline.
 fn close_browser_later(app: &AppHandle) {
     let app = app.clone();
@@ -67,6 +77,9 @@ fn close_browser_later(app: &AppHandle) {
 fn allow_navigation(app: &AppHandle, url: &Url) -> bool {
     if is_close_request(url) {
         close_browser_later(app);
+        return false;
+    }
+    if is_file_url(url) {
         return false;
     }
     #[cfg(target_os = "linux")]
@@ -84,6 +97,9 @@ fn allow_navigation(app: &AppHandle, url: &Url) -> bool {
 #[tauri::command]
 pub async fn browser_open(app: AppHandle, url: String) -> Result<(), String> {
     let parsed = Url::parse(&url).map_err(|e| format!("parse url: {}", e))?;
+    if !is_web_url(&parsed) {
+        return Err(format!("unsupported url scheme: {}", parsed.scheme()));
+    }
 
     if let Some(existing) = app.get_webview_window(BROWSER_LABEL) {
         let _ = existing.eval(&format!(
@@ -168,7 +184,7 @@ pub async fn browser_close(app: AppHandle) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_close_request, CHROME_INIT_SCRIPT};
+    use super::{is_close_request, is_file_url, is_web_url, CHROME_INIT_SCRIPT};
     use tauri::Url;
 
     #[test]
@@ -185,6 +201,40 @@ mod tests {
     fn browser_ordinary_navigation_is_not_a_close_request() {
         for value in ["https://example.com/", "http://harbor-close.example/", "stremio://x/manifest.json"] {
             assert!(!is_close_request(&Url::parse(value).unwrap()), "{value}");
+        }
+    }
+
+    #[test]
+    fn only_web_addresses_open_in_the_browser_window() {
+        for value in ["https://example.com/a?b=1", "http://example.com/"] {
+            assert!(is_web_url(&Url::parse(value).unwrap()), "{value}");
+        }
+        for value in [
+            "file:///C:/Windows/win.ini",
+            "file://attacker.example/share/x.html",
+            "search-ms:query=x",
+            "ms-msdt:/id",
+            "javascript:alert(1)",
+            "stremio://x/manifest.json",
+        ] {
+            assert!(!is_web_url(&Url::parse(value).unwrap()), "{value}");
+        }
+    }
+
+    #[test]
+    fn pages_cannot_navigate_to_local_files_or_shares() {
+        for value in [
+            "file:///C:/Windows/win.ini",
+            "file://attacker.example/share/x.html",
+        ] {
+            assert!(is_file_url(&Url::parse(value).unwrap()), "{value}");
+        }
+        for value in [
+            "https://example.com/",
+            "stremio://x/manifest.json",
+            "harbor-close://now",
+        ] {
+            assert!(!is_file_url(&Url::parse(value).unwrap()), "{value}");
         }
     }
 }

@@ -190,58 +190,68 @@ fn pct_decode(s: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-fn blocked_host(url: &str) -> bool {
-    let lower = url.to_ascii_lowercase();
-    let after = lower.split("://").nth(1).unwrap_or("");
-    let host = after.split(['/', '?', '#', ':']).next().unwrap_or("");
-    host == "localhost"
-        || host.starts_with("127.")
-        || host.starts_with("0.")
-        || host.starts_with("10.")
-        || host.starts_with("192.168.")
-        || host.starts_with("169.254.")
-        || host.starts_with("[::1]")
-        || (host.starts_with("172.")
-            && host
-                .split('.')
-                .nth(1)
-                .and_then(|o| o.parse::<u8>().ok())
-                .map(|o| (16..=31).contains(&o))
-                .unwrap_or(false))
+fn manga_img_target(query: Option<&str>) -> Option<reqwest::Url> {
+    let raw = query?
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("u=").map(pct_decode))?;
+    let url = reqwest::Url::parse(&raw).ok()?;
+    matches!(url.scheme(), "http" | "https").then_some(url)
 }
 
+const MANGA_IMG_MAX_REDIRECTS: usize = 5;
+
+fn manga_img_redirect(
+    current: &reqwest::Url,
+    status: reqwest::StatusCode,
+    location: Option<&str>,
+) -> Option<reqwest::Url> {
+    if !status.is_redirection() {
+        return None;
+    }
+    let next = current.join(location?).ok()?;
+    matches!(next.scheme(), "http" | "https").then_some(next)
+}
+
+fn empty_response(status: StatusCode) -> Response<Body> {
+    Response::builder()
+        .status(status)
+        .body(Body::empty())
+        .unwrap()
+}
+
+// Reachable from the LAN without the pairing key, so the target must resolve to a public address:
+// a text check on the URL misses userinfo, IPv6 and numeric hosts, DNS names and redirects.
+// The public client follows no redirects, so each hop is followed here and checked again.
 async fn manga_img_proxy(uri: axum::http::Uri) -> Response<Body> {
-    let query = uri.query().unwrap_or("");
-    let target = query
-        .split('&')
-        .find_map(|pair| pair.strip_prefix("u=").map(pct_decode));
-    let url = match target {
-        Some(u) if (u.starts_with("http://") || u.starts_with("https://")) && !blocked_host(&u) => {
-            u
-        }
-        _ => {
-            return Response::builder()
-                .status(StatusCode::BAD_REQUEST)
-                .body(Body::empty())
-                .unwrap()
-        }
+    let Some(mut url) = manga_img_target(uri.query()) else {
+        return empty_response(StatusCode::BAD_REQUEST);
     };
-    let client = reqwest::Client::new();
-    let upstream = match client
-        .get(&url)
-        .header(
-            "User-Agent",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-        )
-        .send()
-        .await
-    {
-        Ok(r) => r,
-        Err(_) => {
-            return Response::builder()
-                .status(StatusCode::BAD_GATEWAY)
-                .body(Body::empty())
-                .unwrap()
+    let mut redirects = 0;
+    let upstream = loop {
+        let Ok(client) = crate::http_fetch::public_http_client(&url).await else {
+            return empty_response(StatusCode::FORBIDDEN);
+        };
+        let Ok(response) = client
+            .get(url.clone())
+            .header(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+            )
+            .send()
+            .await
+        else {
+            return empty_response(StatusCode::BAD_GATEWAY);
+        };
+        let location = response
+            .headers()
+            .get(header::LOCATION)
+            .and_then(|v| v.to_str().ok());
+        match manga_img_redirect(&url, response.status(), location) {
+            Some(next) if redirects < MANGA_IMG_MAX_REDIRECTS => {
+                redirects += 1;
+                url = next;
+            }
+            _ => break response,
         }
     };
     let status =
@@ -252,14 +262,8 @@ async fn manga_img_proxy(uri: axum::http::Uri) -> Response<Body> {
         .and_then(|v| v.to_str().ok())
         .unwrap_or("image/jpeg")
         .to_string();
-    let bytes = match upstream.bytes().await {
-        Ok(b) => b,
-        Err(_) => {
-            return Response::builder()
-                .status(StatusCode::BAD_GATEWAY)
-                .body(Body::empty())
-                .unwrap()
-        }
+    let Ok(bytes) = upstream.bytes().await else {
+        return empty_response(StatusCode::BAD_GATEWAY);
     };
     Response::builder()
         .status(status)
@@ -559,11 +563,63 @@ pub async fn remote_ws_client_count() -> Result<usize, String> {
 #[cfg(test)]
 mod tests {
     use super::{
-        direct_allowed_unauthed, generate_token, is_valid_token, key_matches,
-        outbound_allowed_unauthed, query_key, ClientRegistry,
+        direct_allowed_unauthed, generate_token, is_valid_token, key_matches, manga_img_proxy,
+        manga_img_redirect, manga_img_target, outbound_allowed_unauthed, query_key, ClientRegistry,
     };
+    use axum::http::StatusCode;
 
     const TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+    #[test]
+    fn manga_image_target_takes_only_an_http_url_from_u() {
+        assert_eq!(
+            manga_img_target(Some("x=1&u=https%3A%2F%2Fcdn.example%2Fp%2F1.jpg")).map(String::from),
+            Some("https://cdn.example/p/1.jpg".to_string())
+        );
+        assert!(manga_img_target(Some("u=file%3A%2F%2F%2Fetc%2Fpasswd")).is_none());
+        assert!(manga_img_target(Some("u=not%20a%20url")).is_none());
+        assert!(manga_img_target(Some("x=1")).is_none());
+        assert!(manga_img_target(None).is_none());
+    }
+
+    // The first three slipped past the old text check on the host and were fetched.
+    #[tokio::test]
+    async fn manga_image_proxy_refuses_targets_on_this_machine_or_network() {
+        for target in [
+            "http://a@127.0.0.1:1/",
+            "http://2130706433:1/",
+            "http://%5B::ffff:127.0.0.1%5D:1/",
+            "http://%5B::1%5D:1/",
+            "http://localhost:1/",
+            "http://192.168.1.1:1/",
+        ] {
+            let uri: axum::http::Uri = format!("/manga-img?u={target}").parse().unwrap();
+            let response = manga_img_proxy(uri).await;
+            assert_eq!(response.status(), StatusCode::FORBIDDEN, "{target}");
+        }
+    }
+
+    #[test]
+    fn manga_image_redirects_are_followed_only_to_web_addresses() {
+        let page = reqwest::Url::parse("https://cdn.example/p/1.jpg").unwrap();
+        let found = reqwest::StatusCode::FOUND;
+        let next = |location| manga_img_redirect(&page, found, Some(location)).map(String::from);
+        assert_eq!(
+            next("/p/2.jpg"),
+            Some("https://cdn.example/p/2.jpg".to_string())
+        );
+        assert_eq!(
+            next("http://127.0.0.1/x"),
+            Some("http://127.0.0.1/x".to_string()),
+            "the next hop goes through the public-address check again"
+        );
+        assert_eq!(next("file:///etc/passwd"), None);
+        assert_eq!(manga_img_redirect(&page, found, None), None);
+        assert_eq!(
+            manga_img_redirect(&page, reqwest::StatusCode::OK, Some("/p/2.jpg")),
+            None
+        );
+    }
 
     #[test]
     fn query_key_reads_k_among_other_params() {
