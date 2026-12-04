@@ -345,6 +345,52 @@ test("a far-future provider timestamp cannot block a later rewatch", () => {
   );
 });
 
+function aheadMovie(minutesAhead: number, external?: "trakt" | "simkl"): LibraryItem {
+  const at = new Date(Date.now() + minutesAhead * 60_000).toISOString();
+  return {
+    _id: "tt-movie-ahead",
+    type: "movie",
+    name: "Ahead",
+    removed: false,
+    temp: false,
+    external,
+    _mtime: at,
+    state: { timeOffset: 300_000, duration: 7_500_000, lastWatched: at },
+  };
+}
+
+test("a movie paused beyond the skew tolerance stays dismissed, also after a reload", () => {
+  const h = harness();
+  const movie = aheadMovie(10);
+  h.api.dismissCw(movie, null);
+  assert.equal(h.api.isCwDismissed(movie), true);
+  const reloaded = harness(h.data.get("harbor.cw.dismissed.v1"));
+  assert.equal(reloaded.api.isCwDismissed(movie), true);
+});
+
+test("a grouped card whose member is paused beyond the skew tolerance stays dismissed", () => {
+  const h = harness();
+  const library = aheadMovie(0);
+  const trakt = aheadMovie(60, "trakt");
+  const grouped = { ...library, cwMembers: [library, trakt] } as LibraryItem & {
+    cwMembers: LibraryItem[];
+  };
+  h.api.dismissCw(grouped, null);
+  assert.equal(h.api.isCwDismissed(trakt), true);
+  assert.equal(h.api.isCwDismissed(library), true);
+});
+
+test("playback after a far-ahead dismissal still brings the movie back", () => {
+  const h = harness();
+  const movie = aheadMovie(10);
+  h.api.dismissCw(movie, null);
+  const later = new Date(Date.now() + 20 * 60_000).toISOString();
+  assert.equal(
+    h.api.isCwDismissed({ ...movie, state: { ...movie.state!, lastWatched: later } }),
+    false,
+  );
+});
+
 test("an older tracker episode cannot undo dismissal, while later episodes and fresh rewatches can", () => {
   const h = harness();
   const current = item("simkl");
