@@ -3807,7 +3807,7 @@ const uiFallback: Record<string, string> = {
   " · {n}s ahead": " · {n}s ahead",
   "−{n}s": "−{n}s",
   "+{n}s": "+{n}s",
-  // The Harbor Modern picker look awaits localized overrides.
+  // The Harbor Modern picker look. Each language says these in its picker-modern.ts.
   "Single episode": "Single episode",
   Batch: "Batch",
   Subbed: "Subbed",

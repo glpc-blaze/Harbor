@@ -1,6 +1,7 @@
 import seekSteps from "./vi/seek-steps";
 import reviews from "./vi/reviews";
 import playOrders from "./vi/play-orders";
+import pickerModern from "./vi/picker-modern";
 import gameRomLibrary from "./vi/game-rom-library";
 import gameNotes from "./vi/game-notes";
 import gameLibraryRefinements from "./vi/game-library-refinements";
@@ -415,6 +416,7 @@ const vi: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
   ...reviews,
   ...queueBasket,
   ...liveWeb,
