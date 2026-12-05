@@ -240,7 +240,7 @@ test("metadata shortcuts carry the providers tab through both settings navigatio
   ]) {
     assert.ok(
       readFileSync(new URL("../" + path, import.meta.url), "utf8").includes(
-        'openSettings("library", "providers")',
+        'openSettings("library", "providers"',
       ),
       path,
     );
@@ -258,10 +258,8 @@ test("metadata shortcuts carry the providers tab through both settings navigatio
   }
   const view = readFileSync(new URL("../src/lib/view.tsx", import.meta.url), "utf8");
   const settings = readFileSync(new URL("../src/views/settings.tsx", import.meta.url), "utf8");
-  assert.ok(view.includes("section: section ?? null, tab, nonce:"));
+  assert.ok(view.includes("section: section ?? null, tab, anchor, nonce:"));
   assert.ok(
-    settings.includes(
-      "handleNav(settingsSectionRequest.section, undefined, settingsSectionRequest.tab)",
-    ),
+    settings.includes("handleNav(section, anchor ? settingsAnchor(anchor) : undefined, tab)"),
   );
 });

@@ -1,8 +1,11 @@
-import { Captions, CaptionsOff, Loader2, Scissors, X } from "lucide-react";
+import { Captions, CaptionsOff, Minus, Plus, Scissors, X } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { DEFAULT } from "@/lib/settings/defaults";
-import { sanitizeClipLength } from "@/lib/seek-step";
+import { CLIP_LENGTH_PRESETS, nudgeStep, sanitizeClipLength } from "@/lib/seek-step";
+
+const STEP_BTN =
+  "flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white";
 
 export function ClipChooser({
   open,
@@ -16,26 +19,40 @@ export function ClipChooser({
   onClose: () => void;
 }) {
   const t = useT();
-  const seconds = sanitizeClipLength(useSettings().settings.clipLengthSec, DEFAULT.clipLengthSec);
-  if (saving) {
-    return (
-      <div className="pointer-events-none absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2">
-        <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/15 bg-black/85 px-4 py-2.5 text-[13px] font-medium text-white backdrop-blur-xl">
-          <Loader2 size={15} strokeWidth={2.2} className="animate-spin text-white/80" />
-          {t("Saving clip…")}
-        </div>
-      </div>
-    );
-  }
-  if (!open) return null;
+  const { settings, update } = useSettings();
+  const seconds = sanitizeClipLength(settings.clipLengthSec, DEFAULT.clipLengthSec);
+  const setSeconds = (dir: 1 | -1) =>
+    update({
+      clipLengthSec: sanitizeClipLength(nudgeStep(seconds, dir, CLIP_LENGTH_PRESETS), seconds),
+    });
+  if (saving || !open) return null;
   return (
     <div className="pointer-events-none absolute left-1/2 top-1/2 z-40 -translate-x-1/2 -translate-y-1/2 animate-[harbor-fade-in_160ms_ease-out]">
       <div className="pointer-events-auto flex flex-col gap-3.5 rounded-2xl border border-white/15 bg-black/85 p-5 text-white backdrop-blur-xl shadow-[0_24px_60px_-20px_rgba(0,0,0,0.8)]">
         <div className="flex items-center gap-2">
           <Scissors size={15} strokeWidth={2.2} className="text-white/80" />
-          <span className="text-[13.5px] font-semibold">
-            {t("Save the last {n} seconds", { n: seconds })}
-          </span>
+          <span className="text-[13.5px] font-semibold">{t("Save the last")}</span>
+          <div className="ms-1 flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label={t("Shorter")}
+              onClick={() => setSeconds(-1)}
+              className={STEP_BTN}
+            >
+              <Minus size={13} strokeWidth={2.4} />
+            </button>
+            <span className="min-w-[3.25rem] text-center text-[13.5px] font-semibold tabular-nums">
+              {t("{n}s", { n: seconds })}
+            </span>
+            <button
+              type="button"
+              aria-label={t("Longer")}
+              onClick={() => setSeconds(1)}
+              className={STEP_BTN}
+            >
+              <Plus size={13} strokeWidth={2.4} />
+            </button>
+          </div>
           <button
             type="button"
             onClick={onClose}

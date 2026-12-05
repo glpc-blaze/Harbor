@@ -47,8 +47,10 @@ export function useKeyboardShortcuts(params: {
   togglePip?: () => void;
   fullscreen: boolean;
   cycleSubtitles: (direction: 1 | -1) => TrackInfo | null | undefined;
-  cycleAudio?: () => void;
+  cycleAudio?: (direction: 1 | -1) => void;
   onSubSize?: (direction: 1 | -1) => void;
+  onDownload?: () => void;
+  onCast?: () => void;
   setShowStats: (updater: (prev: boolean) => boolean) => void;
   showShortcuts: boolean;
   setShowShortcuts: (updater: (prev: boolean) => boolean) => void;
@@ -99,6 +101,8 @@ export function useKeyboardShortcuts(params: {
     cycleSubtitles,
     cycleAudio,
     onSubSize,
+    onDownload,
+    onCast,
     setShowStats,
     showShortcuts,
     setShowShortcuts,
@@ -536,10 +540,21 @@ export function useKeyboardShortcuts(params: {
         setShowStats((v) => !v);
         return;
       }
-      if (match("playerAudioCycle") && cycleAudio) {
+      const audioForward = match("playerAudioCycle");
+      if ((audioForward || match("playerAudioCycleBack")) && cycleAudio) {
         e.preventDefault();
         if (e.repeat) return;
-        cycleAudio();
+        cycleAudio(audioForward ? 1 : -1);
+        return;
+      }
+      if (match("playerDownload") && onDownload) {
+        e.preventDefault();
+        if (!e.repeat) onDownload();
+        return;
+      }
+      if (match("playerCast") && onCast) {
+        e.preventDefault();
+        if (!e.repeat) onCast();
         return;
       }
       if (match("playerSubSizeDown") && onSubSize) {
@@ -713,6 +728,8 @@ export function useKeyboardShortcuts(params: {
     canShowShortcuts,
     cycleAudio,
     onSubSize,
+    onDownload,
+    onCast,
     snap.muted,
     snap.volume,
     snap.rate,

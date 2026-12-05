@@ -927,6 +927,29 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "メッセージを破棄",
   "This message may already have been delivered. Sending it again can post it twice.":
     "このメッセージはすでに届いている可能性があります。もう一度送信すると二重に投稿されることがあります。",
+  "Save the last": "直近を保存",
+  Shorter: "短く",
+  Longer: "長く",
+  "Right-click or hold for more options": "右クリックまたは長押しでその他のオプション",
+  "Short seek": "短いシーク",
+  "Change seek steps": "シーク幅を変更",
+  Started: "開始しました",
+  Screenshots: "スクリーンショット",
+  GIFs: "GIF",
+  "Video clips": "ビデオクリップ",
+  "Player captures": "プレーヤーのキャプチャ",
+  "Pictures/Harbor": "ピクチャ/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "現在のフレーム（映像のみ、字幕なし）を PNG としてスクリーンショットのフォルダーに保存します。",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "動画の GIF 録画を開始または停止します（字幕なし）。GIF のフォルダーに保存します。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "動画の直近の数秒（クリップの長さで設定）を音声付きクリップとして、字幕のありなしを選んで保存します。ビデオクリップのフォルダーに保存します。",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "視聴中の動画のダウンロードを開始するか、進行中のダウンロードをキャンセルします。",
+  "Open the list of devices to cast to.": "キャスト先のデバイス一覧を開きます。",
+  "Cycle audio tracks backward": "音声トラックを逆順に切り替え",
+  "Switch to the previous audio track.": "前の音声トラックに切り替えます。",
 };
 
 export default settingsRefinements;

@@ -937,6 +937,29 @@ const settingsRefinements: Record<string, string> = {
     "لم يتمكن Harbor من العثور على ملف هذه الحلقة في هذا المصدر. اختر مصدرًا آخر.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "لم تتمكن خدمة الديبريد من تقديم الملف المحدد من هذا المصدر. اختر مصدرًا آخر.",
+  "Save the last": "حفظ آخر",
+  Shorter: "أقصر",
+  Longer: "أطول",
+  "Right-click or hold for more options": "انقر بزر الماوس الأيمن أو اضغط مطولًا لمزيد من الخيارات",
+  "Short seek": "قفزة قصيرة",
+  "Change seek steps": "تغيير خطوات القفز",
+  Started: "بدأ",
+  Screenshots: "لقطات الشاشة",
+  GIFs: "صور GIF",
+  "Video clips": "مقاطع الفيديو",
+  "Player captures": "لقطات المشغّل",
+  "Pictures/Harbor": "الصور/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "يحفظ الإطار الحالي (الفيديو فقط بدون ترجمة) بصيغة PNG في مجلد لقطات الشاشة.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "يبدأ أو يوقف تسجيل صورة GIF من الفيديو (بدون ترجمة). يحفظها في مجلد صور GIF.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "يحفظ آخر ثوانٍ من الفيديو، حسب طول المقطع، كمقطع مع الصوت، مع الترجمة أو بدونها. يحفظه في مجلد مقاطع الفيديو.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "يبدأ تنزيل الفيديو الذي تشاهده، أو يلغي تنزيلًا جاريًا.",
+  "Open the list of devices to cast to.": "يفتح قائمة الأجهزة للبث إليها.",
+  "Cycle audio tracks backward": "التنقل بين المسارات الصوتية للخلف",
+  "Switch to the previous audio track.": "ينتقل إلى المسار الصوتي السابق.",
 };
 
 export default settingsRefinements;

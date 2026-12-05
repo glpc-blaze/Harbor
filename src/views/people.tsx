@@ -220,7 +220,7 @@ export function PeopleView({ init }: { init: PeopleInit }) {
               setCountry(null);
               setGenre(null);
             }}
-            onOpenSettings={() => openSettings("account")}
+            onOpenSettings={() => openSettings("library", "providers", "Metadata providers")}
             onRetry={() => setReloadNonce((n) => n + 1)}
           />
         </div>

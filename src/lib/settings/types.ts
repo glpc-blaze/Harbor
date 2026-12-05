@@ -866,6 +866,10 @@ export type Settings = {
   downloadCreateFolders: boolean;
   ebookDownloadDir: string;
   ebookDownloadCreateFolders: boolean;
+  /** Player capture folders; empty means Pictures/Harbor. */
+  screenshotDir: string;
+  gifDir: string;
+  clipDir: string;
   nytKey: string;
   sportsApiKey: string;
   stremioDeeplinkInstall: boolean;

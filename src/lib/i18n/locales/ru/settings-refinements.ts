@@ -931,6 +931,30 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "Удалить сообщение",
   "This message may already have been delivered. Sending it again can post it twice.":
     "Возможно, это сообщение уже доставлено. Повторная отправка может опубликовать его дважды.",
+  "Save the last": "Сохранить последние",
+  Shorter: "Короче",
+  Longer: "Длиннее",
+  "Right-click or hold for more options":
+    "Щёлкните правой кнопкой или удерживайте для других действий",
+  "Short seek": "Короткая перемотка",
+  "Change seek steps": "Изменить шаги перемотки",
+  Started: "Начато",
+  Screenshots: "Скриншоты",
+  GIFs: "GIF",
+  "Video clips": "Видеоклипы",
+  "Player captures": "Снимки плеера",
+  "Pictures/Harbor": "Изображения/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Сохраняет текущий кадр (только видео, без субтитров) в PNG в папку скриншотов.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Начинает или останавливает запись GIF из видео (без субтитров). Сохраняет в папку GIF.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Сохраняет последние секунды видео (по длине клипа) как клип со звуком, с субтитрами или без. Сохраняет в папку видеоклипов.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Начинает загрузку текущего видео или отменяет идущую загрузку.",
+  "Open the list of devices to cast to.": "Открывает список устройств для трансляции.",
+  "Cycle audio tracks backward": "Переключать звуковые дорожки назад",
+  "Switch to the previous audio track.": "Переключает на предыдущую звуковую дорожку.",
 };
 
 export default settingsRefinements;

@@ -301,8 +301,14 @@ type ViewValue = {
   openMatchDetail: (game: SportsGame, eventGames?: SportsGame[]) => void;
   view: View;
   setView: (v: View) => void;
-  openSettings: (section?: SettingsSection, tab?: string) => void;
-  settingsSectionRequest: { section: SettingsSection | null; tab?: string; nonce: number };
+  /** `anchor` is the title of the Section or SettingGroup to scroll to, so a link lands on its setting. */
+  openSettings: (section?: SettingsSection, tab?: string, anchor?: string) => void;
+  settingsSectionRequest: {
+    section: SettingsSection | null;
+    tab?: string;
+    anchor?: string;
+    nonce: number;
+  };
   topKind: Frame["kind"];
   topPath: string;
   rootFrame: Frame;
@@ -875,6 +881,7 @@ export function ViewProvider({ children }: { children: ReactNode }) {
   const [sectionReq, setSectionReq] = useState<{
     section: SettingsSection | null;
     tab?: string;
+    anchor?: string;
     nonce: number;
   }>({
     section: null,
@@ -1016,8 +1023,8 @@ export function ViewProvider({ children }: { children: ReactNode }) {
   );
 
   const openSettings = useCallback(
-    (section?: SettingsSection, tab?: string) => {
-      setSectionReq((r) => ({ section: section ?? null, tab, nonce: r.nonce + 1 }));
+    (section?: SettingsSection, tab?: string, anchor?: string) => {
+      setSectionReq((r) => ({ section: section ?? null, tab, anchor, nonce: r.nonce + 1 }));
       setNavStack((s) => {
         const t = s[s.length - 1];
         if (t.kind === "settings") return s;

@@ -29,12 +29,14 @@ export function sanitizeClipLength(value: unknown, fallback: number): number {
   return whole >= CLIP_LENGTH_MIN_SEC && whole <= CLIP_LENGTH_MAX_SEC ? whole : fallback;
 }
 
-/** The presets plus the current value, sorted, so a custom step stays visible. */
-export function seekStepChoices(
-  current: number,
-  presets: readonly number[] = SEEK_STEP_OPTIONS,
-): number[] {
-  return [...new Set([...presets, current])].sort((a, b) => a - b);
+/** The next option up or down from `value`; a value between options moves to the neighbour on that side. */
+export function nudgeStep(
+  value: number,
+  dir: 1 | -1,
+  opts: readonly number[] = SEEK_STEP_OPTIONS,
+): number {
+  const next = dir > 0 ? opts.find((o) => o > value) : [...opts].reverse().find((o) => o < value);
+  return next ?? (dir > 0 ? Math.max(value, opts[opts.length - 1]) : Math.min(value, opts[0]));
 }
 
 /** "2s", "0.5s". */

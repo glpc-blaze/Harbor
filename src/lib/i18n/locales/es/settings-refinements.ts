@@ -938,6 +938,29 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "Descartar mensaje",
   "This message may already have been delivered. Sending it again can post it twice.":
     "Es posible que este mensaje ya se haya entregado. Enviarlo de nuevo puede publicarlo dos veces.",
+  "Save the last": "Guardar los últimos",
+  Shorter: "Más corto",
+  Longer: "Más largo",
+  "Right-click or hold for more options": "Clic derecho o mantén pulsado para más opciones",
+  "Short seek": "Salto corto",
+  "Change seek steps": "Cambiar los saltos",
+  Started: "Iniciada",
+  Screenshots: "Capturas de pantalla",
+  GIFs: "GIF",
+  "Video clips": "Clips de vídeo",
+  "Player captures": "Capturas del reproductor",
+  "Pictures/Harbor": "Imágenes/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Guarda el fotograma actual (solo vídeo, sin subtítulos) como PNG en la carpeta de capturas de pantalla.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Inicia o detiene la grabación de un GIF del vídeo (sin subtítulos). Se guarda en la carpeta de GIF.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Guarda los últimos segundos del vídeo, según la duración del clip, como un clip con audio, con o sin subtítulos. Se guarda en la carpeta de clips de vídeo.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Empieza a descargar el vídeo que estás viendo o cancela una descarga en curso.",
+  "Open the list of devices to cast to.": "Abre la lista de dispositivos a los que transmitir.",
+  "Cycle audio tracks backward": "Recorrer pistas de audio hacia atrás",
+  "Switch to the previous audio track.": "Cambia a la pista de audio anterior.",
 };
 
 export default settingsRefinements;

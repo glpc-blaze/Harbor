@@ -914,6 +914,29 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "메시지 삭제",
   "This message may already have been delivered. Sending it again can post it twice.":
     "이 메시지는 이미 전달되었을 수 있습니다. 다시 보내면 두 번 게시될 수 있습니다.",
+  "Save the last": "마지막 저장",
+  Shorter: "짧게",
+  Longer: "길게",
+  "Right-click or hold for more options": "오른쪽 클릭하거나 길게 눌러 더 많은 옵션 보기",
+  "Short seek": "짧은 이동",
+  "Change seek steps": "이동 간격 변경",
+  Started: "시작됨",
+  Screenshots: "스크린샷",
+  GIFs: "GIF",
+  "Video clips": "비디오 클립",
+  "Player captures": "플레이어 캡처",
+  "Pictures/Harbor": "사진/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "현재 프레임(영상만, 자막 없음)을 PNG로 스크린샷 폴더에 저장합니다.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "영상의 GIF 녹화를 시작하거나 멈춥니다(자막 없음). GIF 폴더에 저장합니다.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "영상의 마지막 몇 초(클립 길이에 따라)를 소리가 있는 클립으로, 자막 포함 여부를 골라 저장합니다. 비디오 클립 폴더에 저장합니다.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "보고 있는 영상의 다운로드를 시작하거나 진행 중인 다운로드를 취소합니다.",
+  "Open the list of devices to cast to.": "캐스트할 기기 목록을 엽니다.",
+  "Cycle audio tracks backward": "오디오 트랙 거꾸로 전환",
+  "Switch to the previous audio track.": "이전 오디오 트랙으로 전환합니다.",
 };
 
 export default settingsRefinements;

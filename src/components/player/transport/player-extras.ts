@@ -13,8 +13,10 @@ export type PlayerExtras = {
   };
   gif?: { state: GifState; toggle: () => void };
   onClip?: () => void;
+  onClipSave?: (withSubs: boolean) => void;
   screenLock?: () => void;
   onPrevChannel?: () => void;
   onReloadSource?: () => void;
   onRestartServer?: () => void;
+  onFrameStep?: (dir: 1 | -1) => void;
 };

@@ -899,6 +899,29 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "संदेश हटाएँ",
   "This message may already have been delivered. Sending it again can post it twice.":
     "यह संदेश शायद पहले ही पहुँच चुका है। इसे फिर से भेजने पर यह दो बार पोस्ट हो सकता है।",
+  "Save the last": "आखिरी सहेजें",
+  Shorter: "छोटा",
+  Longer: "लंबा",
+  "Right-click or hold for more options": "और विकल्पों के लिए राइट-क्लिक करें या दबाकर रखें",
+  "Short seek": "छोटी छलांग",
+  "Change seek steps": "छलांग बदलें",
+  Started: "शुरू हुआ",
+  Screenshots: "स्क्रीनशॉट",
+  GIFs: "GIF",
+  "Video clips": "वीडियो क्लिप",
+  "Player captures": "प्लेयर कैप्चर",
+  "Pictures/Harbor": "चित्र/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "मौजूदा फ़्रेम (सिर्फ़ वीडियो, बिना सबटाइटल) को PNG के रूप में स्क्रीनशॉट फ़ोल्डर में सहेजता है।",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "वीडियो का GIF रिकॉर्ड करना शुरू या बंद करता है (बिना सबटाइटल)। GIF फ़ोल्डर में सहेजता है।",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "वीडियो के आखिरी सेकंड, क्लिप की लंबाई के हिसाब से, आवाज़ वाली क्लिप के रूप में सहेजता है, सबटाइटल के साथ या बिना। वीडियो क्लिप फ़ोल्डर में सहेजता है।",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "जो वीडियो देख रहे हैं उसे डाउनलोड करना शुरू करता है, या चल रहा डाउनलोड रद्द करता है।",
+  "Open the list of devices to cast to.": "कास्ट करने के लिए डिवाइस की सूची खोलता है।",
+  "Cycle audio tracks backward": "ऑडियो ट्रैक उल्टे क्रम में बदलें",
+  "Switch to the previous audio track.": "पिछले ऑडियो ट्रैक पर जाता है।",
 };
 
 export default settingsRefinements;

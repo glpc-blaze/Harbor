@@ -193,8 +193,15 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       delete root.dataset.playerBlack;
     };
   }, [settings.playerMenuBlack]);
-  const { avatarsCorner, chatCorner, episodesCorner, avatarsHidden, chatHidden, episodesHidden } =
-    useChromeConfig(chromeTheme);
+  const {
+    avatarsCorner,
+    chatCorner,
+    episodesCorner,
+    avatarsHidden,
+    chatHidden,
+    episodesHidden,
+    jumpDigitsShown,
+  } = useChromeConfig(chromeTheme);
   const { authKey } = useAuth();
   const debrids = useDebridClients();
   const {
@@ -501,10 +508,12 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   const frameGrab = useFrameGrab({
     bridgeRef,
     src,
+    folder: settings.screenshotDir,
   });
-  const gif = useGifRecorder({ src });
+  const gif = useGifRecorder({ src, folder: settings.gifDir });
   const clip = useClipRecorder({
     src,
+    folder: settings.clipDir,
     seconds: sanitizeClipLength(settings.clipLengthSec, DEFAULT.clipLengthSec),
   });
   const svpToast = useSvpGuard(settings.playerSvp && !!settings.svpVpyPath);
@@ -1258,13 +1267,16 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     })();
   }, [liveUrl, reloadSource, showSyncToast, src.url, t, transcodedUrl]);
 
-  const cycleAudio = useCallback(() => {
-    const next = nextAudioTrack(snapRef.current.audioTracks);
-    if (!next) return;
-    bridgeRef.current?.setAudioTrack(next.id);
-    if (next.lang) writePlayerPrefs(src.meta.id, { audioLang: next.lang });
-    showSyncToast("ok", t("Audio: {name}", { name: trackDisplayName(next) }));
-  }, [showSyncToast, src.meta.id, t]);
+  const cycleAudio = useCallback(
+    (direction: 1 | -1) => {
+      const next = nextAudioTrack(snapRef.current.audioTracks, direction);
+      if (!next) return;
+      bridgeRef.current?.setAudioTrack(next.id);
+      if (next.lang) writePlayerPrefs(src.meta.id, { audioLang: next.lang });
+      showSyncToast("ok", t("Audio: {name}", { name: trackDisplayName(next) }));
+    },
+    [showSyncToast, src.meta.id, t],
+  );
   const stepSubtitleSize = useCallback(
     (direction: 1 | -1) => {
       const size = stepSubFontSize(settings.subFontSize, direction);
@@ -1273,6 +1285,23 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     },
     [settings.subFontSize, showSyncToast, t, update],
   );
+
+  // Starts a download, cancels one in progress, or reveals a finished one, like the Download button.
+  const downloadHotkey =
+    download && !isLocalSrc && !isLiveLike
+      ? () => {
+          const kind = download.status.kind;
+          if (kind === "downloading" || kind === "preparing") {
+            download.cancel();
+            showActionFeedback({ icon: "download", title: t("Download"), value: t("Cancelled") });
+          } else if (kind === "done") {
+            void download.reveal();
+          } else {
+            void download.start();
+            showActionFeedback({ icon: "download", title: t("Download"), value: t("Started") });
+          }
+        }
+      : undefined;
 
   // Set below once the HDR stage is known; the panel only mounts on the plain full player.
   const shortcutsAvailableRef = useRef(false);
@@ -1296,6 +1325,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       cycleSubtitles,
       cycleAudio,
       onSubSize: stepSubtitleSize,
+      onDownload: downloadHotkey,
+      onCast: () => cast.openCastMenu(null),
       canShowShortcuts,
       playNext,
       playPrev,
@@ -1532,6 +1563,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     playing: snap.status === "playing",
     buffering: snap.buffering,
     durationSec: snap.durationSec,
+    pinJumpTargets: jumpDigitsShown,
   });
   const adSegments = useAdSegments(
     src.meta.id,
@@ -1675,10 +1707,14 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     loop: quickToolsEnabled ? ab : undefined,
     gif: quickToolsEnabled ? gif : undefined,
     onClip: quickToolsEnabled ? clip.openChooser : undefined,
+    onClipSave: quickToolsEnabled ? clip.saveClip : undefined,
     screenLock: screenLockEnabled ? lockScreen : undefined,
     onPrevChannel: liveOverlay.isLive ? liveOverlay.goPrevChannel : undefined,
     onReloadSource: reloadSource,
     onRestartServer: isWeb() ? undefined : restartStreamServer,
+    onFrameStep: bridgeRef.current?.frameStep
+      ? (dir) => bridgeRef.current?.frameStep?.(dir)
+      : undefined,
   };
 
   const overlayProps: PlayerOverlayLayersProps = {

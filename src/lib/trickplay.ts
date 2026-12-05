@@ -177,6 +177,16 @@ export async function trickplayPrefetchHover(time: number): Promise<void> {
   } catch {}
 }
 
+/** Asks for set frames (the 0-9 jump points); they render ahead of the warm-up window while warm-up is allowed. */
+export async function trickplayPin(times: number[]): Promise<void> {
+  const current = generation;
+  await lifecycle;
+  if (current !== generation || !session) return;
+  try {
+    await invoke("thumbs_pin", { session, times });
+  } catch {}
+}
+
 export function trickplayStop(): Promise<void> {
   ++generation;
   session = null;

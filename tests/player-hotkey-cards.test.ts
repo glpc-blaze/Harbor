@@ -132,6 +132,21 @@ test("number-key jumps name the position they reached", () => {
   ]);
 });
 
+test("download, cast and audio keys reach their actions, audio in both directions", () => {
+  const calls: string[] = [];
+  const k = keyboard({
+    onDownload: () => calls.push("download"),
+    onCast: () => calls.push("cast"),
+    cycleAudio: (dir: number) => calls.push(`audio ${dir}`),
+  });
+  k.press("y");
+  k.press("C", { shiftKey: true });
+  k.press("d");
+  k.press("D", { shiftKey: true });
+  k.press("y", { repeat: true });
+  assert.deepEqual(calls, ["download", "cast", "audio 1", "audio -1"]);
+});
+
 test("nothing to cycle shows no card", () => {
   const k = keyboard({ cycleSubtitles: () => undefined });
   k.press("s");

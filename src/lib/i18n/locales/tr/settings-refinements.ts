@@ -933,6 +933,29 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "Mesajı at",
   "This message may already have been delivered. Sending it again can post it twice.":
     "Bu mesaj zaten iletilmiş olabilir. Yeniden göndermek mesajın iki kez paylaşılmasına neden olabilir.",
+  "Save the last": "Son",
+  Shorter: "Daha kısa",
+  Longer: "Daha uzun",
+  "Right-click or hold for more options": "Diğer seçenekler için sağ tıklayın veya basılı tutun",
+  "Short seek": "Kısa atlama",
+  "Change seek steps": "Atlama sürelerini değiştir",
+  Started: "Başladı",
+  Screenshots: "Ekran görüntüleri",
+  GIFs: "GIF'ler",
+  "Video clips": "Video klipler",
+  "Player captures": "Oynatıcı kayıtları",
+  "Pictures/Harbor": "Resimler/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Geçerli kareyi (yalnızca video, altyazısız) PNG olarak ekran görüntüleri klasörüne kaydeder.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Videonun GIF kaydını başlatır veya durdurur (altyazısız). GIF klasörüne kaydeder.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Videonun son saniyelerini, klip süresine göre, altyazılı ya da altyazısız sesli bir klip olarak kaydeder. Video klipler klasörüne kaydeder.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "İzlediğiniz videoyu indirmeye başlar veya süren bir indirmeyi iptal eder.",
+  "Open the list of devices to cast to.": "Yayın yapılacak cihazların listesini açar.",
+  "Cycle audio tracks backward": "Ses parçalarında geri git",
+  "Switch to the previous audio track.": "Önceki ses parçasına geçer.",
 };
 
 export default settingsRefinements;
