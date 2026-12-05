@@ -24,14 +24,14 @@ jobs:
     name: ${{ matrix.platform.name }} (${{ matrix.platform.target }})
     runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 120
-    continue-on-error: ${{ !inputs.intel-only && (matrix.platform.target == 'x86_64-apple-darwin' || matrix.platform.target == 'x86_64-unknown-linux-gnu') }}
+    continue-on-error: ${{ !inputs.intel-only && (matrix.platform.target == 'x86_64-apple-darwin' || contains(matrix.platform.target, 'linux')) }}
     strategy:
       fail-fast: false
       matrix:
         platform: >-
           ${{ fromJSON(inputs.intel-only &&
           '[{"name":"macOS-Intel","runner":"macos-15-intel","target":"x86_64-apple-darwin","bundle":"dmg"}]' ||
-          '[{"name":"Windows","runner":"windows-latest","target":"x86_64-pc-windows-msvc","bundle":"msi"},{"name":"macOS-AppleSilicon","runner":"macos-15","target":"aarch64-apple-darwin","bundle":"dmg"},{"name":"macOS-Intel","runner":"macos-15-intel","target":"x86_64-apple-darwin","bundle":"dmg"},{"name":"Linux","runner":"ubuntu-24.04","target":"x86_64-unknown-linux-gnu","bundle":"appimage"}]') }}
+          '[{"name":"Windows","runner":"windows-latest","target":"x86_64-pc-windows-msvc","bundle":"msi"},{"name":"macOS-AppleSilicon","runner":"macos-15","target":"aarch64-apple-darwin","bundle":"dmg"},{"name":"macOS-Intel","runner":"macos-15-intel","target":"x86_64-apple-darwin","bundle":"dmg"},{"name":"Linux","runner":"ubuntu-24.04","target":"x86_64-unknown-linux-gnu","bundle":"deb,appimage"},{"name":"Linux-arm64","runner":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu","bundle":"deb,appimage"}]') }}
 
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +49,8 @@ jobs:
       - name: Install Linux deps
         if: contains(matrix.platform.runner, 'ubuntu')
         run: |
+          # Azure's Ubuntu mirror sometimes stops resolving and stalls apt for hours, so use the main archive.
+          sudo sed -i -E 's#azure\.(archive|ports)\.ubuntu\.com#\1.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null || true
           sudo apt-get update
           sudo apt-get install -y \
             libasound2-dev \
@@ -257,12 +259,12 @@ jobs:
           tauriScript: pnpm tauri
           args: --target ${{ matrix.platform.target }} ${{ steps.macos-libraries.outputs.config }}
 
-      - name: Build the Linux AppImage
+      - name: Build the Linux .deb and AppImage
         if: contains(matrix.platform.runner, 'ubuntu')
         env:
           # linuxdeploy resolves the bundled JRE's libnio.so and fails unless it can see libjvm.so in lib/server.
           LD_LIBRARY_PATH: ${{ github.workspace }}/src-tauri/resources/capstan/runtime/lib/server:${{ github.workspace }}/src-tauri/target/${{ matrix.platform.target }}/release/bundle/appimage/Harbor.AppDir/usr/lib/Harbor/resources/capstan/runtime/lib/server
-        run: pnpm tauri build --target ${{ matrix.platform.target }} --bundles appimage --verbose
+        run: pnpm tauri build --target ${{ matrix.platform.target }} --bundles deb,appimage --verbose
 
       - name: Sign the Linux AppImage for the updater
         if: contains(matrix.platform.runner, 'ubuntu') && steps.sign.outputs.enabled == 'true'
@@ -467,7 +469,7 @@ jobs:
           fi
           mkdir -p upload sigs
           find artifacts -type f \( -name 'harbor-shipyard-v*-windows.exe' -o -name 'Harbor_*_macos-*.dmg' \
-            -o -name 'Harbor_*_macos-*.app.tar.gz' -o -name 'Harbor_*.AppImage' \) -exec cp {} upload/ \;
+            -o -name 'Harbor_*_macos-*.app.tar.gz' -o -name 'Harbor_*.AppImage' -o -name 'Harbor_*.deb' \) -exec cp {} upload/ \;
           find artifacts -type f -name '*.sig' -exec cp {} sigs/ \;
           shipyard="$(find upload -name 'harbor-shipyard-v*-windows.exe' -print -quit)"
           if [ -z "$shipyard" ] || [ ! -s "sigs/$(basename "$shipyard").sig" ]; then
