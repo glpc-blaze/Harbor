@@ -205,7 +205,7 @@ fn manga_img_redirect(
     status: reqwest::StatusCode,
     location: Option<&str>,
 ) -> Option<reqwest::Url> {
-    if !status.is_redirection() {
+    if !crate::http_fetch::is_followable_redirect(status) {
         return None;
     }
     let next = current.join(location?).ok()?;
@@ -643,10 +643,17 @@ mod tests {
         );
         assert_eq!(next("file:///etc/passwd"), None);
         assert_eq!(manga_img_redirect(&page, found, None), None);
-        assert_eq!(
-            manga_img_redirect(&page, reqwest::StatusCode::OK, Some("/p/2.jpg")),
-            None
-        );
+        for status in [
+            reqwest::StatusCode::OK,
+            reqwest::StatusCode::MULTIPLE_CHOICES,
+            reqwest::StatusCode::NOT_MODIFIED,
+        ] {
+            assert_eq!(
+                manga_img_redirect(&page, status, Some("/p/2.jpg")),
+                None,
+                "{status}"
+            );
+        }
     }
 
     #[tokio::test]

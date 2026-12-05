@@ -59,9 +59,13 @@ fn is_web_url(url: &Url) -> bool {
     matches!(url.scheme(), "http" | "https")
 }
 
-// A file:// URL can name a share on another host, and Windows signs in to it with the user's credentials.
-fn is_file_url(url: &Url) -> bool {
-    url.scheme() == "file"
+// Deny by default: any other scheme is handed to the OS, such as file:// shares that Windows signs in to
+// with the user's credentials, or search-ms: and ms-msdt:. stremio: and harbor: carry addon installs.
+fn is_allowed_navigation(url: &Url) -> bool {
+    matches!(
+        url.scheme(),
+        "http" | "https" | "about" | "blob" | "data" | "stremio" | "harbor"
+    )
 }
 
 // Runs inside the webview's navigation callback, so the close is dispatched instead of destroying the webview inline.
@@ -79,7 +83,7 @@ fn allow_navigation(app: &AppHandle, url: &Url) -> bool {
         close_browser_later(app);
         return false;
     }
-    if is_file_url(url) {
+    if !is_allowed_navigation(url) {
         return false;
     }
     #[cfg(target_os = "linux")]
@@ -184,7 +188,7 @@ pub async fn browser_close(app: AppHandle) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_close_request, is_file_url, is_web_url, CHROME_INIT_SCRIPT};
+    use super::{is_allowed_navigation, is_close_request, is_web_url, CHROME_INIT_SCRIPT};
     use tauri::Url;
 
     #[test]
@@ -222,19 +226,32 @@ mod tests {
     }
 
     #[test]
-    fn pages_cannot_navigate_to_local_files_or_shares() {
+    fn pages_navigate_only_to_web_content_and_addon_installs() {
+        for value in [
+            "https://example.com/",
+            "http://example.com/",
+            "about:blank",
+            "blob:https://example.com/id",
+            "data:text/html,hi",
+            "stremio://x/manifest.json",
+            "harbor://addon/install",
+        ] {
+            assert!(
+                is_allowed_navigation(&Url::parse(value).unwrap()),
+                "{value}"
+            );
+        }
         for value in [
             "file:///C:/Windows/win.ini",
             "file://attacker.example/share/x.html",
+            "search-ms:query=x",
+            "ms-msdt:/id",
+            "ms-settings:privacy",
         ] {
-            assert!(is_file_url(&Url::parse(value).unwrap()), "{value}");
-        }
-        for value in [
-            "https://example.com/",
-            "stremio://x/manifest.json",
-            "harbor-close://now",
-        ] {
-            assert!(!is_file_url(&Url::parse(value).unwrap()), "{value}");
+            assert!(
+                !is_allowed_navigation(&Url::parse(value).unwrap()),
+                "{value}"
+            );
         }
     }
 }
