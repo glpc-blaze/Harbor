@@ -302,6 +302,15 @@ pub(crate) fn mac_edr_active() -> bool {
     MAC_EDR_ACTIVE.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+#[cfg(target_os = "macos")]
+static MAC_PREFER_LEGACY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The renderer the session was started with, so a PiP retarget installs the same one.
+#[cfg(target_os = "macos")]
+pub(crate) fn mac_prefer_legacy() -> bool {
+    MAC_PREFER_LEGACY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 const OBSERVED_PROPS: &[(&str, u64, PropertyKind)] = &[
     ("time-pos", 1, PropertyKind::Double),
     ("duration", 2, PropertyKind::Double),
@@ -1355,6 +1364,7 @@ pub async fn mpv_start(
         let mac_edr = args.mac_edr.unwrap_or(false);
         MAC_EDR_ACTIVE.store(mac_edr, std::sync::atomic::Ordering::Relaxed);
         let prefer_legacy = args.renderer.as_deref() == Some("gpu");
+        MAC_PREFER_LEGACY.store(prefer_legacy, std::sync::atomic::Ordering::Relaxed);
         let render_mpv = mpv.clone();
         let (tx, rx) = tokio::sync::oneshot::channel();
         app.run_on_main_thread(move || {
