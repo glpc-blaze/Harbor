@@ -242,6 +242,7 @@ export function createTorbox(apiKey: string): DebridStore {
       signal,
     );
     if (!dl.ok) {
+      if (dl.code === "aborted") return dl;
       return { ok: false, code: "link-failure", status: dl.status, raw: dl.raw };
     }
     const url = dl.data.data;

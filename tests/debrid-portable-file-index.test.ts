@@ -34,7 +34,7 @@ function load(path: string, mocks: Record<string, unknown>) {
 
 type TbFile = { id: number; name: string; short_name: string; size: number };
 
-function torbox(files: TbFile[]) {
+function torbox(files: TbFile[], opts: { abortRequestdl?: boolean } = {}) {
   const requested: string[] = [];
   const torrent = { id: 7, hash: "fixture-hash", download_finished: true, files };
   const mod = load("src/lib/debrid/torbox.ts", {
@@ -49,6 +49,11 @@ function torbox(files: TbFile[]) {
         if (parsed.pathname.endsWith("/torrents/mylist")) {
           data = parsed.searchParams.has("id") ? torrent : [torrent];
         } else if (parsed.pathname.endsWith("/torrents/requestdl")) {
+          if (opts.abortRequestdl) {
+            const error = new Error("aborted");
+            error.name = "AbortError";
+            throw error;
+          }
           requested.push(parsed.searchParams.get("file_id") ?? "");
           data = `https://cdn.invalid/${parsed.searchParams.get("file_id")}`;
         } else throw new Error(`Unexpected fixture path: ${parsed.pathname}`);
@@ -213,6 +218,48 @@ test("TorBox plays exactly the file-scope declared file", async () => {
   );
   assert.equal(result.ok, true);
   assert.deepEqual(f.requested, ["12"]);
+});
+
+test("TorBox reuses the same chosen file on a second resolve", async () => {
+  const f = torbox([
+    { id: 11, name: "Movie.Part1.mkv", short_name: "Movie.Part1.mkv", size: 1 },
+    { id: 12, name: "Movie.Part2.mkv", short_name: "Movie.Part2.mkv", size: 1 },
+  ]);
+  const first = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  const second = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  assert.deepEqual(f.requested, ["12", "12"]);
+});
+
+test("an aborted TorBox requestdl stays aborted", async () => {
+  const f = torbox([{ id: 11, name: "Movie.mkv", short_name: "Movie.mkv", size: 1 }], {
+    abortRequestdl: true,
+  });
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.mkv"),
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "aborted");
 });
 
 test("Real-Debrid unrestricts the declared movie, not the file at the addon's index", async () => {

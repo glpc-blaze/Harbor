@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   chooseResolveFailure,
   resolveStream,
+  resolveViaDebrids,
   type AttemptDiagnostic,
 } from "../src/lib/streams/resolve.ts";
 import type { SelectionContext } from "../src/lib/streams/selection.ts";
@@ -51,11 +52,10 @@ test("a verified link failure wins over provider-stage failures", () => {
   );
 });
 
-test("a verified provider failure is provider-failure", () => {
-  assert.equal(
-    chooseResolveFailure([diagnostic({ stage: "provider", verified: true })]),
-    "provider-failure",
-  );
+test("actionable provider codes outrank the generic provider failure", () => {
+  for (const code of ["unauthorized", "not-premium", "rate-limited", "traffic-limit"]) {
+    assert.equal(chooseResolveFailure([diagnostic({ code })]), code);
+  }
 });
 
 test("file scope reports a selection failure as exact-file-unavailable", () => {
@@ -89,6 +89,7 @@ type Harness = {
 
 function harness(
   fail: { ok: false; code: string; status?: number; raw?: unknown } | null,
+  opts: { allowP2pFallback?: boolean } = {},
 ): Harness {
   const calls = { args: [] as unknown[][] };
   const debrid = {
@@ -106,7 +107,7 @@ function harness(
       resolveStream(
         {
           infoHash: "ABC",
-          cached: { tb: true },
+          cached: opts.allowP2pFallback ? {} : { tb: true },
           ...stream,
         } as ParsedStream,
         [debrid],
@@ -114,7 +115,7 @@ function harness(
         true,
         false,
         { season: 2, episode: 5 },
-        false,
+        opts.allowP2pFallback ?? false,
         false,
         selection,
       ),
@@ -222,4 +223,127 @@ test("a movie title still uses the stream size for the stub guard", async () => 
   );
   assert.equal(result.ok, false);
   assert.equal(result.code, "stub-or-error-video");
+});
+
+test("a file-scope series ignores the pack size", async () => {
+  const h = harness(null);
+  const result = await h.resolve(
+    {
+      mediaKind: "series",
+      scope: "file",
+      provenance: "manual",
+      file: { infoHash: "ABC", name: "Show.S02E05.mkv" },
+    },
+    { size: 40 * 1024 ** 3, behaviorHints: { filename: "Show.S02E05.mkv" } },
+  );
+  assert.equal(result.ok, true);
+});
+
+test("a debrid link failure survives a later engine failure", async () => {
+  const h = harness({ ok: false, code: "link-failure", status: 502 }, { allowP2pFallback: true });
+  const result = await h.resolve(episodeSelection, {
+    behaviorHints: { filename: "Show.S02E05.mkv" },
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "link-failure");
+  assert.ok(result.diagnostics.some((d: AttemptDiagnostic) => d.slug === "engine"));
+});
+
+test("an engine-only failure returns the engine code", async () => {
+  const result = await resolveStream(
+    { infoHash: "ABC" } as ParsedStream,
+    [],
+    new AbortController().signal,
+    true,
+    false,
+    { season: 2, episode: 5 },
+    true,
+    false,
+    episodeSelection,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "engine-not-ready");
+  assert.deepEqual(
+    result.diagnostics.map((d: AttemptDiagnostic) => [d.slug, d.stage]),
+    [["engine", "provider"]],
+  );
+});
+
+test("an aborted resolve keeps the diagnostics it already gathered", async () => {
+  const controller = new AbortController();
+  const debrids = [
+    {
+      slug: "tb",
+      name: "TorBox",
+      playableUrl: async () => ({ ok: false, code: "not-cached", status: 0 }),
+    },
+    {
+      slug: "rd",
+      name: "Real-Debrid",
+      playableUrl: async () => {
+        controller.abort();
+        return { ok: false, code: "aborted", status: 0 };
+      },
+    },
+  ] as unknown as DebridStore[];
+  const result = await resolveStream(
+    { infoHash: "ABC", cached: { tb: true, rd: true } } as ParsedStream,
+    debrids,
+    controller.signal,
+    true,
+    false,
+    { season: 2, episode: 5 },
+    false,
+    false,
+    episodeSelection,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "aborted");
+  assert.equal(result.diagnostics?.length, 1);
+  assert.equal(result.diagnostics?.[0].code, "not-cached");
+});
+
+test("resolveViaDebrids keeps diagnostics when aborted", async () => {
+  const controller = new AbortController();
+  const debrids = [
+    {
+      slug: "tb",
+      name: "TorBox",
+      playableUrl: async () => ({ ok: false, code: "timeout", status: 0 }),
+    },
+    {
+      slug: "rd",
+      name: "Real-Debrid",
+      playableUrl: async () => {
+        controller.abort();
+        return { ok: false, code: "aborted", status: 0 };
+      },
+    },
+  ] as unknown as DebridStore[];
+  const result = await resolveViaDebrids(
+    "ABC",
+    undefined,
+    { tb: true, rd: true },
+    debrids,
+    controller.signal,
+    true,
+    {},
+    { season: 2, episode: 5 },
+    false,
+    undefined,
+    episodeSelection,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "aborted");
+  assert.equal(result.diagnostics?.length, 1);
+  assert.equal(result.diagnostics?.[0].code, "timeout");
+});
+
+test("an actionable provider code is returned instead of provider-failure", async () => {
+  const h = harness({ ok: false, code: "unauthorized", status: 401 });
+  const result = await h.resolve(episodeSelection, {
+    behaviorHints: { filename: "Show.S02E05.mkv" },
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "unauthorized");
 });

@@ -118,6 +118,78 @@ test("a missing requested ID never unlocks a different ready magnet", async () =
   );
 });
 
+function delayedFixture(delayed: {
+  status: number;
+  link?: string;
+  filename?: string;
+  filesize?: number;
+}) {
+  const requests: URL[] = [];
+  const mocks: Record<string, unknown> = {
+    "@/lib/debug": { dlog() {}, dwarn() {} },
+    "@/lib/streams/episode-file": { pickEpisodeFile },
+    "./types": { hashFromMagnet, magnetFromHash },
+    "./library-cache": { createLibraryCache },
+    "@/lib/safe-fetch": {
+      safeFetch: async (url: string) => {
+        const parsed = new URL(url);
+        requests.push(parsed);
+        let data: unknown;
+        if (parsed.pathname.endsWith("/magnet/upload")) data = { magnets: [{ id: 42 }] };
+        else if (parsed.pathname.endsWith("/magnet/status")) data = { magnets: ready };
+        else if (parsed.pathname.endsWith("/link/unlock")) data = { delayed: 777 };
+        else if (parsed.pathname.endsWith("/link/delayed")) data = delayed;
+        else throw new Error(`Unexpected fixture path: ${parsed.pathname}`);
+        return { ok: true, status: 200, json: async () => ({ status: "success", data }) };
+      },
+    },
+  };
+  const compiled = ts.transpileModule(readFileSync("src/lib/debrid/alldebrid.ts", "utf8"), {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
+  }).outputText;
+  const exports: Record<string, any> = {};
+  new Function("require", "exports", "setTimeout", "clearTimeout", compiled)(
+    (id: string) => {
+      assert.ok(Object.hasOwn(mocks, id), `Unexpected dependency: ${id}`);
+      return mocks[id];
+    },
+    exports,
+    (fn: () => void) => {
+      queueMicrotask(fn);
+      return 1;
+    },
+    () => {},
+  );
+  return { client: exports.createAllDebrid("fixture-key"), requests };
+}
+
+test("a delayed unlock that errors is a link failure", async () => {
+  const f = delayedFixture({ status: 3 });
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    undefined,
+    new AbortController().signal,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "link-failure");
+});
+
+test("a successful delayed unlock returns its link", async () => {
+  const f = delayedFixture({
+    status: 2,
+    link: "https://fixture.invalid/delayed",
+    filename: "Show.mkv",
+    filesize: 200,
+  });
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    undefined,
+    new AbortController().signal,
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.data.url, "https://fixture.invalid/delayed");
+});
+
 test("array normalization preserves explicit file index and episode matching", async () => {
   const f = fixture([ready]);
   const hinted = await f.client.playableUrl(

@@ -85,9 +85,26 @@ export function isSeriesHint(
   return hint != null && hint.season != null && hint.episode != null;
 }
 
+const EXPLICIT_EPISODE_RE = /(?:^|[^a-z0-9])s(\d{1,3})[ ._-]*e(\d{1,4})(?!\d)/i;
+
+function explicitEpisode(name: string): { season: number; episode: number } | null {
+  const match = EXPLICIT_EPISODE_RE.exec(baseName(name));
+  if (!match) return null;
+  return { season: Number(match[1]), episode: Number(match[2]) };
+}
+
+function hasEpisodeEvidence(name: string): boolean {
+  return fileEpisodeSpan(name) != null || explicitEpisode(name) != null;
+}
+
 function namesOtherEpisode(name: string, season: number, episode: number): boolean {
   const span = fileEpisodeSpan(name);
-  return span != null && !episodeSpanContains(span, season, episode);
+  if (span) return !episodeSpanContains(span, season, episode);
+  // parseEpisodeSpan rejects season 0, but an explicit S00E04 still names a
+  // different episode from an S00E03 request.
+  const explicit = explicitEpisode(name);
+  if (explicit) return explicit.season !== season || explicit.episode !== episode;
+  return false;
 }
 
 export function pickEpisodeFile<T>(
@@ -102,15 +119,14 @@ export function pickEpisodeFile<T>(
   // The caller's hint wins; the selection context is the verified fallback.
   const effectiveHint = isSeriesHint(hint) ? hint : (selection?.expected ?? hint);
   const declaredName = fileName || selection?.file?.name;
-  const paths = files.map(fields.path ?? fields.name);
+  const pathOf = (f: T) => (fields.path ?? fields.name)(f);
+  const paths = files.map(pathOf);
 
   // An exact-file request never substitutes another file: no episode match, no largest.
   if (selection?.scope === "file") {
-    const idx = declaredName
-      ? providerFileIndex(paths, fileIdx, declaredName)
-      : fileIdx != null && fileIdx >= 0 && fileIdx < files.length
-        ? fileIdx
-        : undefined;
+    // A bare index is not proof the provider list keeps the torrent's order.
+    if (!declaredName) return { ok: false, code: "exact-file-unavailable" };
+    const idx = providerFileIndex(paths, fileIdx, declaredName);
     if (idx == null) return { ok: false, code: "exact-file-unavailable" };
     const file = files[idx];
     if (!file || !fields.isVideo(fields.name(file))) {
@@ -129,22 +145,29 @@ export function pickEpisodeFile<T>(
   const indexed = idx != null ? files[idx] : undefined;
   if (indexed) {
     const name = fields.name(indexed);
-    if (!series || (fields.isVideo(name) && matchEpisodeFileIndex([name], effectiveHint) === 0)) {
+    const path = pathOf(indexed);
+    if (!series || (fields.isVideo(name) && matchEpisodeFileIndex([path], effectiveHint) === 0)) {
       return { ok: true, file: indexed };
     }
   }
   const videos = files.filter((f) => fields.isVideo(fields.name(f)));
   const pool = videos.length > 0 ? videos : files;
-  const mi = matchEpisodeFileIndex(pool.map(fields.name), effectiveHint);
+  const mi = matchEpisodeFileIndex(pool.map(pathOf), effectiveHint);
   if (mi >= 0) return { ok: true, file: pool[mi] };
   if (!series) {
     return { ok: true, file: pool.slice().sort((a, b) => fields.size(b) - fields.size(a))[0] };
   }
-  // Absolute-numbered and single-episode releases name no season, so a lone or indexed video naming no other episode still counts.
+  // Absolute-numbered and single-episode releases name no season, so a lone video or
+  // an entirely unnumbered release still counts. An arbitrary unnumbered file inside
+  // a pack whose siblings name episodes is not evidence for this episode.
+  const numbered = videos.filter((f) => hasEpisodeEvidence(pathOf(f)));
+  const unnumberedRelease = videos.length === 1 || numbered.length === 0;
   const plausible = (f: T) => {
     const name = fields.name(f);
     return (
-      fields.isVideo(name) && !namesOtherEpisode(name, effectiveHint.season, effectiveHint.episode)
+      unnumberedRelease &&
+      fields.isVideo(name) &&
+      !namesOtherEpisode(pathOf(f), effectiveHint.season, effectiveHint.episode)
     );
   };
   if (indexed && plausible(indexed)) return { ok: true, file: indexed };

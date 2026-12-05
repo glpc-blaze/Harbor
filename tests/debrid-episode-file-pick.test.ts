@@ -171,10 +171,10 @@ test("file scope refuses a declared name that matches no listed file", () => {
   });
 });
 
-test("file scope accepts an in-range index with no declared name", () => {
+test("file scope refuses an in-range index without a declared name", () => {
   assert.deepEqual(pickWithSelection(collection, 1, undefined, movieFile()), {
-    ok: true,
-    file: collection[1],
+    ok: false,
+    code: "exact-file-unavailable",
   });
 });
 
@@ -218,6 +218,26 @@ test("episode scope uses the expected coordinates from the selection when no hin
   });
 });
 
+test("episode scope refuses an unnumbered indexed file inside an episode-named pack", () => {
+  const files = [
+    { name: "Show.Behind.The.Scenes.mkv", size: 9 },
+    { name: "Show.S02E01.mkv", size: 1 },
+    { name: "Show.S02E02.mkv", size: 1 },
+  ];
+  assert.deepEqual(pickWithSelection(files, 0, undefined, seriesEpisode(2, 5)), {
+    ok: false,
+    code: "episode-unconfirmed",
+  });
+});
+
+test("episode scope refuses a special that names another episode", () => {
+  const files = [{ name: "Show.S00E04.mkv", size: 9 }];
+  assert.deepEqual(pickWithSelection(files, 0, undefined, seriesEpisode(0, 3)), {
+    ok: false,
+    code: "episode-unconfirmed",
+  });
+});
+
 test("series scope with no episode coordinates is unconfirmed instead of largest", () => {
   assert.deepEqual(pickWithSelection(collection, undefined, undefined, seriesEpisode()), {
     ok: false,
@@ -252,4 +272,10 @@ test("selection failures never trigger a same-source debrid retry", () => {
   assert.equal(isDebridFailure("episode-unconfirmed"), false);
   assert.equal(isDebridFailure("exact-file-unavailable", [{ slug: "tb", code: "timeout" }]), false);
   assert.equal(isDebridFailure("episode-unconfirmed", [{ slug: "tb", code: "timeout" }]), false);
+});
+
+test("actionable provider codes are not treated as retryable outages", () => {
+  for (const code of ["unauthorized", "not-premium", "rate-limited", "traffic-limit"]) {
+    assert.equal(isDebridFailure(code), false);
+  }
 });
