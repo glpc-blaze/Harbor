@@ -28,6 +28,7 @@ import { clampZoom, type TurnDir } from "./gesture-math";
 import { useReaderFullscreen } from "../manga-read/hooks/use-reader-fullscreen";
 import { useReaderWakeLock } from "../manga-read/hooks/use-reader-wake-lock";
 import { ReaderWakeButton } from "../manga-read/reader-wake-button";
+import { AutoScrollControl } from "@/views/manga/manga-reader/auto-scroll-control";
 
 const ChapterNavigator = lazy(() =>
   import("./chapter-navigator").then((m) => ({ default: m.ChapterNavigator })),
@@ -186,6 +187,8 @@ export function MangaRemote({
     else flash(t("Reconnecting to your computer"));
   };
   const reportFeedPage = (page: number, scroll?: number, vel?: number) => {
+    // Do not echo the host-driven page movement back as a manual seek.
+    if (m.autoScroll?.running) return;
     setFeedPage(page);
     const last = feedState.current;
     const frac =
@@ -367,6 +370,12 @@ export function MangaRemote({
           }}
         />
 
+        {m.autoScroll && (!chromeHidden || m.autoScroll.running) && (
+          <div className={`${fullscreen ? "absolute inset-x-0 bottom-20 z-30" : "relative shrink-0"} flex justify-center px-4 pb-2`}>
+            <AutoScrollControl state={m.autoScroll} paged={m.mode !== "long" && m.mode !== "long-h"} disabled={!connected || !m.autoScroll.available}
+              update={(patch) => sendCommand({ action: "mangaSetAutoScroll", ...patch })} />
+          </div>
+        )}
         <div inert={chromeHidden} className={`${fullscreen ? "absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas to-transparent pt-6" : ""} flex items-center justify-center gap-2 px-4 ${chromeCls}`} style={fullscreen ? { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" } : undefined}>
           <DockButton
             label={t("Previous chapter")}

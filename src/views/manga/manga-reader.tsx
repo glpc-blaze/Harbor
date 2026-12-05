@@ -1003,6 +1003,8 @@ export function MangaReader({
     pageUrls,
     upscaledPageUrls: remoteUpscaledPageUrls,
     upscaleMode: settings.mangaUpscaleEnabled ? settings.mangaUpscaleQuality : "off",
+    autoScroll: { ...autoScroll.state, available: canAutoScroll },
+    setAutoScroll: (patch) => autoScroll.update({ ...patch, running: canAutoScroll ? patch.running : false }),
     setUpscaleMode: (mode) => update(mode === "off" ? { mangaUpscaleEnabled: false } : { mangaUpscaleEnabled: true, mangaUpscaleQuality: mode }),
     zoom: prefs.zoom,
     canZoom: true,
@@ -1013,15 +1015,17 @@ export function MangaReader({
     hasPrev: !atFirstChapter,
     hasNext: !atLastChapter,
     turnPage: (dir) => {
+      stopAutoScroll();
       if (book) bookTurn(dir);
       else if (dir === "next") nextPage();
       else prevPage();
     },
-    setPage: remoteSetPage,
+    setPage: (p, scroll, vel) => { stopAutoScroll(); remoteSetPage(p, scroll, vel); },
     jumpChapter: onChangeIndex,
     zoomBy,
     setZoom: (z) => patchPrefs({ zoom: book ? Math.max(1, z) : z }),
     pan: (dx, dy) => {
+      stopAutoScroll();
       if (book) bookApi.current?.pan?.(dx, dy);
       else scrollRef.current?.scrollBy({ left: dx, top: dy });
     },
@@ -1029,6 +1033,7 @@ export function MangaReader({
       if (book) bookApi.current?.drag?.(p);
     },
     flipEnd: (commit, dir) => {
+      stopAutoScroll();
       if (book) bookApi.current?.dragEnd?.(commit, dir);
     },
     setRtl: (r) => patchPrefs({ rtl: r }),

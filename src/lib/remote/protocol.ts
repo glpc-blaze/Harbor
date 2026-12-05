@@ -133,6 +133,7 @@ export type RemoteMangaState = {
   /** Versioned, same-origin URLs of desktop-produced pages; null means original. */
   upscaledPageUrls?: (string | null)[];
   upscaleMode?: RemoteMangaUpscaleMode;
+  autoScroll?: { running: boolean; speed: number; interval: number; available: boolean };
   zoom: number;
   canZoom: boolean;
   rtl: boolean;
@@ -262,6 +263,7 @@ export type RemoteCommand =
   | { action: "mangaSetRtl"; rtl: boolean }
   | { action: "mangaSetMode"; mode: RemoteMangaState["mode"] }
   | { action: "mangaSetUpscale"; mode: RemoteMangaUpscaleMode }
+  | { action: "mangaSetAutoScroll"; running?: boolean; speed?: number; interval?: number }
   | { action: "mangaSetFit"; fit: "width" | "height" | "original" }
   | { action: "mangaSetBg"; bg: "dark" | "gray" | "light" }
   | { action: "mangaSetPagesHidden"; hidden: boolean }
