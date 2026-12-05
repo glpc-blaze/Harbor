@@ -43,6 +43,12 @@ function stats(over: Partial<SmartPlanInput> | null): Record<string, string> {
       row.querySelector("dd")!.textContent,
     ]),
   );
+  // A long pick ("Film or series · 1080p · Lighter upscaler") is wider than the box.
+  for (const row of dom.window.document.querySelectorAll("dl > div")) {
+    const label = row.querySelector("dt")!.textContent;
+    if (label === "Smart picture" || label === "Shaders")
+      assert.ok(!row.querySelector("dd")!.className.includes("truncate"), `${label} is cut`);
+  }
   dom.window.close();
   return rows;
 }

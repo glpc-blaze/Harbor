@@ -92,7 +92,7 @@ export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "
   const subTrack = snap.subtitleTracks.find((t) => t.selected) ?? null;
   const fps = stats.estimatedFps ?? stats.containerFps;
 
-  // The third entry marks a value that is a list: it wraps instead of being cut.
+  // The third entry marks a value that has to be read whole: it wraps instead of being cut.
   const rows: Array<[string, string, boolean?]> = [];
   rows.push([tr("Engine"), engine === "mpv" ? "libmpv" : "HTML5"]);
   rows.push([
@@ -123,7 +123,7 @@ export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "
     subTrack ? subTrack.title || subTrack.lang || subTrack.id : tr("Off"),
   ]);
   if (smart) {
-    rows.push([tr("Smart picture"), smartSummary]);
+    rows.push([tr("Smart picture"), smartSummary, true]);
     const shaders = smartShaderNames(smart);
     if (shaders.length > 0 || smart.anime4k)
       rows.push([tr("Upscaler"), smartUpscalerName(smart) ?? tr("None")]);
@@ -138,10 +138,10 @@ export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "
         {tr("Playback stats · press I to hide")}
       </p>
       <dl className="flex flex-col gap-0.5">
-        {rows.map(([k, v, list]) => (
+        {rows.map(([k, v, whole]) => (
           <div key={k} className="flex items-baseline justify-between gap-4">
             <dt className="shrink-0 text-ink-muted">{k}</dt>
-            <dd className={list ? "break-words text-end" : "truncate text-end"}>{v}</dd>
+            <dd className={whole ? "break-words text-end" : "truncate text-end"}>{v}</dd>
           </div>
         ))}
       </dl>
