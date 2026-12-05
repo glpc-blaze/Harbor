@@ -243,7 +243,7 @@ export function createTorbox(apiKey: string): DebridStore {
     );
     if (!dl.ok) {
       if (dl.code === "aborted") return dl;
-      return { ok: false, code: "link-failure", status: dl.status, raw: dl.raw };
+      return { ok: false, code: "link-failure", status: dl.status, raw: dl.raw, cause: dl.code };
     }
     const url = dl.data.data;
     if (!url || typeof url !== "string") {

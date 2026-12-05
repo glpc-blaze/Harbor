@@ -48,6 +48,8 @@ export type AttemptDiagnostic = {
   slug: string;
   stage: AttemptStage;
   code: string;
+  /** Original provider code when a later stage wrapped it (e.g. a 429 as link-failure). */
+  cause?: string;
   status?: number;
   raw?: unknown;
   file?: FileIdentity;
@@ -89,6 +91,15 @@ export function chooseResolveFailure(
     (d) => d.stage === "validate" && d.code === "stub-or-error-video",
   );
   if (hasValidationStub) return "stub-or-error-video";
+  // An actionable provider answer survives a later stage wrapper: a 429 while
+  // fetching the link still means rate-limited, not a generic link failure.
+  for (let i = diagnostics.length - 1; i >= 0; i--) {
+    const d = diagnostics[i];
+    if (d.stage === "provider" && ACTIONABLE_PROVIDER_CODES.has(d.code)) return d.code;
+    if (d.stage === "link" && d.cause != null && ACTIONABLE_PROVIDER_CODES.has(d.cause)) {
+      return d.cause;
+    }
+  }
   const verifiedLink = diagnostics.some((d) => d.stage === "link" && d.verified);
   if (verifiedLink) return "link-failure";
   const hasSelectionFailure = diagnostics.some((d) => d.stage === "select");
@@ -99,16 +110,12 @@ export function chooseResolveFailure(
   ) {
     return "episode-unconfirmed";
   }
-  for (let i = diagnostics.length - 1; i >= 0; i--) {
-    const d = diagnostics[i];
-    if (d.stage === "provider" && ACTIONABLE_PROVIDER_CODES.has(d.code)) return d.code;
-  }
   return "provider-failure";
 }
 
 function providerFailureDiagnostic(
   slug: string,
-  failure: { code: string; status?: number; raw?: unknown },
+  failure: { code: string; status?: number; raw?: unknown; cause?: string },
   selection?: SelectionContext,
 ): AttemptDiagnostic {
   if (failure.code === "link-failure") {
@@ -119,6 +126,7 @@ function providerFailureDiagnostic(
       file: selection?.file,
       verified: true,
     };
+    if (failure.cause != null) diagnostic.cause = failure.cause;
     if (failure.status != null) diagnostic.status = failure.status;
     if (failure.raw !== undefined) diagnostic.raw = failure.raw;
     return diagnostic;
@@ -803,21 +811,21 @@ function selectEngineFileIdx(
     const file = files[idx];
     return file && isVideoFileName(file.path) ? file.idx : null;
   }
-  // The request hint is authoritative; verified request coordinates fill a missing hint
-  // before the stream's release guess.
+  // The request hint is authoritative. A contextual series request may only use
+  // request-bound coordinates: never the stream's release guess.
+  const contextualSeries = selection?.mediaKind === "series" || selection?.scope === "episode";
   const effectiveHint = isSeriesHint(hint)
     ? hint
-    : (selection?.expected ?? {
-        season: season ?? null,
-        episode: episode ?? null,
-      });
-  const series =
-    isSeriesHint(effectiveHint) ||
-    selection?.mediaKind === "series" ||
-    selection?.scope === "episode";
+    : contextualSeries
+      ? (selection?.expected ?? undefined)
+      : (selection?.expected ?? {
+          season: season ?? null,
+          episode: episode ?? null,
+        });
+  const series = contextualSeries || isSeriesHint(effectiveHint);
   if (series) {
     if (!isSeriesHint(effectiveHint)) return null;
-    if (addonIdx != null && addonIdx >= 0 && !files.some((f) => f.idx === addonIdx)) return null;
+    // A missing addon index is a discarded preference, not proof the episode is absent.
     const pick = pickEpisodeFile(
       files,
       addonIdx ?? undefined,

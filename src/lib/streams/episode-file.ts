@@ -40,6 +40,7 @@ export function episodeFileRegex(season: number, episode: number): RegExp {
 export function episodeVariantMatch(text: string, season: number | null, episode: number): boolean {
   const span = parseEpisodeSpan(text);
   if (span && season != null) return episodeSpanContains(span, season, episode);
+  if (isRejectedEpisodeNotation(text)) return false;
   if (season != null && episodeFileRegex(season, episode).test(text)) return true;
   if (
     season != null &&
@@ -60,9 +61,12 @@ export function matchEpisodeFileIndex(names: string[], hint: EpisodeHint | undef
     const name = names[i] ?? "";
     if (!VIDEO_EXT_RE.test(name)) continue;
     const span = fileEpisodeSpan(name);
-    if (span ? episodeSpanContains(span, hint.season, hint.episode) : re.test(baseName(name))) {
-      return i;
+    if (span) {
+      if (episodeSpanContains(span, hint.season, hint.episode)) return i;
+      continue;
     }
+    if (isRejectedEpisodeNotation(name)) continue;
+    if (re.test(baseName(name))) return i;
   }
   return -1;
 }
@@ -86,6 +90,7 @@ export function isSeriesHint(
 }
 
 const EXPLICIT_EPISODE_RE = /(?:^|[^a-z0-9])s(\d{1,3})[ ._-]*e(\d{1,4})(?!\d)/i;
+const EXPLICIT_EPISODE_TOKEN_RE = /(?:^|[^a-z0-9])s\d{1,3}[ ._-]*e\d{1,4}(?!\d)/gi;
 
 function explicitEpisode(name: string): { season: number; episode: number } | null {
   const match = EXPLICIT_EPISODE_RE.exec(baseName(name));
@@ -93,8 +98,24 @@ function explicitEpisode(name: string): { season: number; episode: number } | nu
   return { season: Number(match[1]), episode: Number(match[2]) };
 }
 
+/**
+ * A multi-token range the span parser rejected (e.g. `S01E01-S02E02`) names no
+ * single episode we can trust. Matching it by the loose token regex would play
+ * the wrong file, so the notation is treated as evidence for none of them.
+ */
+function isRejectedEpisodeNotation(name: string): boolean {
+  const base = baseName(name);
+  if (parseEpisodeSpan(base)) return false;
+  const tokens = base.match(EXPLICIT_EPISODE_TOKEN_RE) ?? [];
+  return tokens.length >= 2;
+}
+
 function hasEpisodeEvidence(name: string): boolean {
-  return fileEpisodeSpan(name) != null || explicitEpisode(name) != null;
+  return (
+    fileEpisodeSpan(name) != null ||
+    explicitEpisode(name) != null ||
+    isRejectedEpisodeNotation(name)
+  );
 }
 
 function namesOtherEpisode(name: string, season: number, episode: number): boolean {
@@ -115,9 +136,16 @@ export function pickEpisodeFile<T>(
   fileName?: string,
   selection?: SelectionContext,
 ): EpisodeFilePick<T> {
-  if (files.length === 0) return { ok: false, code: "no-video-file" };
   // The caller's hint wins; the selection context is the verified fallback.
   const effectiveHint = isSeriesHint(hint) ? hint : (selection?.expected ?? hint);
+  const series = isSeriesHint(effectiveHint);
+  if (files.length === 0) {
+    if (selection?.scope === "file") return { ok: false, code: "exact-file-unavailable" };
+    if (selection?.mediaKind === "series" || selection?.scope === "episode") {
+      return { ok: false, code: "episode-unconfirmed" };
+    }
+    return { ok: false, code: "no-video-file" };
+  }
   const declaredName = fileName || selection?.file?.name;
   const pathOf = (f: T) => (fields.path ?? fields.name)(f);
   const paths = files.map(pathOf);
@@ -135,7 +163,6 @@ export function pickEpisodeFile<T>(
     return { ok: true, file };
   }
 
-  const series = isSeriesHint(effectiveHint);
   // A series is matched by episode, never by movie-largest rules.
   if (selection?.mediaKind === "series" && !series) {
     return { ok: false, code: "episode-unconfirmed" };
@@ -164,10 +191,12 @@ export function pickEpisodeFile<T>(
   const unnumberedRelease = videos.length === 1 || numbered.length === 0;
   const plausible = (f: T) => {
     const name = fields.name(f);
+    const path = pathOf(f);
     return (
       unnumberedRelease &&
       fields.isVideo(name) &&
-      !namesOtherEpisode(pathOf(f), effectiveHint.season, effectiveHint.episode)
+      !isRejectedEpisodeNotation(path) &&
+      !namesOtherEpisode(path, effectiveHint.season, effectiveHint.episode)
     );
   };
   if (indexed && plausible(indexed)) return { ok: true, file: indexed };

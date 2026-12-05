@@ -462,11 +462,19 @@ const DEBRID_FAIL_CODES = new Set([
 // the same source would only fail again, so it must not look like a debrid outage.
 const SELECTION_FAIL_CODES = new Set(["exact-file-unavailable", "episode-unconfirmed"]);
 
+// These explain the debrid state; retrying the same source cannot fix them.
+const ACTIONABLE_PROVIDER_CODES = new Set([
+  "unauthorized",
+  "not-premium",
+  "rate-limited",
+  "traffic-limit",
+]);
+
 export function isDebridFailure(
   code: string,
   tried?: Array<{ slug: string; code: string }>,
 ): boolean {
-  if (SELECTION_FAIL_CODES.has(code)) return false;
+  if (SELECTION_FAIL_CODES.has(code) || ACTIONABLE_PROVIDER_CODES.has(code)) return false;
   if (DEBRID_FAIL_CODES.has(code)) return true;
   if (tried && tried.length > 0) {
     return tried.every((t) => t.slug !== "direct" && DEBRID_FAIL_CODES.has(t.code));

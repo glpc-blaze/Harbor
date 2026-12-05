@@ -263,10 +263,23 @@ test("file scope refuses an in-range index without a declared name", async () =>
   assert.equal(result.code, "exact-file-unavailable");
 });
 
-test("an indexed candidate absent from the listing is not corrected to another file", async () => {
+test("a missing addon index still lets an explicit episode match play", async () => {
   const files = [{ idx: 0, name: "Show.S02E05.mkv", length: 2 * GB }];
   const { play, calls } = engineResolver({ files });
   const result = await play({ fileIdx: 5 }, { season: 2, episode: 5 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.fileIdx, 0);
+  assert.deepEqual(calls.select, [0]);
+});
+
+test("a contextual series without request coordinates does not use the stream's release guess", async () => {
+  const files = [{ idx: 0, name: "Show.S02E05.mkv", length: 2 * GB }];
+  const { play, calls } = engineResolver({ files });
+  const result = await play({ fileIdx: 0, season: 2, episode: 5 }, undefined, {
+    mediaKind: "series",
+    scope: "episode",
+    provenance: "fallback",
+  });
   assert.equal(result.ok, false);
   assert.equal(result.code, "episode-unconfirmed");
   assert.deepEqual(calls.select, []);

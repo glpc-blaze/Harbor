@@ -58,6 +58,21 @@ test("actionable provider codes outrank the generic provider failure", () => {
   }
 });
 
+test("an actionable code wrapped as a link failure still surfaces", () => {
+  assert.equal(
+    chooseResolveFailure([
+      diagnostic({
+        stage: "link",
+        code: "link-failure",
+        cause: "rate-limited",
+        status: 429,
+        verified: true,
+      }),
+    ]),
+    "rate-limited",
+  );
+});
+
 test("file scope reports a selection failure as exact-file-unavailable", () => {
   assert.equal(
     chooseResolveFailure(

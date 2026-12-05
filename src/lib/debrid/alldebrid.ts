@@ -188,13 +188,19 @@ export function createAllDebrid(apiKey: string): DebridStore {
     );
     if (!u.ok) {
       if (u.code === "aborted") return u;
-      return { ok: false, code: "link-failure", status: u.status, raw: u.raw };
+      return { ok: false, code: "link-failure", status: u.status, raw: u.raw, cause: u.code };
     }
     if (u.data.delayed && u.data.delayed > 0) {
       const settled = await pollDelayed(u.data.delayed, signal);
       if (!settled.ok) {
         if (settled.code === "aborted") return settled;
-        return { ok: false, code: "link-failure", status: settled.status, raw: settled.raw };
+        return {
+          ok: false,
+          code: "link-failure",
+          status: settled.status,
+          raw: settled.raw,
+          cause: settled.code,
+        };
       }
       if (!settled.data?.link) {
         return { ok: false, code: "link-failure", status: 0, raw: settled.data };

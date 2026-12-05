@@ -238,6 +238,34 @@ test("episode scope refuses a special that names another episode", () => {
   });
 });
 
+test("episode scope refuses a rejected multi-token range as unnumbered evidence", () => {
+  const files = [{ name: "Show.S01E01-S02E02.mkv", size: 9 }];
+  assert.deepEqual(pickWithSelection(files, 0, undefined, seriesEpisode(2, 2)), {
+    ok: false,
+    code: "episode-unconfirmed",
+  });
+});
+
+test("an empty listing uses the scope's selection code", () => {
+  assert.deepEqual(pickWithSelection([], 0, undefined, movieFile()), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
+  assert.deepEqual(pickWithSelection([], undefined, undefined, seriesEpisode(2, 5)), {
+    ok: false,
+    code: "episode-unconfirmed",
+  });
+  assert.deepEqual(
+    pickWithSelection([], 0, undefined, {
+      mediaKind: "movie",
+      scope: "title",
+      provenance: "fallback",
+    }),
+    { ok: false, code: "no-video-file" },
+  );
+  assert.deepEqual(pick([], undefined), { ok: false, code: "no-video-file" });
+});
+
 test("series scope with no episode coordinates is unconfirmed instead of largest", () => {
   assert.deepEqual(pickWithSelection(collection, undefined, undefined, seriesEpisode()), {
     ok: false,
@@ -277,5 +305,7 @@ test("selection failures never trigger a same-source debrid retry", () => {
 test("actionable provider codes are not treated as retryable outages", () => {
   for (const code of ["unauthorized", "not-premium", "rate-limited", "traffic-limit"]) {
     assert.equal(isDebridFailure(code), false);
+    // Even when every tried provider is a retryable debrid failure.
+    assert.equal(isDebridFailure(code, [{ slug: "tb", code: "timeout" }]), false);
   }
 });

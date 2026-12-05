@@ -218,10 +218,10 @@ export function createRealDebrid(apiKey: string): DebridStore {
       return { ok: false, code: "timeout", status: 0 };
     }
 
-    const links = info.data.links ?? [];
-    if (links.length === 0) return { ok: false, code: "link-failure", status: 0 };
     const idx = ensureIdx(info.data.files ?? []);
     if (!idx.ok) return { ok: false, code: idx.code, status: 0 };
+    const links = info.data.links ?? [];
+    if (links.length === 0) return { ok: false, code: "link-failure", status: 0 };
     const linkIdx = pickLinkIndex(info.data.files, idx.idx, links.length);
     // The file is confirmed; failing to find its link is a link problem, not a file-selection one.
     if (linkIdx == null) return { ok: false, code: "link-failure", status: 0 };
@@ -230,7 +230,7 @@ export function createRealDebrid(apiKey: string): DebridStore {
     const u = await postForm<RdUnrestrict>("/unrestrict/link", { link }, signal);
     if (!u.ok) {
       if (u.code === "aborted") return u;
-      return { ok: false, code: "link-failure", status: u.status, raw: u.raw };
+      return { ok: false, code: "link-failure", status: u.status, raw: u.raw, cause: u.code };
     }
     if (!u.data?.download) return { ok: false, code: "link-failure", status: 0, raw: u.data };
     return {

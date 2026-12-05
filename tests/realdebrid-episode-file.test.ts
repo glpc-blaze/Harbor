@@ -13,7 +13,10 @@ import { createLibraryCache } from "../src/lib/debrid/library-cache.ts";
 type RdFile = { id: number; path: string; bytes: number; selected: 0 | 1 };
 type RdListing = { files: RdFile[]; status: string };
 
-function fixture(input: RdFile[] | RdListing[], opts: { abortUnrestrict?: boolean } = {}) {
+function fixture(
+  input: RdFile[] | RdListing[],
+  opts: { abortUnrestrict?: boolean; emptyLinks?: boolean } = {},
+) {
   const requests: URL[] = [];
   const bodies: string[] = [];
   const listings: RdListing[] =
@@ -35,9 +38,9 @@ function fixture(input: RdFile[] | RdListing[], opts: { abortUnrestrict?: boolea
         else if (parsed.pathname.includes("/torrents/info/")) {
           const listing = listings[Math.min(infoCalls, listings.length - 1)];
           infoCalls++;
-          const links = listing.files
-            .filter((f) => f.selected === 1)
-            .map((f) => `https://rd/${f.id}`);
+          const links = opts.emptyLinks
+            ? []
+            : listing.files.filter((f) => f.selected === 1).map((f) => `https://rd/${f.id}`);
           data = { id: "T1", status: listing.status, files: listing.files, links };
         } else if (parsed.pathname.endsWith("/unrestrict/link")) {
           if (opts.abortUnrestrict) {
@@ -285,4 +288,72 @@ test("an aborted unrestrict stays aborted", async () => {
   const result = await f.client.playableUrl("fixture-hash", 0, new AbortController().signal);
   assert.equal(result.ok, false);
   assert.equal(result.code, "aborted");
+});
+
+test("a confirmed file with no links is a link failure", async () => {
+  const f = fixture([{ id: 2, path: "/Show.S02E05.mkv", bytes: 1000, selected: 1 }], {
+    emptyLinks: true,
+  });
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    undefined,
+    new AbortController().signal,
+    { season: 2, episode: 5 },
+    undefined,
+    episodeSelection,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "link-failure");
+});
+
+test("a missing chosen file is a selection failure even when the torrent has no links", async () => {
+  const f = fixture(
+    [
+      {
+        status: "waiting_files_selection",
+        files: [{ id: 11, path: "/Show.S02E05.mkv", bytes: 1000, selected: 0 }],
+      },
+      {
+        status: "downloaded",
+        files: [{ id: 33, path: "/Show.S02E06.mkv", bytes: 1000, selected: 1 }],
+      },
+    ],
+    { emptyLinks: true },
+  );
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    undefined,
+    new AbortController().signal,
+    { season: 2, episode: 5 },
+    undefined,
+    episodeSelection,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "episode-unconfirmed");
+});
+
+test("a file-scope file missing with no links is exact-file-unavailable", async () => {
+  const f = fixture(
+    [
+      {
+        status: "waiting_files_selection",
+        files: [{ id: 2, path: "/Movie.Part2.mkv", bytes: 5000, selected: 0 }],
+      },
+      {
+        status: "downloaded",
+        files: [{ id: 9, path: "/Movie.Other.mkv", bytes: 5000, selected: 1 }],
+      },
+    ],
+    { emptyLinks: true },
+  );
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    new AbortController().signal,
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
 });

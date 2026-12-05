@@ -68,6 +68,21 @@ test("rejects reversed, non-consecutive, cross-season, and bare-number ranges", 
   }
 });
 
+test("a rejected multi-token range matches no episode", () => {
+  const name = "Show.S01E01-S02E02.mkv";
+  assert.equal(matchEpisodeFileIndex([name], { season: 2, episode: 2 }), -1);
+  assert.equal(matchEpisodeFileIndex([name], { season: 1, episode: 1 }), -1);
+  assert.equal(episodeVariantMatch(name, 2, 2), false);
+  assert.equal(episodeVariantMatch(name, 1, 1), false);
+});
+
+test("valid explicit episode tokens still match", () => {
+  assert.equal(matchEpisodeFileIndex(["Show.S00E03.mkv"], { season: 0, episode: 3 }), 0);
+  assert.equal(matchEpisodeFileIndex(["Show.S01E01E02.mkv"], { season: 1, episode: 2 }), 0);
+  assert.equal(matchEpisodeFileIndex(["Show.S01E01-E02.mkv"], { season: 1, episode: 2 }), 0);
+  assert.equal(matchEpisodeFileIndex(["Show.1x02.mkv"], { season: 1, episode: 2 }), 0);
+});
+
 test("containment and file selection include either covered episode", () => {
   const span = parseEpisodeSpan("Show.S01E01-E02.mkv")!;
   assert.equal(episodeSpanContains(span, 1, 1), true);
