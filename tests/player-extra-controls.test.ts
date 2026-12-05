@@ -322,6 +322,7 @@ test("the new buttons ship hidden in both layouts so no bar changes on update", 
       "jump-start",
       "jump-end",
       "jump-digits",
+      "edit-layout",
     ] as const) {
       const entry = config.controls.find((c) => c.id === id);
       assert.ok(entry, id);
@@ -329,4 +330,22 @@ test("the new buttons ship hidden in both layouts so no bar changes on update", 
     }
   }
   assert.equal(CONTROL_META["reload-source"].label, "Reload source");
+});
+
+test("the edit-layout button opens the in-player editor and shows its key", () => {
+  const { ExtraControl } = loadExtras();
+  let opened = 0;
+  const render = (extras: object, editing = false) =>
+    renderToStaticMarkup(
+      React.createElement(ExtraControl, {
+        id: "edit-layout",
+        ctx: { extras, editing, Button, iconSize: 22 },
+      }),
+    );
+  const html = render({ onEditLayout: () => opened++ });
+  assert.match(html, /data-tip="Edit player layout \[playerEditLayout\]"/);
+  assert.match(html, /data-wired="yes"/);
+  assert.equal(render({}), "", "hidden where the editor can't open (Big Picture)");
+  assert.match(render({}, true), /aria-label="Edit player layout"/, "still listed in the editor");
+  assert.equal(opened, 0);
 });

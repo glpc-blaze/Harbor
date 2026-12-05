@@ -960,6 +960,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "يفتح قائمة الأجهزة للبث إليها.",
   "Cycle audio tracks backward": "التنقل بين المسارات الصوتية للخلف",
   "Switch to the previous audio track.": "ينتقل إلى المسار الصوتي السابق.",
+  "Drop here": "أفلت هنا",
+  "Drop here to hide": "أفلت هنا للإخفاء",
+  "Click any control to edit it, or drag it to a new spot.":
+    "انقر على أي عنصر تحكم لتعديله، أو اسحبه إلى مكان جديد.",
+  "Show {label}, or drag it onto the player": "إظهار {label} أو سحبه إلى المشغّل",
+  "Open the layout editor over the video, without leaving playback.":
+    "يفتح محرر التخطيط فوق الفيديو دون مغادرة التشغيل.",
 };
 
 export default settingsRefinements;

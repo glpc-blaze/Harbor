@@ -26,6 +26,7 @@ export type HotkeyId =
   | "playerAudioCycleBack"
   | "playerDownload"
   | "playerCast"
+  | "playerEditLayout"
   | "playerSubSizeDown"
   | "playerSubSizeUp"
   | "playerNextEpisode"
@@ -316,6 +317,14 @@ export const HOTKEYS: HotkeyDef[] = [
     label: "Cast",
     description: "Open the list of devices to cast to.",
     defaultBinding: "shift+c",
+  },
+  {
+    id: "playerEditLayout",
+    scope: "Player",
+    group: "Panels",
+    label: "Edit player layout",
+    description: "Open the layout editor over the video, without leaving playback.",
+    defaultBinding: "ctrl+e",
   },
   {
     id: "playerAnime4kToggle",

@@ -894,6 +894,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "打开可投放的设备列表。",
   "Cycle audio tracks backward": "向后切换音轨",
   "Switch to the previous audio track.": "切换到上一个音轨。",
+  "Drop here": "拖放到这里",
+  "Drop here to hide": "拖放到这里以隐藏",
+  "Click any control to edit it, or drag it to a new spot.":
+    "点击任一控件进行编辑，或将其拖到新位置。",
+  "Show {label}, or drag it onto the player": "显示 {label}，或将其拖到播放器上",
+  "Open the layout editor over the video, without leaving playback.":
+    "在视频上方打开布局编辑器，无需离开播放。",
 };
 
 export default settingsRefinements;

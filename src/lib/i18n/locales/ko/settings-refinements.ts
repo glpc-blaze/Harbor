@@ -937,6 +937,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "캐스트할 기기 목록을 엽니다.",
   "Cycle audio tracks backward": "오디오 트랙 거꾸로 전환",
   "Switch to the previous audio track.": "이전 오디오 트랙으로 전환합니다.",
+  "Drop here": "여기에 놓기",
+  "Drop here to hide": "여기에 놓아 숨기기",
+  "Click any control to edit it, or drag it to a new spot.":
+    "컨트롤을 클릭해 편집하거나 새 위치로 끌어다 놓으세요.",
+  "Show {label}, or drag it onto the player": "{label} 표시 또는 플레이어로 끌어다 놓기",
+  "Open the layout editor over the video, without leaving playback.":
+    "재생을 멈추지 않고 영상 위에서 레이아웃 편집기를 엽니다.",
 };
 
 export default settingsRefinements;

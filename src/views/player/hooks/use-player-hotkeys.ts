@@ -39,6 +39,7 @@ export function usePlayerHotkeys(params: {
   onSubSize: (direction: 1 | -1) => void;
   onDownload?: () => void;
   onCast?: () => void;
+  onEditLayout?: () => void;
   canShowShortcuts: () => boolean;
   playNext: () => void;
   playPrev: () => void;
@@ -84,6 +85,7 @@ export function usePlayerHotkeys(params: {
     onSubSize,
     onDownload,
     onCast,
+    onEditLayout,
     canShowShortcuts,
     playNext,
     playPrev,
@@ -144,6 +146,7 @@ export function usePlayerHotkeys(params: {
     onSubSize,
     onDownload,
     onCast,
+    onEditLayout,
     setShowStats,
     showShortcuts,
     setShowShortcuts,

@@ -956,6 +956,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "Yayın yapılacak cihazların listesini açar.",
   "Cycle audio tracks backward": "Ses parçalarında geri git",
   "Switch to the previous audio track.": "Önceki ses parçasına geçer.",
+  "Drop here": "Buraya bırakın",
+  "Drop here to hide": "Gizlemek için buraya bırakın",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Düzenlemek için bir denetime tıklayın ya da onu yeni bir yere sürükleyin.",
+  "Show {label}, or drag it onto the player": "{label} öğesini göster veya oynatıcıya sürükle",
+  "Open the layout editor over the video, without leaving playback.":
+    "Düzen düzenleyicisini oynatmayı bırakmadan videonun üzerinde açar.",
 };
 
 export default settingsRefinements;

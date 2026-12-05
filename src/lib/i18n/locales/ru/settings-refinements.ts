@@ -955,6 +955,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "Открывает список устройств для трансляции.",
   "Cycle audio tracks backward": "Переключать звуковые дорожки назад",
   "Switch to the previous audio track.": "Переключает на предыдущую звуковую дорожку.",
+  "Drop here": "Перетащите сюда",
+  "Drop here to hide": "Перетащите сюда, чтобы скрыть",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Нажмите на элемент, чтобы изменить его, или перетащите его на новое место.",
+  "Show {label}, or drag it onto the player": "Показать «{label}» или перетащить на плеер",
+  "Open the layout editor over the video, without leaving playback.":
+    "Открывает редактор раскладки поверх видео, не прерывая воспроизведение.",
 };
 
 export default settingsRefinements;

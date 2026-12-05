@@ -922,6 +922,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "कास्ट करने के लिए डिवाइस की सूची खोलता है।",
   "Cycle audio tracks backward": "ऑडियो ट्रैक उल्टे क्रम में बदलें",
   "Switch to the previous audio track.": "पिछले ऑडियो ट्रैक पर जाता है।",
+  "Drop here": "यहाँ छोड़ें",
+  "Drop here to hide": "छिपाने के लिए यहाँ छोड़ें",
+  "Click any control to edit it, or drag it to a new spot.":
+    "किसी भी कंट्रोल को संपादित करने के लिए उस पर क्लिक करें, या उसे नई जगह खींचें।",
+  "Show {label}, or drag it onto the player": "{label} दिखाएँ, या उसे प्लेयर पर खींचें",
+  "Open the layout editor over the video, without leaving playback.":
+    "प्लेबैक छोड़े बिना वीडियो के ऊपर लेआउट एडिटर खोलता है।",
 };
 
 export default settingsRefinements;
