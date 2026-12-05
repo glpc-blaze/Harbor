@@ -3,6 +3,7 @@ import { useT } from "@/lib/i18n";
 import type { SmartPlan } from "@/lib/player/smart-picture";
 import { useSmartPictureStatus } from "@/lib/player/smart-picture-status";
 import type { Anime4kChoice } from "@/views/player/hooks/use-anime4k";
+import { KeyChips } from "./hotkey-label";
 
 const SIZE: Record<NonNullable<SmartPlan["tier"]>, string> = {
   SD: "SD",
@@ -59,8 +60,9 @@ export function SmartPictureMenu({
   const current = mode === "off" ? "off" : "auto";
   return (
     <>
-      <div className="px-3 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">
-        {t("Smart picture")}
+      <div className="flex items-center justify-between gap-2 px-3 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">
+        <span>{t("Smart picture")}</span>
+        <KeyChips ids={["playerAnime4kToggle"]} />
       </div>
       <div className="px-3 pb-1.5 pt-0.5 text-[11.5px] leading-snug text-ink-subtle">{summary}</div>
       <div className="mb-1 flex flex-col gap-0.5">
@@ -77,7 +79,10 @@ export function SmartPictureMenu({
               }`}
             >
               <span className={sel ? "font-medium" : ""}>{o.label}</span>
-              {sel && <Check size={15} strokeWidth={2.6} className="text-accent" />}
+              <span className="flex items-center gap-2">
+                <KeyChips ids={[o.id === "auto" ? "playerAnime4kOn" : "playerAnime4kOff"]} />
+                {sel && <Check size={15} strokeWidth={2.6} className="text-accent" />}
+              </span>
             </button>
           );
         })}

@@ -5,7 +5,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { SmartPictureMenu } from "@/components/player/transport/smart-picture-menu";
 import { smartPicturePlan, SMART_PACKS, type SmartPlanInput } from "@/lib/player/smart-picture";
 import { setSmartPictureStatus } from "@/lib/player/smart-picture-status";
+import { SettingsProvider } from "@/lib/settings";
 import type { Anime4kChoice } from "@/views/player/hooks/use-anime4k";
+
+// The key chips read the hotkeys from the settings, and the provider reads those from storage.
+Object.assign(globalThis, {
+  localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+});
 
 const dirs = Object.fromEntries(Object.keys(SMART_PACKS).map((id) => [id, `C:/shaders/${id}`]));
 
@@ -23,18 +29,25 @@ const input = (over: Partial<SmartPlanInput>): SmartPlanInput => ({
 
 function menu(over: Partial<SmartPlanInput> | null, mode: Anime4kChoice = "auto") {
   setSmartPictureStatus(over ? smartPicturePlan(input(over)) : null);
-  const markup = renderToStaticMarkup(<SmartPictureMenu mode={mode} onMode={() => {}} />);
+  const markup = renderToStaticMarkup(
+    <SettingsProvider>
+      <SmartPictureMenu mode={mode} onMode={() => {}} />
+    </SettingsProvider>,
+  );
   setSmartPictureStatus(null);
   const dom = new JSDOM(markup);
-  const lines = [...dom.window.document.querySelectorAll("div")]
-    .filter((div) => div.children.length === 0)
-    .map((div) => div.textContent);
+  const keysOf = (el: Element) => [...el.querySelectorAll("kbd")].map((k) => k.textContent);
+  const [head, line] = [...dom.window.document.querySelectorAll("div")];
   const buttons = [...dom.window.document.querySelectorAll("button")].map((button) => ({
-    label: button.textContent,
+    label: button.querySelector("span")!.textContent,
     checked: button.querySelector("svg") !== null,
   }));
+  const keys = {
+    title: keysOf(head),
+    options: [...dom.window.document.querySelectorAll("button")].map(keysOf),
+  };
   dom.window.close();
-  return { summary: lines[1], buttons };
+  return { summary: line.textContent, buttons, keys };
 }
 
 test("the menu says what Smart picture picked, in the viewer's words", () => {
@@ -56,6 +69,17 @@ test("the menu does not name a chain it does not have", () => {
   assert.equal(menu({ width: 0, height: 0 }).summary, "Waiting for the video's size");
   assert.equal(menu({ width: 7680, height: 4320 }).summary, "8K video: nothing to add");
   assert.equal(menu({ dirs: {} }).summary, "Shader files are missing. Open Settings, Shaders.");
+});
+
+test("the menu shows the keys that switch Smart picture for this title", () => {
+  // The Anime4K keys do it: with Smart picture on they are its Auto and Off.
+  assert.deepEqual(menu({}).keys, {
+    title: ["A"],
+    options: [
+      ["Alt", "A"],
+      ["Shift", "A"],
+    ],
+  });
 });
 
 test("Auto is marked unless this title is switched off", () => {
