@@ -7,7 +7,7 @@ function clamp(n: number, total: number): number {
   return Math.max(0, Math.min(total - 1, n));
 }
 
-export function useLocalPager(chapterId: string, total: number, snapshotPage: number) {
+export function useLocalPager(chapterId: string, total: number, snapshotPage: number, followRemote = true) {
   const [page, setPageRaw] = useState(() => clamp(snapshotPage, total));
   const seen = useRef(chapterId);
   const lastLocal = useRef(0);
@@ -26,11 +26,12 @@ export function useLocalPager(chapterId: string, total: number, snapshotPage: nu
   };
 
   useEffect(() => {
+    if (!followRemote) return;
     const target = clamp(snapshotPage, total);
     if (target === pageRef.current) return;
     if (performance.now() - lastLocal.current < FOLLOW_IDLE_MS) return;
     setPageRaw(target);
-  }, [snapshotPage, chapterId, total]);
+  }, [snapshotPage, chapterId, total, followRemote]);
 
   return { page, setPage };
 }

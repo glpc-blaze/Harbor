@@ -28,7 +28,7 @@ import {
 } from "./local-reader-types";
 
 export function MangaLocalReader({ onExit }: { onExit: () => void }) {
-  const { snapshot, sendCommand } = useMobileRemote();
+  const { connected, snapshot, sendCommand } = useMobileRemote();
   const reduce = useReducedMotion();
   const t = useT();
   const m = snapshot.manga;
@@ -74,7 +74,10 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const enhancedUrls = useMemo<(string | null)[]>(() => JSON.parse(upscaleSignature), [upscaleSignature]);
   const total = pages.length || (m?.pageCount ?? 0);
 
-  const { page, setPage } = useLocalPager(chapterId, total, m?.pageIndex ?? 0);
+  const scope = JSON.stringify([m?.mangaId, chapterId]);
+  const pendingProgress = useRef<{ scope: string; page: number; scroll?: number } | null>(null);
+  if (pendingProgress.current?.scope !== scope) pendingProgress.current = null;
+  const { page, setPage } = useLocalPager(scope, total, m?.pageIndex ?? 0, connected && !pendingProgress.current);
 
   const double = mode === "double";
   const step = double ? 2 : 1;
@@ -127,7 +130,18 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     saveLocalMode(desktopMapped);
   }, [desktopMapped]);
 
-  const reportRef = useRef({ page: -1, frac: -1 });
+  const reportRef = useRef({ scope, page: -1, frac: -1 });
+  if (reportRef.current.scope !== scope) reportRef.current = { scope, page: -1, frac: -1 };
+  // Replay only the most recent local reading position, and only into the same
+  // manga/chapter after the new socket has received an authoritative snapshot.
+  useEffect(() => {
+    const pending = pendingProgress.current;
+    if (!connected || !pending || pending.scope !== scope) return;
+    if (sendCommand({ action: "mangaSetPage", page: pending.page, scroll: pending.scroll, vel: 0 })) {
+      setPage(pending.page);
+      pendingProgress.current = null;
+    }
+  }, [connected, scope, sendCommand]);
   const reportStripPage = (page: number, scroll?: number, vel?: number) => {
     setPage(page);
     const last = reportRef.current;
@@ -139,12 +153,13 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         : Math.max(0, Math.min(1, Math.round(scroll * 1000) / 1000));
     const v = vel == null || !Number.isFinite(vel) ? 0 : Math.round(vel * 100000) / 100000;
     if (page === last.page && frac === last.frac) return;
-    reportRef.current = { page, frac };
-    sendCommand(
+    reportRef.current = { scope, page, frac };
+    const sent = sendCommand(
       scroll == null
         ? { action: "mangaSetPage", page }
         : { action: "mangaSetPage", page, scroll: frac, vel: v },
     );
+    pendingProgress.current = sent ? null : { scope, page, scroll: scroll == null ? undefined : frac };
   };
 
   const pageLabel = useMemo(() => {
@@ -278,6 +293,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         )}
       </div>
 
+      {!connected && (
+        <div role="status" className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
+          <span className="rounded-full bg-elevated/95 px-4 py-2 text-xs font-medium text-ink-muted">{t("Reconnecting to your computer")}</span>
+        </div>
+      )}
       <div inert={chromeHidden} className={`absolute inset-x-0 top-0 z-20 ${chromeCls}`}>
         <ReaderTopbar
           chapterLabel={chapterLabel}

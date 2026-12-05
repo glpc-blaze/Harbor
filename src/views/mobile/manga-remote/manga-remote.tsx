@@ -143,7 +143,7 @@ export function MangaRemote({
   useEffect(() => {
     setFeedPage(null);
     feedState.current = { page: -1, frac: -1, t: 0, seq: -1 };
-  }, [m?.chapterId]);
+  }, [m?.chapterId, m?.mangaId, connected]);
 
   useHistoryBackGuard(true);
 

@@ -68,7 +68,9 @@ export function saveStripPreview(show: boolean): void {
 export const LOCAL_ZOOM_KEY = "harbor.localreader.zoom.v1";
 export function loadLocalZoom(): number {
   try {
-    const v = Number(localStorage.getItem(LOCAL_ZOOM_KEY));
+    const stored = localStorage.getItem(LOCAL_ZOOM_KEY);
+    if (stored == null) return 1;
+    const v = Number(stored);
     if (Number.isFinite(v)) return Math.max(0.5, Math.min(3, v));
   } catch {
     return 1;
