@@ -4,6 +4,7 @@ import { useRegisterSheet } from "../mobile-sheet-lock";
 import { SHEET_EXIT_CSS, useSheetDrag, useSheetPresence } from "../remote-extras";
 import { useT } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { RemoteUpscaleControl } from "../manga-read/remote-upscale-control";
 import type { RemoteMangaState } from "@/lib/remote/protocol";
 
 type Fit = RemoteMangaState["fit"];
@@ -62,6 +63,7 @@ export function MangaSettingsSheet({
         </div>
 
         <div className="flex flex-col gap-5 px-4 pb-2">
+          <RemoteUpscaleControl />
           <section className="flex flex-col gap-2">
             <span className="px-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
               {t("Direction")}

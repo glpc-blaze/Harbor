@@ -113,6 +113,8 @@ export type RemoteMangaBookmark = {
   createdAt: number;
 };
 
+export type RemoteMangaUpscaleMode = "off" | "fast" | "best";
+
 export type RemoteMangaState = {
   open: boolean;
   seq: number;
@@ -128,6 +130,7 @@ export type RemoteMangaState = {
   pageUrls?: string[];
   /** Versioned, same-origin URLs of desktop-produced pages; null means original. */
   upscaledPageUrls?: (string | null)[];
+  upscaleMode?: RemoteMangaUpscaleMode;
   zoom: number;
   canZoom: boolean;
   rtl: boolean;
@@ -256,6 +259,7 @@ export type RemoteCommand =
   | { action: "mangaFlipEnd"; commit: boolean; dir: "next" | "prev" }
   | { action: "mangaSetRtl"; rtl: boolean }
   | { action: "mangaSetMode"; mode: RemoteMangaState["mode"] }
+  | { action: "mangaSetUpscale"; mode: RemoteMangaUpscaleMode }
   | { action: "mangaSetFit"; fit: "width" | "height" | "original" }
   | { action: "mangaSetBg"; bg: "dark" | "gray" | "light" }
   | { action: "mangaSetPagesHidden"; hidden: boolean }

@@ -7,12 +7,14 @@ export function ReaderDock({
   onPrev,
   onNext,
   extra,
+  options,
 }: {
   hasPrev: boolean;
   hasNext: boolean;
   onPrev: () => void;
   onNext: () => void;
   extra?: React.ReactNode;
+  options?: React.ReactNode;
 }) {
   const t = useT();
   return (
@@ -20,6 +22,7 @@ export function ReaderDock({
       className="bg-gradient-to-t from-[#0b0b0d]/95 to-transparent pt-9"
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 14px)" }}
     >
+      {options && <div className="mb-2 flex justify-center px-4">{options}</div>}
       <div className="flex items-center justify-center gap-3 px-4">
         <ChapterButton label={t("Previous chapter")} disabled={!hasPrev} onPress={onPrev}>
           <ChevronsLeft size={20} strokeWidth={2.4} />

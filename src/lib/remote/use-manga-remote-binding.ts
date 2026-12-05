@@ -17,6 +17,8 @@ type Params = {
   spread: number[];
   pageUrls: string[];
   upscaledPageUrls?: (string | null)[];
+  upscaleMode?: RemoteMangaState["upscaleMode"];
+  setUpscaleMode?: (mode: NonNullable<RemoteMangaState["upscaleMode"]>) => void;
   zoom: number;
   canZoom: boolean;
   rtl: boolean;
@@ -63,6 +65,8 @@ export function useMangaRemoteBinding(params: Params) {
       spread: params.spread,
       pageUrls: params.pageUrls,
       upscaledPageUrls: params.upscaledPageUrls,
+      upscaleMode: params.upscaleMode,
+      setUpscaleMode: (mode) => ref.current.setUpscaleMode?.(mode),
       zoom: params.zoom,
       canZoom: params.canZoom,
       rtl: params.rtl,
@@ -100,6 +104,7 @@ export function useMangaRemoteBinding(params: Params) {
     params.pageCount,
     params.pageUrls,
     params.upscaledPageUrls,
+    params.upscaleMode,
     params.spread.join(","),
     params.zoom,
     params.canZoom,

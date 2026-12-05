@@ -22,6 +22,8 @@ export type RemoteMangaBinding = {
   spread: number[];
   pageUrls: string[];
   upscaledPageUrls?: (string | null)[];
+  upscaleMode?: RemoteMangaState["upscaleMode"];
+  setUpscaleMode?: (mode: NonNullable<RemoteMangaState["upscaleMode"]>) => void;
   zoom: number;
   canZoom: boolean;
   rtl: boolean;
@@ -110,6 +112,7 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
     spread: b.spread,
     pageUrls: b.pageUrls,
     upscaledPageUrls: b.upscaledPageUrls,
+    upscaleMode: b.upscaleMode,
     zoom: b.zoom,
     canZoom: b.canZoom,
     rtl: b.rtl,
@@ -162,6 +165,9 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       return;
     case "mangaSetPagesHidden":
       b.setPagesHidden(command.hidden);
+      return;
+    case "mangaSetUpscale":
+      if (command.mode === "off" || command.mode === "fast" || command.mode === "best") b.setUpscaleMode?.(command.mode);
       return;
     case "mangaSetFit":
       b.setFit(command.fit);

@@ -135,7 +135,7 @@ export function MangaReader({
   const pendingBookPage = useRef<number | null>(null);
   const { activeId } = useProfiles();
   const pid = activeId ?? "default";
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const matchBinding = effectiveBinding("mangaMatch", settings.hotkeys);
 
   const titleKey = manga.title ? normalizeMatchTitle(manga.title) : "";
@@ -981,6 +981,8 @@ export function MangaReader({
     spread: spreadPages,
     pageUrls,
     upscaledPageUrls: remoteUpscaledPageUrls,
+    upscaleMode: settings.mangaUpscaleEnabled ? settings.mangaUpscaleQuality : "off",
+    setUpscaleMode: (mode) => update(mode === "off" ? { mangaUpscaleEnabled: false } : { mangaUpscaleEnabled: true, mangaUpscaleQuality: mode }),
     zoom: prefs.zoom,
     canZoom: true,
     rtl,

@@ -12,6 +12,7 @@ import { useLocalPager } from "./hooks/use-local-pager";
 import { useReaderFullscreen } from "./hooks/use-reader-fullscreen";
 import { useReaderWakeLock } from "./hooks/use-reader-wake-lock";
 import { ReaderWakeButton } from "./reader-wake-button";
+import { RemoteUpscaleControl } from "./remote-upscale-control";
 import {
   loadLocalMode,
   loadLocalRtl,
@@ -301,6 +302,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           onPrev={() => jumpChapter(chapterIndex - 1)}
           onNext={() => jumpChapter(chapterIndex + 1)}
           extra={<ReaderWakeButton wake={wake} />}
+          options={<RemoteUpscaleControl compact />}
         />
       </div>
 
