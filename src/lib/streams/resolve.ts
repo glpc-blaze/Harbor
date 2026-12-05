@@ -239,8 +239,15 @@ export async function resolveStream(
   if (forceP2p && stream.infoHash && engineP2pEligible(stream)) {
     const direct = await tryTorrentEngine(stream, signal, hint, selection);
     if (direct) return { ok: true, data: direct, via: "p2p" };
-    if (signal.aborted) return { ok: false, code: "aborted", tried };
-    return { ok: false, code: engineFailureCode(), tried };
+    if (signal.aborted) return { ok: false, code: "aborted", tried, selection };
+    const selectionFailure = engineSelectionDiagnostic(selection);
+    return {
+      ok: false,
+      code: engineFailureCode(),
+      tried,
+      selection,
+      diagnostics: selectionFailure ? [selectionFailure] : [],
+    };
   }
 
   if (stream.infoHash && isHostedTorrentServerUrl(stream.url) && engineP2pEligible(stream)) {
@@ -319,11 +326,18 @@ export async function resolveStream(
     return { ok: false, code: "no-source", tried };
   }
   if (debrids.length === 0) {
-    if (!allowP2pFallback) return { ok: false, code: "no-debrid-configured", tried };
+    if (!allowP2pFallback) return { ok: false, code: "no-debrid-configured", tried, selection };
     const direct = await tryTorrentEngine(stream, signal, hint, selection);
     if (direct) return { ok: true, data: direct, via: "p2p" };
-    if (signal.aborted) return { ok: false, code: "aborted", tried };
-    return { ok: false, code: engineFailureCode(), tried };
+    if (signal.aborted) return { ok: false, code: "aborted", tried, selection };
+    const selectionFailure = engineSelectionDiagnostic(selection);
+    return {
+      ok: false,
+      code: engineFailureCode(),
+      tried,
+      selection,
+      diagnostics: selectionFailure ? [selectionFailure] : [],
+    };
   }
   const sorted = sortDebridsForStream(stream, debrids);
   if (!userCommitted) {
