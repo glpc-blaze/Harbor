@@ -1,4 +1,5 @@
 use ndarray::{Array2, Array3, ArrayD, Ix3};
+use ort::environment::Environment;
 use ort::session::Session;
 use ort::value::Tensor;
 use std::sync::{Mutex, OnceLock};
@@ -7,15 +8,28 @@ const MODEL: &[u8] = include_bytes!("../models/silero_vad.onnx");
 const CTX: usize = 64;
 const WIN: usize = 512;
 
+fn load(env: &Environment) -> ort::Result<Session> {
+    Session::builder(env)?
+        .with_intra_threads(1)?
+        .with_inter_threads(1)?
+        .commit_from_memory(MODEL)
+}
+
 fn session() -> Result<&'static Mutex<Session>, String> {
     static S: OnceLock<Mutex<Session>> = OnceLock::new();
+    // ort allows one Environment per process, so it outlives a failed load and the next call retries with it
+    static ENV: Mutex<Option<Environment>> = Mutex::new(None);
     if let Some(s) = S.get() {
         return Ok(s);
     }
-    let sess = Session::builder()
-        .and_then(|b| b.with_intra_threads(1))
-        .and_then(|b| b.with_inter_threads(1))
-        .and_then(|b| b.commit_from_memory(MODEL))
+    let mut env = ENV.lock().map_err(|_| "silero poisoned")?;
+    if env.is_none() {
+        *env = Some(ort::init().build().map_err(|e| format!("silero load: {}", e))?);
+    }
+    let sess = env
+        .as_ref()
+        .map(load)
+        .ok_or("silero env")?
         .map_err(|e| format!("silero load: {}", e))?;
     let _ = S.set(Mutex::new(sess));
     S.get().ok_or_else(|| "silero cell".into())
