@@ -6,6 +6,8 @@ import {
   ChevronsLeft,
   ChevronsRight,
   GalleryHorizontal,
+  Maximize,
+  Minimize,
   Monitor,
   MousePointerClick,
   MoveHorizontal,
@@ -23,6 +25,7 @@ import { useOptimisticPage } from "./use-optimistic-page";
 import { useRemoteLayout, useStripPreview, type RemoteLayout } from "./use-remote-layout";
 import { useHistoryBackGuard } from "./use-history-guard";
 import { clampZoom, type TurnDir } from "./gesture-math";
+import { useReaderFullscreen } from "../manga-read/hooks/use-reader-fullscreen";
 
 const ChapterNavigator = lazy(() =>
   import("./chapter-navigator").then((m) => ({ default: m.ChapterNavigator })),
@@ -83,6 +86,7 @@ export function MangaRemote({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageJumpOpen, setPageJumpOpen] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
+  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open), setChromeHidden);
   const [hint, setHint] = useState<string | null>(null);
   const hintTimer = useRef(0);
   const [zoomFlash, setZoomFlash] = useState(false);
@@ -243,18 +247,19 @@ export function MangaRemote({
   return (
     <>
       <div
-        className={`relative flex h-full select-none flex-col ${layout === "strip" ? "[touch-action:pan-y]" : layout === "strip-h" ? "[touch-action:pan-x]" : "touch-none"}`}
+        data-manga-fullscreen={fullscreen ? "" : undefined}
+        className={`${fullscreen ? "fixed inset-0 z-[70] bg-canvas" : "relative"} flex h-full select-none flex-col ${layout === "strip" ? "[touch-action:pan-y]" : layout === "strip-h" ? "[touch-action:pan-x]" : "touch-none"}`}
         style={{
-          paddingBottom: standalone
+          paddingBottom: fullscreen ? 0 : standalone
             ? "calc(env(safe-area-inset-bottom, 0px) + 16px)"
             : "calc(env(safe-area-inset-bottom, 0px) + 92px)",
         }}
       >
-        <div className={`flex items-center gap-2 px-3 pt-3 ${chromeCls}`}>
+        <div inert={chromeHidden} className={`${fullscreen ? "absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-canvas to-transparent pb-6" : ""} flex items-center gap-2 px-3 pt-3 ${chromeCls}`} style={fullscreen ? { paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" } : undefined}>
           <button
             type="button"
             aria-label={t("Close reader")}
-            onClick={() => sendCommand({ action: "mangaCloseReader" })}
+            onClick={() => { exitFullscreen(); sendCommand({ action: "mangaCloseReader" }); }}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90"
           >
             <X size={22} strokeWidth={2.2} />
@@ -277,7 +282,7 @@ export function MangaRemote({
           {onReadHere && (
             <button
               type="button"
-              onClick={onReadHere}
+              onClick={() => { exitFullscreen(); onReadHere(); }}
               aria-label={t("Read on this device")}
               className="ms-auto flex h-11 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[12.5px] font-semibold text-canvas transition-transform active:scale-95"
             >
@@ -295,6 +300,16 @@ export function MangaRemote({
           </button>
           <button
             type="button"
+            aria-label={fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
+            aria-pressed={fullscreen}
+            title={fullscreen ? t("Exit fullscreen") : t("Fullscreen")}
+            onClick={toggleFullscreen}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90"
+          >
+            {fullscreen ? <Minimize size={20} strokeWidth={2.2} /> : <Maximize size={20} strokeWidth={2.2} />}
+          </button>
+          <button
+            type="button"
             aria-label={t("Reader settings")}
             onClick={() => setSettingsOpen(true)}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90"
@@ -306,7 +321,8 @@ export function MangaRemote({
         <button
           type="button"
           onClick={() => setChaptersOpen(true)}
-          className={`mx-auto mt-3.5 flex max-w-[86%] items-center gap-2 rounded-full bg-elevated/70 px-4 py-1.5 transition-transform active:scale-95 ${chromeCls}`}
+          inert={chromeHidden}
+          className={`${fullscreen ? "absolute start-1/2 top-[calc(env(safe-area-inset-top,0px)+56px)] z-20 -translate-x-1/2" : ""} mx-auto mt-3.5 flex max-w-[86%] items-center gap-2 rounded-full bg-elevated/70 px-4 py-1.5 transition-transform active:scale-95 ${chromeCls}`}
         >
           <span className="truncate text-[13.5px] font-semibold text-ink">{m.chapterLabel}</span>
           <span className="shrink-0 text-[12.5px] tabular-nums text-ink-subtle">
@@ -345,7 +361,7 @@ export function MangaRemote({
           }}
         />
 
-        <div className={`flex items-center justify-center gap-2 px-4 ${chromeCls}`}>
+        <div inert={chromeHidden} className={`${fullscreen ? "absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas to-transparent pt-6" : ""} flex items-center justify-center gap-2 px-4 ${chromeCls}`} style={fullscreen ? { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" } : undefined}>
           <DockButton
             label={t("Previous chapter")}
             disabled={!m.hasPrev}

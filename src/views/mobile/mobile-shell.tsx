@@ -133,6 +133,11 @@ const TAB_TRANSITION_CSS = `
   pointer-events: none;
   transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
 }
+.harbor-tab-layer.is-active:has([data-manga-fullscreen]) {
+  transform: none;
+  transition: none;
+  z-index: 100;
+}
 .harbor-tab-layer.is-active {
   opacity: 1;
   transform: translate3d(0, 0, 0);

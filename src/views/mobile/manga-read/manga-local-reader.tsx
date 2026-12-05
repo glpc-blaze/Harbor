@@ -9,6 +9,7 @@ import { ModePaged } from "./mode-paged";
 import { ModeBook } from "./mode-book";
 import type { BookApi } from "@/views/manga/manga-reader/book-view";
 import { useLocalPager } from "./hooks/use-local-pager";
+import { useReaderFullscreen } from "./hooks/use-reader-fullscreen";
 import {
   loadLocalMode,
   loadLocalRtl,
@@ -33,6 +34,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     loadLocalMode(mapDesktopMode(m?.mode ?? "long")),
   );
   const [chromeHidden, setChromeHidden] = useState(false);
+  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open), setChromeHidden);
   const [showPreview, setShowPreview] = useState(loadStripPreview);
   const [localZoom, setLocalZoomState] = useState(() => (mode === "book" ? 1 : loadLocalZoom()));
   const [zoomFlash, setZoomFlash] = useState(false);
@@ -190,6 +192,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   };
 
   const handleExit = () => {
+    exitFullscreen();
     setShowPreview(true);
     saveStripPreview(true);
     sendCommand({ action: "mangaSetPagesHidden", hidden: false });
@@ -211,7 +214,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const waiting = pages.length === 0;
 
   return (
-    <div className="fixed inset-0 z-[70] select-none overflow-hidden bg-[#0b0b0d] text-ink">
+    <div data-manga-fullscreen={fullscreen ? "" : undefined} className="fixed inset-0 z-[70] select-none overflow-hidden bg-[#0b0b0d] text-ink">
       <div className="absolute inset-0">
         {waiting ? (
           <div className="grid h-full w-full place-items-center">
@@ -271,7 +274,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         )}
       </div>
 
-      <div className={`absolute inset-x-0 top-0 z-20 ${chromeCls}`}>
+      <div inert={chromeHidden} className={`absolute inset-x-0 top-0 z-20 ${chromeCls}`}>
         <ReaderTopbar
           chapterLabel={chapterLabel}
           pageLabel={pageLabel}
@@ -283,10 +286,12 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           onPickMode={pickMode}
           onTogglePreview={togglePreview}
           onToggleDirection={toggleDirection}
+          fullscreen={fullscreen}
+          onToggleFullscreen={toggleFullscreen}
         />
       </div>
 
-      <div className={`absolute inset-x-0 bottom-0 z-20 ${chromeCls}`}>
+      <div inert={chromeHidden} className={`absolute inset-x-0 bottom-0 z-20 ${chromeCls}`}>
         <ReaderDock
           hasPrev={hasPrev}
           hasNext={hasNext}
