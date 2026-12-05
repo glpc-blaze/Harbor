@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
+import { PageThumbnails } from "./page-thumbnails";
 import { spreadAt } from "@/lib/manga/spread-layout";
 import { useMobileRemote } from "../mobile-remote";
 import { useRegisterSheet } from "../mobile-sheet-lock";
@@ -10,7 +11,7 @@ import { useReducedMotion } from "@/lib/use-reduced-motion";
 const clampPage = (p: number, total: number) => Math.min(total, Math.max(1, p));
 
 export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { snapshot, sendCommand } = useMobileRemote();
+  const { connected, snapshot, sendCommand } = useMobileRemote();
   const manga = snapshot.manga;
   const reduce = useReducedMotion();
   const t = useT();
@@ -34,8 +35,7 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
 
   const commit = (p: number) => {
     const target = manga.mode === "double" && manga.doubleSpreads ? spreadAt(manga.doubleSpreads, p - 1)[0] + 1 : paged2 ? (p % 2 === 1 ? p : p - 1) : p;
-    sendCommand({ action: "mangaSetPage", page: clampPage(Math.round(target), total) - 1 });
-    onClose();
+    if (sendCommand({ action: "mangaSetPage", page: clampPage(Math.round(target), total) - 1 })) onClose();
   };
 
   return (
@@ -61,6 +61,7 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
             <span className="text-[20px] font-semibold text-ink-subtle"> / {total}</span>
           </span>
         </div>
+        <PageThumbnails urls={manga.pageUrls ?? []} selected={page - 1} current={manga.pageIndex} disabled={!connected} onPick={commit} />
         <PageScrubber page={page} total={total} onChange={setPage} reduce={reduce} />
         <div className="flex items-center gap-3">
           <Stepper
@@ -71,6 +72,7 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
           </Stepper>
           <button
             type="button"
+            disabled={!connected}
             onClick={() => commit(page)}
             className="h-12 flex-1 rounded-full bg-accent text-[15px] font-semibold text-canvas transition-transform active:scale-[0.97]"
           >
