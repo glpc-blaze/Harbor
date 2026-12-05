@@ -97,9 +97,10 @@ function recoveryHarness() {
       probes.push(job);
       return job.promise;
     },
+    mediaKindForMetaType: (type: any) => (type === "movie" ? "movie" : "series"),
     selectionContextFor: () => ({
       mediaKind: "movie",
-      scope: "episode",
+      scope: "file",
       provenance: "fallback",
     }),
     buildTranscodedUrl: (url: string) => `transcode:${url}`,

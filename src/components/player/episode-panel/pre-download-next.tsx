@@ -1,4 +1,4 @@
-import { selectionContextFor } from "@/lib/streams/selection";
+import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
 import { Bell, BellOff, Check, Download, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
@@ -279,7 +279,7 @@ export function PreDownloadNextEpisode({
           selectionContextFor(
             stream,
             { season: episode.season, episode: episode.episode },
-            { userCommitted: true },
+            { mediaKind: mediaKindForMetaType(meta.type) },
           ),
         );
         if (ac.signal.aborted || request !== requestRef.current) return;

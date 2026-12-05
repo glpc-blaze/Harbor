@@ -267,7 +267,7 @@ test("completed P2P downloads are reused by exact torrent identity", () => {
     seasonDownload,
     /resolveStream\([\s\S]*?true,\s*false,[\s\S]*?selectionContextFor\([\s\S]*?\)\.catch/,
   );
-  assert.match(castResolve, /undefined,\s*true,\s*false,\s*selectionContextFor\(/);
+  assert.match(castResolve, /undefined,\s*true,\s*false,\s*selection,?\s*\)/);
 });
 
 test("full-file P2P downloading starts only after the player owns the torrent", () => {

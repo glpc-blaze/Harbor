@@ -1,4 +1,4 @@
-import { selectionContextFor } from "@/lib/streams/selection";
+import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
 import type { Addon } from "@/lib/addons";
 import { resolveBestDownload } from "@/lib/auto-download/resolve";
 import type { Meta } from "@/lib/cinemeta";
@@ -216,7 +216,7 @@ export async function downloadSeasonFromPack({
           selectionContextFor(
             packStream,
             { season: ep.season ?? null, episode: ep.episode ?? null },
-            { userCommitted: true },
+            { mediaKind: mediaKindForMetaType(meta.type) },
           ),
         ).catch(() => null);
         if (!resolved?.ok || signal.aborted) {

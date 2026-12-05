@@ -38,6 +38,7 @@ function harness(initial: DownloadItem[] = []) {
         scope: "episode",
         provenance: "pack",
       }),
+      mediaKindForMetaType: () => "series",
     },
     "@/lib/local-library": {},
     "@/lib/torrent/stremio-stream": { localTorrentAllowed: () => false },

@@ -1,4 +1,4 @@
-import { selectionContextFor } from "@/lib/streams/selection";
+import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
 import {
   checkStreamCompat,
   getDeviceCaps,
@@ -106,6 +106,15 @@ export async function resolveCompatibleCastUrl(
   const alt = pickBestCompatStream(candidates, caps);
   if (alt) {
     const ac = new AbortController();
+    // The cast path does not pass a legacy episode hint to resolveStream yet;
+    // the context still records the request's kind and coordinates for later
+    // selection work.
+    const requestHint = src.episode
+      ? { season: src.episode.season ?? null, episode: src.episode.episode ?? null }
+      : undefined;
+    const selection = selectionContextFor(alt, requestHint, {
+      mediaKind: mediaKindForMetaType(src.meta.type),
+    });
     const r = await resolveStream(
       alt,
       debrids,
@@ -115,7 +124,7 @@ export async function resolveCompatibleCastUrl(
       undefined,
       true,
       false,
-      selectionContextFor(alt),
+      selection,
     );
     if (r.ok) {
       let url = r.data.url;

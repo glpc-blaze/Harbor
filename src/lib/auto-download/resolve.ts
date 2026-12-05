@@ -1,4 +1,4 @@
-import { selectionContextFor } from "@/lib/streams/selection";
+import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
 import type { Addon } from "@/lib/addons";
 import type { Meta } from "@/lib/cinemeta";
 import type { DebridStore } from "@/lib/debrid/types";
@@ -106,7 +106,7 @@ export async function resolveBestDownload(
       hint,
       false,
       false,
-      selectionContextFor(pick, hint),
+      selectionContextFor(pick, hint, { mediaKind: mediaKindForMetaType(meta.type) }),
     );
     if (r.ok && r.data.url)
       return { url: r.data.url, headers: r.data.headers, label: labelFor(pick) };
@@ -128,7 +128,7 @@ export async function resolveBestDownload(
       hint,
       true,
       false,
-      selectionContextFor(pick, hint, { userCommitted: true }),
+      selectionContextFor(pick, hint, { mediaKind: mediaKindForMetaType(meta.type) }),
     );
     if (r.ok && r.data.url)
       return { url: r.data.url, headers: r.data.headers, label: labelFor(pick) };

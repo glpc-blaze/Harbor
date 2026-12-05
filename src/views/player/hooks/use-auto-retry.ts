@@ -1,4 +1,4 @@
-import { selectionContextFor } from "@/lib/streams/selection";
+import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
 import {
   useCallback,
   useEffect,
@@ -374,6 +374,20 @@ export function useAutoRetry(params: {
       const hint = src.episode
         ? { season: src.episode.season ?? null, episode: src.episode.episode ?? null }
         : undefined;
+      // Keep the context that chose this source; only fall back to a fresh one
+      // for sources restored before the contract existed.
+      const selection =
+        src.streamRef?.selection ??
+        selectionContextFor(
+          {
+            infoHash: failoverHash,
+            fileIdx: src.streamRef?.fileIdx ?? undefined,
+            behaviorHints: { filename: src.streamRef?.resolvedFilename ?? undefined },
+            size: null,
+          } as import("@/lib/streams/types").ParsedStream,
+          hint,
+          { mediaKind: mediaKindForMetaType(src.meta.type) },
+        );
       void resolveViaDebrids(
         failoverHash,
         src.streamRef?.fileIdx ?? undefined,
@@ -385,15 +399,7 @@ export function useAutoRetry(params: {
         hint,
         true, // The original debrid link failed to open; force fresh resolution.
         src.streamRef?.resolvedFilename ?? undefined,
-        selectionContextFor(
-          {
-            infoHash: failoverHash,
-            fileIdx: src.streamRef?.fileIdx ?? undefined,
-            behaviorHints: { filename: src.streamRef?.resolvedFilename ?? undefined },
-            size: null,
-          } as import("@/lib/streams/types").ParsedStream,
-          hint,
-        ),
+        selection,
       )
         .then(async (r) => {
           if (!current()) return;

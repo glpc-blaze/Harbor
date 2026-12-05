@@ -370,7 +370,7 @@ async function tryLocalEngine(
   stream: ParsedStream | ScoredStream,
   signal: AbortSignal,
   hint?: EpisodeHint,
-  selection?: SelectionContext,
+  _selection?: SelectionContext,
 ): Promise<DirectLink | null> {
   if (!stream.infoHash || !localTorrentAllowed() || signal.aborted) return null;
   if (remoteStreamServerStrict()) return null;
@@ -378,7 +378,7 @@ async function tryLocalEngine(
     typeof stream.fileIdx === "number" && stream.fileIdx >= 0 ? stream.fileIdx : undefined;
   // A hover/focus/consent prewarm may already be adding this exact magnet. Reuse
   // that add instead of starting a second concurrent metadata resolution.
-  const prewarmed = prewarmP2pStream(stream, { selection });
+  const prewarmed = prewarmP2pStream(stream);
   const added = prewarmed
     ? await prewarmed
     : await torrentEngineAdd(

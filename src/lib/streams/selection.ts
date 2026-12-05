@@ -2,6 +2,11 @@ import type { EpisodeHint } from "./episode-file";
 import type { ParsedStream, ScoredStream } from "./types";
 
 export type MediaKind = "movie" | "series";
+/**
+ * `file` means the request names one exact file (never substitute another);
+ * `episode` means the request names an episode and the resolver must find its
+ * file inside the torrent. Movies default to `file`; series to `episode`.
+ */
 export type SelectionScope = "file" | "episode";
 export type SelectionProvenance = "manual" | "verified" | "addon-index" | "pack" | "fallback";
 export type ExpectedEpisode = { season: number; episode: number; episodeEnd?: number | null };
@@ -21,8 +26,17 @@ export type SelectionContext = {
   file?: FileIdentity;
 };
 
+/**
+ * Request metadata is the authority on kind: a series with no episode
+ * coordinates yet must not be treated as a movie. Callers that know the title
+ * type pass this; anything else (music, live channels) must opt out explicitly.
+ */
+export function mediaKindForMetaType(type?: string | null): MediaKind {
+  return type === "movie" ? "movie" : "series";
+}
+
 export function expectedEpisodeFromHint(hint?: EpisodeHint): ExpectedEpisode | undefined {
-  if (typeof hint?.season !== "number" || typeof hint.episode !== "number") return undefined;
+  if (typeof hint?.season !== "number" || typeof hint?.episode !== "number") return undefined;
   return { season: hint.season, episode: hint.episode };
 }
 
@@ -39,37 +53,32 @@ export function fileIdentityFromStream(
   return file;
 }
 
+/**
+ * Builds the selection context for one resolution attempt. The scope and
+ * provenance describe the file choice, not the user's permission to resolve:
+ * clicking a source row commits to a torrent, not necessarily to one file, so
+ * series stay `episode` unless the caller explicitly asks for `file`.
+ */
 export function selectionContextFor(
   stream: ParsedStream | ScoredStream,
   episode?: EpisodeHint,
   opts?: {
-    userCommitted?: boolean;
     mediaKind?: MediaKind;
     provenance?: SelectionProvenance;
     scope?: SelectionScope;
   },
 ): SelectionContext {
-  const hasEpisode = episode?.season != null || episode?.episode != null;
+  const expected = expectedEpisodeFromHint(episode);
+  const hasEpisode = expected != null || stream.season != null || stream.episode != null;
+  const mediaKind = opts?.mediaKind ?? (hasEpisode ? "series" : "movie");
+  const scope = opts?.scope ?? (mediaKind === "movie" ? "file" : "episode");
   return {
-    mediaKind: opts?.mediaKind ?? (hasEpisode ? "series" : "movie"),
-    scope: opts?.scope ?? (opts?.userCommitted ? "file" : "episode"),
+    mediaKind,
+    scope,
     provenance:
       opts?.provenance ??
-      (opts?.userCommitted
-        ? "manual"
-        : stream.fileIdx != null
-          ? "addon-index"
-          : hasEpisode
-            ? "pack"
-            : "fallback"),
-    expected: expectedEpisodeFromHint(episode),
+      (stream.fileIdx != null ? "addon-index" : expected != null ? "pack" : "fallback"),
+    expected,
     file: fileIdentityFromStream(stream),
-  };
-}
-
-export function selectionHint(selection: SelectionContext): EpisodeHint {
-  return {
-    season: selection.expected?.season ?? null,
-    episode: selection.expected?.episode ?? null,
   };
 }
