@@ -4,6 +4,7 @@ import {
   CaptionsOff,
   ChevronFirst,
   ChevronLast,
+  Clock,
   Crop,
   FastForward,
   Moon,
@@ -26,6 +27,7 @@ export type ActionIcon =
   | "pause"
   | "rewind"
   | "forward"
+  | "jump"
   | "start"
   | "end"
   | "stats"
@@ -50,6 +52,7 @@ const ICONS: Record<ActionIcon, LucideIcon> = {
   pause: Pause,
   rewind: Rewind,
   forward: FastForward,
+  jump: Clock,
   start: ChevronFirst,
   end: ChevronLast,
   stats: Activity,

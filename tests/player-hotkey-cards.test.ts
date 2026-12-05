@@ -120,6 +120,18 @@ test("frame steps, RTX toggles and the A-B loop keys confirm on screen", () => {
   );
 });
 
+test("number-key jumps name the position they reached", () => {
+  const seeks: number[] = [];
+  const k = keyboard({ seekTo: (s: number) => seeks.push(s) });
+  k.press("5", { code: "Digit5" });
+  k.press("0", { code: "Digit0" });
+  assert.deepEqual(seeks, [50, 0]);
+  assert.deepEqual(k.shown, [
+    { icon: "jump", title: "Position", value: "50s" },
+    { icon: "start", title: "Position", value: "0s" },
+  ]);
+});
+
 test("nothing to cycle shows no card", () => {
   const k = keyboard({ cycleSubtitles: () => undefined });
   k.press("s");

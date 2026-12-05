@@ -245,7 +245,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Playback",
     label: "Undo skip",
     description: "Jump back to where you were before the last skip, while Undo skip is showing.",
-    defaultBinding: "alt+k",
+    defaultBinding: "shift+k",
   },
   {
     id: "playerCrop",
@@ -311,7 +311,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Playback",
     label: "Anime4K on",
     description: "Turn Anime4K upscaling on. Only active when shaders are available.",
-    defaultBinding: "ctrl+1",
+    defaultBinding: "alt+a",
   },
   {
     id: "playerAnime4kOff",
@@ -319,7 +319,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Playback",
     label: "Anime4K off",
     description: "Turn Anime4K upscaling off.",
-    defaultBinding: "ctrl+0",
+    defaultBinding: "shift+a",
   },
   {
     id: "playerRtxHdrToggle",
@@ -493,7 +493,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Tracks",
     label: "Cycle subtitles (alt)",
     description: "A second binding for the same action so muscle memory survives.",
-    defaultBinding: "c",
+    defaultBinding: "",
   },
   {
     id: "playerSubtitleCycleBack",

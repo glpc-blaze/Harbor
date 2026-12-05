@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   HOTKEYS,
+  bindingsOverlap,
   effectiveBinding,
   eventToBinding,
   eventToUnshiftedBinding,
@@ -73,4 +74,25 @@ test("the new Shift defaults collide with no live default", () => {
     );
     assert.deepEqual(clashes, [], id);
   }
+});
+
+test("Undo skip and Anime4K on/off take Shift and Alt letter defaults", () => {
+  assert.equal(findHotkeyMatch(key("K", { shiftKey: true }), {}, "Player"), "playerUndoSkip");
+  assert.equal(findHotkeyMatch(key("a", { altKey: true }), {}, "Player"), "playerAnime4kOn");
+  assert.equal(findHotkeyMatch(key("A", { shiftKey: true }), {}, "Player"), "playerAnime4kOff");
+  assert.equal(findHotkeyMatch(key("a"), {}, "Player"), "playerAnime4kToggle");
+  assert.equal(findHotkeyMatch(key("c"), {}, "Player"), "playerClipRecord");
+});
+
+test("no two default bindings collide where both are live", () => {
+  const live = HOTKEYS.filter((h) => h.defaultBinding);
+  const clashes: string[] = [];
+  for (const [i, a] of live.entries()) {
+    for (const b of live.slice(i + 1)) {
+      if (!sharesKeys(a.scope, b.scope)) continue;
+      if (bindingsOverlap(a.id, a.defaultBinding, b.id, b.defaultBinding))
+        clashes.push(`${a.id} / ${b.id}`);
+    }
+  }
+  assert.deepEqual(clashes, []);
 });
