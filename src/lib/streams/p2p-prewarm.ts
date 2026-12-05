@@ -1,4 +1,5 @@
 import { magnetFromHash } from "@/lib/debrid/types";
+import type { SelectionContext } from "./selection";
 import type { AddResult } from "@/lib/torrent/local-engine";
 import { scheduleAbandonedTorrentRemoval, torrentEngineAdd } from "@/lib/torrent/local-engine";
 import {
@@ -33,13 +34,18 @@ const defaultDeps: PrewarmDeps = {
 let deps: PrewarmDeps = defaultDeps;
 const cooldown = new Map<string, number>();
 const inflight = new Map<string, Promise<AddResult | null>>();
+const inflightSelections = new Map<string, SelectionContext>();
 const abandonTimers = new Map<string, ReturnType<typeof setTimeout>>();
 // A hover/focus prewarm is a one-at-a-time bet on where the pointer will land:
 // browsing 120 rows must not leave 120 warm torrents (and their cache files)
 // behind, so only the newest intent prewarm stays alive.
 let intentKey: string | null = null;
 
-export type PrewarmOptions = { abandonAfterMs?: number; intent?: boolean };
+export type PrewarmOptions = {
+  abandonAfterMs?: number;
+  intent?: boolean;
+  selection?: SelectionContext;
+};
 
 /** The minimum a stream must expose to be prewarmed. */
 export type PrewarmSource = {
@@ -47,6 +53,7 @@ export type PrewarmSource = {
   url?: string | null;
   fileIdx?: number;
   sources?: string[];
+  selection?: SelectionContext;
 };
 
 function keyOf(stream: { infoHash?: string | null } | null | undefined): string | null {
@@ -128,6 +135,8 @@ export function prewarmP2pStream(
   const last = cooldown.get(key);
   if (last != null && now - last < REPREWARM_COOLDOWN_MS) return null;
   cooldown.set(key, now);
+  const selection = options?.selection ?? stream.selection;
+  if (selection) inflightSelections.set(key, selection);
   const fileIdx =
     typeof stream.fileIdx === "number" && stream.fileIdx >= 0 ? stream.fileIdx : undefined;
   const pending = deps
@@ -135,6 +144,7 @@ export function prewarmP2pStream(
     .catch(() => null)
     .then((added) => {
       inflight.delete(key);
+      inflightSelections.delete(key);
       if (!added) cooldown.delete(key);
       return added;
     });
@@ -169,6 +179,7 @@ export function __resetPrewarmForTest(): void {
   intentKey = null;
   cooldown.clear();
   inflight.clear();
+  inflightSelections.clear();
   for (const timer of abandonTimers.values()) clearTimeout(timer);
   abandonTimers.clear();
 }

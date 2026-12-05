@@ -1,3 +1,4 @@
+import { selectionContextFor } from "@/lib/streams/selection";
 import {
   AlertCircle,
   CheckCheck,
@@ -335,7 +336,17 @@ export function EpisodePanel({
     setResolvingIntent("play");
     try {
       const hint = { season: ep.season ?? null, episode: ep.episode ?? null };
-      const r = await resolveStream(stream, debrids, ac.signal, true, false, hint);
+      const r = await resolveStream(
+        stream,
+        debrids,
+        ac.signal,
+        true,
+        false,
+        hint,
+        true,
+        true,
+        selectionContextFor(stream, hint, { userCommitted: true }),
+      );
       if (ac.signal.aborted) return;
       if (!r.ok) {
         setResolvingFor(null);
@@ -480,6 +491,11 @@ export function EpisodePanel({
         { season: ep.season, episode: ep.episode },
         true,
         false,
+        selectionContextFor(
+          stream,
+          { season: ep.season, episode: ep.episode },
+          { userCommitted: true },
+        ),
       );
       if (ac.signal.aborted) return;
       if (!result.ok) {

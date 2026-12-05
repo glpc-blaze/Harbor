@@ -1,3 +1,4 @@
+import { selectionContextFor } from "@/lib/streams/selection";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   ArrowDownToLine,
@@ -484,7 +485,9 @@ export function PlayPicker({
     }
     const ac = new AbortController();
     const { streams, debrids: clients, hint } = playbackPreparationInput.current;
-    void prepareCachedDebridStreams(streams, clients, hint, ac.signal);
+    void prepareCachedDebridStreams(streams, clients, hint, ac.signal, (stream) =>
+      selectionContextFor(stream, hint),
+    );
     return () => ac.abort();
   }, [settings.instantPlaybackPreparation, isDownload, playbackPreparationSignature]);
 

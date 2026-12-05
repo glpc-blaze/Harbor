@@ -1,3 +1,4 @@
+import { selectionContextFor } from "@/lib/streams/selection";
 import {
   checkStreamCompat,
   getDeviceCaps,
@@ -105,7 +106,17 @@ export async function resolveCompatibleCastUrl(
   const alt = pickBestCompatStream(candidates, caps);
   if (alt) {
     const ac = new AbortController();
-    const r = await resolveStream(alt, debrids, ac.signal, false, false, undefined, true, false);
+    const r = await resolveStream(
+      alt,
+      debrids,
+      ac.signal,
+      false,
+      false,
+      undefined,
+      true,
+      false,
+      selectionContextFor(alt),
+    );
     if (r.ok) {
       let url = r.data.url;
       if (r.data.headers && Object.keys(r.data.headers).length > 0) {

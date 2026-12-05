@@ -1,3 +1,4 @@
+import { selectionContextFor } from "@/lib/streams/selection";
 import {
   useCallback,
   useEffect,
@@ -384,6 +385,15 @@ export function useAutoRetry(params: {
         hint,
         true, // The original debrid link failed to open; force fresh resolution.
         src.streamRef?.resolvedFilename ?? undefined,
+        selectionContextFor(
+          {
+            infoHash: failoverHash,
+            fileIdx: src.streamRef?.fileIdx ?? undefined,
+            behaviorHints: { filename: src.streamRef?.resolvedFilename ?? undefined },
+            size: null,
+          } as import("@/lib/streams/types").ParsedStream,
+          hint,
+        ),
       )
         .then(async (r) => {
           if (!current()) return;

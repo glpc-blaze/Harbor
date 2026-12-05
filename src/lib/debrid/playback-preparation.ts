@@ -1,5 +1,6 @@
 import { sameTorrentFile, type EpisodeHint } from "@/lib/streams/episode-file";
 import type { ParsedStream, ScoredStream } from "@/lib/streams/types";
+import type { SelectionContext } from "@/lib/streams/selection";
 import { magnetFromHash, type DebridStore, type DirectLink } from "./types";
 
 const PREPARED_LINK_TTL_MS = 2 * 60 * 1000;
@@ -144,6 +145,7 @@ async function prepareOne(
   debrid: DebridStore,
   hint: EpisodeHint | undefined,
   signal: AbortSignal,
+  selection?: SelectionContext,
 ): Promise<DirectLink | null> {
   if (signal.aborted || stream.url || !isVerifiedFor(stream, debrid)) return null;
   const key = preparationKey(stream, debrid, hint);
@@ -163,6 +165,7 @@ async function prepareOne(
         signal,
         hint,
         declaredFileName(stream),
+        selection,
       );
       if (!result.ok || signal.aborted) return null;
       prepared.set(key, {
@@ -218,6 +221,7 @@ export async function prepareCachedDebridStreams(
   debrids: DebridStore[],
   hint: EpisodeHint | undefined,
   signal: AbortSignal,
+  selection?: SelectionContext | ((stream: ParsedStream | ScoredStream) => SelectionContext),
 ): Promise<void> {
   const selected = selectPreparationCandidates(streams, debrids, hint);
 
@@ -231,7 +235,13 @@ export async function prepareCachedDebridStreams(
     [...byProvider.values()].map(async (list) => {
       for (const candidate of list) {
         if (signal.aborted) return;
-        await prepareOne(candidate.stream, candidate.debrid, hint, signal);
+        await prepareOne(
+          candidate.stream,
+          candidate.debrid,
+          hint,
+          signal,
+          typeof selection === "function" ? selection(candidate.stream) : selection,
+        );
       }
     }),
   );
@@ -242,6 +252,7 @@ export async function getPreparedDebridLink(
   debrid: DebridStore,
   hint: EpisodeHint | undefined,
   signal: AbortSignal,
+  _selection?: SelectionContext,
 ): Promise<DirectLink | null> {
   const key = preparationKey(stream, debrid, hint);
   if (!key || !canBindFile(stream)) return null;

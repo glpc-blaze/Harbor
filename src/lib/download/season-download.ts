@@ -1,3 +1,4 @@
+import { selectionContextFor } from "@/lib/streams/selection";
 import type { Addon } from "@/lib/addons";
 import { resolveBestDownload } from "@/lib/auto-download/resolve";
 import type { Meta } from "@/lib/cinemeta";
@@ -211,6 +212,12 @@ export async function downloadSeasonFromPack({
           false,
           { season: ep.season ?? null, episode: ep.episode ?? null },
           true,
+          true,
+          selectionContextFor(
+            packStream,
+            { season: ep.season ?? null, episode: ep.episode ?? null },
+            { userCommitted: true },
+          ),
         ).catch(() => null);
         if (!resolved?.ok || signal.aborted) {
           if (!signal.aborted) result.failed += 1;
