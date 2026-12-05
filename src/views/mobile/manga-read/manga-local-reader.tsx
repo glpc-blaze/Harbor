@@ -14,6 +14,8 @@ import { useReaderFullscreen } from "./hooks/use-reader-fullscreen";
 import { useReaderWakeLock } from "./hooks/use-reader-wake-lock";
 import { ReaderWakeButton } from "./reader-wake-button";
 import { RemoteUpscaleControl } from "./remote-upscale-control";
+import { AutoScrollControl } from "@/views/manga/manga-reader/auto-scroll-control";
+import { useAutoScrollState, useAutoPageTurn } from "@/lib/manga/use-auto-scroll";
 import {
   loadLocalMode,
   loadLocalRtl,
@@ -40,6 +42,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const [chromeHidden, setChromeHidden] = useState(false);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open), setChromeHidden);
   const wake = useReaderWakeLock(Boolean(m?.open));
+  const autoScroll = useAutoScrollState("harbor.localreader.autoScroll.v1");
   const [showPreview, setShowPreview] = useState(loadStripPreview);
   const [localZoom, setLocalZoomState] = useState(() => (mode === "book" ? 1 : loadLocalZoom()));
   const [zoomFlash, setZoomFlash] = useState(false);
@@ -175,6 +178,17 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     return `${Math.min(page + 1, total)} / ${total}`;
   }, [mode, bookSpread, double, anchor, page, total, pair]);
 
+  const strip = mode === "strip" || mode === "strip-h";
+  const stopAutoScroll = () => autoScroll.update({ running: false });
+  useEffect(() => { stopAutoScroll(); }, [scope, mode]);
+  useAutoPageTurn(autoScroll.state.running && !strip && total > 0 && !!m?.open, autoScroll.state.interval, scope + mode, () => {
+    const lastBookPage = Math.max(0, ...bookSpread.split("-").map(Number).filter(Number.isFinite));
+    if (mode === "book") {
+      if (lastBookPage >= total || page >= total - 1) stopAutoScroll();
+      else bookApiLocal.current?.next();
+    } else if (double ? adjacentSpread(groups, anchor, "next") >= total : page >= total - 1) stopAutoScroll();
+    else turn("next");
+  }, stopAutoScroll);
   if (!m || !m.open) return null;
 
   const jumpChapter = (index: number) => sendCommand({ action: "mangaJumpChapter", index });
@@ -235,7 +249,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const waiting = pages.length === 0;
 
   return (
-    <div data-manga-fullscreen={fullscreen ? "" : undefined} className="fixed inset-0 z-[70] select-none overflow-hidden bg-[#0b0b0d] text-ink">
+    <div onPointerDownCapture={(e) => { if (autoScroll.state.running && !(e.target as Element).closest("[data-auto-scroll-control]")) stopAutoScroll(); }} data-manga-fullscreen={fullscreen ? "" : undefined} className="fixed inset-0 z-[70] select-none overflow-hidden bg-[#0b0b0d] text-ink">
       <div className="absolute inset-0">
         {waiting ? (
           <div className="grid h-full w-full place-items-center">
@@ -256,6 +270,8 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             rtl={rtl}
             zoom={localZoom}
             applyZoom
+            autoScroll={autoScroll.state}
+            onStopAutoScroll={stopAutoScroll}
             onZoom={setLocalZoom}
           />
         ) : mode === "book" ? (
@@ -329,6 +345,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         />
       </div>
 
+      {(!chromeHidden || autoScroll.state.running) && !waiting && (
+        <div className="absolute start-4 z-30" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 144px)" }}>
+          <AutoScrollControl state={autoScroll.state} update={autoScroll.update} paged={!strip} compact />
+        </div>
+      )}
       <button
         type="button"
         aria-label={t("Reset zoom")}

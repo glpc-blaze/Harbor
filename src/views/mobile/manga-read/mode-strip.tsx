@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ProxiedImg } from "./proxied-img";
+import { useAutoScrollMotion, type AutoScroll } from "@/lib/manga/use-auto-scroll";
 import { usePinchZoom } from "./hooks/use-pinch-zoom";
 
 const OBSERVER_FALLBACK_MS = 300;
@@ -19,6 +20,8 @@ export function ModeStrip({
   applyZoom = false,
   onZoom,
   onPan,
+  autoScroll,
+  onStopAutoScroll,
 }: {
   pages: string[];
   enhancedUrls?: (string | null)[];
@@ -33,6 +36,8 @@ export function ModeStrip({
   applyZoom?: boolean;
   onZoom?: (z: number) => void;
   onPan?: (dx: number, dy: number) => void;
+  autoScroll?: AutoScroll;
+  onStopAutoScroll?: () => void;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const els = useRef<Array<HTMLDivElement | null>>([]);
@@ -48,6 +53,7 @@ export function ModeStrip({
   };
 
   const horizontal = direction === "horizontal";
+  useAutoScrollMotion({ running: !!autoScroll?.running, speed: autoScroll?.speed ?? 35, horizontal, rtl, root: rootRef, onStop: () => onStopAutoScroll?.() });
 
   const didScroll = useRef(false);
   const quietUntil = useRef(0);
@@ -214,6 +220,7 @@ export function ModeStrip({
   return (
     <div
       ref={rootRef}
+      data-reader-scroll
       dir={horizontal ? (rtl ? "rtl" : "ltr") : undefined}
       className={`h-full w-full overscroll-contain ${
         horizontal

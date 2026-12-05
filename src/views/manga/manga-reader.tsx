@@ -28,6 +28,8 @@ import { useSettings } from "@/lib/settings";
 import { toggleWindowFullscreen } from "@/lib/fullscreen-state";
 import { useWindowFullscreen } from "@/lib/use-window-fullscreen";
 import { ReaderBar } from "./manga-reader/reader-bar";
+import { AutoScrollControl } from "./manga-reader/auto-scroll-control";
+import { useAutoScrollState, useAutoScrollMotion, useAutoPageTurn } from "@/lib/manga/use-auto-scroll";
 import { ReaderFooter } from "./manga-reader/reader-footer";
 import { ReaderProgressMeter } from "./manga-reader/reader-progress-meter";
 import { ReaderPageJump } from "./manga-reader/reader-page-jump";
@@ -115,6 +117,7 @@ export function MangaReader({
   const [prefs, setPrefs] = useState<ReaderPrefs>(() => loadPrefs(prefsKey));
   const [currentPage, setCurrentPage] = useState(0);
   const [pagesHidden, setPagesHidden] = useState(false);
+  const autoScroll = useAutoScrollState(prefsKey + ".autoScroll");
   const [exitLocalSeq, setExitLocalSeq] = useState(0);
   const [bookSpread, setBookSpread] = useState("");
   const [chromeOpen, setChromeOpen] = useState(true);
@@ -512,6 +515,16 @@ export function MangaReader({
     scrollRef,
   });
 
+  const canAutoScroll = !loading && !failed && !complete && !pagesHidden && !settingsOpen && total > 0;
+  const stopAutoScroll = () => autoScroll.update({ running: false });
+  useEffect(() => { if (!canAutoScroll) stopAutoScroll(); }, [canAutoScroll]);
+  useEffect(() => { stopAutoScroll(); }, [chapter.id, effMode]);
+  useAutoScrollMotion({ running: autoScroll.state.running && canAutoScroll && !paged, speed: autoScroll.state.speed, horizontal, rtl, root: scrollRef, onStop: stopAutoScroll });
+  useAutoPageTurn(autoScroll.state.running && canAutoScroll && paged, autoScroll.state.interval, chapter.id + effMode, () => {
+    if (book ? bookAtEnd : currentPage >= lastStart) { stopAutoScroll(); return; }
+    if (book) bookApi.current?.next();
+    else nextPage();
+  }, stopAutoScroll);
   const atChapterEnd = !loading && !failed && !complete && bookAtEnd;
   const advanceFromBookEnd = () => {
     markChapterComplete();
@@ -1045,6 +1058,7 @@ export function MangaReader({
     <div
       data-harbor-manga-reader
       ref={disableMangaPersistence ? undefined : chapterContext}
+      onPointerDownCapture={(e) => { if (autoScroll.state.running && !(e.target as Element).closest("[data-auto-scroll-control]")) stopAutoScroll(); }}
       className={`fixed inset-0 z-[80] ${BG[prefs.bg]} text-ink`}
     >
       {readerBackground.image && (
@@ -1062,6 +1076,7 @@ export function MangaReader({
       )}
       <div
         ref={scrollRef}
+        data-reader-scroll
         dir={horizontal ? (rtl ? "rtl" : "ltr") : undefined}
         className={`absolute inset-0 overscroll-contain ${
           book ? "overflow-hidden" : horizontal ? "overflow-auto" : "overflow-y-auto"
@@ -1348,6 +1363,11 @@ export function MangaReader({
         />
       )}
 
+      {!loading && !failed && !complete && !pagesHidden && (controlsVisible || autoScroll.state.running) && (
+        <div className="absolute start-4 z-[45]" style={{ bottom: book ? 24 : 84 }}>
+          <AutoScrollControl state={autoScroll.state} update={autoScroll.update} paged={paged} disabled={!canAutoScroll} />
+        </div>
+      )}
       {!book && (
         <div className="absolute inset-x-0 bottom-0 z-40">
           <ReaderFooter
