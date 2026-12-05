@@ -38,7 +38,7 @@ jobs:
             runner: macos-15
             target: aarch64-apple-darwin
           - name: Linux
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
 
     steps:
       - name: Checkout
