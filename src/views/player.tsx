@@ -119,7 +119,7 @@ import { useBridgeLoad } from "./player/hooks/use-bridge-load";
 import { useSportsDockSurface } from "./player/hooks/use-sports-dock-surface";
 import { useVideoFill } from "./player/hooks/use-video-fill";
 import { useLivePictureEq } from "./player/hooks/use-live-picture-eq";
-import { useAnime4k } from "./player/hooks/use-anime4k";
+import { smartPictureOn, useAnime4k } from "./player/hooks/use-anime4k";
 import { useHdrStage } from "./player/hooks/use-hdr-stage";
 import { useSdrBoostGate } from "./player/hooks/use-sdr-boost-gate";
 import { PlayerOverlayLayers, type PlayerOverlayLayersProps } from "./player/player-overlay-layers";
@@ -1162,6 +1162,15 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   );
   // The Anime4K badge already reports the mode, so the card only confirms a change while it is off.
   const flashAnime4k = (on: boolean) => {
+    // Smart picture has no badge, so its card always confirms the change.
+    if (smartPictureOn(settings)) {
+      showActionFeedback({
+        icon: "upscale",
+        title: t("Smart picture"),
+        value: on ? t("On") : t("Off"),
+      });
+      return;
+    }
     if (settings.playerAnime4kIndicator) return;
     showActionFeedback({ icon: "upscale", title: "Anime4K", value: on ? t("On") : t("Off") });
   };
@@ -1186,6 +1195,8 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     snap.videoWidth,
     snap.videoSourceWidth,
     bridgeReady,
+    snap.videoSourceHeight,
+    snap.firstFrameReady,
   );
   const holdSpeed = useHoldSpeed({
     enabled: !drawMode && !pipMode && !screenLocked,

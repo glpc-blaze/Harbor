@@ -10,7 +10,12 @@ import { probeMpv } from "@/lib/player/mpv";
 import { externalMpvEnabled } from "@/lib/player/external-mpv";
 import { mergeMpvOptions } from "@/lib/player/mpv-tuning";
 import { anime4kPackComplete, repairAnime4kPack } from "@/lib/anime4k";
-import { anime4kWantedFor, fullShaderChain, type Anime4kChoice } from "./use-anime4k";
+import {
+  anime4kWantedFor,
+  fullShaderChain,
+  smartPictureOn,
+  type Anime4kChoice,
+} from "./use-anime4k";
 import { generalShaderKey, shaderCompanionOptions } from "@/lib/player/shader-chain";
 import type { PlayerSrc } from "@/lib/view";
 import type { Settings } from "@/lib/settings";
@@ -166,7 +171,7 @@ export function usePlayerBridge(params: {
   const externalMpv = externalMpvEnabled(settings);
   const chosenEngine =
     isLiveLike && !src.notWebReady ? "html5" : autoFallbackTried ? "mpv" : settings.playerEngine;
-  const bridgeKey = `${chosenEngine}|${anime4kOn}|${embedActive}|${linuxHdrWindow}|${linuxHdrEmbedded}|${anime4kOn ? settings.playerAnime4kShaders.join(",") : ""}|${generalShaderKey(settings)}|${svpOn}|${svpOn ? settings.svpVpyPath : ""}|${externalMpv ? `ext:${settings.playerExternalMpvPath}:${settings.playerExternalMpvArgs}` : ""}`;
+  const bridgeKey = `${chosenEngine}|${anime4kOn}|${embedActive}|${linuxHdrWindow}|${linuxHdrEmbedded}|${anime4kOn ? settings.playerAnime4kShaders.join(",") : ""}|${generalShaderKey(settings)}|${svpOn}|${svpOn ? settings.svpVpyPath : ""}|${externalMpv ? `ext:${settings.playerExternalMpvPath}:${settings.playerExternalMpvArgs}` : ""}|${smartPictureOn(settings)}`;
   const [bridgeReady, setBridgeReady] = useState(false);
   useEffect(() => {
     if (svpPending || anime4kPending || linuxHdrPending) return;

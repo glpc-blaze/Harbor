@@ -148,7 +148,7 @@ function chainRefs(input: SmartPlanInput, tier: Exclude<SmartTier, "8K">): Ref[]
 
   const refs: Ref[] = [];
   const upscaler = level <= 1 ? upscalers(anime, tier) : null;
-  if (upscaler) refs.push(upscaler[level]);
+  if (upscaler) refs.push(upscaler[level === 0 ? 0 : 1]);
   // 4K has nothing to upscale, so the chroma and detail passes go with the
   // upscaler; only the downscaler and the finishing passes are left.
   if (tier !== "4K") {
@@ -206,6 +206,7 @@ export function smartPicturePlan(input: SmartPlanInput): SmartPlan {
 
   const props = { ...(input.anime ? ANIME_PROPS : LIVE_PROPS) };
   if (input.anime && input.look === "stylized") {
+    if (!input.dirs.anime4k) return { ...idle, missing: ["anime4k"] };
     return { ...idle, anime4k: input.level >= 2 ? "fast" : "configured", props };
   }
 

@@ -164,6 +164,8 @@ export type PlayerBridge = {
   setVideoEq: (name: string, value: number) => void;
   setAnime4kShaders: (shaders: string[]) => void;
   setShaderProps?: (props: Record<string, string>) => void;
+  /** The value a property has now, so a pass that overrides it can give it back. */
+  getShaderProp?: (name: string) => Promise<string | null>;
   addSubtitle: (
     url: string,
     lang?: string,

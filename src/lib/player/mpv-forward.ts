@@ -8,6 +8,7 @@ import {
   type PlayerSnapshot,
 } from "./bridge";
 import { isWindowsDesktop } from "@/lib/platform";
+import { readShaderProp } from "./mpv-properties";
 import {
   HDR_STAGE_ADD_SUBTITLE,
   HDR_STAGE_ADD_SUBTITLE_RESULT,
@@ -145,6 +146,9 @@ export function createForwardingMpvBridge(): ForwardingBridge {
     },
     setShaderProps(props) {
       for (const [name, value] of Object.entries(props)) void set(name, value);
+    },
+    getShaderProp(name) {
+      return readShaderProp(name);
     },
     async addSubtitle(url, lang, title, select, metadata) {
       return forwardSubtitleAdd({ url, lang, title, select, metadata, mediaKey });
