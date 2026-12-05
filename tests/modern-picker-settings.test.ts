@@ -98,3 +98,11 @@ test("the settings search finds the modern look and its artwork", () => {
   assert.ok(found("harbor modern").includes("streaming > picker > Picker layout"));
   assert.deepEqual(found("Artwork behind the picker"), ["streaming > picker > Picker details"]);
 });
+
+test("the settings take the sort's type from lib, not from the picker's page", () => {
+  const types = read("lib/settings/types.ts");
+  assert.match(types, /^import type \{ ModernSort \} from "@\/lib\/streams\/modern-sort";$/m);
+  assert.doesNotMatch(types, /from "@\/views\//);
+  const rules = read("views/play-picker/modern/modern-rules.ts");
+  assert.doesNotMatch(rules, /^export type ModernSort(Key)? =/m, "one place says what a sort is");
+});

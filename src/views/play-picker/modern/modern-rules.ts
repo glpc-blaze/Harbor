@@ -1,11 +1,11 @@
 import { hasUncachedMarker } from "@/lib/streams/cached";
+import type { ModernSort, ModernSortKey } from "@/lib/streams/modern-sort";
 import { extractFilenameLine } from "@/lib/streams/parser/parser-filename";
 import type { DebridSlug, HdrFormat, Resolution, ScoredStream } from "@/lib/streams/types";
 import { anyStreamCached } from "../picker-utils";
 import { FACET_DIMS } from "../stream-facets";
 
-export type ModernSortKey = "name" | "resolution" | "seeders" | "size";
-export type ModernSort = { key: ModernSortKey; dir: "asc" | "desc" };
+export type { ModernSort, ModernSortKey };
 
 const SORT_KEYS: readonly ModernSortKey[] = ["name", "resolution", "seeders", "size"];
 
