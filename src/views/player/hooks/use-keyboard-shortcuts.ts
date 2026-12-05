@@ -51,6 +51,7 @@ export function useKeyboardShortcuts(params: {
   onSubSize?: (direction: 1 | -1) => void;
   onDownload?: () => void;
   onCast?: () => void;
+  onEditLayout?: () => void;
   setShowStats: (updater: (prev: boolean) => boolean) => void;
   showShortcuts: boolean;
   setShowShortcuts: (updater: (prev: boolean) => boolean) => void;
@@ -103,6 +104,7 @@ export function useKeyboardShortcuts(params: {
     onSubSize,
     onDownload,
     onCast,
+    onEditLayout,
     setShowStats,
     showShortcuts,
     setShowShortcuts,
@@ -217,6 +219,8 @@ export function useKeyboardShortcuts(params: {
         if (e.cancelable) e.preventDefault();
         return;
       }
+      // The in-player layout editor owns the keyboard while it is open.
+      if (document.querySelector("[data-layout-editor]")) return;
       if (isTypingTarget(e)) return;
 
       const match = createHotkeyMatcher(e, overrides, "Player");
@@ -557,6 +561,11 @@ export function useKeyboardShortcuts(params: {
         if (!e.repeat) onCast();
         return;
       }
+      if (match("playerEditLayout") && onEditLayout) {
+        e.preventDefault();
+        if (!e.repeat) onEditLayout();
+        return;
+      }
       if (match("playerSubSizeDown") && onSubSize) {
         e.preventDefault();
         onSubSize(-1);
@@ -730,6 +739,7 @@ export function useKeyboardShortcuts(params: {
     onSubSize,
     onDownload,
     onCast,
+    onEditLayout,
     snap.muted,
     snap.volume,
     snap.rate,

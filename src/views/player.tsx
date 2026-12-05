@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { writePlayerPrefs } from "@/lib/player-prefs";
 import { nextAudioTrack, stepSubFontSize, trackDisplayName } from "@/lib/player/track-cycle";
 import { SportsDockControls } from "./sports/dock-controls";
@@ -145,6 +145,8 @@ import { isNextAired } from "@/lib/cw-resurface";
 import { exitAnyFullscreen } from "@/lib/fullscreen-state";
 import { dismissChatHistory } from "@/lib/together/chat-history-dismiss";
 
+const InPlayerLayoutEditor = lazy(() => import("./settings/player-layout-panel/in-player-editor"));
+
 let hdrFallbackNoticeShown = false;
 
 export function PlayerView({ src }: { src: PlayerSrc }) {
@@ -182,6 +184,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   const isKid = useActiveKid() != null;
   const t = useT();
   const chromeTheme = resolveChromeTheme(settings.theme, settings.playerChromeTheme);
+  const [layoutEditorOpen, setLayoutEditorOpen] = useState(false);
   useEffect(() => {
     const root = document.documentElement;
     if (!settings.playerMenuBlack) {
@@ -1327,6 +1330,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
       onSubSize: stepSubtitleSize,
       onDownload: downloadHotkey,
       onCast: () => cast.openCastMenu(null),
+      onEditLayout: bigPictureActive ? undefined : () => setLayoutEditorOpen(true),
       canShowShortcuts,
       playNext,
       playPrev,
@@ -1643,7 +1647,12 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
   // button, the X-ray overlay and the P2P chip, and none of them belong on a
   // television. Big Picture renders its own.
   const showChrome =
-    !screenLocked && !loaderActive && !loaderShowing && !tenFoot && (chromeVisible || drawMode);
+    !screenLocked &&
+    !layoutEditorOpen &&
+    !loaderActive &&
+    !loaderShowing &&
+    !tenFoot &&
+    (chromeVisible || drawMode);
   const liveShellSnap =
     cast.castDevice && !cast.audioRouting
       ? { ...snap, status: (cast.castPlaying ? "playing" : "paused") as typeof snap.status }
@@ -1715,6 +1724,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     onFrameStep: bridgeRef.current?.frameStep
       ? (dir) => bridgeRef.current?.frameStep?.(dir)
       : undefined,
+    onEditLayout: tenFoot ? undefined : () => setLayoutEditorOpen(true),
   };
 
   const overlayProps: PlayerOverlayLayersProps = {
@@ -2015,6 +2025,11 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
         />
       )}
       {!docked && !hdrStageActive && <PlayerOverlayLayers {...overlayProps} />}
+      {layoutEditorOpen && (
+        <Suspense fallback={null}>
+          <InPlayerLayoutEditor theme={chromeTheme} onClose={() => setLayoutEditorOpen(false)} />
+        </Suspense>
+      )}
       {endScreen.open && (
         <EndScreen
           mode={endScreen.mode}

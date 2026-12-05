@@ -952,6 +952,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "Buka daftar perangkat untuk transmisi.",
   "Cycle audio tracks backward": "Putar trek audio mundur",
   "Switch to the previous audio track.": "Beralih ke trek audio sebelumnya.",
+  "Drop here": "Lepaskan di sini",
+  "Drop here to hide": "Lepaskan di sini untuk menyembunyikan",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Klik kontrol mana pun untuk mengeditnya, atau seret ke tempat baru.",
+  "Show {label}, or drag it onto the player": "Tampilkan {label}, atau seret ke pemutar",
+  "Open the layout editor over the video, without leaving playback.":
+    "Buka editor tata letak di atas video, tanpa meninggalkan pemutaran.",
 };
 
 export default settingsRefinements;

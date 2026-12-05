@@ -8,6 +8,7 @@ import {
   Clapperboard,
   History,
   ImagePlay,
+  LayoutTemplate,
   Lock,
   Minus,
   Plus,
@@ -47,6 +48,7 @@ export const EXTRA_CONTROL_IDS = [
   "jump-start",
   "jump-end",
   "jump-digits",
+  "edit-layout",
 ] as const satisfies readonly PlayerControlId[];
 
 export type ExtraControlId = (typeof EXTRA_CONTROL_IDS)[number];
@@ -192,6 +194,14 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
         "playerRestartServer",
         <ServerCog size={s} strokeWidth={1.9} />,
         x?.onRestartServer,
+      );
+    case "edit-layout":
+      if (!x?.onEditLayout && !ctx.editing) return null;
+      return button(
+        t("Edit player layout"),
+        "playerEditLayout",
+        <LayoutTemplate size={s} strokeWidth={1.9} />,
+        x?.onEditLayout,
       );
   }
 }

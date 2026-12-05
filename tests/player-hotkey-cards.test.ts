@@ -5,7 +5,11 @@ import * as hotkeys from "../src/lib/hotkeys.ts";
 
 type Feedback = { icon: string; title: string; value: string };
 
-function keyboard(params: Record<string, unknown>, settings: Record<string, unknown> = {}) {
+function keyboard(
+  params: Record<string, unknown>,
+  settings: Record<string, unknown> = {},
+  editorOpen = { value: false },
+) {
   const listeners: Array<(e: any) => void> = [];
   const window = {
     setTimeout: () => 0,
@@ -54,7 +58,13 @@ function keyboard(params: Record<string, unknown>, settings: Record<string, unkn
       "@/lib/subtitles/track-label": { subtitleTrackLanguageLabel: (t: any) => t.lang },
       "@/lib/player/jump-marks": { flashJumpMarks() {} },
     },
-    { window },
+    {
+      window,
+      document: {
+        querySelector: (s: string) =>
+          s === "[data-layout-editor]" && editorOpen.value ? {} : null,
+      },
+    },
   );
   const shown: Feedback[] = [];
   h.render({
@@ -145,6 +155,26 @@ test("download, cast and audio keys reach their actions, audio in both direction
   k.press("D", { shiftKey: true });
   k.press("y", { repeat: true });
   assert.deepEqual(calls, ["download", "cast", "audio 1", "audio -1"]);
+});
+
+test("Ctrl+E opens the layout editor and player keys pause while it is open", () => {
+  const editorOpen = { value: false };
+  const calls: string[] = [];
+  const k = keyboard(
+    {
+      onEditLayout: () => calls.push("edit"),
+      onDownload: () => calls.push("download"),
+    },
+    {},
+    editorOpen,
+  );
+  k.press("e", { ctrlKey: true });
+  editorOpen.value = true;
+  k.press("y");
+  k.press("e", { ctrlKey: true });
+  editorOpen.value = false;
+  k.press("y");
+  assert.deepEqual(calls, ["edit", "download"]);
 });
 
 test("nothing to cycle shows no card", () => {

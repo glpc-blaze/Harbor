@@ -59,7 +59,8 @@ export type PlayerControlId =
   | "stats"
   | "jump-start"
   | "jump-end"
-  | "jump-digits";
+  | "jump-digits"
+  | "edit-layout";
 
 export type PanelId = "avatars" | "chat" | "episodes";
 export type PanelCorner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -200,6 +201,7 @@ const HIDDEN_EXTRAS: PlayerControlConfig[] = [
   { id: "screen-lock", slot: "bottom-right", order: 48, hidden: true },
   { id: "reload-source", slot: "bottom-right", order: 55, hidden: true },
   { id: "restart-server", slot: "bottom-right", order: 56, hidden: true },
+  { id: "edit-layout", slot: "top-right", order: 80, hidden: true },
 ];
 
 export const DEFAULT_DEFAULT_CONFIG: PlayerChromeConfig = {
@@ -360,6 +362,7 @@ export const CONTROL_META: Record<
     group: "transport",
     defaultSlot: "bottom-left",
   },
+  "edit-layout": { label: "Edit player layout", group: "actions", defaultSlot: "top-right" },
   "gif-record": { label: "Record GIF", group: "actions", defaultSlot: "bottom-right" },
   "clip-record": { label: "Save video clip", group: "actions", defaultSlot: "bottom-right" },
   "prev-channel": {

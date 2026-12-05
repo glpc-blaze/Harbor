@@ -968,6 +968,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "Öffnet die Liste der Geräte zum Streamen.",
   "Cycle audio tracks backward": "Audiospuren rückwärts durchschalten",
   "Switch to the previous audio track.": "Wechselt zur vorherigen Audiospur.",
+  "Drop here": "Hier ablegen",
+  "Drop here to hide": "Zum Ausblenden hier ablegen",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Klicke auf ein Steuerelement, um es zu bearbeiten, oder zieh es an eine neue Stelle.",
+  "Show {label}, or drag it onto the player": "{label} einblenden oder auf den Player ziehen",
+  "Open the layout editor over the video, without leaving playback.":
+    "Öffnet den Layout-Editor über dem Video, ohne die Wiedergabe zu verlassen.",
 };
 
 export default settingsRefinements;

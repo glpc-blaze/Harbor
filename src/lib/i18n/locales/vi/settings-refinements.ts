@@ -942,6 +942,13 @@ const settingsRefinements: Record<string, string> = {
   "Open the list of devices to cast to.": "Mở danh sách thiết bị để truyền.",
   "Cycle audio tracks backward": "Chuyển rãnh âm thanh lùi",
   "Switch to the previous audio track.": "Chuyển sang rãnh âm thanh trước.",
+  "Drop here": "Thả vào đây",
+  "Drop here to hide": "Thả vào đây để ẩn",
+  "Click any control to edit it, or drag it to a new spot.":
+    "Nhấp vào một nút điều khiển để chỉnh sửa, hoặc kéo nó sang chỗ mới.",
+  "Show {label}, or drag it onto the player": "Hiện {label}, hoặc kéo nó lên trình phát",
+  "Open the layout editor over the video, without leaving playback.":
+    "Mở trình chỉnh sửa bố cục ngay trên video mà không rời khỏi phát lại.",
 };
 
 export default settingsRefinements;

@@ -19,4 +19,5 @@ export type PlayerExtras = {
   onReloadSource?: () => void;
   onRestartServer?: () => void;
   onFrameStep?: (dir: 1 | -1) => void;
+  onEditLayout?: () => void;
 };
