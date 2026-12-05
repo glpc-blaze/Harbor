@@ -42,6 +42,7 @@ import {
   isMangaCommand,
   subscribeRemoteManga,
 } from "./manga-session";
+import { buildRemoteMusicState, dispatchMusicCommand } from "./music-session";
 import { subscribeMangaBookmarks } from "@/lib/manga-bookmarks";
 import { installTextEntryListeners } from "./text-entry";
 import { remoteFrameAllowed } from "./remote-auth";
@@ -83,9 +84,11 @@ async function routeTrustFrame(msg: unknown, clientId: number, authed: boolean):
 }
 
 function pushSnapshot(force = false) {
+  const manga = buildRemoteMangaState();
   const snapshot = {
     ...buildRemoteSnapshot(getPlaybackPosition()),
-    manga: buildRemoteMangaState(),
+    manga,
+    music: manga ? buildRemoteMusicState() : null,
   };
   if (!force) {
     const { updatedAt: _ignored, ...rest } = snapshot;
@@ -539,6 +542,11 @@ export function RemoteHostMount() {
             }
             if (isMangaCommand(msg.command.action)) {
               await dispatchMangaCommand(msg.command);
+              return;
+            }
+            if (msg.command.action.startsWith("music")) {
+              if (buildRemoteMangaState()) await dispatchMusicCommand(msg.command);
+              pushSnapshot();
               return;
             }
             await dispatchRemoteCommand(msg.command);

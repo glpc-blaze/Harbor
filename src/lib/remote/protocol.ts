@@ -147,6 +147,8 @@ export type RemoteMangaState = {
   exitLocalReader: number;
 };
 
+export type RemoteMusicState = { id: string; title: string; artist: string; artwork: string; phase: "idle" | "resolving" | "playing" | "paused" | "error"; positionSec: number; durationSec: number; volume: number; maxVolume: number; queueIndex: number; queue: { id: string; index: number; title: string; artist: string; artwork: string }[] };
+
 export type RemoteSnapshot = {
   proto: number;
   idle: boolean;
@@ -189,6 +191,7 @@ export type RemoteSnapshot = {
   library?: RemoteLibrary;
   trackers?: RemoteTrackers;
   manga?: RemoteMangaState | null;
+  music?: RemoteMusicState | null;
   updatedAt: number;
 };
 
@@ -271,6 +274,12 @@ export type RemoteCommand =
   | { action: "mangaJumpBookmark"; id: string }
   | { action: "mangaBookmarkRemove"; id: string }
   | { action: "mangaCloseReader" }
+  | { action: "musicToggle" }
+  | { action: "musicNext" }
+  | { action: "musicPrevious" }
+  | { action: "musicSeek"; positionSec: number }
+  | { action: "musicVolume"; volume: number }
+  | { action: "musicQueuePlay"; index: number; id: string }
   | { action: "ping" };
 
 export type RemoteServerMessage =

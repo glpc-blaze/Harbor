@@ -10,6 +10,7 @@ import {
   Maximize,
   Minimize,
   Monitor,
+  Music2,
   MousePointerClick,
   MoveHorizontal,
   MoveVertical,
@@ -29,6 +30,7 @@ import { clampZoom, type TurnDir } from "./gesture-math";
 import { useReaderFullscreen } from "../manga-read/hooks/use-reader-fullscreen";
 import { useReaderWakeLock } from "../manga-read/hooks/use-reader-wake-lock";
 import { ReaderWakeButton } from "../manga-read/reader-wake-button";
+import { MusicMiniPlayer } from "./music-mini-player";
 import { PrecisionTouchpad } from "./precision-touchpad";
 import { AutoScrollControl } from "@/views/manga/manga-reader/auto-scroll-control";
 
@@ -93,7 +95,7 @@ export function MangaRemote({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageJumpOpen, setPageJumpOpen] = useState(false);
   const [touchpadOpen, setTouchpadOpen] = useState(false);
-  const [openTool, setOpenTool] = useState<"auto" | null>(null);
+  const [openTool, setOpenTool] = useState<"auto" | "music" | null>(null);
   const [chromeHidden, setChromeHidden] = useState(false);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open) && active, setChromeHidden);
   const wake = useReaderWakeLock(Boolean(m?.open) && active);
@@ -441,7 +443,12 @@ export function MangaRemote({
           {m.autoScroll && <AutoScrollControl state={m.autoScroll} paged={m.mode !== "long" && m.mode !== "long-h"} disabled={!connected || !m.autoScroll.available}
             expanded={openTool === "auto" && !chromeHidden} onExpandedChange={(open) => setOpenTool(open ? "auto" : null)}
             update={(patch) => sendCommand({ action: "mangaSetAutoScroll", ...patch })} />}
-
+          {snapshot.music && <button type="button" aria-label={t("Music mini-player")} aria-expanded={openTool === "music" && !chromeHidden}
+            onClick={() => setOpenTool(openTool === "music" ? null : "music")}
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${snapshot.music.phase === "playing" ? "text-accent" : "text-ink-muted"}`}><Music2 size={20}/></button>}
+          {snapshot.music && openTool === "music" && !chromeHidden && <div className="absolute bottom-full start-0 z-50 mb-2 w-[min(22rem,calc(100vw-2rem))]">
+            <MusicMiniPlayer music={snapshot.music} connected={connected} send={sendCommand} onClose={() => setOpenTool(null)} />
+          </div>}
         </div>
 
         {m.canZoom && (
