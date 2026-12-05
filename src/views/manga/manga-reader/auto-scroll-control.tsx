@@ -3,9 +3,9 @@ import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import type { AutoScroll } from "@/lib/manga/use-auto-scroll";
 
-export function AutoScrollControl({ state, update, paged, disabled = false, expanded, onExpandedChange }: {
+export function AutoScrollControl({ state, update, paged, disabled = false, expanded, onExpandedChange, hideTrigger = false }: {
   state: AutoScroll; update: (patch: Partial<AutoScroll>) => void; paged: boolean;
-  disabled?: boolean; expanded?: boolean; onExpandedChange?: (open: boolean) => void;
+  disabled?: boolean; hideTrigger?: boolean; expanded?: boolean; onExpandedChange?: (open: boolean) => void;
 }) {
   const t = useT();
   const [localOpen, setLocalOpen] = useState(false);
@@ -13,11 +13,11 @@ export function AutoScrollControl({ state, update, paged, disabled = false, expa
   const setOpen = onExpandedChange ?? setLocalOpen;
   const label = paged ? t("Time per page") : t("Scrolling speed");
   return <div data-auto-scroll-control className="contents">
-    <button type="button" aria-label={t("Auto-scroll")} title={t("Auto-scroll")} aria-expanded={open}
+    {!hideTrigger && <button type="button" aria-label={t("Auto-scroll")} title={t("Auto-scroll")} aria-expanded={open}
       onClick={() => setOpen(!open)}
       className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${state.running ? "text-accent" : "text-ink-muted"}`}>
       <ArrowDownUp size={20} />
-    </button>
+    </button>}
     {open && <section aria-label={t("Auto-scroll controls")} className="absolute bottom-full start-0 z-50 mb-2 w-[min(18rem,calc(100vw-2rem))] rounded-2xl bg-elevated/95 p-3 shadow-xl ring-1 ring-edge-soft/60">
       <div className="mb-2 flex items-center justify-between">
         <span className="text-sm font-semibold text-ink">{t("Auto-scroll")}</span>

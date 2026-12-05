@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   BookOpen,
+  ArrowDownUp,
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
@@ -15,6 +16,7 @@ import {
   MoveHorizontal,
   MoveVertical,
   Settings,
+  ChevronUp,
   X,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
@@ -96,7 +98,13 @@ export function MangaRemote({
   const [pageJumpOpen, setPageJumpOpen] = useState(false);
   const [touchpadOpen, setTouchpadOpen] = useState(false);
   const [openTool, setOpenTool] = useState<"auto" | "music" | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
+  useEffect(() => {
+    if (!chromeHidden) return;
+    setToolsOpen(false);
+    setOpenTool(null);
+  }, [chromeHidden]);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open) && active, setChromeHidden);
   const wake = useReaderWakeLock(Boolean(m?.open) && active);
   const [hint, setHint] = useState<string | null>(null);
@@ -437,16 +445,25 @@ export function MangaRemote({
           </DockButton>
         </div>
 
-        <div inert={chromeHidden} className={`absolute start-4 z-30 flex items-center gap-2 ${chromeCls}`} style={{bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)"}}>
-          <ReaderWakeButton wake={wake} />
-          {m.canZoom && <button type="button" aria-label={t("Precision touchpad")} onClick={() => { setOpenTool(null); setTouchpadOpen(true); }} className="grid h-11 w-11 place-items-center rounded-full bg-elevated/80 text-ink-muted ring-1 ring-edge-soft/50"><Hand size={20}/></button>}
-          {m.autoScroll && <AutoScrollControl state={m.autoScroll} paged={m.mode !== "long" && m.mode !== "long-h"} disabled={!connected || !m.autoScroll.available}
-            expanded={openTool === "auto" && !chromeHidden} onExpandedChange={(open) => setOpenTool(open ? "auto" : null)}
+        <div inert={chromeHidden} className={`absolute start-4 z-30 ${chromeCls}`} style={{bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)"}}>
+          <button type="button" aria-label={t("Reader tools")} title={t("Reader tools")} aria-expanded={toolsOpen}
+            onClick={() => { setToolsOpen(v => !v); setOpenTool(null); }}
+            className={`relative grid h-11 w-11 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${toolsOpen ? "text-accent" : "text-ink-muted"}`}>
+            {toolsOpen ? <ChevronDown size={20} strokeWidth={2.4}/> : <ChevronUp size={20} strokeWidth={2.4}/>}
+            {(wake.enabled || m.autoScroll?.running || snapshot.music?.phase === "playing") && <span aria-hidden="true" className="absolute end-1 top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-elevated"/>}
+          </button>
+          {toolsOpen && !openTool && <div role="group" aria-label={t("Reader tools")} className="absolute bottom-full start-0 mb-2 flex flex-col items-start gap-2 rounded-full bg-canvas/80 p-1 ring-1 ring-edge-soft/50">
+            <ReaderWakeButton wake={wake} />
+            {m.canZoom && <button type="button" aria-label={t("Precision touchpad")} onClick={() => { setOpenTool(null); setToolsOpen(false); setTouchpadOpen(true); }} className="grid h-11 w-11 place-items-center rounded-full bg-elevated/80 text-ink-muted ring-1 ring-edge-soft/50"><Hand size={20}/></button>}
+            {m.autoScroll && <button type="button" aria-label={t("Auto-scroll")} onClick={() => setOpenTool("auto")}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${m.autoScroll.running ? "text-accent" : "text-ink-muted"}`}><ArrowDownUp size={20}/></button>}
+            {snapshot.music && <button type="button" aria-label={t("Music mini-player")} onClick={() => setOpenTool("music")}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${snapshot.music.phase === "playing" ? "text-accent" : "text-ink-muted"}`}><Music2 size={20}/></button>}
+          </div>}
+          {toolsOpen && openTool === "auto" && m.autoScroll && <AutoScrollControl state={m.autoScroll} paged={m.mode !== "long" && m.mode !== "long-h"} disabled={!connected || !m.autoScroll.available}
+            expanded hideTrigger onExpandedChange={(open) => { if (!open) setOpenTool(null); }}
             update={(patch) => sendCommand({ action: "mangaSetAutoScroll", ...patch })} />}
-          {snapshot.music && <button type="button" aria-label={t("Music mini-player")} aria-expanded={openTool === "music" && !chromeHidden}
-            onClick={() => setOpenTool(openTool === "music" ? null : "music")}
-            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${snapshot.music.phase === "playing" ? "text-accent" : "text-ink-muted"}`}><Music2 size={20}/></button>}
-          {snapshot.music && openTool === "music" && !chromeHidden && <div className="absolute bottom-full start-0 z-50 mb-2 w-[min(22rem,calc(100vw-2rem))]">
+          {toolsOpen && openTool === "music" && snapshot.music && <div className="absolute bottom-full start-0 z-50 mb-2 max-h-[min(22rem,65dvh)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl">
             <MusicMiniPlayer music={snapshot.music} connected={connected} send={sendCommand} onClose={() => setOpenTool(null)} />
           </div>}
         </div>
