@@ -105,6 +105,19 @@ type Base = { payload: Record<string, unknown>; key: string } | null;
 
 // Artwork is optional: the native side falls back to the Harbor Discord asset when no
 // poster is supplied, so a presence without an image still carries the logo.
+function clipPresence(value: string, limit: number): string {
+  const chars = Array.from(value);
+  return chars.length <= limit ? value : chars.slice(0, limit - 1).join("") + "\u2026";
+}
+
+function combinedDetails(manga: string, song: string): string {
+  const separator = " | ";
+  const room = 128 - separator.length;
+  const mangaRoom = Math.max(Math.floor(room / 2), room - Array.from(song).length);
+  const first = clipPresence(manga, mangaRoom);
+  return first + separator + clipPresence(song, room - Array.from(first).length);
+}
+
 function computeBase(): Base {
   if (playback && !(playback.paused && !config.showWhenPaused)) {
     if (config.hideTitle) {
@@ -136,6 +149,55 @@ function computeBase(): Base {
         paused: playback.paused,
       },
       key: `play:${playback.title}|${state ?? ""}|${playback.paused}|${playback.posterUrl ?? ""}|${live ? "ts" : "nots"}`,
+    };
+  }
+  // Keep the manga title first in Discord's collapsed Details display.
+  if (reading && music && config.showMusic && !party && !pausedMusicHidden()) {
+    const progress = `${reading.chapterLabel}, page ${reading.page}/${reading.totalPages}`;
+    if (config.hideTitle) {
+      return {
+        payload: {
+          details: "Reading | Listening",
+          state: reading.page > 0 ? `Page ${reading.page}/${reading.totalPages}` : undefined,
+          activityType: "listening",
+          paused: music.paused,
+        },
+        key: `read-music:hide:${reading.page}/${reading.totalPages}:${music.paused}`,
+      };
+    }
+    const title = stripColorTag(reading.title);
+    const poster = config.showPoster
+      ? mangaDiscordCover(reading.cover, title, reading.mangaId)
+      : undefined;
+    const artwork = config.showPoster ? music.artwork : undefined;
+    const joinUrl = config.showPartyJoin && listenInvite;
+    const buttons = joinUrl
+      ? [{ label: "Listen Along", url: joinUrl }, ...STATIC_BUTTONS]
+      : music.trackUrl
+        ? [{ label: "Listen in Harbor", url: music.trackUrl }, ...STATIC_BUTTONS]
+        : STATIC_BUTTONS;
+    const details = combinedDetails(title, music.title);
+    const state = clipPresence(`${progress} | ${music.paused ? "Paused | " : ""}${music.artist}`, 128);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const remaining = music.durationSec - music.positionSec;
+    const live = !music.paused && music.durationSec > 0 && remaining > 0;
+    return {
+      payload: {
+        details,
+        state,
+        posterUrl: poster,
+        largeText: clipPresence(title, 128),
+        smallImageUrl: artwork,
+        smallText: artwork ? clipPresence(`${music.title} | ${music.artist}`, 128) : undefined,
+        smallUrl: artwork && music.trackUrl && music.trackUrl.length <= 256 ? music.trackUrl : undefined,
+        startTs: live && config.showTimestamp ? nowSec - Math.floor(music.positionSec) : undefined,
+        endTs: live && config.showTimestamp ? nowSec + Math.floor(remaining) : undefined,
+        activityType: "listening",
+        paused: music.paused,
+        buttons,
+      },
+      key: JSON.stringify(["read-music", details, state, poster, artwork, music.title,
+        music.artist, music.trackUrl, joinUrl, music.paused, live]),
     };
   }
   if (music && config.showMusic && !party && !pausedMusicHidden()) {
