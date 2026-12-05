@@ -39,7 +39,7 @@
  *
  * Extraction tools (documented external dependency):
  *   .tar.xz -> `tar -xJf`  (linux; GNU tar + xz-utils)
- *   .zip    -> macOS: `unzip`   windows: PowerShell Expand-Archive   (both built in)
+ *   .zip    -> macOS: `unzip`   windows: System32 `tar.exe` (bsdtar)   (both built in)
  *
  * Env overrides (mirrors / air-gapped): HARBOR_YTDLP_URL, HARBOR_FFMPEG_URL,
  * HARBOR_FFPROBE_URL replace the resolved URL for the current platform. Or just
@@ -188,6 +188,11 @@ function findMember(dir, name) {
   return best;
 }
 
+// System32's bsdtar, not a Git for Windows GNU tar earlier on PATH, which cannot read zip.
+function windowsTar() {
+  return join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+}
+
 function extractMember(buf, kind, member, dest) {
   const tmp = mkdtempSync(join(tmpdir(), "harbor-bin-"));
   try {
@@ -198,16 +203,8 @@ function extractMember(buf, kind, member, dest) {
     if (kind === "tar.xz") {
       execFileSync("tar", ["-xJf", archive, "-C", outDir], { stdio: "inherit" });
     } else if (process.platform === "win32") {
-      execFileSync(
-        "powershell",
-        [
-          "-NoProfile",
-          "-NonInteractive",
-          "-Command",
-          `Expand-Archive -LiteralPath "${archive}" -DestinationPath "${outDir}" -Force`,
-        ],
-        { stdio: "inherit" },
-      );
+      // Windows' own tar (bsdtar) reads zip; Expand-Archive breaks under PowerShell 7 on runners.
+      execFileSync(windowsTar(), ["-xf", archive, "-C", outDir], { stdio: "inherit" });
     } else {
       execFileSync("unzip", ["-oq", archive, "-d", outDir], { stdio: "inherit" });
     }
