@@ -32,6 +32,13 @@ function harness(initial: DownloadItem[] = []) {
       resolveStream: async () => ({ ok: true, data: { url: "https://fixture.invalid/video" } }),
     },
     "@/lib/streams/episode-file": {},
+    "@/lib/streams/selection": {
+      selectionContextFor: () => ({
+        mediaKind: "series",
+        scope: "episode",
+        provenance: "pack",
+      }),
+    },
     "@/lib/local-library": {},
     "@/lib/torrent/stremio-stream": { localTorrentAllowed: () => false },
     "@/lib/torrent/local-engine": {},

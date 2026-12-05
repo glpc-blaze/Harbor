@@ -43,7 +43,7 @@ test("selecting a torrent file starts discovery and prefetch while the player bo
 });
 
 test("starting playback reuses the prewarmed magnet add", () => {
-  assert.match(resolve, /prewarmP2pStream\(stream\)/);
+  assert.match(resolve, /prewarmP2pStream\(stream(?:,|\))/);
   assert.match(resolve, /prewarmed\s*\?\s*await prewarmed/);
 });
 
@@ -262,9 +262,12 @@ test("completed P2P downloads are reused by exact torrent identity", () => {
   assert.match(pickHandler, /r\.via === "local-download"/);
   assert.match(pickHandler, /intent !== "download"/);
   assert.match(episodePanel, /r\.via === "local-download"/);
-  assert.match(autoDownload, /hint, true, false\)/);
-  assert.match(seasonDownload, /resolveStream\([\s\S]*?true,\s*false,[\s\S]*?true,\s*\)\.catch/);
-  assert.match(castResolve, /undefined, true, false\)/);
+  assert.match(autoDownload, /hint,\s*false,\s*false,\s*selectionContextFor\(/);
+  assert.match(
+    seasonDownload,
+    /resolveStream\([\s\S]*?true,\s*false,[\s\S]*?selectionContextFor\([\s\S]*?\)\.catch/,
+  );
+  assert.match(castResolve, /undefined,\s*true,\s*false,\s*selectionContextFor\(/);
 });
 
 test("full-file P2P downloading starts only after the player owns the torrent", () => {

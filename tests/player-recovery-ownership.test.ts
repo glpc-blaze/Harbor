@@ -97,6 +97,11 @@ function recoveryHarness() {
       probes.push(job);
       return job.promise;
     },
+    selectionContextFor: () => ({
+      mediaKind: "movie",
+      scope: "episode",
+      provenance: "fallback",
+    }),
     buildTranscodedUrl: (url: string) => `transcode:${url}`,
     BLACK_SCREEN_GRACE_MS: 15000,
     MAX_AUTORETRY_ATTEMPTS: 4,
