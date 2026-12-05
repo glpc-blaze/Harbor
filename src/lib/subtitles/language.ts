@@ -399,6 +399,26 @@ export function filterTracksByPreferredLanguage<T extends { id: string; lang?: s
   return tracks.filter((track) => !track.lang || langScore(track.lang, preferred) >= 0);
 }
 
+/**
+ * Splits a subtitle panel's tracks into the ones the preferred languages let through
+ * and the ones they hide, so the panel can say how many it is not showing. `alwaysShown`
+ * names the tracks that stay listed whatever their language, such as the selected one.
+ */
+export function splitTracksByPreferredLanguage<T extends { id: string; lang?: string }>(
+  tracks: T[],
+  preferred: string[],
+  alwaysShown: (track: T) => boolean = () => false,
+): { shown: T[]; hidden: T[] } {
+  const passes = new Set(filterTracksByPreferredLanguage(tracks, preferred));
+  const shown: T[] = [];
+  const hidden: T[] = [];
+  for (const track of tracks) {
+    if (passes.has(track) || alwaysShown(track)) shown.push(track);
+    else hidden.push(track);
+  }
+  return { shown, hidden };
+}
+
 export function pickBestTrack<T extends { lang?: string; default?: boolean; forced?: boolean }>(
   tracks: T[],
   preferred: string[],
