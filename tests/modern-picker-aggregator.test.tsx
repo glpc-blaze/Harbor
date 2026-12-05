@@ -315,11 +315,16 @@ test("a source of Harbor's own debrid library is named after its file", async ()
       ["The Quiet Harbour 1080p", null],
       ["The Quiet Harbour", null],
     ] as const) {
-      for (const entry of [{ name: file }, { name: "A folder", files: [{ name: file }] }]) {
+      // A folder offers only its videos, so a file in one ends as a video does.
+      const video = file.endsWith(".mkv") ? file : `${file}.mkv`;
+      for (const [entry, name] of [
+        [{ name: file }, file],
+        [{ name: "A folder", files: [{ name: video }] }, video],
+      ] as const) {
         const source = await inLibrary(slug, entry);
-        assert.deepEqual(sourceLine(source), { kind: "file", text: file }, `${slug} ${file}`);
-        const title = group ? { kind: "group", text: group } : { kind: "file", text: file };
-        assert.deepEqual(sourceTitle(source), title, `${slug} ${file}`);
+        assert.deepEqual(sourceLine(source), { kind: "file", text: name }, `${slug} ${name}`);
+        const title = group ? { kind: "group", text: group } : { kind: "file", text: name };
+        assert.deepEqual(sourceTitle(source), title, `${slug} ${name}`);
       }
     }
     for (const [file, resolution] of [
