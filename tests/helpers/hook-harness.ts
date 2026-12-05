@@ -89,8 +89,10 @@ export function hookHarness(
         return {
           selectionContextFor: (stream: any, hint?: any) => ({
             mediaKind:
-              hint?.season != null || hint?.episode != null ||
-              stream?.season != null || stream?.episode != null
+              hint?.season != null ||
+              hint?.episode != null ||
+              stream?.season != null ||
+              stream?.episode != null
                 ? "series"
                 : "movie",
             scope: "episode",
