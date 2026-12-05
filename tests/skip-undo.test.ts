@@ -63,7 +63,7 @@ function harness(position: { at: number }, settings: Record<string, unknown>) {
     },
     { window, setTimeout: () => 0, clearTimeout() {} },
   );
-  const press = (key: string, altKey = false) => {
+  const press = (key: string, shiftKey = false) => {
     (globalThis as any).document = document;
     try {
       for (const fn of listeners) {
@@ -71,8 +71,8 @@ function harness(position: { at: number }, settings: Record<string, unknown>) {
           key,
           code: `Key${key.toUpperCase()}`,
           ctrlKey: false,
-          shiftKey: false,
-          altKey,
+          shiftKey,
+          altKey: false,
           metaKey: false,
           repeat: false,
           isComposing: false,
@@ -117,13 +117,13 @@ test("the skip hotkeys skip the active segment and undo it", () => {
   h.render(args);
   press("j");
   assert.deepEqual(seeks, [], "other keys do nothing");
-  press("k", true);
+  press("K", true);
   assert.deepEqual(seeks, [], "undo does nothing before a skip");
   press("k");
   assert.deepEqual(seeks, [90]);
   position.at = 90;
   assert.equal(typeof h.render(args).onUndo, "function");
-  press("k", true);
+  press("K", true);
   assert.deepEqual(seeks, [90, 30], "the undo hotkey jumps back");
   position.at = 30;
   assert.equal(h.render(args).onUndo, undefined, "the undo hotkey is single-use");

@@ -1313,7 +1313,6 @@ function Shell({ onReady }: { onReady?: () => void }) {
       const matchesReset =
         globalMatch === "globalUiScaleReset" || (!uiScaleResetCustom && isDefaultUiScaleReset(e));
       if (!matchesUp && !matchesDown && !matchesReset) return;
-      if (player && matchesReset) return;
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat) return;
@@ -1366,7 +1365,7 @@ function Shell({ onReady }: { onReady?: () => void }) {
       window.removeEventListener("wheel", onPinchWheel);
       unbindWheel();
     };
-  }, [player, settings.hotkeys, update]);
+  }, [settings.hotkeys, update]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

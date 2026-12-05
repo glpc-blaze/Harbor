@@ -227,7 +227,7 @@ export function useKeyboardShortcuts(params: {
           value: `${delta < 0 ? "−" : "+"}${Math.abs(delta)}s`,
         });
       };
-      const jumpTo = (sec: number, icon: "start" | "end") => {
+      const jumpTo = (sec: number, icon: "start" | "end" | "jump") => {
         seekTo(sec);
         onOsd?.({ icon, title: t("Position"), value: fmtTime(sec) });
       };
@@ -661,8 +661,8 @@ export function useKeyboardShortcuts(params: {
       if (digit != null) {
         e.preventDefault();
         flashJumpMarks();
-        if (digit === 0) seekTo(0);
-        else if (snap.durationSec > 0) seekTo((snap.durationSec * digit) / 10);
+        if (digit === 0) jumpTo(0, "start");
+        else if (snap.durationSec > 0) jumpTo((snap.durationSec * digit) / 10, "jump");
         return;
       }
     };
