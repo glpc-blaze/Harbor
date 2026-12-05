@@ -124,8 +124,8 @@ harbor-install-recovery = { path = "../harbor-install-recovery" }
 librqbit = { version = "=8.1.1", default-features = false, features = ["rust-tls"] }
 url = "2"
 realfft = "3"
-ort = { version = "=2.0.0-rc.10", optional = true }
-ndarray = { version = "0.16", optional = true }
+ort = { version = "=2.0.0-rc.15", optional = true }
+ndarray = { version = "0.17", optional = true }
 whisper-rs = { version = "0.14", optional = true }
 
 # Desktop-only crates. Cargo resolves `[target.'cfg(...)']` from the target spec
