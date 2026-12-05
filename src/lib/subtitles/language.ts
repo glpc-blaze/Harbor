@@ -1,5 +1,8 @@
 const ISO_3_TO_1: Record<string, string> = {
   eng: "en",
+  // Anime releases tag a second English track "enm" (often the one that keeps honorifics)
+  // so players can tell it from the plain one. Nobody ships Middle English subtitles.
+  enm: "en",
   fre: "fr",
   fra: "fr",
   ger: "de",
