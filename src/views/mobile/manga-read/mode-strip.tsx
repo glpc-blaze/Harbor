@@ -7,6 +7,7 @@ const FOLLOW_IDLE_MS = 1200;
 
 export function ModeStrip({
   pages,
+  enhancedUrls,
   initialPage,
   onPageChange,
   onToggleChrome,
@@ -20,6 +21,7 @@ export function ModeStrip({
   onPan,
 }: {
   pages: string[];
+  enhancedUrls?: (string | null)[];
   initialPage: number;
   onPageChange: (p: number, frac?: number) => void;
   onToggleChrome: () => void;
@@ -252,6 +254,7 @@ export function ModeStrip({
             {showImages ? (
               <ProxiedImg
                 url={url}
+                enhancedUrl={enhancedUrls?.[i]}
                 className={horizontal ? "block h-full w-auto object-contain" : "block w-full"}
                 style={imgStyle}
               />

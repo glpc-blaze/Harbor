@@ -1,4 +1,4 @@
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{RawQuery, State};
 use axum::http::{header, HeaderMap, HeaderName, HeaderValue, Response, StatusCode};
@@ -29,6 +29,7 @@ struct ServeState {
     app: AppHandle,
     outbound: broadcast::Sender<String>,
     clients: Arc<ClientRegistry>,
+    manga_pages: Arc<Mutex<RemoteMangaPages>>,
 }
 
 struct ClientSlot {
@@ -301,6 +302,90 @@ fn manga_img_response(status: StatusCode, ctype: &str, bytes: Vec<u8>) -> Respon
         .unwrap()
 }
 
+// Only desktop-produced PNG bytes may enter this store. The unguessable token
+// is a capability distributed through the existing LAN remote session; no
+// path, URL, or arbitrary filesystem access is accepted by the endpoint.
+const MANGA_PAGE_LIMIT: usize = 32 * 1024 * 1024;
+const MANGA_CACHE_LIMIT: usize = 192 * 1024 * 1024;
+const MANGA_CACHE_ENTRIES: usize = 32;
+const MANGA_PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
+
+#[derive(Default)]
+struct RemoteMangaPages {
+    bytes: usize,
+    pages: HashMap<String, Bytes>,
+}
+
+impl RemoteMangaPages {
+    fn insert(&mut self, png: &[u8]) -> Result<String, String> {
+        if png.len() > MANGA_PAGE_LIMIT || !png.starts_with(MANGA_PNG_MAGIC) {
+            return Err("Invalid or oversized upscaled manga PNG".into());
+        }
+        if self.bytes + png.len() > MANGA_CACHE_LIMIT || self.pages.len() >= MANGA_CACHE_ENTRIES {
+            return Err("Remote manga image cache is full".into());
+        }
+        let token = uuid::Uuid::new_v4().simple().to_string();
+        self.pages.insert(token.clone(), Bytes::copy_from_slice(png));
+        self.bytes += png.len();
+        Ok(format!("/manga-upscaled/{token}"))
+    }
+
+    fn release(&mut self, urls: &[String]) {
+        for url in urls {
+            if let Some(token) = url.strip_prefix("/manga-upscaled/") {
+                if let Some(bytes) = self.pages.remove(token) {
+                    self.bytes -= bytes.len();
+                }
+            }
+        }
+    }
+}
+
+async fn remote_manga_page(
+    State(state): State<ServeState>,
+    axum::extract::Path(token): axum::extract::Path<String>,
+) -> Response<Body> {
+    let png = state.manga_pages.lock().unwrap().pages.get(&token).cloned();
+    match png {
+        Some(bytes) => Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "image/png")
+            .header(header::CACHE_CONTROL, "private, max-age=300")
+            .header("X-Content-Type-Options", "nosniff")
+            .body(Body::from(bytes))
+            .unwrap(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+#[tauri::command]
+pub fn remote_manga_publish_page(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let guard = serve_state_slot().lock().unwrap();
+    let state = guard.as_ref().ok_or("Remote server is not running")?;
+    let mut store = state.manga_pages.lock().unwrap();
+    match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => store.insert(bytes),
+        // Some WebViews transport typed arrays as JSON instead of raw IPC.
+        tauri::ipc::InvokeBody::Json(value) => {
+            let values = value.as_array().ok_or("Expected PNG bytes")?;
+            if values.len() > MANGA_PAGE_LIMIT {
+                return Err("Oversized manga PNG".into());
+            }
+            let bytes: Result<Vec<u8>, _> = values.iter()
+                .map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()).ok_or("Invalid PNG byte"))
+                .collect();
+            store.insert(&bytes?)
+        }
+    }
+}
+
+#[tauri::command]
+pub fn remote_manga_release_pages(urls: Vec<String>) {
+    if let Some(state) = serve_state_slot().lock().unwrap().as_ref() {
+        state.manga_pages.lock().unwrap().release(&urls);
+    }
+}
+
 async fn serve_http(State(state): State<ServeState>, uri: axum::http::Uri) -> Response<Body> {
     let path_and_query = uri
         .path_and_query()
@@ -513,6 +598,7 @@ pub async fn web_serve_start(app: AppHandle) -> Result<u16, String> {
         app: app.clone(),
         outbound,
         clients: Arc::new(ClientRegistry::default()),
+        manga_pages: Arc::new(Mutex::new(RemoteMangaPages::default())),
     };
     *serve_state_slot().lock().unwrap() = Some(state.clone());
     RUNNING.store(true, Ordering::SeqCst);
@@ -520,6 +606,7 @@ pub async fn web_serve_start(app: AppHandle) -> Result<u16, String> {
     let router = axum::Router::new()
         .route("/api/remote", get(remote_ws_handler))
         .route("/manga-img", get(manga_img_proxy))
+        .route("/manga-upscaled/{token}", get(remote_manga_page))
         .fallback(serve_http)
         .with_state(state);
 
@@ -775,5 +862,30 @@ mod tests {
         let registry = ClientRegistry::default();
         drop(registry.register(5, true));
         assert!(!registry.send(5, r#"{"t":"ack","id":"x","ok":true}"#.to_string()));
+    }
+}
+
+#[cfg(test)]
+mod remote_manga_tests {
+    use super::*;
+
+    #[test]
+    fn remote_manga_capabilities_are_unique_bounded_and_revocable() {
+        let mut cache = RemoteMangaPages::default();
+        assert!(cache.insert(b"not a PNG").is_err());
+        let a = cache.insert(MANGA_PNG_MAGIC).unwrap();
+        let b = cache.insert(MANGA_PNG_MAGIC).unwrap();
+        assert_ne!(a, b);
+        assert_eq!(cache.bytes, MANGA_PNG_MAGIC.len() * 2);
+        assert_eq!(cache.pages.len(), 2);
+        cache.release(&[a.clone(), a.clone(), "/unrelated/path".into()]);
+        assert!(!cache.pages.contains_key(a.strip_prefix("/manga-upscaled/").unwrap()));
+        assert_eq!(cache.bytes, MANGA_PNG_MAGIC.len());
+        for _ in 1..MANGA_CACHE_ENTRIES {
+            cache.insert(MANGA_PNG_MAGIC).unwrap();
+        }
+        assert!(cache.insert(MANGA_PNG_MAGIC).is_err());
+        cache.release(&[b]);
+        assert!(cache.insert(MANGA_PNG_MAGIC).is_ok());
     }
 }

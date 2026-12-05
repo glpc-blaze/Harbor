@@ -145,7 +145,8 @@ export function MangaRemote({
     m?.chapterId ?? "",
     m?.seq ?? 0,
   );
-  const feedUrls = useMemo(() => m?.pageUrls ?? [], [m?.chapterId, m?.pageCount]);
+  const feedSignature = JSON.stringify(m?.pageUrls ?? []);
+  const feedUrls = useMemo<string[]>(() => JSON.parse(feedSignature), [feedSignature]);
 
   useEffect(() => {
     if (feedPage == null || displayPage === feedPage) return;
@@ -320,6 +321,7 @@ export function MangaRemote({
           spreadLabel={spreadLabel || undefined}
           layout={layout}
           pageUrls={feedUrls}
+          enhancedUrls={m.upscaledPageUrls}
           initialPage={feedPage ?? displayPage}
           rtl={m.rtl}
           showPreview={showPreview}

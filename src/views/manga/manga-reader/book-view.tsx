@@ -14,6 +14,7 @@ import {
 } from "./flipbook";
 import { IMAGE_FALLBACK_HEADERS, measureAspect } from "./reader-utils";
 import { chapterImageBlob } from "./chapter-image-cache";
+import { createBookLiveImages } from "./book-live-images";
 
 const BASE = "/flipbook";
 const NAME = "harborBook";
@@ -152,6 +153,7 @@ export function BookFlip({
   pageHeaders,
   instantTurns = false,
   pageAspectRatio,
+  pageOverrides,
   onProgress,
   onReady,
   onError,
@@ -168,6 +170,8 @@ export function BookFlip({
   instantTurns?: boolean;
   /** Known height / width avoids probing synthetic on-demand PDF texture URLs. */
   pageAspectRatio?: number;
+  /** Remote-only, same-origin replacement images; does not rebuild the book. */
+  pageOverrides?: (string | null)[];
   onProgress: (page: number, spread: string) => void;
   onReady?: (api: BookApi) => void;
   onError?: (error: unknown) => void;
@@ -194,6 +198,17 @@ export function BookFlip({
   }
   hostHeadersRef.current = hostHeaders;
   const instRef = useRef<FlipInstance | null>(null);
+  const overridesRef = useRef(pageOverrides);
+  overridesRef.current = pageOverrides;
+  const liveImagesEnabled = pageOverrides !== undefined;
+  useEffect(() => {
+    if (!liveImagesEnabled) return;
+    const live = createBookLiveImages();
+    const update = () => live.tick(instRef.current, pages, overridesRef.current ?? []);
+    update();
+    const timer = window.setInterval(update, 120);
+    return () => { window.clearInterval(timer); live.dispose(); };
+  }, [pages, liveImagesEnabled]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const panRef = useRef({ x: 0, y: 0 });
   const zoomRef = useRef(1);

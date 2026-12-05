@@ -62,7 +62,10 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const hasNext = m?.hasNext ?? false;
 
   const rawPages = m?.pageUrls;
-  const pages = useMemo(() => rawPages ?? [], [chapterId, rawPages?.length, rawPages?.[0]]);
+  const pageSignature = JSON.stringify(rawPages ?? []);
+  const pages = useMemo<string[]>(() => JSON.parse(pageSignature), [pageSignature]);
+  const upscaleSignature = JSON.stringify(m?.upscaledPageUrls ?? []);
+  const enhancedUrls = useMemo<(string | null)[]>(() => JSON.parse(upscaleSignature), [upscaleSignature]);
   const total = pages.length || (m?.pageCount ?? 0);
 
   const { page, setPage } = useLocalPager(chapterId, total, m?.pageIndex ?? 0);
@@ -220,6 +223,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         ) : mode === "strip" || mode === "strip-h" ? (
           <ModeStrip
             pages={pages}
+            enhancedUrls={enhancedUrls}
             initialPage={page}
             onPageChange={(p, f) => reportStripPage(p, f)}
             onScrollState={(p, f, v) => reportStripPage(p, f, v)}
@@ -233,6 +237,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         ) : mode === "book" ? (
           <ModeBook
             pages={pages}
+            enhancedUrls={enhancedUrls}
             rtl={rtl}
             resumePage={bookStart}
             zoom={localZoom}
@@ -253,6 +258,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         ) : (
           <ModePaged
             pages={pages}
+            enhancedUrls={enhancedUrls}
             anchor={anchor}
             total={total}
             rtl={rtl}

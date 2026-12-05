@@ -21,6 +21,7 @@ export type RemoteMangaBinding = {
   pageCount: number;
   spread: number[];
   pageUrls: string[];
+  upscaledPageUrls?: (string | null)[];
   zoom: number;
   canZoom: boolean;
   rtl: boolean;
@@ -108,6 +109,7 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
     pageCount: b.pageCount,
     spread: b.spread,
     pageUrls: b.pageUrls,
+    upscaledPageUrls: b.upscaledPageUrls,
     zoom: b.zoom,
     canZoom: b.canZoom,
     rtl: b.rtl,

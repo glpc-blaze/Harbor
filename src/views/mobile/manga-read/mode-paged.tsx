@@ -4,6 +4,7 @@ import { usePinchZoom } from "./hooks/use-pinch-zoom";
 
 export function ModePaged({
   pages,
+  enhancedUrls,
   anchor,
   total,
   rtl,
@@ -14,6 +15,7 @@ export function ModePaged({
   onZoom,
 }: {
   pages: string[];
+  enhancedUrls?: (string | null)[];
   anchor: number;
   total: number;
   rtl: boolean;
@@ -81,6 +83,7 @@ export function ModePaged({
           <ProxiedImg
             key={i}
             url={pages[i] ?? ""}
+            enhancedUrl={enhancedUrls?.[i]}
             className="block shrink-0 object-contain"
             style={imgStyle}
           />

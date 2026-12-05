@@ -126,6 +126,8 @@ export type RemoteMangaState = {
   pageCount: number;
   spread?: number[];
   pageUrls?: string[];
+  /** Versioned, same-origin URLs of desktop-produced pages; null means original. */
+  upscaledPageUrls?: (string | null)[];
   zoom: number;
   canZoom: boolean;
   rtl: boolean;

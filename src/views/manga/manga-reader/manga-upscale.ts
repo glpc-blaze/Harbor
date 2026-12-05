@@ -175,6 +175,7 @@ export async function prefetchBestMangaPage(
   headers: Record<string, string> | undefined,
   key = url,
   autoDownload = false,
+  remote = false,
 ): Promise<void> {
   if (!url) return;
   if (!isBestUpscalerActive()) return;
@@ -185,7 +186,7 @@ export async function prefetchBestMangaPage(
     const bitmap = await createImageBitmap(blob);
     let height = 0;
     try {
-      if (lastRenderedWidth && bitmap.width * MIN_STRETCH > lastRenderedWidth) return;
+      if (!remote && lastRenderedWidth && bitmap.width * MIN_STRETCH > lastRenderedWidth) return;
       if (bitmap.width * bitmap.height > MAX_GPU_PAGE_PIXELS) return;
       if (isColorBitmap(bitmap)) {
         // MangaJaNai is for black and white; color pages use the fast model.

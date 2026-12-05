@@ -1938,6 +1938,8 @@ pub fn run() {
             web_server::web_serve_status,
             web_server::remote_ws_broadcast,
             web_server::remote_ws_send,
+            web_server::remote_manga_publish_page,
+            web_server::remote_manga_release_pages,
             web_server::remote_ws_client_count,
             web_server::web_remote_token,
             anime4k::anime4k_download,

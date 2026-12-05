@@ -10,6 +10,7 @@ type Props = {
   spreadLabel?: string;
   layout: "swipe" | "strip" | "strip-h" | "tap";
   pageUrls: string[];
+  enhancedUrls?: (string | null)[];
   initialPage: number;
   rtl?: boolean;
   showPreview: boolean;
@@ -24,6 +25,7 @@ export function MangaPageSurface({
   spreadLabel,
   layout,
   pageUrls,
+  enhancedUrls,
   initialPage,
   rtl,
   showPreview,
@@ -42,6 +44,7 @@ export function MangaPageSurface({
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <ModeStrip
           pages={pageUrls}
+          enhancedUrls={enhancedUrls}
           initialPage={initialPage}
           direction={layout === "strip-h" ? "horizontal" : "vertical"}
           rtl={rtl}

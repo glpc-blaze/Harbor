@@ -7,6 +7,8 @@ export const LOCAL_MODE_KEY = "harbor.localreader.mode.v1";
 export const READER_BG_HEX = "#0b0b0d";
 
 export function proxied(url: string): string {
+  // Host-served manga pages can already be fetched on the reader's origin.
+  if (url.startsWith("/") && !url.startsWith("//")) return url;
   return `/manga-img?u=${encodeURIComponent(url)}`;
 }
 

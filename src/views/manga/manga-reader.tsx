@@ -36,6 +36,7 @@ import { PageImage } from "./manga-reader/page-image";
 import { useMangaReaderBackground } from "./manga-reader/reader-background";
 import { readerBackgroundStyle } from "@/components/reader-background/use-reader-background";
 import { prefetchBestMangaPage, prefetchMangaPage } from "./manga-reader/manga-upscale";
+import { useRemoteMangaUpscale } from "./manga-reader/use-remote-manga-upscale";
 import {
   resetBestChapterHeight,
   keepBestUpscalerLoaded,
@@ -960,6 +961,12 @@ export function MangaReader({
     followRaf.current = requestAnimationFrame(step);
   };
 
+  const remoteUpscaledPageUrls = useRemoteMangaUpscale({
+    mangaId: manga.id, chapterId: chapter.id, pages, page: displayPage,
+    enabled: settings.mangaUpscaleEnabled, quality: settings.mangaUpscaleQuality,
+    autoDownload: settings.mangaUpscaleAutoDownload,
+  });
+
   useMangaRemoteBinding({
     mangaId: manga.id,
     title: manga.title,
@@ -973,6 +980,7 @@ export function MangaReader({
     pageCount: total,
     spread: spreadPages,
     pageUrls,
+    upscaledPageUrls: remoteUpscaledPageUrls,
     zoom: prefs.zoom,
     canZoom: true,
     rtl,

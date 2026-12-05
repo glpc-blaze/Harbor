@@ -5,6 +5,7 @@ import { usePinchZoom } from "./hooks/use-pinch-zoom";
 
 export function ModeBook({
   pages,
+  enhancedUrls,
   rtl,
   resumePage,
   onProgress,
@@ -16,6 +17,7 @@ export function ModeBook({
   onReady,
 }: {
   pages: string[];
+  enhancedUrls?: (string | null)[];
   rtl: boolean;
   resumePage: number;
   onProgress: (page: number, spread: string) => void;
@@ -102,6 +104,7 @@ export function ModeBook({
     >
       <BookFlip
         pages={proxiedPages}
+        pageOverrides={enhancedUrls}
         rtl={false}
         instantTurns={rtl}
         bg={READER_BG_HEX}
