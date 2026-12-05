@@ -1,3 +1,4 @@
+import type { SelectionContext } from "@/lib/streams/selection";
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { createLibraryCache } from "./library-cache";
 import {
@@ -96,6 +97,7 @@ export function createRealDebrid(apiKey: string): DebridStore {
     signal: AbortSignal,
     hint?: EpisodeHint,
     fileName?: string,
+    _selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
     const hash = hashFromMagnet(magnet);
     const fullMagnet = magnetFromHash(magnet);

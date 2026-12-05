@@ -1,3 +1,4 @@
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import {
   checkStreamCompat,
   getDeviceCaps,
@@ -105,7 +106,24 @@ export async function resolveCompatibleCastUrl(
   const alt = pickBestCompatStream(candidates, caps);
   if (alt) {
     const ac = new AbortController();
-    const r = await resolveStream(alt, debrids, ac.signal, false, false, undefined, true, false);
+    // The cast path does not pass a legacy episode hint to resolveStream yet;
+    // the context still records the request's kind and coordinates for later
+    // selection work.
+    const requestHint = src.episode
+      ? { season: src.episode.season ?? null, episode: src.episode.episode ?? null }
+      : undefined;
+    const selection = selectionContextForMetaType(src.meta.type, alt, requestHint);
+    const r = await resolveStream(
+      alt,
+      debrids,
+      ac.signal,
+      false,
+      false,
+      undefined,
+      true,
+      false,
+      selection,
+    );
     if (r.ok) {
       let url = r.data.url;
       if (r.data.headers && Object.keys(r.data.headers).length > 0) {

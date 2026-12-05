@@ -39,7 +39,10 @@ const abandonTimers = new Map<string, ReturnType<typeof setTimeout>>();
 // behind, so only the newest intent prewarm stays alive.
 let intentKey: string | null = null;
 
-export type PrewarmOptions = { abandonAfterMs?: number; intent?: boolean };
+export type PrewarmOptions = {
+  abandonAfterMs?: number;
+  intent?: boolean;
+};
 
 /** The minimum a stream must expose to be prewarmed. */
 export type PrewarmSource = {

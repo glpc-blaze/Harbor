@@ -1,3 +1,4 @@
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import { isLivePlaybackSrc } from "@/lib/player/live-src";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Meta } from "@/lib/cinemeta";
@@ -246,6 +247,7 @@ export function usePickHandler({
         ? { season: episode.season ?? null, episode: episode.episode ?? null }
         : undefined;
       const allowP2pFallback = streamMode !== "addons" || !!stream.infoHash;
+      const selection = selectionContextForMetaType(meta.type, stream, hint);
       const r = await resolveStream(
         stream,
         debrids,
@@ -255,6 +257,7 @@ export function usePickHandler({
         hint,
         allowP2pFallback,
         intent !== "download",
+        selection,
       );
       if (ac.signal.aborted) return;
       if (continuation && !isPlaybackActorCurrent(continuation.actor)) {
@@ -431,6 +434,7 @@ export function usePickHandler({
         proxySessionId,
         historyUrl: r.data.url,
         streamRef: {
+          selection,
           resolvedFilename:
             r.data.filename ??
             stream.behaviorHints?.filename ??
@@ -519,7 +523,9 @@ export function usePickHandler({
       (!stream.url || isHostedTorrentServerUrl(stream.url)) &&
       engineP2pEligible(stream)
     ) {
-      prewarmP2pStream(stream, { abandonAfterMs: PLAY_PREWARM_ABANDON_MS });
+      prewarmP2pStream(stream, {
+        abandonAfterMs: PLAY_PREWARM_ABANDON_MS,
+      });
     }
     const effectiveForceP2p =
       forceP2p || (intent === "download" && shouldPreferP2pDownload(stream));

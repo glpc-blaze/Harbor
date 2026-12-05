@@ -1,3 +1,4 @@
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import {
   useCallback,
   useEffect,
@@ -373,6 +374,22 @@ export function useAutoRetry(params: {
       const hint = src.episode
         ? { season: src.episode.season ?? null, episode: src.episode.episode ?? null }
         : undefined;
+      // Keep the context that chose this source; only fall back for sources
+      // restored before the contract existed. The original index origin is
+      // unknown then, so the fallback must not claim `addon-index`.
+      const selection =
+        src.streamRef?.selection ??
+        selectionContextForMetaType(
+          src.meta.type,
+          {
+            infoHash: failoverHash,
+            fileIdx: src.streamRef?.fileIdx ?? undefined,
+            behaviorHints: { filename: src.streamRef?.resolvedFilename ?? undefined },
+            size: null,
+          } as import("@/lib/streams/types").ParsedStream,
+          hint,
+          { provenance: "fallback" },
+        );
       void resolveViaDebrids(
         failoverHash,
         src.streamRef?.fileIdx ?? undefined,
@@ -384,6 +401,7 @@ export function useAutoRetry(params: {
         hint,
         true, // The original debrid link failed to open; force fresh resolution.
         src.streamRef?.resolvedFilename ?? undefined,
+        selection,
       )
         .then(async (r) => {
           if (!current()) return;

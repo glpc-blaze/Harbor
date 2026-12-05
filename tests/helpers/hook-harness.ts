@@ -85,6 +85,24 @@ export function hookHarness(
             settings: { animeWatchedThreshold: null, nonAnimeWatchedThreshold: null },
           }),
         };
+      if (name === "@/lib/streams/selection") {
+        const mediaKindForMetaType = (type: any) =>
+          type === "movie" ? "movie" : type === "series" || type === "anime" ? "series" : undefined;
+        const build = (mediaKind: any, _stream: any, _hint: any, opts?: any) => ({
+          mediaKind,
+          scope: opts?.scope ?? (mediaKind === "movie" ? "title" : "episode"),
+          provenance: opts?.provenance ?? "fallback",
+        });
+        return {
+          mediaKindForMetaType,
+          selectionContextFor: (_stream: any, _hint: any, opts: any) =>
+            build(opts?.mediaKind, _stream, _hint, opts),
+          selectionContextForMetaType: (type: any, stream: any, hint?: any, opts?: any) => {
+            const mediaKind = mediaKindForMetaType(type);
+            return mediaKind ? build(mediaKind, stream, hint, opts) : undefined;
+          },
+        };
+      }
       throw new Error(`Unexpected dependency ${name}`);
     },
     api,

@@ -1,5 +1,6 @@
 import type { DebridSlug } from "@/lib/streams/types";
 import type { EpisodeHint } from "@/lib/streams/episode-file";
+import type { SelectionContext } from "@/lib/streams/selection";
 
 export type { DebridSlug };
 
@@ -72,6 +73,7 @@ export type DebridStore = {
     hint?: EpisodeHint,
     /** The addon's declared file name, used to find fileIdx's file in this provider's listing. */
     fileName?: string,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>>;
   queueCache?(magnet: string, signal: AbortSignal): Promise<DebridResult<{ id: string }>>;
   listLibrary(signal: AbortSignal): Promise<DebridResult<LibraryEntry[]>>;

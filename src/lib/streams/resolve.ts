@@ -40,11 +40,18 @@ import {
   remoteStreamServerUrl,
 } from "@/lib/stremio-server";
 import type { ParsedStream, ScoredStream } from "./types";
+import type { SelectionContext } from "./selection";
 import { correctedEpisodeFileIndex, pickEpisodeFile, type EpisodeHint } from "./episode-file";
 
 export type ResolveResult =
   | { ok: true; data: DirectLink; via: string; readiness?: LinkReadiness }
-  | { ok: false; code: string; tried: Array<{ slug: string; code: string }>; webUrl?: string };
+  | {
+      ok: false;
+      code: string;
+      tried: Array<{ slug: string; code: string }>;
+      webUrl?: string;
+      selection?: SelectionContext;
+    };
 
 export type LinkReadiness = {
   exactUrlValidated: boolean;
@@ -98,6 +105,7 @@ export async function resolveStream(
   hint?: EpisodeHint,
   allowP2pFallback = true,
   allowCompletedDownload = true,
+  selection?: SelectionContext,
 ): Promise<ResolveResult> {
   const expectedSize = stream.size ?? null;
   const tried: Array<{ slug: string; code: string }> = [];
@@ -120,14 +128,14 @@ export async function resolveStream(
   }
 
   if (forceP2p && stream.infoHash && engineP2pEligible(stream)) {
-    const direct = await tryTorrentEngine(stream, signal, hint);
+    const direct = await tryTorrentEngine(stream, signal, hint, selection);
     if (direct) return { ok: true, data: direct, via: "p2p" };
     if (signal.aborted) return { ok: false, code: "aborted", tried };
     return { ok: false, code: engineFailureCode(), tried };
   }
 
   if (stream.infoHash && isHostedTorrentServerUrl(stream.url) && engineP2pEligible(stream)) {
-    const direct = await tryTorrentEngine(stream, signal, hint);
+    const direct = await tryTorrentEngine(stream, signal, hint, selection);
     if (direct) return { ok: true, data: direct, via: "p2p" };
     if (signal.aborted) return { ok: false, code: "aborted", tried };
     if (lastEngineFailure === "episode-unconfirmed") {
@@ -189,7 +197,7 @@ export async function resolveStream(
   }
   if (debrids.length === 0) {
     if (!allowP2pFallback) return { ok: false, code: "no-debrid-configured", tried };
-    const direct = await tryTorrentEngine(stream, signal, hint);
+    const direct = await tryTorrentEngine(stream, signal, hint, selection);
     if (direct) return { ok: true, data: direct, via: "p2p" };
     if (signal.aborted) return { ok: false, code: "aborted", tried };
     return { ok: false, code: engineFailureCode(), tried };
@@ -213,7 +221,7 @@ export async function resolveStream(
     hasUncachedMarker(stream) &&
     engineP2pEligible(stream)
   ) {
-    const direct = await tryTorrentEngine(stream, signal, hint);
+    const direct = await tryTorrentEngine(stream, signal, hint, selection);
     if (direct) return { ok: true, data: direct, via: "p2p" };
     if (signal.aborted) return { ok: false, code: "aborted", tried };
   }
@@ -223,10 +231,10 @@ export async function resolveStream(
     if (signal.aborted) {
       return { ok: false, code: "aborted", tried };
     }
-    const prepared = await getPreparedDebridLink(stream, d, hint, signal);
+    const prepared = await getPreparedDebridLink(stream, d, hint, signal, selection);
     const r: DebridResult<DirectLink> = prepared
       ? { ok: true, data: prepared }
-      : await d.playableUrl(magnet, stream.fileIdx, signal, hint, fileName);
+      : await d.playableUrl(magnet, stream.fileIdx, signal, hint, fileName, selection);
     if (!r.ok) {
       tried.push({ slug: d.slug, code: r.code });
       if (r.code === "aborted") return { ok: false, code: "aborted", tried };
@@ -243,7 +251,7 @@ export async function resolveStream(
     tried.push({ slug: d.slug, code: "stub-or-error-video" });
   }
   if (allowP2pFallback && !anyCached) {
-    const direct = await tryTorrentEngine(stream, signal, hint);
+    const direct = await tryTorrentEngine(stream, signal, hint, selection);
     if (direct) return { ok: true, data: direct, via: "p2p" };
     if (signal.aborted) return { ok: false, code: "aborted", tried };
     if (directTorrentEnabled()) return { ok: false, code: engineFailureCode(), tried };
@@ -321,6 +329,7 @@ export async function resolveViaDebrids(
   /** A previous media-open failed; never retry the same prepared signed link. */
   refreshAfterFailure = false,
   fileName?: string,
+  selection?: SelectionContext,
 ): Promise<ResolveResult> {
   if (!hash || debrids.length === 0) return { ok: false, code: "no-debrid-configured", tried: [] };
   const stream = { infoHash: hash, fileIdx, cached } as unknown as ScoredStream;
@@ -338,10 +347,10 @@ export async function resolveViaDebrids(
     if (refreshAfterFailure) invalidatePreparedDebridLink(stream, d, hint);
     const prepared = refreshAfterFailure
       ? null
-      : await getPreparedDebridLink(stream, d, hint, signal);
+      : await getPreparedDebridLink(stream, d, hint, signal, selection);
     const r: DebridResult<DirectLink> = prepared
       ? { ok: true, data: prepared }
-      : await d.playableUrl(magnet, fileIdx, signal, hint, fileName);
+      : await d.playableUrl(magnet, fileIdx, signal, hint, fileName, selection);
     if (!r.ok) {
       tried.push({ slug: d.slug, code: r.code });
       if (r.code === "aborted") return { ok: false, code: "aborted", tried };
@@ -361,6 +370,7 @@ async function tryLocalEngine(
   stream: ParsedStream | ScoredStream,
   signal: AbortSignal,
   hint?: EpisodeHint,
+  _selection?: SelectionContext,
 ): Promise<DirectLink | null> {
   if (!stream.infoHash || !localTorrentAllowed() || signal.aborted) return null;
   if (remoteStreamServerStrict()) return null;
@@ -418,6 +428,7 @@ async function tryRemoteEngine(
   signal: AbortSignal,
   base: string,
   hint?: EpisodeHint,
+  _selection?: SelectionContext,
 ): Promise<DirectLink | null> {
   if (!stream.infoHash || signal.aborted) return null;
   const trackers = trackersFromSources(stream.sources);
@@ -456,12 +467,13 @@ async function tryTorrentEngine(
   stream: ParsedStream | ScoredStream,
   signal: AbortSignal,
   hint?: EpisodeHint,
+  selection?: SelectionContext,
 ): Promise<DirectLink | null> {
   lastEngineFailure = null;
   const remoteBase = remoteStreamServerUrl();
   if (remoteBase) {
     if (await probeStremioServer(false, remoteBase)) {
-      const remote = await tryRemoteEngine(stream, signal, remoteBase, hint);
+      const remote = await tryRemoteEngine(stream, signal, remoteBase, hint, selection);
       if (remote) return remote;
       // The file list is the torrent's own, so the local engine would find no episode file either.
       if (lastEngineFailure === "episode-unconfirmed") return null;
@@ -470,7 +482,7 @@ async function tryTorrentEngine(
       lastEngineFailure = "unreachable";
     }
   }
-  return tryLocalEngine(stream, signal, hint);
+  return tryLocalEngine(stream, signal, hint, selection);
 }
 
 function registerAbortCleanup(added: AddResult, signal: AbortSignal): () => void {

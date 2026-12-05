@@ -1,3 +1,4 @@
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import type { Addon } from "@/lib/addons";
 import { resolveBestDownload } from "@/lib/auto-download/resolve";
 import type { Meta } from "@/lib/cinemeta";
@@ -211,6 +212,11 @@ export async function downloadSeasonFromPack({
           false,
           { season: ep.season ?? null, episode: ep.episode ?? null },
           true,
+          true,
+          selectionContextForMetaType(meta.type, packStream, {
+            season: ep.season ?? null,
+            episode: ep.episode ?? null,
+          }),
         ).catch(() => null);
         if (!resolved?.ok || signal.aborted) {
           if (!signal.aborted) result.failed += 1;
