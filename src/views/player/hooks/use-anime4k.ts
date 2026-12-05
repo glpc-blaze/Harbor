@@ -223,7 +223,7 @@ export function useAnime4k(
     if (held.size === 0 && Object.keys(smartProps).length === 0) return;
     smartQueue.current = smartQueue.current.then(async () => {
       const bridge = bridgeRef.current;
-      if (!bridge?.setShaderProps || !bridge.getShaderProp) return;
+      if (!bridge?.setShaderProps || !bridge.readProp) return;
       for (const [name, before] of held) {
         if (name in smartProps || name in props) continue;
         held.delete(name);
@@ -233,7 +233,7 @@ export function useAnime4k(
         // A shader the user switched on by hand brings its own values.
         if (name in props) continue;
         if (!held.has(name)) {
-          const before = await bridge.getShaderProp(name);
+          const before = await bridge.readProp(name);
           // Without the old value there is nothing to give back later.
           if (before == null) continue;
           held.set(name, before);

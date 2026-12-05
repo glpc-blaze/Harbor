@@ -26,7 +26,7 @@ import type { SubCue } from "@/lib/subtitles/parser";
 import {
   invalidateMpvSubtitleFpsContext,
   markMpvSubtitleFpsSessionRecreated,
-  readShaderProp,
+  readMpvProp,
   resetMpvSubtitleFpsForTransition,
 } from "./mpv-properties";
 import { SUBTITLE_FPS_TRANSITION_FAILED_EVENT } from "./subtitle-fps";
@@ -1612,8 +1612,8 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
         );
       }
     },
-    getShaderProp(name) {
-      return readShaderProp(name);
+    readProp(name) {
+      return readMpvProp(name);
     },
     async addSubtitle(url, lang, title, select, metadata, origin = "manual"): Promise<boolean> {
       return await addSubtitleInternal(url, lang, title, select, metadata, origin);

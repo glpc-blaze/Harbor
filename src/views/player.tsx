@@ -120,6 +120,7 @@ import { useSportsDockSurface } from "./player/hooks/use-sports-dock-surface";
 import { useVideoFill } from "./player/hooks/use-video-fill";
 import { useLivePictureEq } from "./player/hooks/use-live-picture-eq";
 import { smartPictureOn, useAnime4k } from "./player/hooks/use-anime4k";
+import { useSmartPicture } from "./player/hooks/use-smart-picture";
 import { useHdrStage } from "./player/hooks/use-hdr-stage";
 import { useSdrBoostGate } from "./player/hooks/use-sdr-boost-gate";
 import { PlayerOverlayLayers, type PlayerOverlayLayersProps } from "./player/player-overlay-layers";
@@ -1197,6 +1198,13 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     bridgeReady,
     snap.videoSourceHeight,
     snap.firstFrameReady,
+  );
+  useSmartPicture(bridgeRef, src.url, snap.status === "playing" && !snap.buffering, () =>
+    showActionFeedback({
+      icon: "upscale",
+      title: t("Smart picture"),
+      value: t("Running lighter"),
+    }),
   );
   const holdSpeed = useHoldSpeed({
     enabled: !drawMode && !pipMode && !screenLocked,

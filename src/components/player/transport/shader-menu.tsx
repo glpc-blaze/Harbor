@@ -2,12 +2,11 @@ import { Check, Layers } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ANIME4K_MODES } from "@/lib/player/anime4k-modes";
 import { SHADER_CATALOG } from "@/lib/player/shader-catalog";
-import type { SmartPlan } from "@/lib/player/smart-picture";
-import { useSmartPictureStatus } from "@/lib/player/smart-picture-status";
 import { smartPictureOn, type Anime4kChoice } from "@/views/player/hooks/use-anime4k";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 import { useMenuSide } from "../menu-side";
+import { SmartPictureMenu, useSmartPictureRunning } from "./smart-picture-menu";
 import { Tooltip } from "./tooltip";
 import { KeyChips } from "./hotkey-label";
 import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
@@ -17,37 +16,6 @@ const A4K_OPTIONS: Array<{ id: Anime4kChoice; label: string }> = [
   { id: "off", label: "Off" },
   ...ANIME4K_MODES.map((m) => ({ id: m.id as Anime4kChoice, label: m.label })),
 ];
-
-const SMART_OPTIONS = A4K_OPTIONS.slice(0, 2);
-
-const SMART_SIZE: Record<NonNullable<SmartPlan["tier"]>, string> = {
-  SD: "SD",
-  HD: "720p",
-  FHD: "1080p",
-  "2K": "1440p",
-  "4K": "4K",
-  "8K": "8K",
-};
-
-/** One line on what Smart picture picked, in the viewer's words. */
-function useSmartSummary(plan: SmartPlan | null): string {
-  const t = useT();
-  if (!plan || plan.tier === null) return t("Waiting for the video's size");
-  if (plan.tier === "8K") return t("8K video: nothing to add");
-  if (plan.missing.length > 0) return t("Shader files are missing. Open Settings, Shaders.");
-  const what = plan.content === "anime" ? t("Anime") : t("Film or series");
-  const how =
-    plan.level === 0
-      ? t("Full chain")
-      : plan.level === 1
-        ? t("Lighter upscaler")
-        : plan.level === 2
-          ? t("No upscaler")
-          : plan.level === 3
-            ? t("Sharpen only")
-            : t("Off");
-  return [what, SMART_SIZE[plan.tier], how].join(" · ");
-}
 
 export function ShaderMenu({
   mode,
@@ -82,13 +50,11 @@ export function ShaderMenu({
   const shaderMap = settings.playerShaders ?? {};
   const installed = SHADER_CATALOG.filter((e) => shaderMap[e.id]?.dir);
   const smartOn = smartPictureOn(settings);
-  const smartPlan = useSmartPictureStatus();
-  const smartSummary = useSmartSummary(smartPlan);
+  const smartRunning = useSmartPictureRunning();
 
   if (!smartOn && !anime4kAvailable && installed.length === 0) return null;
 
   const a4kActive = mode !== "auto" && mode !== "off";
-  const smartRunning = !!smartPlan && (smartPlan.chain.length > 0 || smartPlan.anime4k !== null);
   const activeCount = smartOn
     ? smartRunning
       ? 1
@@ -134,38 +100,7 @@ export function ShaderMenu({
       {open && (
         <div className="fixed end-14 bottom-[150px] max-h-[calc(100vh-174px)] w-[340px] max-w-[calc(100vw-72px)] overflow-y-auto rounded-md bg-elevated shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop">
           <div className="p-2">
-            {smartOn && (
-              <>
-                <div className="px-3 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">
-                  {t("Smart picture")}
-                </div>
-                <div className="px-3 pb-1.5 pt-0.5 text-[11.5px] leading-snug text-ink-subtle">
-                  {smartSummary}
-                </div>
-                <div className="mb-1 flex flex-col gap-0.5">
-                  {SMART_OPTIONS.map((o) => {
-                    const sel = o.id === (mode === "off" ? "off" : "auto");
-                    return (
-                      <button
-                        key={o.id}
-                        onClick={() => onMode(o.id)}
-                        className={`flex h-9 w-full items-center justify-between rounded-lg px-3 text-start text-[13.5px] transition-colors ${
-                          sel
-                            ? "bg-elevated text-ink ring-1 ring-edge"
-                            : "text-ink-muted hover:bg-canvas/55 hover:text-ink"
-                        }`}
-                      >
-                        <span className={sel ? "font-medium" : ""}>{t(o.label)}</span>
-                        {sel && <Check size={15} strokeWidth={2.6} className="text-accent" />}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="px-3 py-2 text-[11.5px] leading-snug text-ink-subtle">
-                  {t("Switch Smart picture off in Settings, Shaders to choose shaders yourself.")}
-                </div>
-              </>
-            )}
+            {smartOn && <SmartPictureMenu mode={mode} onMode={onMode} />}
             {!smartOn && anime4kAvailable && (
               <>
                 <div className="flex items-center justify-between gap-2 px-3 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  SMART_GUARD_START,
   SMART_PACKS,
+  smartGuardStep,
   smartLevel,
   smartPicturePlan,
   smartStepKey,
@@ -310,4 +312,75 @@ test("every file of a chain is listed in its pack", () => {
       }
     }
   }
+});
+
+/** Feeds the guard one sample every two seconds; `lost` is frames dropped per second. */
+function guardRun(lost: number[], fps = 24) {
+  let state = SMART_GUARD_START;
+  let drops = 0;
+  const actions: string[] = [];
+  lost.forEach((perSecond, i) => {
+    drops += perSecond * 2;
+    const step = smartGuardStep(state, { at: i * 2, pos: 100 + i * 2, drops }, fps);
+    state = step.state;
+    actions.push(step.action);
+  });
+  return { actions, state };
+}
+
+test("a chain that keeps up is left alone after one window", () => {
+  const { actions } = guardRun([0, 0, 0, 0, 0]);
+  assert.deepEqual(actions, ["continue", "continue", "continue", "continue", "done"]);
+  assert.equal(guardRun([0, 1, 1, 1, 1]).actions.at(-1), "done", "one in 24 is under the limit");
+});
+
+test("only two slow windows in a row step the chain down", () => {
+  const slow = guardRun([0, 6, 6, 6, 6, 6, 6, 6, 6]);
+  assert.equal(slow.actions.indexOf("step-down"), 8);
+  assert.equal(
+    slow.actions.slice(0, 8).every((a) => a === "continue"),
+    true,
+  );
+
+  // The first run of a chain: mpv compiles it, then plays clean.
+  const compile = guardRun([0, 12, 12, 0, 0, 0, 0, 0, 0]);
+  assert.equal(compile.actions.includes("step-down"), false);
+  assert.equal(compile.actions.at(-1), "done");
+});
+
+test("a seek, a pause, a new file and an unreadable sample break the window", () => {
+  let state = SMART_GUARD_START;
+  const feed = (sample: Parameters<typeof smartGuardStep>[1], fps: number | null = 24) => {
+    const step = smartGuardStep(state, sample, fps);
+    state = step.state;
+    return step.action;
+  };
+  feed({ at: 0, pos: 10, drops: 0 });
+  feed({ at: 2, pos: 12, drops: 40 });
+  assert.equal(feed({ at: 4, pos: 300, drops: 80 }), "continue");
+  assert.equal(state.samples.length, 1, "a seek starts the window again");
+  feed({ at: 6, pos: 302, drops: 80 });
+  assert.equal(feed({ at: 8, pos: 302, drops: 80 }), "continue");
+  assert.equal(state.samples.length, 1, "so does a pause");
+  assert.equal(feed({ at: 10, pos: 304, drops: 3 }), "continue");
+  assert.equal(state.samples.length, 1, "and a counter that went back");
+  feed(null);
+  assert.equal(state.samples.length, 0);
+  feed({ at: 12, pos: 306, drops: 3 }, null);
+  assert.equal(state.samples.length, 0, "without a frame rate there is nothing to compare with");
+});
+
+test("a broken window does not forget a slow one before it", () => {
+  let state = SMART_GUARD_START;
+  let action = "";
+  const feed = (at: number, pos: number, drops: number) => {
+    const step = smartGuardStep(state, { at, pos, drops }, 24);
+    state = step.state;
+    action = step.action;
+  };
+  for (let i = 0; i <= 4; i++) feed(i * 2, i * 2, i * 20);
+  assert.equal(state.slowWindows, 1);
+  feed(10, 500, 100);
+  for (let i = 1; i <= 4; i++) feed(10 + i * 2, 500 + i * 2, 100 + i * 20);
+  assert.equal(action, "step-down");
 });

@@ -58,7 +58,7 @@ function fixture() {
         writes.push(props);
         Object.assign(mpv, props);
       },
-      getShaderProp: async (name: string) => mpv[name] ?? null,
+      readProp: async (name: string) => mpv[name] ?? null,
     },
   };
   const mocks: Record<string, unknown> = {
@@ -393,7 +393,7 @@ const names = (paths: string[]) => paths.map((p) => p.slice(p.lastIndexOf("/") +
 test("with Smart picture off the hook reads nothing from mpv and reports no plan", async () => {
   const h = fixture();
   let reads = 0;
-  h.bridgeRef.current.getShaderProp = async () => (reads++, null);
+  h.bridgeRef.current.readProp = async () => (reads++, null);
   h.render(true, 1920, 1280, 720, true);
   await h.settle();
   assert.equal(reads, 0);

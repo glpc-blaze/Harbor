@@ -230,3 +230,56 @@ export function withoutUserKeys(
 ): Record<string, string> {
   return Object.fromEntries(Object.entries(props).filter(([key]) => !userKeys.has(key)));
 }
+
+/** One look at mpv while a chain runs: wall clock, playback position and dropped frames. */
+export type SmartGuardSample = { at: number; pos: number; drops: number };
+export type SmartGuardState = { samples: SmartGuardSample[]; slowWindows: number };
+
+/**
+ * When a chain counts as too heavy for the graphics card. The share is a first
+ * value, not a measured one: one frame in twenty lost is what a viewer starts
+ * to see as stutter. Two windows have to fail in a row, because the first time
+ * a chain runs mpv compiles it and loses frames that say nothing about speed.
+ */
+export const SMART_GUARD = {
+  settleMs: 4000,
+  sampleMs: 2000,
+  windowSec: 8,
+  dropShare: 0.05,
+  slowWindows: 2,
+} as const;
+
+export const SMART_GUARD_START: SmartGuardState = { samples: [], slowWindows: 0 };
+
+/**
+ * Takes one more sample and says how to go on: keep looking, stop because the
+ * chain keeps up, or step down. A sample that cannot be read, a seek and a
+ * pause break the window, since frames lost there are not the chain's.
+ */
+export function smartGuardStep(
+  state: SmartGuardState,
+  sample: SmartGuardSample | null,
+  fps: number | null,
+): { state: SmartGuardState; action: "continue" | "done" | "step-down" } {
+  if (!sample || fps === null || !(fps > 0)) {
+    return { state: { ...state, samples: [] }, action: "continue" };
+  }
+  const last = state.samples.at(-1);
+  if (last) {
+    const wall = sample.at - last.at;
+    const played = sample.pos - last.pos;
+    if (sample.drops < last.drops || Math.abs(played - wall) > 1) {
+      return { state: { ...state, samples: [sample] }, action: "continue" };
+    }
+  }
+  const samples = [...state.samples, sample];
+  const span = sample.at - samples[0].at;
+  if (span < SMART_GUARD.windowSec) return { state: { ...state, samples }, action: "continue" };
+  const share = (sample.drops - samples[0].drops) / (fps * span);
+  if (share <= SMART_GUARD.dropShare) return { state: SMART_GUARD_START, action: "done" };
+  const slowWindows = state.slowWindows + 1;
+  if (slowWindows >= SMART_GUARD.slowWindows) {
+    return { state: SMART_GUARD_START, action: "step-down" };
+  }
+  return { state: { samples: [sample], slowWindows }, action: "continue" };
+}

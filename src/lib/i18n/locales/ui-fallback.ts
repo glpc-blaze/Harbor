@@ -3918,6 +3918,7 @@ const uiFallback: Record<string, string> = {
     "The choices follow mpv-anime-build by Chinna95P, and its tuned shader files are used.",
   "Smart picture is on and picks the shaders. The choices here rest until you switch it off.":
     "Smart picture is on and picks the shaders. The choices here rest until you switch it off.",
+  "Running lighter": "Running lighter",
 };
 
 export default uiFallback;
