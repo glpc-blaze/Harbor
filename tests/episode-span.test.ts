@@ -104,6 +104,10 @@ test("a rejected range is not rescued by a season folder and bare episode name",
     matchEpisodeFileIndex(["Season 01/E01 - Show.S01E01-E04.mkv"], { season: 1, episode: 1 }),
     -1,
   );
+  assert.equal(
+    matchEpisodeFileIndex(["Season 01/E01 - Show.S00E03.S00E05.mkv"], { season: 1, episode: 1 }),
+    -1,
+  );
   assert.equal(matchEpisodeFileIndex(["Season 01/E01.mkv"], { season: 1, episode: 1 }), 0);
 });
 

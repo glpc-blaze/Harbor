@@ -25,8 +25,9 @@ export function fileEpisodeSpan(name: string): EpisodeSpan | null {
   const base = segments.pop() ?? name;
   const span = parseEpisodeSpan(base);
   if (span) return span;
-  // A rejected range must not be rescued by the season folder plus a bare basename.
-  if (hasRejectedEpisodeSpan(base)) return null;
+  // A rejected range or multi-token notation must not be rescued by the season
+  // folder plus a bare basename.
+  if (isRejectedEpisodeNotation(base)) return null;
   const bare = BARE_EPISODE_RE.exec(base.replace(/\.[a-z0-9]{2,4}$/i, ""));
   const seasonDir = SEASON_DIR_RE.exec((segments[segments.length - 1] ?? "").trim());
   if (!bare || !seasonDir) return null;
