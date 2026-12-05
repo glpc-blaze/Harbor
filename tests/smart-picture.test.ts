@@ -1,0 +1,304 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import {
+  SMART_PACKS,
+  smartLevel,
+  smartPicturePlan,
+  smartStepKey,
+  smartTier,
+  withoutUserKeys,
+  type SmartPlanInput,
+} from "../src/lib/player/smart-picture";
+
+const DIRS: Record<string, string> = Object.fromEntries(
+  Object.keys(SMART_PACKS).map((id) => [id, `D:/shaders/${id}`]),
+);
+
+function plan(over: Partial<SmartPlanInput>) {
+  return smartPicturePlan({
+    anime: false,
+    width: 1920,
+    height: 1080,
+    look: "faithful",
+    level: 0,
+    sharpen: true,
+    lineThinner: true,
+    dirs: DIRS,
+    ...over,
+  });
+}
+
+/** File names only, so the table below reads like the build's own. */
+function names(chain: string[]): string[] {
+  return chain.map((p) => p.slice(p.lastIndexOf("/") + 1));
+}
+
+const KRIG = "KrigBilateral.glsl";
+const SSIM_SR = "SSimSuperRes.glsl";
+const SSIM_DS = "SSimDownscaler.glsl";
+const SOFT_S = "Anime4K_Restore_CNN_Soft_S.glsl";
+const FSRCNNX_16 = "FSRCNNX_x2_16-0-4-1.glsl";
+const FSRCNNX_8 = "FSRCNNX_x2_8-0-4-1.glsl";
+const LINE_ART = "FSRCNNX_x2_8-0-4-1_LineArt.glsl";
+
+test("the resolution tier follows the build's limits", () => {
+  assert.equal(smartTier(0, 0), null);
+  assert.equal(smartTier(720, 480), "SD");
+  assert.equal(smartTier(1024, 576), "SD");
+  assert.equal(smartTier(1280, 720), "HD");
+  assert.equal(smartTier(1920, 1080), "FHD");
+  assert.equal(smartTier(2560, 1440), "2K");
+  assert.equal(smartTier(3840, 2160), "4K");
+  assert.equal(smartTier(7680, 4320), "8K");
+});
+
+test("cropped and wide pictures land in the tier of their source", () => {
+  assert.equal(smartTier(1920, 800), "FHD");
+  assert.equal(smartTier(1280, 536), "SD");
+  assert.equal(smartTier(2560, 1080), "FHD");
+  assert.equal(smartTier(3840, 1600), "4K");
+  assert.equal(smartTier(4096, 2160), "4K");
+  assert.equal(smartTier(5120, 2880), "8K");
+  assert.equal(smartTier(1080, 1920), "HD");
+});
+
+test("live action gets the build's chain for each tier", () => {
+  assert.deepEqual(names(plan({ width: 720, height: 480 }).chain), [
+    "nnedi3-nns256-win8x4.hook",
+    KRIG,
+    SSIM_SR,
+    SSIM_DS,
+    "adaptive-sharpen-modern-SD.glsl",
+  ]);
+  assert.deepEqual(names(plan({ width: 1280, height: 720 }).chain), [
+    "nnedi3-nns64-win8x4.hook",
+    KRIG,
+    SSIM_SR,
+    SSIM_DS,
+    "adaptive-sharpen-modern-HD.glsl",
+  ]);
+  const fhd = [FSRCNNX_16, KRIG, SSIM_SR, SSIM_DS, "adaptive-sharpen-modern-1080p.glsl"];
+  assert.deepEqual(names(plan({ width: 1920, height: 1080 }).chain), fhd);
+  assert.deepEqual(names(plan({ width: 2560, height: 1440 }).chain), fhd);
+  assert.deepEqual(names(plan({ width: 3840, height: 2160 }).chain), [
+    SSIM_DS,
+    "adaptive-sharpen-modern-4K.glsl",
+  ]);
+});
+
+test("faithful anime gets the build's chain for each tier", () => {
+  assert.deepEqual(names(plan({ anime: true, width: 720, height: 480 }).chain), [
+    FSRCNNX_16,
+    KRIG,
+    SSIM_SR,
+    SSIM_DS,
+    "adaptive-sharpen-anime-SD.glsl",
+    SOFT_S,
+    "Anime-Line-Thinner-SD.glsl",
+  ]);
+  assert.deepEqual(names(plan({ anime: true, width: 1280, height: 720 }).chain), [
+    LINE_ART,
+    KRIG,
+    SSIM_SR,
+    SSIM_DS,
+    "adaptive-sharpen-anime-720p.glsl",
+    SOFT_S,
+    "Anime-Line-Thinner-HD.glsl",
+  ]);
+  const fhd = [
+    LINE_ART,
+    KRIG,
+    SSIM_SR,
+    SSIM_DS,
+    "adaptive-sharpen-anime-1080p.glsl",
+    SOFT_S,
+    "Anime-Line-Thinner-FHD.glsl",
+  ];
+  assert.deepEqual(names(plan({ anime: true }).chain), fhd);
+  assert.deepEqual(names(plan({ anime: true, width: 2560, height: 1440 }).chain), fhd);
+  assert.deepEqual(names(plan({ anime: true, width: 3840, height: 2160 }).chain), [
+    SSIM_DS,
+    "adaptive-sharpen-anime-4K.glsl",
+    SOFT_S,
+    "Anime-Line-Thinner-4K.glsl",
+  ]);
+});
+
+test("every path is the pack's folder and the file, with forward slashes", () => {
+  const chain = plan({ dirs: { ...DIRS, fsrcnnx: "C:\\Users\\a b\\shaders\\fsrcnnx\\" } }).chain;
+  assert.equal(chain[0], `C:/Users/a b/shaders/fsrcnnx/${FSRCNNX_16}`);
+  assert.equal(chain[1], `D:/shaders/krig/${KRIG}`);
+});
+
+test("8K and an unknown size get no shaders and no properties", () => {
+  for (const size of [
+    { width: 7680, height: 4320 },
+    { width: 0, height: 0 },
+  ]) {
+    const p = plan(size);
+    assert.deepEqual(p.chain, []);
+    assert.deepEqual(p.props, {});
+    assert.deepEqual(p.missing, []);
+  }
+  assert.equal(plan({ width: 0, height: 0 }).tier, null);
+});
+
+test("anime turns deband on and live action turns it off, both on spline64", () => {
+  const anime = plan({ anime: true }).props;
+  assert.equal(anime.deband, "yes");
+  assert.equal(anime["deband-threshold"], "40");
+  assert.equal(anime["deband-range"], "20");
+  assert.equal(anime["deband-grain"], "6");
+  assert.equal(anime["deband-iterations"], "2");
+  const live = plan({}).props;
+  assert.equal(live.deband, "no");
+  for (const props of [anime, live]) {
+    assert.equal(props.scale, "spline64");
+    assert.equal(props.cscale, "spline64");
+    assert.equal(props.dscale, "spline64");
+    assert.equal(props["correct-downscaling"], "yes");
+  }
+});
+
+test("each level down is lighter, in the order of the build's fallback profiles", () => {
+  assert.deepEqual(names(plan({ width: 720, height: 480, level: 1 }).chain)[0], "nnedi3-nns64-win8x4.hook");
+  assert.deepEqual(names(plan({ width: 1280, height: 720, level: 1 }).chain)[0], "nnedi3-nns32-win8x4.hook");
+  assert.deepEqual(names(plan({ level: 1 }).chain), [
+    FSRCNNX_8,
+    KRIG,
+    SSIM_SR,
+    SSIM_DS,
+    "adaptive-sharpen-modern-1080p.glsl",
+  ]);
+  assert.deepEqual(names(plan({ anime: true, level: 1 }).chain)[0], LINE_ART);
+  assert.deepEqual(names(plan({ level: 2 }).chain), [KRIG, "adaptive-sharpen-modern-1080p.glsl"]);
+  assert.deepEqual(names(plan({ anime: true, level: 2 }).chain), [
+    KRIG,
+    "adaptive-sharpen-anime-1080p.glsl",
+    SOFT_S,
+    "Anime-Line-Thinner-FHD.glsl",
+  ]);
+  assert.deepEqual(names(plan({ level: 3 }).chain), ["adaptive-sharpen-modern-1080p.glsl"]);
+  assert.deepEqual(names(plan({ anime: true, level: 3 }).chain), [
+    "adaptive-sharpen-anime-1080p.glsl",
+  ]);
+  const off = plan({ anime: true, level: 4 });
+  assert.deepEqual(off.chain, []);
+  assert.deepEqual(off.props, {});
+});
+
+test("a level never adds a pass the level above it did not have", () => {
+  const sizes = [
+    [720, 480],
+    [1280, 720],
+    [1920, 1080],
+    [3840, 2160],
+  ];
+  for (const anime of [true, false]) {
+    for (const [width, height] of sizes) {
+      let previous = plan({ anime, width, height, level: 0 }).chain.length;
+      for (const level of [1, 2, 3, 4] as const) {
+        const now = plan({ anime, width, height, level }).chain.length;
+        assert.ok(now <= previous, `${anime} ${width}x${height} level ${level}`);
+        previous = now;
+      }
+    }
+  }
+});
+
+test("sharpen and the line thinner can be left out", () => {
+  const p = names(plan({ anime: true, sharpen: false, lineThinner: false }).chain);
+  assert.deepEqual(p, [LINE_ART, KRIG, SSIM_SR, SSIM_DS, SOFT_S]);
+  assert.deepEqual(names(plan({ level: 3, sharpen: false }).chain), []);
+});
+
+test("stylized anime hands the chain to Anime4K and keeps the anime properties", () => {
+  const p = plan({ anime: true, look: "stylized" });
+  assert.deepEqual(p.chain, []);
+  assert.equal(p.anime4k, "configured");
+  assert.equal(p.props.deband, "yes");
+  assert.equal(plan({ anime: true, look: "stylized", level: 2 }).anime4k, "fast");
+  assert.equal(plan({ anime: true, look: "stylized", level: 4 }).anime4k, null);
+  assert.equal(plan({ anime: false, look: "stylized" }).anime4k, null);
+  assert.equal(plan({ anime: true, look: "stylized", width: 7680, height: 4320 }).anime4k, null);
+});
+
+test("a missing pack gives no chain and names the pack, never a partial chain", () => {
+  const { krig: _gone, ...rest } = DIRS;
+  const p = plan({ dirs: rest });
+  assert.deepEqual(p.chain, []);
+  assert.deepEqual(p.props, {});
+  assert.deepEqual(p.missing, ["krig"]);
+  const fine = plan({ dirs: rest, width: 3840, height: 2160 });
+  assert.deepEqual(fine.missing, []);
+  assert.equal(fine.chain.length, 2);
+});
+
+test("the plan says what it picked", () => {
+  const p = plan({ anime: true });
+  assert.equal(p.tier, "FHD");
+  assert.equal(p.level, 0);
+  assert.equal(p.content, "anime");
+  assert.equal(plan({}).content, "live");
+});
+
+test("strength is the level Smart starts at and steps down from", () => {
+  assert.equal(smartLevel("max", 0), 0);
+  assert.equal(smartLevel("balanced", 0), 1);
+  assert.equal(smartLevel("light", 0), 2);
+  assert.equal(smartLevel("balanced", 2), 3);
+  assert.equal(smartLevel("light", 9), 4);
+  assert.equal(smartLevel("max", -3), 0);
+  assert.equal(smartLevel("max", Number.NaN), 0);
+  assert.equal(smartStepKey(true, "FHD"), "anime:FHD");
+  assert.equal(smartStepKey(false, "SD"), "live:SD");
+});
+
+test("a key the user set themself is left alone", () => {
+  const props = { scale: "spline64", deband: "yes", "deband-grain": "6" };
+  assert.deepEqual(withoutUserKeys(props, new Set(["scale", "deband-grain"])), { deband: "yes" });
+  assert.deepEqual(withoutUserKeys(props, new Set()), props);
+});
+
+function rustPackFiles(source: string): Map<string, Set<string>> {
+  const packs = new Map<string, Set<string>>();
+  for (const pack of source.matchAll(/Pack\s*\{\s*id:\s*"([^"]+)"[\s\S]*?files:\s*&\[([\s\S]*?)\],\s*\}/g)) {
+    const files = new Set<string>();
+    for (const file of pack[2].matchAll(/\(\s*"[^"]*"\s*,\s*"([^"]+)"\s*,?\s*\)/g)) files.add(file[1]);
+    packs.set(pack[1], files);
+  }
+  return packs;
+}
+
+test("every file Smart can name is in a pack the app downloads", () => {
+  const packs = rustPackFiles(
+    readFileSync(new URL("../src-tauri/src/shaders.rs", import.meta.url), "utf8"),
+  );
+  const anime4k = readFileSync(new URL("../src-tauri/src/anime4k.rs", import.meta.url), "utf8");
+  for (const [id, files] of Object.entries(SMART_PACKS)) {
+    for (const file of files) {
+      if (id === "anime4k") assert.ok(anime4k.includes(`"${file}"`), `${file} in anime4k.rs`);
+      else assert.ok(packs.get(id)?.has(file), `${file} in the ${id} pack`);
+    }
+  }
+});
+
+test("every file of a chain is listed in its pack", () => {
+  const listed = new Set(Object.values(SMART_PACKS).flat());
+  for (const anime of [true, false]) {
+    for (const [width, height] of [
+      [720, 480],
+      [1280, 720],
+      [1920, 1080],
+      [2560, 1440],
+      [3840, 2160],
+    ]) {
+      for (const level of [0, 1, 2, 3] as const) {
+        for (const file of names(plan({ anime, width, height, level }).chain)) {
+          assert.ok(listed.has(file), file);
+        }
+      }
+    }
+  }
+});

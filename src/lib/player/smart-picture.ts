@@ -1,0 +1,231 @@
+/**
+ * Smart picture: one shader chain per video, picked from what the video is
+ * (anime or not) and how large its picture is.
+ *
+ * The table is the one mpv-anime-build v5.6 by Chinna95P applies
+ * (https://github.com/Chinna95P/mpv-anime-build, MIT), and the lighter levels
+ * follow that build's own fallback profiles. This module only decides; the
+ * shader hook applies what it returns.
+ */
+
+export type SmartTier = "SD" | "HD" | "FHD" | "2K" | "4K" | "8K";
+export type SmartLook = "faithful" | "stylized";
+export type SmartStrength = "light" | "balanced" | "max";
+/** 0 is the build's full chain; 4 is nothing. */
+export type SmartLevel = 0 | 1 | 2 | 3 | 4;
+export type SmartContent = "anime" | "live";
+
+export type SmartPlanInput = {
+  anime: boolean;
+  /** The video's own size as mpv reports it, 0 while unknown. */
+  width: number;
+  height: number;
+  look: SmartLook;
+  level: SmartLevel;
+  sharpen: boolean;
+  lineThinner: boolean;
+  /** Folder of each downloaded pack, by pack id. */
+  dirs: Record<string, string | undefined>;
+};
+
+export type SmartPlan = {
+  tier: SmartTier | null;
+  content: SmartContent;
+  level: SmartLevel;
+  /** Full paths for `glsl-shaders`, in order. Empty when Anime4K or nothing runs. */
+  chain: string[];
+  /** Which Anime4K strength the stylized look asks for, if it does. */
+  anime4k: "configured" | "fast" | null;
+  props: Record<string, string>;
+  /** Packs the chain needs that are not downloaded. With any, the chain is empty. */
+  missing: string[];
+};
+
+/** Every file Smart can name, by the pack that downloads it. */
+export const SMART_PACKS: Record<string, string[]> = {
+  fsrcnnx: ["FSRCNNX_x2_16-0-4-1.glsl", "FSRCNNX_x2_8-0-4-1.glsl"],
+  krig: ["KrigBilateral.glsl"],
+  ssimsuperres: ["SSimSuperRes.glsl"],
+  ssimdownscaler: ["SSimDownscaler.glsl"],
+  nnedi3: ["nnedi3-nns256-win8x4.hook", "nnedi3-nns64-win8x4.hook", "nnedi3-nns32-win8x4.hook"],
+  "anime-build": [
+    "FSRCNNX_x2_8-0-4-1_LineArt.glsl",
+    "adaptive-sharpen-anime-SD.glsl",
+    "adaptive-sharpen-anime-720p.glsl",
+    "adaptive-sharpen-anime-1080p.glsl",
+    "adaptive-sharpen-anime-4K.glsl",
+    "adaptive-sharpen-modern-SD.glsl",
+    "adaptive-sharpen-modern-HD.glsl",
+    "adaptive-sharpen-modern-1080p.glsl",
+    "adaptive-sharpen-modern-4K.glsl",
+    "Anime-Line-Thinner-SD.glsl",
+    "Anime-Line-Thinner-HD.glsl",
+    "Anime-Line-Thinner-FHD.glsl",
+    "Anime-Line-Thinner-4K.glsl",
+  ],
+  anime4k: ["Anime4K_Restore_CNN_Soft_S.glsl"],
+};
+
+type Ref = [pack: string, file: string];
+
+/**
+ * The build's limits. It also reads "720p" and "1080p" out of the file name;
+ * a stream's name is not the file's, so only the picture counts here. DCI 4K
+ * (4096 wide) stays 4K, where the build calls anything wider than 3840 8K.
+ */
+export function smartTier(width: number, height: number): SmartTier | null {
+  if (!(width > 0) || !(height > 0)) return null;
+  if (height < 577 || width < 960) return "SD";
+  if (height <= 720 || width <= 1280) return "HD";
+  if (height <= 1080 || width <= 1920) return "FHD";
+  if (height < 1450) return "2K";
+  if (width > 4096 || height > 2160) return "8K";
+  return "4K";
+}
+
+const BASE_LEVEL: Record<SmartStrength, number> = { max: 0, balanced: 1, light: 2 };
+
+/** Strength is where Smart starts; each step the slow-GPU guard took comes on top. */
+export function smartLevel(strength: SmartStrength, stepsDown: number): SmartLevel {
+  const steps = Number.isFinite(stepsDown) ? Math.max(0, Math.floor(stepsDown)) : 0;
+  return Math.min(4, (BASE_LEVEL[strength] ?? 1) + steps) as SmartLevel;
+}
+
+/** What the guard remembers a step under: the same GPU load, so the same answer. */
+export function smartStepKey(anime: boolean, tier: SmartTier): string {
+  return `${anime ? "anime" : "live"}:${tier}`;
+}
+
+const SHARPEN_SIZE: Record<Exclude<SmartTier, "8K">, [anime: string, live: string]> = {
+  SD: ["SD", "SD"],
+  HD: ["720p", "HD"],
+  FHD: ["1080p", "1080p"],
+  "2K": ["1080p", "1080p"],
+  "4K": ["4K", "4K"],
+};
+
+const THINNER_SIZE: Record<Exclude<SmartTier, "8K">, string> = {
+  SD: "SD",
+  HD: "HD",
+  FHD: "FHD",
+  "2K": "FHD",
+  "4K": "4K",
+};
+
+const FSRCNNX_16: Ref = ["fsrcnnx", "FSRCNNX_x2_16-0-4-1.glsl"];
+const FSRCNNX_8: Ref = ["fsrcnnx", "FSRCNNX_x2_8-0-4-1.glsl"];
+const LINE_ART: Ref = ["anime-build", "FSRCNNX_x2_8-0-4-1_LineArt.glsl"];
+const NNEDI3_256: Ref = ["nnedi3", "nnedi3-nns256-win8x4.hook"];
+const NNEDI3_64: Ref = ["nnedi3", "nnedi3-nns64-win8x4.hook"];
+const NNEDI3_32: Ref = ["nnedi3", "nnedi3-nns32-win8x4.hook"];
+
+/**
+ * The upscaler of the full chain and the one a notch lighter. 4K has none.
+ * The build gives anime SD a retuned FSRCNNX 16 whose file carries no license
+ * text, so igv's original stands in for it.
+ */
+function upscalers(anime: boolean, tier: Exclude<SmartTier, "8K">): [Ref, Ref] | null {
+  if (tier === "4K") return null;
+  if (anime) return tier === "SD" ? [FSRCNNX_16, FSRCNNX_8] : [LINE_ART, LINE_ART];
+  if (tier === "SD") return [NNEDI3_256, NNEDI3_64];
+  if (tier === "HD") return [NNEDI3_64, NNEDI3_32];
+  return [FSRCNNX_16, FSRCNNX_8];
+}
+
+function chainRefs(input: SmartPlanInput, tier: Exclude<SmartTier, "8K">): Ref[] {
+  const { anime, level } = input;
+  if (level >= 4) return [];
+  const [animeSize, liveSize] = SHARPEN_SIZE[tier];
+  const sharpen: Ref[] = input.sharpen
+    ? [
+        [
+          "anime-build",
+          `adaptive-sharpen-${anime ? `anime-${animeSize}` : `modern-${liveSize}`}.glsl`,
+        ],
+      ]
+    : [];
+  if (level === 3) return sharpen;
+
+  const refs: Ref[] = [];
+  const upscaler = level <= 1 ? upscalers(anime, tier) : null;
+  if (upscaler) refs.push(upscaler[level]);
+  // 4K has nothing to upscale, so the chroma and detail passes go with the
+  // upscaler; only the downscaler and the finishing passes are left.
+  if (tier !== "4K") {
+    refs.push(["krig", "KrigBilateral.glsl"]);
+    if (upscaler) refs.push(["ssimsuperres", "SSimSuperRes.glsl"]);
+  }
+  if (level <= 1) refs.push(["ssimdownscaler", "SSimDownscaler.glsl"]);
+  refs.push(...sharpen);
+  if (anime) {
+    refs.push(["anime4k", "Anime4K_Restore_CNN_Soft_S.glsl"]);
+    if (input.lineThinner) {
+      refs.push(["anime-build", `Anime-Line-Thinner-${THINNER_SIZE[tier]}.glsl`]);
+    }
+  }
+  return refs;
+}
+
+const SCALERS: Record<string, string> = {
+  scale: "spline64",
+  cscale: "spline64",
+  dscale: "spline64",
+  "correct-downscaling": "yes",
+  "dither-depth": "auto",
+  dither: "fruit",
+};
+
+const ANIME_PROPS: Record<string, string> = {
+  ...SCALERS,
+  deband: "yes",
+  "deband-iterations": "2",
+  "deband-threshold": "40",
+  "deband-range": "20",
+  "deband-grain": "6",
+};
+
+const LIVE_PROPS: Record<string, string> = { ...SCALERS, deband: "no" };
+
+function normDir(dir: string): string {
+  return dir.replace(/\\/g, "/").replace(/\/+$/, "");
+}
+
+export function smartPicturePlan(input: SmartPlanInput): SmartPlan {
+  const tier = smartTier(input.width, input.height);
+  const content: SmartContent = input.anime ? "anime" : "live";
+  const idle: SmartPlan = {
+    tier,
+    content,
+    level: input.level,
+    chain: [],
+    anime4k: null,
+    props: {},
+    missing: [],
+  };
+  if (tier === null || tier === "8K" || input.level >= 4) return idle;
+
+  const props = { ...(input.anime ? ANIME_PROPS : LIVE_PROPS) };
+  if (input.anime && input.look === "stylized") {
+    return { ...idle, anime4k: input.level >= 2 ? "fast" : "configured", props };
+  }
+
+  const refs = chainRefs(input, tier);
+  const missing = [...new Set(refs.map(([pack]) => pack))].filter((pack) => !input.dirs[pack]);
+  // mpv drops a shader it cannot open without a word, and half a chain is a
+  // picture nobody chose.
+  if (missing.length > 0) return { ...idle, missing };
+
+  return {
+    ...idle,
+    chain: refs.map(([pack, file]) => `${normDir(input.dirs[pack] as string)}/${file}`),
+    props,
+  };
+}
+
+/** Advanced (mpv.conf) and the mpv dials promise that the user's value wins. */
+export function withoutUserKeys(
+  props: Record<string, string>,
+  userKeys: ReadonlySet<string>,
+): Record<string, string> {
+  return Object.fromEntries(Object.entries(props).filter(([key]) => !userKeys.has(key)));
+}
