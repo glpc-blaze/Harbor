@@ -1199,7 +1199,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     snap.videoSourceHeight,
     snap.firstFrameReady,
   );
-  useSmartPicture(bridgeRef, src.url, snap.status === "playing" && !snap.buffering, () =>
+  useSmartPicture(bridgeRef, bridgeKey, src.url, snap.status === "playing" && !snap.buffering, () =>
     showActionFeedback({
       icon: "upscale",
       title: t("Smart picture"),

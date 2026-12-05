@@ -1,8 +1,9 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import type { PlayerBridge } from "@/lib/player/bridge";
 import { anime4kChain, type Anime4kMode, type Anime4kTier } from "@/lib/player/anime4k-modes";
 import { metaIsAnime } from "@/lib/player/anime-src";
 import { mpvExtraOptionKeys } from "@/lib/player/mpv-tuning";
+import { isWindowsDesktop } from "@/lib/platform";
 import {
   shaderCompanionProps,
   splitShaderChainAroundUpscaler,
@@ -11,11 +12,13 @@ import {
 import {
   smartLevel,
   smartPicturePlan,
+  smartRestReason,
   smartStepKey,
   smartTier,
   withoutUserKeys,
   type SmartPlan,
 } from "@/lib/player/smart-picture";
+import { applySmartPictureProps } from "@/lib/player/smart-picture-props";
 import { setSmartPictureStatus } from "@/lib/player/smart-picture-status";
 import { useSettings, type Settings } from "@/lib/settings";
 import type { PlayerSrc } from "@/lib/view";
@@ -33,12 +36,9 @@ export function anime4kWantedFor(settings: Settings, src: PlayerSrc): boolean {
 type Anime4kDims = { srcWidth: number; displayWidth: number };
 type VideoSize = { width: number; height: number };
 
-/**
- * Smart picture is in charge of the chain. The Performance preset asks for the
- * lightest picture there is, and a neural upscaler is the opposite of that.
- */
+/** Smart picture is in charge of the chain: switched on, and nothing makes it rest. */
 export function smartPictureOn(settings: Settings): boolean {
-  return settings.playerSmartPicture && settings.mpvQuality !== "performance";
+  return settings.playerSmartPicture && smartRestReason(settings, isWindowsDesktop()) === null;
 }
 
 /** What Smart picks for this title, or null while the manual choices are in charge. */
@@ -200,15 +200,6 @@ export function useAnime4k(
   // in the configuration changes then, and the new mpv would stay without a
   // chain. Its first frame is the sign to hand the chain over once more.
   const smartFrame = smart ? firstFrameReady : false;
-  // What each property held before Smart wrote it, so that Off for this title,
-  // a step down to nothing and an 8K file get back the picture they had.
-  const smartHeld = useRef(new Map<string, string>());
-  const smartQueue = useRef<Promise<void>>(Promise.resolve());
-
-  useEffect(() => {
-    // A new bridge is a new mpv: its values are its own again.
-    if (!bridgeReady) smartHeld.current.clear();
-  }, [bridgeReady]);
 
   useEffect(() => {
     if (!bridgeReady) return;
@@ -219,28 +210,12 @@ export function useAnime4k(
     };
     bridgeRef.current?.setAnime4kShaders(chain);
     bridgeRef.current?.setShaderProps?.(props);
-    const held = smartHeld.current;
-    if (held.size === 0 && Object.keys(smartProps).length === 0) return;
-    smartQueue.current = smartQueue.current.then(async () => {
-      const bridge = bridgeRef.current;
-      if (!bridge?.setShaderProps || !bridge.readProp) return;
-      for (const [name, before] of held) {
-        if (name in smartProps || name in props) continue;
-        held.delete(name);
-        bridge.setShaderProps({ [name]: before });
-      }
-      for (const [name, value] of Object.entries(smartProps)) {
-        // A shader the user switched on by hand brings its own values.
-        if (name in props) continue;
-        if (!held.has(name)) {
-          const before = await bridge.readProp(name);
-          // Without the old value there is nothing to give back later.
-          if (before == null) continue;
-          held.set(name, before);
-        }
-        bridge.setShaderProps({ [name]: value });
-      }
-    });
+    // Only an mpv of this window can be asked what it held before; the values
+    // it gets back are kept outside this hook, because that mpv outlives it.
+    if (!bridgeRef.current?.readProp) return;
+    // A shader the user switched on by hand brings its own values.
+    const own = Object.entries(smartProps).filter(([name]) => !(name in props));
+    void applySmartPictureProps(Object.fromEntries(own));
   }, [bridgeRef, bridgeReady, srcKey, shaderConfig, smartFrame]);
 
   const smartStatus = smart ? JSON.stringify(smart) : "";

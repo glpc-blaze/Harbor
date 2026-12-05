@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import { isAndroid } from "@/lib/platform";
 import { SHADER_CATALOG } from "@/lib/player/shader-catalog";
 import { shaderDir } from "@/lib/shaders";
+import { smartPictureOn } from "@/views/player/hooks/use-anime4k";
 import { Section, ToggleRow } from "./shared";
 import { SettingGroup } from "./kit";
 import { isTauri } from "./player-panel/internals";
@@ -83,7 +84,7 @@ export function ShadersPanel() {
     <div key={tab} className="harbor-cascade flex flex-col gap-10">
       {tab === "smart" && <SmartPictureSection />}
 
-      {settings.playerSmartPicture && (tab === "anime4k" || tab === "more") && (
+      {smartPictureOn(settings) && (tab === "anime4k" || tab === "more") && (
         <div className="flex items-start gap-2.5 rounded-[10px] bg-elevated px-4 py-3">
           <Info size={18} strokeWidth={2.2} className="mt-[2px] shrink-0 text-ink-subtle" />
           <p className="max-w-[66ch] text-[15.5px] leading-[22px] text-ink-muted">

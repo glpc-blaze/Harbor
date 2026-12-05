@@ -75,11 +75,12 @@ const PACKS: &[Pack] = &[
         bases: &["https://gist.githubusercontent.com/igv/36508af3ffc84410fe39761d6969be10/raw"],
         files: &[("SSimDownscaler.glsl", "SSimDownscaler.glsl")],
     },
-    // Smart picture's tuned files, from the build it follows. The tag pins them: a
-    // sharpen retuned under the same name would change the picture unasked.
+    // Smart picture's tuned files, from the build it follows. The commit of its v5.6
+    // pins them (a tag can be moved): a sharpen retuned under the same name would
+    // change the picture unasked.
     Pack {
         id: "anime-build",
-        bases: &["https://raw.githubusercontent.com/Chinna95P/mpv-anime-build/v5.6/shaders"],
+        bases: &["https://raw.githubusercontent.com/Chinna95P/mpv-anime-build/dfaf7df1305ae881232302ac012efb24db0aa324/shaders"],
         files: &[
             ("FSRCNNX_x2_8-0-4-1_LineArt.glsl", "FSRCNNX_x2_8-0-4-1_LineArt.glsl"),
             ("adaptive-sharpen-anime-SD.glsl", "adaptive-sharpen-anime-SD.glsl"),

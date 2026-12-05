@@ -3901,11 +3901,15 @@ const uiFallback: Record<string, string> = {
   "Downloading the shader files...": "Downloading the shader files...",
   "Resting: the mpv profile is set to Smooth on weak PCs.":
     "Resting: the mpv profile is set to Smooth on weak PCs.",
+  "Resting: videos open in an external player.": "Resting: videos open in an external player.",
+  "Resting: RTX Video Super Resolution is on and upscales the video itself.":
+    "Resting: RTX Video Super Resolution is on and upscales the video itself.",
+  "Anime4K, fast": "Anime4K, fast",
   "Anime look": "Anime look",
   Strength: "Strength",
   "Automatic step-down": "Automatic step-down",
-  "Playback stuttered, so Smart picture runs lighter for {n} kinds of video on this computer.":
-    "Playback stuttered, so Smart picture runs lighter for {n} kinds of video on this computer.",
+  "Playback stuttered before, so Smart picture now runs lighter for that kind of video on this computer.":
+    "Playback stuttered before, so Smart picture now runs lighter for that kind of video on this computer.",
   "If a video stutters, Smart picture runs lighter for that kind of video and remembers it.":
     "If a video stutters, Smart picture runs lighter for that kind of video and remembers it.",
   Finishing: "Finishing",

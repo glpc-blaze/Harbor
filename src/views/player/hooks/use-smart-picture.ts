@@ -8,17 +8,20 @@ import {
   smartGuardStep,
   smartStepKey,
 } from "@/lib/player/smart-picture";
+import { resetSmartPictureProps } from "@/lib/player/smart-picture-props";
 import { useSmartPictureStatus } from "@/lib/player/smart-picture-status";
 import { useSettings } from "@/lib/settings";
 import { smartPictureOn } from "./use-anime4k";
 
 /**
  * Keeps Smart picture honest while a video plays: its files are where the
- * settings say, and a chain the graphics card cannot keep up with is stepped
- * down and remembered. The shader hook applies the chain; this only watches.
+ * settings say, a chain the graphics card cannot keep up with is stepped down
+ * and remembered, and mpv gets its own values back when the player goes. The
+ * shader hook applies the chain; this only watches.
  */
 export function useSmartPicture(
   bridgeRef: RefObject<PlayerBridge | null>,
+  bridgeKey: string,
   srcKey: string,
   playing: boolean,
   onStepDown: () => void,
@@ -45,8 +48,12 @@ export function useSmartPicture(
     };
   }, [on, update]);
 
-  const running = !!plan && plan.level < 4 && (plan.chain.length > 0 || plan.anime4k !== null);
-  const stepKey = running && plan.tier ? smartStepKey(plan.content === "anime", plan.tier) : "";
+  // The Windows mpv outlives this view, and what Smart wrote into it would too.
+  useEffect(() => () => void resetSmartPictureProps(), [bridgeKey]);
+
+  const stepDown = plan?.stepDown ?? 0;
+  const stepKey =
+    stepDown > 0 && plan?.tier ? smartStepKey(plan.content === "anime", plan.tier) : "";
   const level = plan?.level ?? 4;
 
   useEffect(() => {
@@ -60,27 +67,31 @@ export function useSmartPicture(
       return Number.isFinite(value) ? value : null;
     };
     const look = async () => {
-      const [drops, pos, speed, fps] = await Promise.all([
+      const [drops, decoderDrops, pos, speed, screen, fps] = await Promise.all([
         number("frame-drop-count"),
+        number("decoder-frame-drop-count"),
         number("time-pos"),
         number("speed"),
+        number("display-fps"),
         readMpvVideoFps(),
       ]);
       if (cancelled) return;
-      // At another speed mpv drops frames on purpose.
+      // mpv drops frames on purpose at another speed, and when the video has
+      // more frames a second than the screen shows.
+      const onPurpose = speed !== 1 || (fps !== null && screen !== null && fps > screen * 1.02);
       const sample =
-        drops === null || pos === null || speed !== 1
+        drops === null || pos === null || onPurpose
           ? null
-          : { at: performance.now() / 1000, pos, drops };
+          : { at: performance.now() / 1000, pos, drops, decoderDrops: decoderDrops ?? 0 };
       const step = smartGuardStep(state, sample, fps);
       state = step.state;
-      if (step.action === "done") return;
-      if (step.action === "continue") {
-        timer = window.setTimeout(() => void look(), SMART_GUARD.sampleMs);
+      if (step.action !== "step-down") {
+        const wait = step.action === "rest" ? SMART_GUARD.restMs : SMART_GUARD.sampleMs;
+        timer = window.setTimeout(() => void look(), wait);
         return;
       }
       const taken = latest.current.settings.playerSmartStepDown ?? {};
-      update({ playerSmartStepDown: { ...taken, [stepKey]: (taken[stepKey] ?? 0) + 1 } });
+      update({ playerSmartStepDown: { ...taken, [stepKey]: (taken[stepKey] ?? 0) + stepDown } });
       latest.current.onStepDown();
     };
     timer = window.setTimeout(() => void look(), SMART_GUARD.settleMs);
@@ -88,5 +99,5 @@ export function useSmartPicture(
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [bridgeRef, srcKey, stepKey, level, playing, update]);
+  }, [bridgeRef, srcKey, stepKey, level, stepDown, playing, update]);
 }

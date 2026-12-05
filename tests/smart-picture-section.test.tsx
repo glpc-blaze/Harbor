@@ -6,6 +6,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import * as jsxRuntime from "react/jsx-runtime";
 import ts from "typescript";
+import { smartRestReason } from "@/lib/player/smart-picture";
 
 type Packs = { dirs: Record<string, string>; failed: string[]; error: string | null };
 type Fixture = Record<string, unknown>;
@@ -35,7 +36,9 @@ function loadSection(
       useT: () => (key: string, vars?: Record<string, unknown>) =>
         key.replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name])),
     },
+    "@/lib/platform": { isWindowsDesktop: () => true },
     "@/lib/player/smart-packs": { ensureSmartPacks: packs },
+    "@/lib/player/smart-picture": { smartRestReason },
     "@/lib/settings": { useSettings: () => ({ settings: settings(), update }) },
     "../kit": {
       ROW_ACTION: "action",
@@ -125,6 +128,8 @@ async function harness(start: Fixture, packs: () => Promise<Packs>) {
     playerSmartDirs: {},
     playerSmartStepDown: {},
     mpvQuality: "balanced",
+    playerExternalMpv: false,
+    playerRtxVsr: false,
     ...start,
   };
   const updates: Fixture[] = [];
@@ -209,18 +214,28 @@ test("switching off needs no download", async () => {
   }
 });
 
-test("under the weak-PC profile the switch says that it rests", async () => {
-  const page = await harness(
-    { playerSmartPicture: true, mpvQuality: "performance" },
-    async () => ready,
-  );
+test("the switch says why Smart picture rests", async () => {
+  const cases: Array<[Fixture, string]> = [
+    [{ mpvQuality: "performance" }, "Resting: the mpv profile is set to Smooth on weak PCs."],
+    [{ playerExternalMpv: true }, "Resting: videos open in an external player."],
+    [
+      { playerRtxVsr: true },
+      "Resting: RTX Video Super Resolution is on and upscales the video itself.",
+    ],
+  ];
+  for (const [settings, note] of cases) {
+    const page = await harness({ playerSmartPicture: true, ...settings }, async () => ready);
+    try {
+      assert.equal(page.text("[data-note]"), note);
+    } finally {
+      await page.close();
+    }
+  }
+  const off = await harness({ mpvQuality: "performance" }, async () => ready);
   try {
-    assert.equal(
-      page.text("[data-note]"),
-      "Resting: the mpv profile is set to Smooth on weak PCs.",
-    );
+    assert.equal(off.text("[data-note]"), null, "nothing rests while the switch is off");
   } finally {
-    await page.close();
+    await off.close();
   }
 });
 
@@ -255,7 +270,7 @@ test("Reset forgets the automatic step-downs, and rests when there are none", as
     const row = '[data-row="Automatic step-down"]';
     assert.equal(
       page.text(`${row} p`),
-      "Playback stuttered, so Smart picture runs lighter for 2 kinds of video on this computer.",
+      "Playback stuttered before, so Smart picture now runs lighter for that kind of video on this computer.",
     );
     await page.click(`${row} button`);
     assert.deepEqual(page.updates, [{ playerSmartStepDown: {} }]);

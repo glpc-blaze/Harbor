@@ -51,15 +51,15 @@ export function ShaderMenu({
   const installed = SHADER_CATALOG.filter((e) => shaderMap[e.id]?.dir);
   const smartOn = smartPictureOn(settings);
   const smartRunning = useSmartPictureRunning();
+  // Smart picture replaces the upscalers and sharpeners; tone mapping still runs.
+  const listed = smartOn ? installed.filter((e) => e.stage === "tonemap") : installed;
 
   if (!smartOn && !anime4kAvailable && installed.length === 0) return null;
 
   const a4kActive = mode !== "auto" && mode !== "off";
-  const activeCount = smartOn
-    ? smartRunning
-      ? 1
-      : 0
-    : (a4kActive ? 1 : 0) + installed.filter((e) => shaderMap[e.id]?.enabled).length;
+  const activeCount =
+    (smartOn ? (smartRunning ? 1 : 0) : a4kActive ? 1 : 0) +
+    listed.filter((e) => shaderMap[e.id]?.enabled).length;
   const accent = open || activeCount > 0;
 
   const toggleShader = (id: string) => {
@@ -132,13 +132,13 @@ export function ShaderMenu({
                 </div>
               </>
             )}
-            {smartOn ? null : installed.length > 0 ? (
+            {listed.length > 0 ? (
               <>
                 <div className="px-3 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink-subtle">
                   {t("Installed shaders")}
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  {installed.map((e) => {
+                  {listed.map((e) => {
                     const st = shaderMap[e.id];
                     const on = !!st?.enabled;
                     const variantLabel =
@@ -174,7 +174,7 @@ export function ShaderMenu({
                   })}
                 </div>
               </>
-            ) : (
+            ) : smartOn ? null : (
               <div className="px-3 py-2 text-[11.5px] leading-snug text-ink-subtle">
                 {t("Install more shaders in Settings, Shaders to switch between them here.")}
               </div>

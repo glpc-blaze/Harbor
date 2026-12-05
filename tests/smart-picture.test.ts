@@ -4,7 +4,9 @@ import test from "node:test";
 import {
   SMART_GUARD_START,
   SMART_PACKS,
+  SMART_GUARD,
   smartGuardStep,
+  smartRestReason,
   smartLevel,
   smartPicturePlan,
   smartStepKey,
@@ -57,12 +59,23 @@ test("the resolution tier follows the build's limits", () => {
 
 test("cropped and wide pictures land in the tier of their source", () => {
   assert.equal(smartTier(1920, 800), "FHD");
-  assert.equal(smartTier(1280, 536), "SD");
+  // A 720p film cut to the cinema's shape is still a 720p film: the build
+  // calls it SD by its height alone, and its SD chain is the heaviest there is.
+  assert.equal(smartTier(1280, 534), "HD");
+  assert.equal(smartTier(1280, 536), "HD");
+  assert.equal(smartTier(1280, 544), "HD");
+  assert.equal(smartTier(960, 540), "SD");
+  assert.equal(smartTier(768, 576), "SD");
+  assert.equal(smartTier(960, 720), "HD");
   assert.equal(smartTier(2560, 1080), "FHD");
   assert.equal(smartTier(3840, 1600), "4K");
   assert.equal(smartTier(4096, 2160), "4K");
   assert.equal(smartTier(5120, 2880), "8K");
-  assert.equal(smartTier(1080, 1920), "HD");
+  // A picture on its side is as heavy as the same picture upright.
+  assert.equal(smartTier(1080, 1920), "FHD");
+  assert.equal(smartTier(480, 854), "SD");
+  assert.equal(smartTier(720, 1280), "HD");
+  assert.equal(smartTier(2160, 3840), "4K");
 });
 
 test("live action gets the build's chain for each tier", () => {
@@ -218,7 +231,11 @@ test("a level never adds a pass the level above it did not have", () => {
 test("sharpen and the line thinner can be left out", () => {
   const p = names(plan({ anime: true, sharpen: false, lineThinner: false }).chain);
   assert.deepEqual(p, [LINE_ART, KRIG, SSIM_SR, SSIM_DS, SOFT_S]);
-  assert.deepEqual(names(plan({ level: 3, sharpen: false }).chain), []);
+  // Nothing to run is nothing to set either: mpv keeps its own values.
+  const bare = plan({ level: 3, sharpen: false });
+  assert.deepEqual(bare.chain, []);
+  assert.deepEqual(bare.props, {});
+  assert.equal(bare.what, "none");
 });
 
 test("stylized anime hands the chain to Anime4K and keeps the anime properties", () => {
@@ -226,7 +243,9 @@ test("stylized anime hands the chain to Anime4K and keeps the anime properties",
   assert.deepEqual(p.chain, []);
   assert.equal(p.anime4k, "configured");
   assert.equal(p.props.deband, "yes");
+  assert.equal(plan({ anime: true, look: "stylized", level: 1 }).anime4k, "configured");
   assert.equal(plan({ anime: true, look: "stylized", level: 2 }).anime4k, "fast");
+  assert.equal(plan({ anime: true, look: "stylized", level: 3 }).anime4k, "fast");
   assert.equal(plan({ anime: true, look: "stylized", level: 4 }).anime4k, null);
   assert.equal(plan({ anime: false, look: "stylized" }).anime4k, null);
   assert.equal(plan({ anime: true, look: "stylized", width: 7680, height: 4320 }).anime4k, null);
@@ -249,6 +268,52 @@ test("the plan says what it picked", () => {
   assert.equal(p.level, 0);
   assert.equal(p.content, "anime");
   assert.equal(plan({}).content, "live");
+});
+
+test("the plan names what runs from the chain, not from the level's number", () => {
+  assert.equal(plan({}).what, "full");
+  assert.equal(plan({ level: 1 }).what, "lighter");
+  assert.equal(plan({ level: 2 }).what, "no-upscaler");
+  assert.equal(plan({ level: 3 }).what, "sharpen");
+  assert.equal(plan({ level: 4 }).what, "none");
+  // Line art has one upscaler: Balanced runs the same chain as Maximum.
+  assert.equal(plan({ anime: true, level: 1 }).what, "full");
+  // 4K has nothing to upscale; its first two levels are the build's whole 4K chain.
+  assert.equal(plan({ width: 3840, height: 2160, level: 1 }).what, "full");
+  assert.equal(plan({ width: 3840, height: 2160, level: 2 }).what, "sharpen");
+  assert.equal(plan({ anime: true, width: 3840, height: 2160, level: 2 }).what, "no-upscaler");
+  assert.equal(plan({ anime: true, look: "stylized" }).what, "anime4k");
+  assert.equal(plan({ anime: true, look: "stylized", level: 2 }).what, "anime4k-fast");
+  assert.equal(plan({ width: 7680, height: 4320 }).what, "none");
+  assert.equal(plan({ dirs: {} }).what, "none");
+});
+
+test("a step down always changes the picture: levels that run the same are skipped", () => {
+  assert.equal(plan({ level: 0 }).stepDown, 1);
+  assert.equal(plan({ level: 3 }).stepDown, 1);
+  assert.equal(plan({ level: 4 }).stepDown, 0);
+  // Line art at Maximum and Balanced is one chain: one step has to reach level 2.
+  assert.equal(plan({ anime: true, level: 0 }).stepDown, 2);
+  assert.equal(plan({ anime: true, level: 1 }).stepDown, 1);
+  assert.equal(plan({ width: 3840, height: 2160, level: 0 }).stepDown, 2);
+  // Film at 4K: levels 2 and 3 are both the sharpen alone.
+  assert.equal(plan({ width: 3840, height: 2160, level: 2 }).stepDown, 2);
+  assert.equal(plan({ anime: true, look: "stylized", level: 0 }).stepDown, 2);
+  assert.equal(plan({ anime: true, look: "stylized", level: 2 }).stepDown, 2);
+  // Without the sharpen, level 3 runs nothing: level 2 steps straight to it, and there it ends.
+  assert.equal(plan({ level: 2, sharpen: false }).stepDown, 1);
+  assert.equal(plan({ level: 3, sharpen: false }).stepDown, 0);
+  assert.equal(plan({ width: 7680, height: 4320 }).stepDown, 0);
+});
+
+test("Smart picture rests where another part of Harbor owns the picture", () => {
+  const settings = { mpvQuality: "balanced", playerExternalMpv: false, playerRtxVsr: false };
+  assert.equal(smartRestReason(settings, true), null);
+  assert.equal(smartRestReason({ ...settings, mpvQuality: "performance" }, true), "profile");
+  assert.equal(smartRestReason({ ...settings, playerExternalMpv: true }, true), "external-player");
+  // RTX Video Super Resolution enlarges the frame before the shaders see it; the build stands back too.
+  assert.equal(smartRestReason({ ...settings, playerRtxVsr: true }, true), "rtx-vsr");
+  assert.equal(smartRestReason({ ...settings, playerRtxVsr: true }, false), null);
 });
 
 test("strength is the level Smart starts at and steps down from", () => {
@@ -328,10 +393,27 @@ function guardRun(lost: number[], fps = 24) {
   return { actions, state };
 }
 
-test("a chain that keeps up is left alone after one window", () => {
-  const { actions } = guardRun([0, 0, 0, 0, 0]);
-  assert.deepEqual(actions, ["continue", "continue", "continue", "continue", "done"]);
-  assert.equal(guardRun([0, 1, 1, 1, 1]).actions.at(-1), "done", "one in 24 is under the limit");
+test("a chain that keeps up gets a rest, then is looked at again", () => {
+  const { actions, state } = guardRun([0, 0, 0, 0, 0]);
+  assert.deepEqual(actions, ["continue", "continue", "continue", "continue", "rest"]);
+  assert.deepEqual(state, SMART_GUARD_START);
+  assert.equal(guardRun([0, 1, 1, 1, 1]).actions.at(-1), "rest", "one in 24 is under the limit");
+  assert.ok(SMART_GUARD.restMs >= 10000, "a clean chain is not asked every two seconds for ever");
+});
+
+test("frames the decoder lost are not the chain's", () => {
+  let state = SMART_GUARD_START;
+  let action = "";
+  const feed = (i: number, decoderDrops: number) => {
+    const step = smartGuardStep(state, { at: i * 2, pos: i * 2, drops: i * 20, decoderDrops }, 24);
+    state = step.state;
+    action = step.action;
+  };
+  for (let i = 0; i <= 3; i++) feed(i, 0);
+  feed(4, 9);
+  assert.equal(action, "continue");
+  assert.equal(state.samples.length, 1, "the window starts again");
+  assert.equal(state.slowWindows, 0);
 });
 
 test("only two slow windows in a row step the chain down", () => {
@@ -345,7 +427,7 @@ test("only two slow windows in a row step the chain down", () => {
   // The first run of a chain: mpv compiles it, then plays clean.
   const compile = guardRun([0, 12, 12, 0, 0, 0, 0, 0, 0]);
   assert.equal(compile.actions.includes("step-down"), false);
-  assert.equal(compile.actions.at(-1), "done");
+  assert.equal(compile.actions.at(-1), "rest");
 });
 
 test("a seek, a pause, a new file and an unreadable sample break the window", () => {

@@ -26,17 +26,17 @@ function useSummary(plan: SmartPlan | null): string {
   if (plan.tier === "8K") return t("8K video: nothing to add");
   if (plan.missing.length > 0) return t("Shader files are missing. Open Settings, Shaders.");
   const what = plan.content === "anime" ? t("Anime") : t("Film or series");
-  const how =
-    plan.level === 0
-      ? t("Full chain")
-      : plan.level === 1
-        ? t("Lighter upscaler")
-        : plan.level === 2
-          ? t("No upscaler")
-          : plan.level === 3
-            ? t("Sharpen only")
-            : t("Off");
-  return [what, SIZE[plan.tier], how].join(" · ");
+  // Named from the chain: two strengths can run the same one.
+  const runs: Record<SmartPlan["what"], string> = {
+    full: t("Full chain"),
+    lighter: t("Lighter upscaler"),
+    "no-upscaler": t("No upscaler"),
+    sharpen: t("Sharpen only"),
+    anime4k: t("Anime4K"),
+    "anime4k-fast": t("Anime4K, fast"),
+    none: t("Off"),
+  };
+  return [what, SIZE[plan.tier], runs[plan.what]].join(" · ");
 }
 
 /**

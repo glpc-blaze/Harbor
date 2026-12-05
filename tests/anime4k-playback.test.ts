@@ -48,8 +48,29 @@ function fixture() {
   const mpv: Record<string, string> = {};
   const writes: Array<Record<string, string>> = [];
   const status: Array<unknown> = [];
-  const refs: Array<{ current: unknown }> = [];
-  let refIndex = 0;
+  const platform = { windows: false };
+  let reads = 0;
+  // The real module that gives mpv's values back, talking to the fake mpv.
+  const props = {} as typeof import("../src/lib/player/smart-picture-props");
+  new Function(
+    "require",
+    "exports",
+    ts.transpileModule(
+      readFileSync(new URL("../src/lib/player/smart-picture-props.ts", import.meta.url), "utf8"),
+      { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
+    ).outputText,
+  )(
+    (id: string) =>
+      id === "@tauri-apps/api/core"
+        ? {
+            invoke: async (_command: string, args: { name: string; value: string }) => {
+              writes.push({ [args.name]: args.value });
+              mpv[args.name] = args.value;
+            },
+          }
+        : { readMpvProp: async (name: string) => (reads++, mpv[name] ?? null) },
+    props,
+  );
   const update = (patch: Partial<Settings>) => Object.assign(settings, patch);
   const bridgeRef = {
     current: {
@@ -59,11 +80,14 @@ function fixture() {
         Object.assign(mpv, props);
       },
       readProp: async (name: string) => mpv[name] ?? null,
+    } as {
+      setAnime4kShaders: (paths: string[]) => void;
+      setShaderProps: (props: Record<string, string>) => void;
+      readProp?: (name: string) => Promise<string | null>;
     },
   };
   const mocks: Record<string, unknown> = {
     react: {
-      useRef: (initial: unknown) => (refs[refIndex++] ??= { current: initial }),
       useEffect: (fn: () => void, deps: unknown[]) => {
         const index = effectIndex++;
         const previous = effectDeps[index];
@@ -76,6 +100,8 @@ function fixture() {
     "@/lib/player/anime4k-modes": modes,
     "@/lib/player/anime-src": anime,
     "@/lib/player/mpv-tuning": tuning,
+    "@/lib/platform": { isWindowsDesktop: () => platform.windows },
+    "@/lib/player/smart-picture-props": props,
     "@/lib/player/shader-chain": general,
     "@/lib/player/smart-picture": smart,
     "@/lib/player/smart-picture-status": {
@@ -114,9 +140,11 @@ function fixture() {
     writes,
     status,
     bridgeRef,
+    platform,
+    props,
+    reads: () => reads,
     render(ready = true, width = 1920, sourceWidth = 1280, sourceHeight = 0, firstFrame = false) {
       effectIndex = 0;
-      refIndex = 0;
       const result = api.useAnime4k(
         bridgeRef as never,
         source.url,
@@ -392,11 +420,9 @@ const names = (paths: string[]) => paths.map((p) => p.slice(p.lastIndexOf("/") +
 
 test("with Smart picture off the hook reads nothing from mpv and reports no plan", async () => {
   const h = fixture();
-  let reads = 0;
-  h.bridgeRef.current.readProp = async () => (reads++, null);
   h.render(true, 1920, 1280, 720, true);
   await h.settle();
-  assert.equal(reads, 0);
+  assert.equal(h.reads(), 0);
   assert.deepEqual(h.writes, [{}]);
   assert.equal(h.status.at(-1), null);
 });
@@ -580,18 +606,62 @@ test("the first frame of a file hands the chain over again, only under Smart pic
   assert.equal(manual.calls.length, 1);
 });
 
-test("a new mpv is asked for its values again", async () => {
+test("the player closes and opens again on the same mpv: its own values are still the ones given back", async () => {
   const h = smartFixture();
+  const before = { ...h.mpv };
   h.render(true, 1920, 1920, 1080);
   await h.settle();
+  // The view goes (the guard hook asks for this); on Windows mpv stays.
+  await h.props.resetSmartPictureProps();
+  assert.deepEqual(h.mpv, before);
+
   h.render(false, 1920, 1920, 1080);
-  Object.assign(h.mpv, { scale: "bilinear" });
   h.render(true, 1920, 1920, 1080);
   await h.settle();
+  assert.equal(h.mpv.scale, "spline64");
   h.settings.playerAnime4kOverride = "off";
   h.render(true, 1920, 1920, 1080);
   await h.settle();
-  assert.equal(h.mpv.scale, "bilinear");
+  assert.deepEqual(h.mpv, before, "not Smart's values of the first view");
+});
+
+test("Smart picture switched off while a video plays gives the picture back without a new mpv", async () => {
+  const h = smartFixture();
+  const before = { ...h.mpv };
+  h.render(true, 1920, 1920, 1080);
+  await h.settle();
+  h.settings.playerSmartPicture = false;
+  h.render(true, 1920, 1920, 1080);
+  await h.settle();
+  assert.deepEqual(h.calls.at(-1), []);
+  assert.deepEqual(h.mpv, before);
+  assert.equal(h.status.at(-1), null);
+});
+
+test("RTX upscaling and an external player rest Smart picture", async () => {
+  const h = smartFixture();
+  h.settings.playerRtxVsr = true;
+  assert.equal(h.api.smartPictureOn(h.settings), true, "RTX video is a Windows feature");
+  h.platform.windows = true;
+  assert.equal(h.api.smartPictureOn(h.settings), false);
+  h.render(true, 1920, 1920, 1080);
+  await h.settle();
+  assert.deepEqual(h.calls.at(-1), []);
+  assert.equal(h.mpv.scale, "lanczos");
+  assert.equal(h.status.at(-1), null);
+
+  h.settings.playerRtxVsr = false;
+  h.settings.playerExternalMpv = true;
+  assert.equal(h.api.smartPictureOn(h.settings), false);
+});
+
+test("a player that is not an mpv of this window is never asked or written", async () => {
+  const h = smartFixture();
+  delete h.bridgeRef.current.readProp;
+  h.render(true, 1920, 1920, 1080);
+  await h.settle();
+  assert.equal(h.reads(), 0);
+  assert.equal(h.mpv.scale, "lanczos");
 });
 
 test("the start of mpv gets no Smart chain: the size is not known yet", () => {

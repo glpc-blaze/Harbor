@@ -127,7 +127,7 @@ Anime4K (GLSL shaders)
 --------------------------------------------------------------------------------
 mpv-anime-build  (Smart picture)
 --------------------------------------------------------------------------------
-  Version:   5.6
+  Version:   5.6 (commit dfaf7df1305a)
   License:   MIT License
   Source:    https://github.com/Chinna95P/mpv-anime-build
   Note:      Smart picture picks its shaders by this build's table. Its tuned

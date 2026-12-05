@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
+import { isWindowsDesktop } from "@/lib/platform";
 import { ensureSmartPacks } from "@/lib/player/smart-packs";
+import { smartRestReason, type SmartRest } from "@/lib/player/smart-picture";
 import { useSettings, type Settings } from "@/lib/settings";
 import { ROW_ACTION, SettingGroup, SettingRow } from "../kit";
 import { ChoiceBlock, Tag } from "../player-panel/choice";
@@ -12,8 +14,13 @@ export function SmartPictureSection() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const on = settings.playerSmartPicture;
-  const resting = on && settings.mpvQuality === "performance";
-  const steps = Object.values(settings.playerSmartStepDown ?? {}).filter((n) => n > 0).length;
+  const resting = on ? smartRestReason(settings, isWindowsDesktop()) : null;
+  const rests: Record<SmartRest, string> = {
+    profile: t("Resting: the mpv profile is set to Smooth on weak PCs."),
+    "external-player": t("Resting: videos open in an external player."),
+    "rtx-vsr": t("Resting: RTX Video Super Resolution is on and upscales the video itself."),
+  };
+  const stepped = Object.values(settings.playerSmartStepDown ?? {}).some((n) => n > 0);
   const looks: Array<{ id: Settings["playerSmartLook"]; label: string; sub: string }> = [
     {
       id: "faithful",
@@ -81,13 +88,7 @@ export function SmartPictureSection() {
           sub={t(
             "Downloads the shader files it needs once. Your own Anime4K and shader choices rest while this is on.",
           )}
-          note={
-            busy
-              ? t("Downloading the shader files...")
-              : resting
-                ? t("Resting: the mpv profile is set to Smooth on weak PCs.")
-                : undefined
-          }
+          note={busy ? t("Downloading the shader files...") : resting ? rests[resting] : undefined}
           warn={error ?? undefined}
           value={on || busy}
           onChange={(v) => void toggle(v)}
@@ -123,10 +124,9 @@ export function SmartPictureSection() {
             <SettingRow
               label={t("Automatic step-down")}
               desc={
-                steps > 0
+                stepped
                   ? t(
-                      "Playback stuttered, so Smart picture runs lighter for {n} kinds of video on this computer.",
-                      { n: steps },
+                      "Playback stuttered before, so Smart picture now runs lighter for that kind of video on this computer.",
                     )
                   : t(
                       "If a video stutters, Smart picture runs lighter for that kind of video and remembers it.",
@@ -136,7 +136,7 @@ export function SmartPictureSection() {
               <button
                 type="button"
                 className={ROW_ACTION}
-                disabled={steps === 0}
+                disabled={!stepped}
                 onClick={() => update({ playerSmartStepDown: {} })}
               >
                 {t("Reset")}
