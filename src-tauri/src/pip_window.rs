@@ -114,11 +114,14 @@ async fn retarget_render(app: &AppHandle, label: &str) -> Result<(), String> {
             .ns_window()
             .map_err(|e| format!("ns_window: {e:?}"))? as i64;
         let edr = crate::mpv::mac_edr_active();
+        let prefer_legacy = crate::mpv::mac_prefer_legacy();
         let (tx, rx) = std::sync::mpsc::sync_channel::<Result<(), String>>(1);
         let _ = app.run_on_main_thread(move || {
             let res = match std::ptr::NonNull::new(ctx_addr as *mut libmpv2_sys::mpv_handle) {
                 // install replaces any stale embed itself, so the old host is released here.
-                Some(p) => crate::mpv_render_mac::install(p, ns_window_ptr, edr),
+                Some(p) => {
+                    crate::mpv_render_mac::install(p, ns_window_ptr, edr, prefer_legacy).map(|_| ())
+                }
                 None => Err("null mpv ctx".into()),
             };
             let _ = tx.send(res);
