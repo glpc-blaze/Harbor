@@ -3905,6 +3905,7 @@ const uiFallback: Record<string, string> = {
   "Resting: RTX Video Super Resolution is on and upscales the video itself.":
     "Resting: RTX Video Super Resolution is on and upscales the video itself.",
   "Anime4K, fast": "Anime4K, fast",
+  Upscaler: "Upscaler",
   "Anime look": "Anime look",
   Strength: "Strength",
   "Automatic step-down": "Automatic step-down",

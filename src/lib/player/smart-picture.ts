@@ -53,6 +53,26 @@ export type SmartPlan = {
   stepDown: number;
 };
 
+const fileOf = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
+/** The chain's files by name, without folder and ending, for the stats box. */
+export function smartShaderNames(plan: SmartPlan): string[] {
+  return plan.chain.map((path) => fileOf(path).replace(/\.(glsl|hook)$/, ""));
+}
+
+/** The upscaler that runs, by the name people know it; null when none does. */
+export function smartUpscalerName(plan: SmartPlan): string | null {
+  if (plan.anime4k) return "Anime4K";
+  for (const path of plan.chain) {
+    const file = fileOf(path);
+    const fsrcnnx = /^FSRCNNX_x2_(\d+)-[\d-]+(_LineArt)?\./.exec(file);
+    if (fsrcnnx) return `FSRCNNX ${fsrcnnx[1]}${fsrcnnx[2] ? " LineArt" : ""}`;
+    const nnedi3 = /^nnedi3-nns(\d+)-/.exec(file);
+    if (nnedi3) return `NNEDI3 ${nnedi3[1]}`;
+  }
+  return null;
+}
+
 /** Every file Smart can name, by the pack that downloads it. */
 export const SMART_PACKS: Record<string, string[]> = {
   fsrcnnx: ["FSRCNNX_x2_16-0-4-1.glsl", "FSRCNNX_x2_8-0-4-1.glsl"],

@@ -20,7 +20,7 @@ export function useSmartPictureRunning(): boolean {
 }
 
 /** One line on what Smart picture picked, in the viewer's words. */
-function useSummary(plan: SmartPlan | null): string {
+export function useSmartPictureSummary(plan: SmartPlan | null): string {
   const t = useT();
   if (!plan || plan.tier === null) return t("Waiting for the video's size");
   if (plan.tier === "8K") return t("8K video: nothing to add");
@@ -51,7 +51,7 @@ export function SmartPictureMenu({
   onMode: (m: Anime4kChoice) => void;
 }) {
   const t = useT();
-  const summary = useSummary(useSmartPictureStatus());
+  const summary = useSmartPictureSummary(useSmartPictureStatus());
   const options: Array<{ id: Anime4kChoice; label: string }> = [
     { id: "auto", label: t("Auto") },
     { id: "off", label: t("Off") },
