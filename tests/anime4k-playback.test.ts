@@ -438,7 +438,7 @@ test("Smart picture waits for the video's size, then hands over its chain once",
   await h.settle();
   assert.equal(h.calls.length, 2);
   assert.deepEqual(names(h.calls[1]), [
-    "FSRCNNX_x2_8-0-4-1_LineArt.glsl",
+    "FSRCNNX_x2_16-0-4-1.glsl",
     "KrigBilateral.glsl",
     "SSimSuperRes.glsl",
     "SSimDownscaler.glsl",

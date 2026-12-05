@@ -56,10 +56,15 @@ function stats(over: Partial<SmartPlanInput> | null): Record<string, string> {
 test("the stats box says what Smart picture picked, its upscaler and every shader file", () => {
   const anime = stats({});
   assert.equal(anime["Smart picture"], "Anime · 1080p · Full chain");
-  assert.equal(anime["Upscaler"], "FSRCNNX 8 LineArt");
-  assert.match(anime["Shaders"], /^FSRCNNX_x2_8-0-4-1_LineArt, /);
+  assert.equal(anime["Upscaler"], "FSRCNNX 16");
+  assert.match(anime["Shaders"], /^FSRCNNX_x2_16-0-4-1, /);
   assert.ok(!anime["Shaders"].includes("C:/"), "names, not paths");
   assert.ok(!anime["Shaders"].includes(".glsl"));
+
+  const lighter = stats({ level: 1 });
+  assert.equal(lighter["Smart picture"], "Anime · 1080p · Lighter upscaler");
+  assert.equal(lighter["Upscaler"], "FSRCNNX 8 LineArt");
+  assert.match(lighter["Shaders"], /^FSRCNNX_x2_8-0-4-1_LineArt, /);
 
   const film = stats({ anime: false, width: 854, height: 480, level: 1 });
   assert.equal(film["Smart picture"], "Film or series · SD · Lighter upscaler");

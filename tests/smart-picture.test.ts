@@ -102,7 +102,7 @@ test("live action gets the build's chain for each tier", () => {
   ]);
 });
 
-test("faithful anime gets the build's chain for each tier", () => {
+test("faithful anime gets the build's chain for each tier, with the sharper upscaler on top", () => {
   assert.deepEqual(names(plan({ anime: true, width: 720, height: 480 }).chain), [
     FSRCNNX_16,
     KRIG,
@@ -113,7 +113,7 @@ test("faithful anime gets the build's chain for each tier", () => {
     "Anime-Line-Thinner-SD.glsl",
   ]);
   assert.deepEqual(names(plan({ anime: true, width: 1280, height: 720 }).chain), [
-    LINE_ART,
+    FSRCNNX_16,
     KRIG,
     SSIM_SR,
     SSIM_DS,
@@ -122,7 +122,7 @@ test("faithful anime gets the build's chain for each tier", () => {
     "Anime-Line-Thinner-HD.glsl",
   ]);
   const fhd = [
-    LINE_ART,
+    FSRCNNX_16,
     KRIG,
     SSIM_SR,
     SSIM_DS,
@@ -192,7 +192,15 @@ test("each level down is lighter, in the order of the build's fallback profiles"
     SSIM_DS,
     "adaptive-sharpen-modern-1080p.glsl",
   ]);
-  assert.deepEqual(names(plan({ anime: true, level: 1 }).chain)[0], LINE_ART);
+  // The build's own pick for anime from 720p to 1440p is the notch below the top.
+  for (const [width, height] of [
+    [1280, 720],
+    [1920, 1080],
+    [2560, 1440],
+  ]) {
+    assert.equal(names(plan({ anime: true, width, height, level: 1 }).chain)[0], LINE_ART);
+    assert.equal(names(plan({ anime: true, width, height }).chain)[0], FSRCNNX_16);
+  }
   assert.deepEqual(names(plan({ level: 2 }).chain), [KRIG, "adaptive-sharpen-modern-1080p.glsl"]);
   assert.deepEqual(names(plan({ anime: true, level: 2 }).chain), [
     KRIG,
@@ -230,7 +238,7 @@ test("a level never adds a pass the level above it did not have", () => {
 
 test("sharpen and the line thinner can be left out", () => {
   const p = names(plan({ anime: true, sharpen: false, lineThinner: false }).chain);
-  assert.deepEqual(p, [LINE_ART, KRIG, SSIM_SR, SSIM_DS, SOFT_S]);
+  assert.deepEqual(p, [FSRCNNX_16, KRIG, SSIM_SR, SSIM_DS, SOFT_S]);
   // Nothing to run is nothing to set either: mpv keeps its own values.
   const bare = plan({ level: 3, sharpen: false });
   assert.deepEqual(bare.chain, []);
@@ -276,8 +284,8 @@ test("the plan names what runs from the chain, not from the level's number", () 
   assert.equal(plan({ level: 2 }).what, "no-upscaler");
   assert.equal(plan({ level: 3 }).what, "sharpen");
   assert.equal(plan({ level: 4 }).what, "none");
-  // Line art has one upscaler: Balanced runs the same chain as Maximum.
-  assert.equal(plan({ anime: true, level: 1 }).what, "full");
+  assert.equal(plan({ anime: true }).what, "full");
+  assert.equal(plan({ anime: true, level: 1 }).what, "lighter");
   // 4K has nothing to upscale; its first two levels are the build's whole 4K chain.
   assert.equal(plan({ width: 3840, height: 2160, level: 1 }).what, "full");
   assert.equal(plan({ width: 3840, height: 2160, level: 2 }).what, "sharpen");
@@ -292,9 +300,9 @@ test("a step down always changes the picture: levels that run the same are skipp
   assert.equal(plan({ level: 0 }).stepDown, 1);
   assert.equal(plan({ level: 3 }).stepDown, 1);
   assert.equal(plan({ level: 4 }).stepDown, 0);
-  // Line art at Maximum and Balanced is one chain: one step has to reach level 2.
-  assert.equal(plan({ anime: true, level: 0 }).stepDown, 2);
+  assert.equal(plan({ anime: true, level: 0 }).stepDown, 1);
   assert.equal(plan({ anime: true, level: 1 }).stepDown, 1);
+  // 4K has no upscaler: Maximum and Balanced are one chain, one step has to reach level 2.
   assert.equal(plan({ width: 3840, height: 2160, level: 0 }).stepDown, 2);
   // Film at 4K: levels 2 and 3 are both the sharpen alone.
   assert.equal(plan({ width: 3840, height: 2160, level: 2 }).stepDown, 2);

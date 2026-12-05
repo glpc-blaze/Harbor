@@ -178,11 +178,12 @@ const NNEDI3_32: Ref = ["nnedi3", "nnedi3-nns32-win8x4.hook"];
 /**
  * The upscaler of the full chain and the one a notch lighter. 4K has none.
  * The build gives anime SD a retuned FSRCNNX 16 whose file carries no license
- * text, so igv's original stands in for it.
+ * text, so igv's original stands in for it. Above SD its pick for anime is the
+ * line art FSRCNNX 8; that is the lighter one here, under igv's FSRCNNX 16.
  */
 function upscalers(anime: boolean, tier: Exclude<SmartTier, "8K">): [Ref, Ref] | null {
   if (tier === "4K") return null;
-  if (anime) return tier === "SD" ? [FSRCNNX_16, FSRCNNX_8] : [LINE_ART, LINE_ART];
+  if (anime) return [FSRCNNX_16, tier === "SD" ? FSRCNNX_8 : LINE_ART];
   if (tier === "SD") return [NNEDI3_256, NNEDI3_64];
   if (tier === "HD") return [NNEDI3_64, NNEDI3_32];
   return [FSRCNNX_16, FSRCNNX_8];
