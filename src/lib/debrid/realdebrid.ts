@@ -97,7 +97,7 @@ export function createRealDebrid(apiKey: string): DebridStore {
     signal: AbortSignal,
     hint?: EpisodeHint,
     fileName?: string,
-    _selection?: SelectionContext,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
     const hash = hashFromMagnet(magnet);
     const fullMagnet = magnetFromHash(magnet);
@@ -117,7 +117,10 @@ export function createRealDebrid(apiKey: string): DebridStore {
     const ensureIdx = (
       files: RdFile[],
     ): { ok: true; idx: number | undefined } | { ok: false; code: string } => {
-      if (!idxChecked && isSeriesHint(hint)) {
+      const usesEpisodePick =
+        isSeriesHint(hint) ||
+        (selection != null && (selection.scope !== "title" || selection.mediaKind === "series"));
+      if (!idxChecked && usesEpisodePick) {
         const pick = pickEpisodeFile(
           files,
           fileIdx,
@@ -128,6 +131,7 @@ export function createRealDebrid(apiKey: string): DebridStore {
             isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
           },
           fileName,
+          selection,
         );
         if (!pick.ok) return pick;
         effIdx = files.indexOf(pick.file);
@@ -207,7 +211,8 @@ export function createRealDebrid(apiKey: string): DebridStore {
     const link = links[linkIdx];
 
     const u = await postForm<RdUnrestrict>("/unrestrict/link", { link }, signal);
-    if (!u.ok) return u;
+    if (!u.ok) return { ok: false, code: "link-failure", status: u.status, raw: u.raw };
+    if (!u.data?.download) return { ok: false, code: "link-failure", status: 0, raw: u.data };
     return {
       ok: true,
       data: {

@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pickEpisodeFile } from "../src/lib/streams/episode-file.ts";
-import { playError, translatePickerError } from "../src/views/play-picker/picker-utils.ts";
+import { pickEpisodeFile, type EpisodeHint } from "../src/lib/streams/episode-file.ts";
+import type { SelectionContext } from "../src/lib/streams/selection.ts";
+import {
+  playError,
+  translatePickerError,
+  isDebridFailure,
+} from "../src/views/play-picker/picker-utils.ts";
 
 type File = { name: string; size: number };
 
@@ -18,6 +23,27 @@ const pick = (files: File[], fileIdx: number | undefined, season?: number, episo
     season == null ? undefined : { season, episode: episode ?? null },
     fields,
   );
+
+const pickWithSelection = (
+  files: File[],
+  fileIdx: number | undefined,
+  hint: EpisodeHint | undefined,
+  selection: SelectionContext,
+) => pickEpisodeFile(files, fileIdx, hint, fields, undefined, selection);
+
+const movieFile = (name?: string): SelectionContext => ({
+  mediaKind: "movie",
+  scope: "file",
+  provenance: "manual",
+  ...(name ? { file: { infoHash: "hash", name } } : {}),
+});
+
+const seriesEpisode = (season?: number, episode?: number): SelectionContext => ({
+  mediaKind: "series",
+  scope: "episode",
+  provenance: "pack",
+  ...(season != null && episode != null ? { expected: { season, episode } } : {}),
+});
 
 const pack: File[] = [
   { name: "Show - 01.mkv", size: 1000 },
@@ -113,4 +139,117 @@ test("a file that cannot be mapped shows its own message instead of the raw code
     translatePickerError((key) => key, error),
     "Your debrid couldn't serve the selected file from this source. Pick another source.",
   );
+});
+
+const collection: File[] = [
+  { name: "Movie.Part1.mkv", size: 1000 },
+  { name: "Movie.Part2.mkv", size: 2000 },
+];
+
+test("file scope resolves the exact declared file", () => {
+  assert.deepEqual(pickWithSelection(collection, 0, undefined, movieFile("Movie.Part2.mkv")), {
+    ok: true,
+    file: collection[1],
+  });
+});
+
+test("file scope refuses an ambiguous declared name", () => {
+  const files = [
+    { name: "Season 01/Episode 05.mkv", size: 1 },
+    { name: "Season 02/Episode 05.mkv", size: 1 },
+  ];
+  assert.deepEqual(pickWithSelection(files, 0, undefined, movieFile("Episode 05.mkv")), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
+});
+
+test("file scope refuses a declared name that matches no listed file", () => {
+  assert.deepEqual(pickWithSelection(collection, 0, undefined, movieFile("Movie.Part3.mkv")), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
+});
+
+test("file scope accepts an in-range index with no declared name", () => {
+  assert.deepEqual(pickWithSelection(collection, 1, undefined, movieFile()), {
+    ok: true,
+    file: collection[1],
+  });
+});
+
+test("file scope refuses an out-of-range index instead of falling back", () => {
+  assert.deepEqual(pickWithSelection(collection, 9, undefined, movieFile()), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
+});
+
+test("file scope refuses an index that addresses a non-video file", () => {
+  const files = [
+    { name: "Movie.srt", size: 1 },
+    { name: "Movie.mkv", size: 5000 },
+  ];
+  assert.deepEqual(pickWithSelection(files, 0, undefined, movieFile()), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
+});
+
+test("episode scope refuses an addon index naming another episode with no alternate", () => {
+  const files = [
+    { name: "Show.S01E05.mkv", size: 1 },
+    { name: "Show.S01E06.mkv", size: 1 },
+  ];
+  assert.deepEqual(pickWithSelection(files, 0, undefined, seriesEpisode(2, 5)), {
+    ok: false,
+    code: "episode-unconfirmed",
+  });
+});
+
+test("episode scope uses the expected coordinates from the selection when no hint is passed", () => {
+  const files = [
+    { name: "Show.Episode.Five.mkv", size: 9 },
+    { name: "sample.txt", size: 1 },
+  ];
+  assert.deepEqual(pickWithSelection(files, undefined, undefined, seriesEpisode(2, 5)), {
+    ok: true,
+    file: files[0],
+  });
+});
+
+test("series scope with no episode coordinates is unconfirmed instead of largest", () => {
+  assert.deepEqual(pickWithSelection(collection, undefined, undefined, seriesEpisode()), {
+    ok: false,
+    code: "episode-unconfirmed",
+  });
+});
+
+test("title scope still picks the largest video", () => {
+  const title: SelectionContext = { mediaKind: "movie", scope: "title", provenance: "fallback" };
+  assert.deepEqual(pickWithSelection(collection, undefined, undefined, title), {
+    ok: true,
+    file: collection[1],
+  });
+});
+
+test("provider and link failures retry like debrid failures", () => {
+  assert.equal(isDebridFailure("provider-failure"), true);
+  assert.equal(isDebridFailure("link-failure"), true);
+  assert.equal(isDebridFailure("provider-failure", [{ slug: "tb", code: "not-cached" }]), true);
+  assert.equal(
+    translatePickerError((key) => key, playError("link-failure")),
+    "Your debrid couldn't produce a playable link for this file. Pick a different source or try again.",
+  );
+  assert.equal(
+    translatePickerError((key) => key, playError("provider-failure")),
+    "Your debrid had a problem with this torrent. Pick a different source or try again.",
+  );
+});
+
+test("selection failures never trigger a same-source debrid retry", () => {
+  assert.equal(isDebridFailure("exact-file-unavailable"), false);
+  assert.equal(isDebridFailure("episode-unconfirmed"), false);
+  assert.equal(isDebridFailure("exact-file-unavailable", [{ slug: "tb", code: "timeout" }]), false);
+  assert.equal(isDebridFailure("episode-unconfirmed", [{ slug: "tb", code: "timeout" }]), false);
 });

@@ -201,6 +201,7 @@ export function createTorbox(apiKey: string): DebridStore {
     hash: string,
     signal: AbortSignal,
     bailOnMissing: boolean,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
     let info: TbTorrent | null = null;
     for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
@@ -232,7 +233,7 @@ export function createTorbox(apiKey: string): DebridStore {
       };
     }
 
-    const pick = pickTbFile(info.files ?? [], fileIdx, hint, fileName);
+    const pick = pickTbFile(info.files ?? [], fileIdx, hint, fileName, selection);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
     const file = pick.file;
 
@@ -240,9 +241,13 @@ export function createTorbox(apiKey: string): DebridStore {
       `/torrents/requestdl?token=${encodeURIComponent(apiKey)}&torrent_id=${id}&file_id=${file.id}&zip_link=false`,
       signal,
     );
-    if (!dl.ok) return dl;
+    if (!dl.ok) {
+      return { ok: false, code: "link-failure", status: dl.status, raw: dl.raw };
+    }
     const url = dl.data.data;
-    if (!url || typeof url !== "string") return { ok: false, code: "no-link", status: 0 };
+    if (!url || typeof url !== "string") {
+      return { ok: false, code: "link-failure", status: 0, raw: dl.data };
+    }
     return {
       ok: true,
       data: {
@@ -259,14 +264,23 @@ export function createTorbox(apiKey: string): DebridStore {
     signal: AbortSignal,
     hint?: EpisodeHint,
     fileName?: string,
-    _selection?: SelectionContext,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
     const fullMagnet = magnetFromHash(magnet);
     const hash = hashFromMagnet(magnet);
 
     const known = knownIds.get(hash);
     if (known != null) {
-      const reused = await finishResolve(known, fileIdx, hint, fileName, hash, signal, true);
+      const reused = await finishResolve(
+        known,
+        fileIdx,
+        hint,
+        fileName,
+        hash,
+        signal,
+        true,
+        selection,
+      );
       if (reused.ok || reused.code !== "missing") return reused;
       knownIds.delete(hash);
     }
@@ -287,6 +301,7 @@ export function createTorbox(apiKey: string): DebridStore {
           hash,
           signal,
           true,
+          selection,
         );
         if (reused.ok || reused.code !== "missing") return reused;
         knownIds.delete(hash);
@@ -304,7 +319,7 @@ export function createTorbox(apiKey: string): DebridStore {
     knownIds.set(hash, id);
     rawListCache = null;
 
-    return finishResolve(id, fileIdx, hint, fileName, hash, signal, false);
+    return finishResolve(id, fileIdx, hint, fileName, hash, signal, false, selection);
   }
 
   async function listLibrary(signal: AbortSignal): Promise<DebridResult<LibraryEntry[]>> {
@@ -414,6 +429,7 @@ function pickTbFile(
   fileIdx: number | undefined,
   hint?: EpisodeHint,
   fileName?: string,
+  selection?: SelectionContext,
 ): EpisodeFilePick<TbFile> {
   return pickEpisodeFile(
     files,
@@ -426,6 +442,7 @@ function pickTbFile(
       path: (f) => f.name ?? f.short_name ?? "",
     },
     fileName,
+    selection,
   );
 }
 

@@ -1,4 +1,5 @@
 export type EpisodeHint = { season: number | null; episode: number | null };
+import type { SelectionContext } from "./selection";
 import { episodeSpanContains, parseEpisodeSpan, type EpisodeSpan } from "@/lib/episode-span";
 
 const VIDEO_EXT_RE = /\.(mkv|mp4|avi|mov|m4v|webm|ts|flv|wmv|m2ts|mpg|mpeg|ogv|3gp)(\?|#|$)/i;
@@ -68,7 +69,7 @@ export function matchEpisodeFileIndex(names: string[], hint: EpisodeHint | undef
 
 export type EpisodeFilePick<T> =
   | { ok: true; file: T }
-  | { ok: false; code: "no-video-file" | "episode-unconfirmed" };
+  | { ok: false; code: "no-video-file" | "episode-unconfirmed" | "exact-file-unavailable" };
 
 export type EpisodeFileFields<T> = {
   name: (file: T) => string;
@@ -95,31 +96,56 @@ export function pickEpisodeFile<T>(
   hint: EpisodeHint | undefined,
   fields: EpisodeFileFields<T>,
   fileName?: string,
+  selection?: SelectionContext,
 ): EpisodeFilePick<T> {
   if (files.length === 0) return { ok: false, code: "no-video-file" };
-  const series = isSeriesHint(hint);
+  // The caller's hint wins; the selection context is the verified fallback.
+  const effectiveHint = isSeriesHint(hint) ? hint : (selection?.expected ?? hint);
+  const declaredName = fileName || selection?.file?.name;
+  const paths = files.map(fields.path ?? fields.name);
+
+  // An exact-file request never substitutes another file: no episode match, no largest.
+  if (selection?.scope === "file") {
+    const idx = declaredName
+      ? providerFileIndex(paths, fileIdx, declaredName)
+      : fileIdx != null && fileIdx >= 0 && fileIdx < files.length
+        ? fileIdx
+        : undefined;
+    if (idx == null) return { ok: false, code: "exact-file-unavailable" };
+    const file = files[idx];
+    if (!file || !fields.isVideo(fields.name(file))) {
+      return { ok: false, code: "exact-file-unavailable" };
+    }
+    return { ok: true, file };
+  }
+
+  const series = isSeriesHint(effectiveHint);
+  // A series is matched by episode, never by movie-largest rules.
+  if (selection?.mediaKind === "series" && !series) {
+    return { ok: false, code: "episode-unconfirmed" };
+  }
   // A movie keeps the addon's index when its name gives no answer; a series is matched by episode instead.
-  const idx =
-    providerFileIndex(files.map(fields.path ?? fields.name), fileIdx, fileName) ??
-    (series ? undefined : fileIdx);
+  const idx = providerFileIndex(paths, fileIdx, declaredName) ?? (series ? undefined : fileIdx);
   const indexed = idx != null ? files[idx] : undefined;
   if (indexed) {
     const name = fields.name(indexed);
-    if (!series || (fields.isVideo(name) && matchEpisodeFileIndex([name], hint) === 0)) {
+    if (!series || (fields.isVideo(name) && matchEpisodeFileIndex([name], effectiveHint) === 0)) {
       return { ok: true, file: indexed };
     }
   }
   const videos = files.filter((f) => fields.isVideo(fields.name(f)));
   const pool = videos.length > 0 ? videos : files;
-  const mi = matchEpisodeFileIndex(pool.map(fields.name), hint);
+  const mi = matchEpisodeFileIndex(pool.map(fields.name), effectiveHint);
   if (mi >= 0) return { ok: true, file: pool[mi] };
-  if (!isSeriesHint(hint)) {
+  if (!series) {
     return { ok: true, file: pool.slice().sort((a, b) => fields.size(b) - fields.size(a))[0] };
   }
   // Absolute-numbered and single-episode releases name no season, so a lone or indexed video naming no other episode still counts.
   const plausible = (f: T) => {
     const name = fields.name(f);
-    return fields.isVideo(name) && !namesOtherEpisode(name, hint.season, hint.episode);
+    return (
+      fields.isVideo(name) && !namesOtherEpisode(name, effectiveHint.season, effectiveHint.episode)
+    );
   };
   if (indexed && plausible(indexed)) return { ok: true, file: indexed };
   if (videos.length === 1 && plausible(videos[0])) return { ok: true, file: videos[0] };
@@ -129,18 +155,21 @@ export function pickEpisodeFile<T>(
 /**
  * Addons sometimes send one file index for every episode of a season pack.
  * When the file at `chosen` is named as a different episode and another file
- * names the requested one, use that file. Otherwise keep the addon's choice.
+ * names the requested one, use that file. Otherwise keep the addon's choice,
+ * unless `failClosed` asks for `-1` when no alternate names the request.
  */
 export function correctedEpisodeFileIndex(
   names: string[],
   chosen: number,
   hint: EpisodeHint | undefined,
+  failClosed = false,
 ): number {
   if (!hint || hint.season == null || hint.episode == null) return chosen;
   const span = fileEpisodeSpan(names[chosen] ?? "");
   if (!span || episodeSpanContains(span, hint.season, hint.episode)) return chosen;
   const match = matchEpisodeFileIndex(names, hint);
-  return match >= 0 ? match : chosen;
+  if (match >= 0) return match;
+  return failClosed ? -1 : chosen;
 }
 
 function torrentPath(name: string): string {

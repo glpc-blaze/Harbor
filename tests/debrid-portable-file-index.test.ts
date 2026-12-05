@@ -173,6 +173,48 @@ test("TorBox still verifies the episode when the declared name is ambiguous", as
   assert.deepEqual(f.requested, ["1"]);
 });
 
+const fileSelection = (name: string) => ({
+  mediaKind: "movie" as const,
+  scope: "file" as const,
+  provenance: "manual" as const,
+  file: { infoHash: "fixture-hash", name },
+});
+
+test("TorBox refuses a file-scope name that matches no listed file", async () => {
+  const f = torbox([
+    { id: 11, name: "Movie.Part1.mkv", short_name: "Movie.Part1.mkv", size: 1 },
+    { id: 12, name: "Movie.Part2.mkv", short_name: "Movie.Part2.mkv", size: 1 },
+  ]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Missing.mkv"),
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
+  assert.deepEqual(f.requested, []);
+});
+
+test("TorBox plays exactly the file-scope declared file", async () => {
+  const f = torbox([
+    { id: 11, name: "Movie.Part1.mkv", short_name: "Movie.Part1.mkv", size: 1 },
+    { id: 12, name: "Movie.Part2.mkv", short_name: "Movie.Part2.mkv", size: 1 },
+  ]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(f.requested, ["12"]);
+});
+
 test("Real-Debrid unrestricts the declared movie, not the file at the addon's index", async () => {
   const f = realDebrid([
     { id: 1, path: "/Collection/Movie.Two.mkv", bytes: 5, selected: 1 },

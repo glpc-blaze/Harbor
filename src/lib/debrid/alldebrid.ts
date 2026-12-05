@@ -126,7 +126,7 @@ export function createAllDebrid(apiKey: string): DebridStore {
     signal: AbortSignal,
     hint?: EpisodeHint,
     fileName?: string,
-    _selection?: SelectionContext,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
     const fullMagnet = magnetFromHash(magnet);
     const hash = hashFromMagnet(magnet);
@@ -161,7 +161,7 @@ export function createAllDebrid(apiKey: string): DebridStore {
         continue;
       }
       if (entry.statusCode === READY_STATUS_CODE) {
-        const pick = pickAdLink(entry.links ?? [], fileIdx, hint, fileName);
+        const pick = pickAdLink(entry.links ?? [], fileIdx, hint, fileName, selection);
         if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
         chosenLink = pick.file;
         break;
@@ -186,10 +186,19 @@ export function createAllDebrid(apiKey: string): DebridStore {
       `/link/unlock?link=${encodeURIComponent(chosenLink.link)}`,
       signal,
     );
-    if (!u.ok) return u;
+    if (!u.ok) {
+      if (u.code === "aborted") return u;
+      return { ok: false, code: "link-failure", status: u.status, raw: u.raw };
+    }
     if (u.data.delayed && u.data.delayed > 0) {
       const settled = await pollDelayed(u.data.delayed, signal);
-      if (!settled.ok) return settled;
+      if (!settled.ok) {
+        if (settled.code === "aborted") return settled;
+        return { ok: false, code: "link-failure", status: settled.status, raw: settled.raw };
+      }
+      if (!settled.data?.link) {
+        return { ok: false, code: "link-failure", status: 0, raw: settled.data };
+      }
       return {
         ok: true,
         data: {
@@ -199,6 +208,7 @@ export function createAllDebrid(apiKey: string): DebridStore {
         },
       };
     }
+    if (!u.data.link) return { ok: false, code: "link-failure", status: 0, raw: u.data };
     return {
       ok: true,
       data: { url: u.data.link, filename: u.data.filename, filesize: u.data.filesize },
@@ -294,6 +304,7 @@ function pickAdLink(
   fileIdx: number | undefined,
   hint?: EpisodeHint,
   fileName?: string,
+  selection?: SelectionContext,
 ): EpisodeFilePick<AdMagnetLink> {
   return pickEpisodeFile(
     links,
@@ -305,6 +316,7 @@ function pickAdLink(
       isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
     },
     fileName,
+    selection,
   );
 }
 

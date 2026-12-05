@@ -116,7 +116,7 @@ export function createPremiumize(apiKey: string): DebridStore {
     signal: AbortSignal,
     hint?: EpisodeHint,
     fileName?: string,
-    _selection?: SelectionContext,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
     const fullMagnet = magnetFromHash(magnet);
     const direct = await postForm<PmDirectDl>("/transfer/directdl", { src: fullMagnet }, signal);
@@ -125,12 +125,12 @@ export function createPremiumize(apiKey: string): DebridStore {
     if (content.length === 0) {
       return { ok: false, code: "not-cached", status: 0, raw: { hash: hashFromMagnet(magnet) } };
     }
-    const pick = pickPmFile(content, fileIdx, hint, fileName);
+    const pick = pickPmFile(content, fileIdx, hint, fileName, selection);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
     const file = pick.file;
     const url =
       file.transcode_status === "finished" && file.stream_link ? file.stream_link : file.link;
-    if (!url) return { ok: false, code: "no-link", status: 0 };
+    if (!url) return { ok: false, code: "link-failure", status: 0, raw: file };
     return {
       ok: true,
       data: {
@@ -209,6 +209,7 @@ function pickPmFile(
   fileIdx: number | undefined,
   hint?: EpisodeHint,
   fileName?: string,
+  selection?: SelectionContext,
 ): EpisodeFilePick<PmFile> {
   return pickEpisodeFile(
     content,
@@ -220,6 +221,7 @@ function pickPmFile(
       isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
     },
     fileName,
+    selection,
   );
 }
 

@@ -450,16 +450,23 @@ const DEBRID_FAIL_CODES = new Set([
   "all-debrids-failed",
   "stub-or-error-video",
   "no-debrid-could-play",
+  "provider-failure",
+  "link-failure",
   "timeout",
   "stalled",
   "error",
   "still-downloading",
 ]);
 
+// A scope failure means this source cannot serve the requested file. Retrying
+// the same source would only fail again, so it must not look like a debrid outage.
+const SELECTION_FAIL_CODES = new Set(["exact-file-unavailable", "episode-unconfirmed"]);
+
 export function isDebridFailure(
   code: string,
   tried?: Array<{ slug: string; code: string }>,
 ): boolean {
+  if (SELECTION_FAIL_CODES.has(code)) return false;
   if (DEBRID_FAIL_CODES.has(code)) return true;
   if (tried && tried.length > 0) {
     return tried.every((t) => t.slug !== "direct" && DEBRID_FAIL_CODES.has(t.code));
@@ -508,6 +515,8 @@ export type PlayErrorCode =
   | "stub-or-error-video"
   | "all-debrids-failed"
   | "no-debrid-could-play"
+  | "provider-failure"
+  | "link-failure"
   | "no-debrid-configured"
   | "remote-server-unreachable-strict"
   | "remote-server-unreachable"
@@ -546,6 +555,8 @@ const KNOWN_PLAY_ERROR_CODES: Record<string, true> = {
   "stub-or-error-video": true,
   "all-debrids-failed": true,
   "no-debrid-could-play": true,
+  "provider-failure": true,
+  "link-failure": true,
   "no-debrid-configured": true,
   "remote-server-unreachable-strict": true,
   "remote-server-unreachable": true,
@@ -616,6 +627,14 @@ export function translatePickerError(t: Translate, error: PickerError): string {
       return t("Your debrid couldn't fetch this torrent (no seeders). Pick a different source.");
     case "error":
       return t("Your debrid hit an error on this torrent. Pick a different source.");
+    case "provider-failure":
+      return t(
+        "Your debrid had a problem with this torrent. Pick a different source or try again.",
+      );
+    case "link-failure":
+      return t(
+        "Your debrid couldn't produce a playable link for this file. Pick a different source or try again.",
+      );
     case "stub-or-error-video":
       return t(
         "Your debrid served a placeholder/error video instead of the real file. Pick another stream.",

@@ -136,3 +136,42 @@ test("a movie index maps to its own link among the selected files", async () => 
   assert.equal(result.ok, true);
   assert.equal(f.bodies.at(-1), new URLSearchParams({ link: "https://rd/3" }).toString());
 });
+
+const fileSelection = (name: string) => ({
+  mediaKind: "movie" as const,
+  scope: "file" as const,
+  provenance: "manual" as const,
+  file: { infoHash: "fixture-hash", name },
+});
+
+test("a file-scope name that matches no listed file is refused before unrestricting", async () => {
+  const f = fixture([{ id: 1, path: "/Movie.Part1.mkv", bytes: 5000, selected: 1 }]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    new AbortController().signal,
+    undefined,
+    undefined,
+    fileSelection("Movie.Missing.mkv"),
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
+  assert.equal(unrestricted(f.requests), false);
+});
+
+test("a file-scope declared name unrestricts exactly that file", async () => {
+  const f = fixture([
+    { id: 1, path: "/Movie.Part1.mkv", bytes: 5000, selected: 1 },
+    { id: 2, path: "/Movie.Part2.mkv", bytes: 5000, selected: 1 },
+  ]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    new AbortController().signal,
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  assert.equal(result.ok, true);
+  assert.equal(f.bodies.at(-1), new URLSearchParams({ link: "https://rd/2" }).toString());
+});
