@@ -6,6 +6,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   GalleryHorizontal,
+  Hand,
   Maximize,
   Minimize,
   Monitor,
@@ -28,6 +29,7 @@ import { clampZoom, type TurnDir } from "./gesture-math";
 import { useReaderFullscreen } from "../manga-read/hooks/use-reader-fullscreen";
 import { useReaderWakeLock } from "../manga-read/hooks/use-reader-wake-lock";
 import { ReaderWakeButton } from "../manga-read/reader-wake-button";
+import { PrecisionTouchpad } from "./precision-touchpad";
 import { AutoScrollControl } from "@/views/manga/manga-reader/auto-scroll-control";
 
 const ChapterNavigator = lazy(() =>
@@ -90,6 +92,7 @@ export function MangaRemote({
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageJumpOpen, setPageJumpOpen] = useState(false);
+  const [touchpadOpen, setTouchpadOpen] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open) && active, setChromeHidden);
   const wake = useReaderWakeLock(Boolean(m?.open) && active);
@@ -439,6 +442,7 @@ export function MangaRemote({
 
         <div inert={chromeHidden} className={`absolute start-4 z-20 ${chromeCls}`} style={{bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)"}}>
           <ReaderWakeButton wake={wake} />
+          {m.canZoom && <button type="button" aria-label={t("Precision touchpad")} onClick={() => setTouchpadOpen(true)} className="mt-2 grid h-11 w-11 place-items-center rounded-full bg-elevated/80 text-ink-muted ring-1 ring-edge-soft/50"><Hand size={20}/></button>}
         </div>
 
         {m.canZoom && (
@@ -477,6 +481,7 @@ export function MangaRemote({
         </div>
       )}
 
+      {touchpadOpen && <PrecisionTouchpad zoom={m.zoom} minZoom={m.mode === "book" ? 1 : 0.5} connected={connected} onZoom={zoomAbs} onPan={(dx,dy) => sendPan(m.mode === "book" ? dx : -dx, m.mode === "book" ? dy : -dy)} onClose={() => setTouchpadOpen(false)} />}
       <RendererSheet open={deviceOpen} onClose={() => setDeviceOpen(false)} title={t("Read on")} />
       <Suspense fallback={null}>
         {chaptersOpen && (
