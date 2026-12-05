@@ -195,6 +195,12 @@ struct MpvSession {
     /// so a separate player on another display flips the right screen.
     #[cfg(windows)]
     hdr_monitor: Option<isize>,
+    /// Set once a display script (hdr-mode.lua with display-info) reported the
+    /// display's HDR state to this session. Harbor never turns Windows HDR on
+    /// itself, so without such a script an off->on change came from the user
+    /// and is not undone at teardown.
+    #[cfg(windows)]
+    hdr_script_seen: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl MpvState {
@@ -1222,11 +1228,11 @@ pub async fn mpv_start(
         }
         #[cfg(windows)]
         {
-            let was_off = !prev.hdr_baseline_on;
+            let flipped = script_flipped_display(prev.hdr_baseline_on, &prev.hdr_script_seen);
             let prev_monitor = prev.hdr_monitor;
             let _ = prev.mpv.command("quit", &[]);
             drop(prev);
-            restore_display_sdr_if_flipped(&app, was_off, prev_monitor).await;
+            restore_display_sdr_if_flipped(&app, flipped, prev_monitor).await;
         }
     }
     #[cfg(windows)]
@@ -1571,6 +1577,8 @@ pub async fn mpv_start(
             eprintln!("[mpv] diagnostic observe {} failed: {}", name, e);
         }
     }
+    #[cfg(windows)]
+    let hdr_script_seen = Arc::new(std::sync::atomic::AtomicBool::new(false));
     spawn_event_loop(
         app.clone(),
         mpv_arc.clone(),
@@ -1580,6 +1588,8 @@ pub async fn mpv_start(
         args.mac_edr.unwrap_or(false),
         #[cfg(windows)]
         hdr_monitor,
+        #[cfg(windows)]
+        hdr_script_seen.clone(),
     );
 
     eprintln!(
@@ -1629,6 +1639,8 @@ pub async fn mpv_start(
         hdr_baseline_on,
         #[cfg(windows)]
         hdr_monitor,
+        #[cfg(windows)]
+        hdr_script_seen,
     });
     drop(g);
 
@@ -1644,12 +1656,23 @@ fn reassert_hdr_colorspace(mpv: &Arc<Mpv>) {
     let _ = mpv.set_property("target-peak", "auto");
 }
 
+/// Whether this session may have turned Windows HDR on: the display was SDR
+/// when it started and a display script reported to it. Without the script
+/// nothing of Harbor's turns HDR on, so HDR that is on at teardown was the
+/// user's own choice and stays.
+#[cfg(windows)]
+fn script_flipped_display(baseline_on: bool, script_seen: &std::sync::atomic::AtomicBool) -> bool {
+    !baseline_on && script_seen.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Confident HDR-to-SDR restore after mpv quit. The user script's own
 /// shutdown toggle (hdr-mode.lua's `toggle-hdr-display off`) runs while the
 /// vo window is already being destroyed and can be cut off before the display
 /// flip lands, so Harbor re-applies the flip itself once mpv is gone. Only
-/// acts when this session flipped HDR off->on (baseline was SDR); a session
-/// on an always-HDR display keeps that mode untouched.
+/// acts when this session flipped HDR off->on (baseline was SDR and a display
+/// script was at work, see `script_flipped_display`); a session on an
+/// always-HDR display keeps that mode untouched, and so does HDR the user
+/// turned on in Windows while Harbor was playing.
 ///
 /// The display is the one Harbor's own window sits on, which matches the
 /// embedded player (mpv is a child of "main"). The separate-window player is
@@ -1658,11 +1681,11 @@ fn reassert_hdr_colorspace(mpv: &Arc<Mpv>) {
 #[cfg(windows)]
 async fn restore_display_sdr_if_flipped(
     _app: &AppHandle,
-    was_off: bool,
+    flipped: bool,
     hdr_monitor: Option<isize>,
 ) {
-    if !was_off {
-        eprintln!("[harbor::mpv] skip display restore (baseline HDR was on)");
+    if !flipped {
+        eprintln!("[harbor::mpv] skip display restore (HDR was on at start, or no display script)");
         return;
     }
     tokio::time::sleep(Duration::from_millis(150)).await;
@@ -2391,6 +2414,7 @@ fn spawn_event_loop(
     embedded: bool,
     mac_edr: bool,
     #[cfg(windows)] hdr_monitor: Option<isize>,
+    #[cfg(windows)] hdr_script_seen: Arc<std::sync::atomic::AtomicBool>,
 ) {
     std::thread::spawn(move || {
         let log = app.path().app_data_dir().ok().and_then(|dir| {
@@ -2759,6 +2783,8 @@ fn spawn_event_loop(
                             if status != last_hdr_status.as_deref() {
                                 last_hdr_status = status.map(str::to_owned);
                                 if let Some(status) = status {
+                                    hdr_script_seen
+                                        .store(true, std::sync::atomic::Ordering::Relaxed);
                                     let _ = app.emit("hdr-stage://display-status", status);
                                 }
                             }
@@ -4775,12 +4801,12 @@ pub async fn mpv_stop(app: AppHandle, state: State<'_, MpvState>) -> Result<(), 
         }
         #[cfg(windows)]
         {
-            let was_off = !session.hdr_baseline_on;
+            let flipped = script_flipped_display(session.hdr_baseline_on, &session.hdr_script_seen);
             let session_monitor = session.hdr_monitor;
             let _ = session.mpv.command("quit", &[]);
             drop(session);
             drop(g);
-            restore_display_sdr_if_flipped(&app, was_off, session_monitor).await;
+            restore_display_sdr_if_flipped(&app, flipped, session_monitor).await;
         }
     }
     #[cfg(windows)]
