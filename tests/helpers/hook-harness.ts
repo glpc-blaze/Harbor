@@ -86,23 +86,20 @@ export function hookHarness(
           }),
         };
       if (name === "@/lib/streams/selection") {
-        const mediaKindForMetaType = (type: any) => (type === "movie" ? "movie" : "series");
+        const mediaKindForMetaType = (type: any) =>
+          type === "movie" ? "movie" : type === "series" || type === "anime" ? "series" : undefined;
+        const build = (mediaKind: any, _stream: any, _hint: any, opts?: any) => ({
+          mediaKind,
+          scope: opts?.scope ?? (mediaKind === "movie" ? "title" : "episode"),
+          provenance: opts?.provenance ?? "fallback",
+        });
         return {
           mediaKindForMetaType,
-          selectionContextFor: (stream: any, hint?: any, opts?: any) => {
-            const mediaKind =
-              opts?.mediaKind ??
-              (hint?.season != null ||
-              hint?.episode != null ||
-              stream?.season != null ||
-              stream?.episode != null
-                ? "series"
-                : "movie");
-            return {
-              mediaKind,
-              scope: opts?.scope ?? (mediaKind === "movie" ? "file" : "episode"),
-              provenance: opts?.provenance ?? "fallback",
-            };
+          selectionContextFor: (_stream: any, _hint: any, opts: any) =>
+            build(opts?.mediaKind, _stream, _hint, opts),
+          selectionContextForMetaType: (type: any, stream: any, hint?: any, opts?: any) => {
+            const mediaKind = mediaKindForMetaType(type);
+            return mediaKind ? build(mediaKind, stream, hint, opts) : undefined;
           },
         };
       }

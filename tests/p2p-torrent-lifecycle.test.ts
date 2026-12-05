@@ -262,10 +262,10 @@ test("completed P2P downloads are reused by exact torrent identity", () => {
   assert.match(pickHandler, /r\.via === "local-download"/);
   assert.match(pickHandler, /intent !== "download"/);
   assert.match(episodePanel, /r\.via === "local-download"/);
-  assert.match(autoDownload, /hint,\s*false,\s*false,\s*selectionContextFor\(/);
+  assert.match(autoDownload, /hint,\s*false,\s*false,\s*selectionContextForMetaType\(/);
   assert.match(
     seasonDownload,
-    /resolveStream\([\s\S]*?true,\s*false,[\s\S]*?selectionContextFor\([\s\S]*?\)\.catch/,
+    /resolveStream\([\s\S]*?true,\s*false,[\s\S]*?selectionContextForMetaType\([\s\S]*?\)\.catch/,
   );
   assert.match(castResolve, /undefined,\s*true,\s*false,\s*selection,?\s*\)/);
 });

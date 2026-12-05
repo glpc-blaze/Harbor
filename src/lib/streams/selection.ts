@@ -3,11 +3,15 @@ import type { ParsedStream, ScoredStream } from "./types";
 
 export type MediaKind = "movie" | "series";
 /**
- * `file` means the request names one exact file (never substitute another);
- * `episode` means the request names an episode and the resolver must find its
- * file inside the torrent. Movies default to `file`; series to `episode`.
+ * How the request identifies what to play:
+ * - `title`: the title's main file; movie rules may still pick the largest.
+ * - `file`: one exact file; never substitute another.
+ * - `episode`: an episode inside the torrent, matched by its file.
+ *
+ * Unconstrained movie selection is `title`, not `file`: a source row can be
+ * just a hash, and claiming exact-file intent there would fail closed later.
  */
-export type SelectionScope = "file" | "episode";
+export type SelectionScope = "title" | "file" | "episode";
 export type SelectionProvenance = "manual" | "verified" | "addon-index" | "pack" | "fallback";
 export type ExpectedEpisode = { season: number; episode: number; episodeEnd?: number | null };
 export type FileIdentity = {
@@ -27,12 +31,15 @@ export type SelectionContext = {
 };
 
 /**
- * Request metadata is the authority on kind: a series with no episode
- * coordinates yet must not be treated as a movie. Callers that know the title
- * type pass this; anything else (music, live channels) must opt out explicitly.
+ * Title metadata is the authority on kind. Unsupported kinds (live channels,
+ * music, sports) return undefined so callers omit the context instead of
+ * mislabeling them as movie or series; a series with no episode coordinates
+ * yet still stays a series.
  */
-export function mediaKindForMetaType(type?: string | null): MediaKind {
-  return type === "movie" ? "movie" : "series";
+export function mediaKindForMetaType(type?: string | null): MediaKind | undefined {
+  if (type === "movie") return "movie";
+  if (type === "series" || type === "anime") return "series";
+  return undefined;
 }
 
 export function expectedEpisodeFromHint(hint?: EpisodeHint): ExpectedEpisode | undefined {
@@ -54,31 +61,47 @@ export function fileIdentityFromStream(
 }
 
 /**
- * Builds the selection context for one resolution attempt. The scope and
- * provenance describe the file choice, not the user's permission to resolve:
- * clicking a source row commits to a torrent, not necessarily to one file, so
- * series stay `episode` unless the caller explicitly asks for `file`.
+ * Builds the selection context for one resolution attempt. Scope and provenance
+ * describe the file choice, not the user's permission to resolve: clicking a
+ * source row commits to a torrent, not necessarily to one file, so series stay
+ * `episode` and movies stay `title` unless the caller explicitly asks for
+ * `file`.
  */
 export function selectionContextFor(
   stream: ParsedStream | ScoredStream,
-  episode?: EpisodeHint,
-  opts?: {
-    mediaKind?: MediaKind;
+  episode: EpisodeHint | undefined,
+  opts: {
+    mediaKind: MediaKind;
     provenance?: SelectionProvenance;
     scope?: SelectionScope;
   },
 ): SelectionContext {
   const expected = expectedEpisodeFromHint(episode);
-  const hasEpisode = expected != null || stream.season != null || stream.episode != null;
-  const mediaKind = opts?.mediaKind ?? (hasEpisode ? "series" : "movie");
-  const scope = opts?.scope ?? (mediaKind === "movie" ? "file" : "episode");
   return {
-    mediaKind,
-    scope,
+    mediaKind: opts.mediaKind,
+    scope: opts.scope ?? (opts.mediaKind === "movie" ? "title" : "episode"),
     provenance:
-      opts?.provenance ??
+      opts.provenance ??
       (stream.fileIdx != null ? "addon-index" : expected != null ? "pack" : "fallback"),
     expected,
     file: fileIdentityFromStream(stream),
   };
+}
+
+/**
+ * The usual builder for request metadata: returns no context for kinds that are
+ * outside the movie/series contract.
+ */
+export function selectionContextForMetaType(
+  type: string | null | undefined,
+  stream: ParsedStream | ScoredStream,
+  episode?: EpisodeHint,
+  opts?: {
+    provenance?: SelectionProvenance;
+    scope?: SelectionScope;
+  },
+): SelectionContext | undefined {
+  const mediaKind = mediaKindForMetaType(type);
+  if (!mediaKind) return undefined;
+  return selectionContextFor(stream, episode, { ...opts, mediaKind });
 }

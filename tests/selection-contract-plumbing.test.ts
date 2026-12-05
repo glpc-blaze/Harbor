@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   selectionContextFor,
+  selectionContextForMetaType,
+  mediaKindForMetaType,
   fileIdentityFromStream,
   expectedEpisodeFromHint,
 } from "../src/lib/streams/selection.ts";
@@ -18,48 +20,47 @@ const stream = {
 } as ParsedStream;
 const hint = { season: 2, episode: 3 };
 
-test("derives scope, provenance and media kind from the request", () => {
-  const series = selectionContextFor(stream, hint, { mediaKind: "series" });
-  assert.equal(series.mediaKind, "series");
-  assert.equal(series.scope, "episode");
-  assert.equal(series.provenance, "pack");
+test("derives scope, provenance and media kind from request metadata", () => {
+  assert.equal(mediaKindForMetaType("movie"), "movie");
+  assert.equal(mediaKindForMetaType("series"), "series");
+  assert.equal(mediaKindForMetaType("anime"), "series");
+  assert.equal(mediaKindForMetaType("channel"), undefined);
+  assert.equal(mediaKindForMetaType(undefined), undefined);
 
-  const indexed = selectionContextFor({ ...stream, fileIdx: 0 }, hint, {
-    mediaKind: "series",
-  });
-  assert.equal(indexed.scope, "episode");
-  assert.equal(indexed.provenance, "addon-index");
-
-  const hinted = selectionContextFor(stream, hint);
-  assert.equal(hinted.mediaKind, "series");
-  assert.equal(hinted.scope, "episode");
-
-  const movie = selectionContextFor(stream);
-  assert.equal(movie.mediaKind, "movie");
-  assert.equal(movie.scope, "file");
-  assert.equal(movie.provenance, "fallback");
+  const series = selectionContextForMetaType("series", stream, hint);
+  assert.equal(series?.mediaKind, "series");
+  assert.equal(series?.scope, "episode");
+  assert.equal(series?.provenance, "pack");
 
   // Regression: a series with no coordinates yet must stay a series.
-  const seriesWithoutCoordinates = selectionContextFor(stream, undefined, {
-    mediaKind: "series",
-  });
-  assert.equal(seriesWithoutCoordinates.mediaKind, "series");
-  assert.equal(seriesWithoutCoordinates.scope, "episode");
-  assert.equal(seriesWithoutCoordinates.provenance, "fallback");
+  const seriesWithoutCoordinates = selectionContextForMetaType("series", stream);
+  assert.equal(seriesWithoutCoordinates?.mediaKind, "series");
+  assert.equal(seriesWithoutCoordinates?.scope, "episode");
+  assert.equal(seriesWithoutCoordinates?.provenance, "fallback");
 
-  const explicitFile = selectionContextFor(stream, hint, {
-    mediaKind: "series",
+  const movie = selectionContextForMetaType("movie", stream);
+  assert.equal(movie?.mediaKind, "movie");
+  assert.equal(movie?.scope, "title");
+  assert.equal(movie?.provenance, "fallback");
+
+  // Unsupported kinds get no context rather than a wrong one.
+  assert.equal(selectionContextForMetaType("channel", stream), undefined);
+
+  const explicitFile = selectionContextForMetaType("series", { ...stream, fileIdx: 0 }, hint, {
     scope: "file",
     provenance: "manual",
   });
-  assert.equal(explicitFile.scope, "file");
-  assert.equal(explicitFile.provenance, "manual");
+  assert.equal(explicitFile?.scope, "file");
+  assert.equal(explicitFile?.provenance, "manual");
+
+  const direct = selectionContextFor(stream, hint, { mediaKind: "movie" });
+  assert.equal(direct.scope, "title");
 });
 
 test("maps expected episode and declared file identity", () => {
-  const selection = selectionContextFor({ ...stream, fileIdx: 0 }, hint);
-  assert.deepEqual(selection.expected, hint);
-  assert.deepEqual(selection.file, {
+  const selection = selectionContextForMetaType("series", { ...stream, fileIdx: 0 }, hint);
+  assert.deepEqual(selection?.expected, hint);
+  assert.deepEqual(selection?.file, {
     infoHash: "ABC",
     fileIdx: 0,
     name: "episode.mkv",
@@ -75,7 +76,7 @@ test("maps expected episode and declared file identity", () => {
 });
 
 test("debrid resolver forwards the same selection object", async () => {
-  const selection = selectionContextFor(stream, hint);
+  const selection = selectionContextForMetaType("series", stream, hint)!;
   let received: unknown;
   const debrid = {
     slug: "realdebrid",
@@ -102,7 +103,7 @@ test("debrid resolver forwards the same selection object", async () => {
 });
 
 test("resolveStream forwards the same selection object to the provider", async () => {
-  const selection = selectionContextFor(stream, hint);
+  const selection = selectionContextForMetaType("series", stream, hint)!;
   let received: unknown;
   const debrid = {
     slug: "realdebrid",
@@ -132,7 +133,7 @@ test("preparation forwards the selector context to the provider", async () => {
     infoHash: "PREPARE",
     cacheVerified: { realdebrid: true },
   } as ParsedStream;
-  const selection = selectionContextFor(preparedStream, hint);
+  const selection = selectionContextForMetaType("series", preparedStream, hint)!;
   let received: unknown;
   const debrid = {
     slug: "realdebrid",
@@ -149,4 +150,28 @@ test("preparation forwards the selector context to the provider", async () => {
     selection,
   );
   assert.equal(received, selection);
+});
+
+test("preparation omits the context for an unsupported kind", async () => {
+  const preparedStream = {
+    ...stream,
+    infoHash: "PREPARE-LIVE",
+    cacheVerified: { realdebrid: true },
+  } as ParsedStream;
+  let received: unknown = "unset";
+  const debrid = {
+    slug: "realdebrid",
+    playableUrl: async (...args: unknown[]) => {
+      received = args[5];
+      return { ok: true, data: { url: "https://example.test/video" } };
+    },
+  } as unknown as DebridStore;
+  await prepareCachedDebridStreams(
+    [preparedStream],
+    [debrid],
+    hint,
+    new AbortController().signal,
+    (s) => selectionContextForMetaType("channel", s, hint),
+  );
+  assert.equal(received, undefined);
 });

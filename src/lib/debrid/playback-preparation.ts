@@ -221,7 +221,9 @@ export async function prepareCachedDebridStreams(
   debrids: DebridStore[],
   hint: EpisodeHint | undefined,
   signal: AbortSignal,
-  selection?: SelectionContext | ((stream: ParsedStream | ScoredStream) => SelectionContext),
+  selection?:
+    | SelectionContext
+    | ((stream: ParsedStream | ScoredStream) => SelectionContext | undefined),
 ): Promise<void> {
   const selected = selectPreparationCandidates(streams, debrids, hint);
 

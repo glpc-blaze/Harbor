@@ -1,4 +1,4 @@
-import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import {
   AlertCircle,
   CheckCheck,
@@ -336,9 +336,7 @@ export function EpisodePanel({
     setResolvingIntent("play");
     try {
       const hint = { season: ep.season ?? null, episode: ep.episode ?? null };
-      const selection = selectionContextFor(stream, hint, {
-        mediaKind: mediaKindForMetaType(meta.type),
-      });
+      const selection = selectionContextForMetaType(meta.type, stream, hint);
       const r = await resolveStream(
         stream,
         debrids,
@@ -495,11 +493,10 @@ export function EpisodePanel({
         { season: ep.season, episode: ep.episode },
         true,
         false,
-        selectionContextFor(
-          stream,
-          { season: ep.season, episode: ep.episode },
-          { mediaKind: mediaKindForMetaType(meta.type) },
-        ),
+        selectionContextForMetaType(meta.type, stream, {
+          season: ep.season,
+          episode: ep.episode,
+        }),
       );
       if (ac.signal.aborted) return;
       if (!result.ok) {

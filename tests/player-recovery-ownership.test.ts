@@ -97,10 +97,17 @@ function recoveryHarness() {
       probes.push(job);
       return job.promise;
     },
-    mediaKindForMetaType: (type: any) => (type === "movie" ? "movie" : "series"),
+    mediaKindForMetaType: (type: any) =>
+      type === "movie" ? "movie" : type === "series" || type === "anime" ? "series" : undefined,
+    selectionContextForMetaType: (type: any) =>
+      type === "movie"
+        ? { mediaKind: "movie", scope: "title", provenance: "fallback" }
+        : type === "series" || type === "anime"
+          ? { mediaKind: "series", scope: "episode", provenance: "fallback" }
+          : undefined,
     selectionContextFor: () => ({
       mediaKind: "movie",
-      scope: "file",
+      scope: "title",
       provenance: "fallback",
     }),
     buildTranscodedUrl: (url: string) => `transcode:${url}`,

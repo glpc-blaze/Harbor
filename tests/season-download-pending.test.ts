@@ -38,6 +38,11 @@ function harness(initial: DownloadItem[] = []) {
         scope: "episode",
         provenance: "pack",
       }),
+      selectionContextForMetaType: () => ({
+        mediaKind: "series",
+        scope: "episode",
+        provenance: "pack",
+      }),
       mediaKindForMetaType: () => "series",
     },
     "@/lib/local-library": {},

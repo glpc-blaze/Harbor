@@ -1,4 +1,4 @@
-import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { PlayerBridge, PlayerSnapshot } from "@/lib/player/bridge";
 import { getPlaybackPosition, usePlaybackFlag } from "@/lib/player/playback-clock";
@@ -96,9 +96,7 @@ export function useStreamSwitcher(params: {
       const hint = src.episode
         ? { season: src.episode.season ?? null, episode: src.episode.episode ?? null }
         : undefined;
-      const selection = selectionContextFor(stream, hint, {
-        mediaKind: mediaKindForMetaType(src.meta.type),
-      });
+      const selection = selectionContextForMetaType(src.meta.type, stream, hint);
       const r = await resolveStream(
         stream,
         debrids,

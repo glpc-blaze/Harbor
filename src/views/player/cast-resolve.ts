@@ -1,4 +1,4 @@
-import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import {
   checkStreamCompat,
   getDeviceCaps,
@@ -112,9 +112,7 @@ export async function resolveCompatibleCastUrl(
     const requestHint = src.episode
       ? { season: src.episode.season ?? null, episode: src.episode.episode ?? null }
       : undefined;
-    const selection = selectionContextFor(alt, requestHint, {
-      mediaKind: mediaKindForMetaType(src.meta.type),
-    });
+    const selection = selectionContextForMetaType(src.meta.type, alt, requestHint);
     const r = await resolveStream(
       alt,
       debrids,

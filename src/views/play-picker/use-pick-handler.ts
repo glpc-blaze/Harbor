@@ -1,4 +1,4 @@
-import { selectionContextFor, mediaKindForMetaType } from "@/lib/streams/selection";
+import { selectionContextForMetaType } from "@/lib/streams/selection";
 import { isLivePlaybackSrc } from "@/lib/player/live-src";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Meta } from "@/lib/cinemeta";
@@ -247,9 +247,7 @@ export function usePickHandler({
         ? { season: episode.season ?? null, episode: episode.episode ?? null }
         : undefined;
       const allowP2pFallback = streamMode !== "addons" || !!stream.infoHash;
-      const selection = selectionContextFor(stream, hint, {
-        mediaKind: mediaKindForMetaType(meta.type),
-      });
+      const selection = selectionContextForMetaType(meta.type, stream, hint);
       const r = await resolveStream(
         stream,
         debrids,
