@@ -153,6 +153,7 @@ export function MangaRemote({
     count,
     m?.chapterId ?? "",
     m?.seq ?? 0,
+    m?.mode === "double" ? m.doubleSpreads : undefined,
   );
   const feedSignature = JSON.stringify(m?.pageUrls ?? []);
   const feedUrls = useMemo<string[]>(() => JSON.parse(feedSignature), [feedSignature]);

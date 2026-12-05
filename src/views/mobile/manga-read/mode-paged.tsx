@@ -9,6 +9,7 @@ export function ModePaged({
   total,
   rtl,
   double,
+  spread,
   onTurn,
   onToggleChrome,
   zoom = 1,
@@ -20,6 +21,7 @@ export function ModePaged({
   total: number;
   rtl: boolean;
   double: boolean;
+  spread?: number[];
   onTurn: (dir: "next" | "prev") => void;
   onToggleChrome: () => void;
   zoom?: number;
@@ -27,7 +29,7 @@ export function ModePaged({
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const pinch = usePinchZoom({ zoom, onZoom, rootRef });
-  const pair = [anchor, anchor + 1].filter((i) => i < total);
+  const pair = (spread ?? [anchor, anchor + 1]).filter((i) => i < total);
   const ordered = double ? (rtl ? pair.slice().reverse() : pair) : [anchor];
   const solo = ordered.length <= 1;
 

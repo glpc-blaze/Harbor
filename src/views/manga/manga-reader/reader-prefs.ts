@@ -12,6 +12,8 @@ export const DEFAULT_PREFS: ReaderPrefs = {
   autoNextChapter: true,
   navPos: "stack-br",
   doubleGap: 8,
+  smartSpreads: true,
+  singleCover: false,
   flipSound: true,
   focusMode: false,
   hideChapterEndHint: false,

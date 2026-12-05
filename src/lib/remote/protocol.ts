@@ -127,6 +127,8 @@ export type RemoteMangaState = {
   pageIndex: number;
   pageCount: number;
   spread?: number[];
+  /** Zero-based groups in double-page mode, independent of reading direction. */
+  doubleSpreads?: number[][];
   pageUrls?: string[];
   /** Versioned, same-origin URLs of desktop-produced pages; null means original. */
   upscaledPageUrls?: (string | null)[];

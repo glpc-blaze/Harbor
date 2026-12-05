@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
+import { spreadAt } from "@/lib/manga/spread-layout";
 import { useMobileRemote } from "../mobile-remote";
 import { useRegisterSheet } from "../mobile-sheet-lock";
 import { SHEET_EXIT_CSS, useSheetPresence } from "../remote-extras";
@@ -25,13 +26,14 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
   if (!render || !manga) return null;
 
   const paged2 = manga.mode === "book" || manga.mode === "double";
-  const start = page % 2 === 1 ? page : page - 1;
-  const pairEnd = Math.min(start + 1, total);
+  const group = manga.mode === "double" && manga.doubleSpreads ? spreadAt(manga.doubleSpreads, page - 1) : null;
+  const start = group ? group[0] + 1 : page % 2 === 1 ? page : page - 1;
+  const pairEnd = group ? group.at(-1)! + 1 : Math.min(start + 1, total);
   const isPair = paged2 && pairEnd > start;
   const pageDisp = isPair ? `${start}-${pairEnd}` : String(page);
 
   const commit = (p: number) => {
-    const target = paged2 ? (p % 2 === 1 ? p : p - 1) : p;
+    const target = manga.mode === "double" && manga.doubleSpreads ? spreadAt(manga.doubleSpreads, p - 1)[0] + 1 : paged2 ? (p % 2 === 1 ? p : p - 1) : p;
     sendCommand({ action: "mangaSetPage", page: clampPage(Math.round(target), total) - 1 });
     onClose();
   };

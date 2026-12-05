@@ -9,6 +9,7 @@ import { ModePaged } from "./mode-paged";
 import { ModeBook } from "./mode-book";
 import type { BookApi } from "@/views/manga/manga-reader/book-view";
 import { useLocalPager } from "./hooks/use-local-pager";
+import { buildSpreads, spreadAt, adjacentSpread } from "@/lib/manga/spread-layout";
 import { useReaderFullscreen } from "./hooks/use-reader-fullscreen";
 import { useReaderWakeLock } from "./hooks/use-reader-wake-lock";
 import { ReaderWakeButton } from "./reader-wake-button";
@@ -80,8 +81,9 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const { page, setPage } = useLocalPager(scope, total, m?.pageIndex ?? 0, connected && !pendingProgress.current);
 
   const double = mode === "double";
-  const step = double ? 2 : 1;
-  const anchor = double ? page - (page % 2) : page;
+  const groups = useMemo(() => m?.doubleSpreads ?? buildSpreads(total, [], false), [m?.doubleSpreads, total]);
+  const pair = double ? spreadAt(groups, page) : [page];
+  const anchor = pair[0];
 
   const firstChapter = useRef(true);
   const exitSeqSeen = useRef<number | null>(null);
@@ -167,11 +169,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     if (mode === "book" && bookSpread) return `${bookSpread} / ${total}`;
     if (double) {
       const lo = anchor + 1;
-      const hi = Math.min(anchor + 2, total);
+      const hi = Math.min(pair.at(-1)! + 1, total);
       return hi > lo ? `${lo}-${hi} / ${total}` : `${lo} / ${total}`;
     }
     return `${Math.min(page + 1, total)} / ${total}`;
-  }, [mode, bookSpread, double, anchor, page, total]);
+  }, [mode, bookSpread, double, anchor, page, total, pair]);
 
   if (!m || !m.open) return null;
 
@@ -179,11 +181,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
 
   const turn = (dir: "next" | "prev") => {
     if (dir === "next") {
-      const target = anchor + step;
+      const target = double ? adjacentSpread(groups, anchor, "next") : anchor + 1;
       if (target < total) reportStripPage(target);
       else if (hasNext) jumpChapter(chapterIndex + 1);
     } else {
-      const target = anchor - step;
+      const target = double ? adjacentSpread(groups, anchor, "prev") : anchor - 1;
       if (target >= 0) reportStripPage(target);
       else if (hasPrev) jumpChapter(chapterIndex - 1);
     }
@@ -194,7 +196,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     saveLocalMode(next);
     sendCommand({ action: "mangaSetMode", mode: mapLocalToDesktopMode(next) });
     setLocalZoom(1);
-    if (next === "double") reportStripPage(page - (page % 2));
+    if (next === "double") reportStripPage(page);
   };
 
   const togglePreview = (next: boolean) => {
@@ -285,6 +287,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             total={total}
             rtl={rtl}
             double={double}
+            spread={pair}
             onTurn={turn}
             onToggleChrome={toggleChrome}
             zoom={localZoom}

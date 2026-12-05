@@ -50,6 +50,8 @@ import { ReaderMatchPicker } from "./manga-reader/reader-match-picker";
 import { useReaderProgress } from "./manga-reader/hooks/use-reader-progress";
 import { useReaderPaging } from "./manga-reader/hooks/use-reader-paging";
 import { detectWebtoon } from "./manga-reader/reader-utils";
+import { buildSpreads, spreadAt } from "@/lib/manga/spread-layout";
+import { useSpreadAspects } from "./manga-reader/hooks/use-spread-aspects";
 import { addMangaBookmark, type MangaBookmark } from "@/lib/manga-bookmarks";
 import { chapterSourceOf } from "./manga-reader/reader-source-menu";
 import { chapterGroupKey, resolveReaderChapters } from "@/lib/manga/chapter-identity";
@@ -221,8 +223,12 @@ export function MangaReader({
   const paged = effMode === "paged" || double || book;
   const rtl = prefs.rtl;
   const autoNext = prefs.autoNextChapter;
-  const step = double ? 2 : 1;
-  const lastStart = double ? total - (total % 2 === 0 ? 2 : 1) : total - 1;
+  const aspects = useSpreadAspects(pageUrls, double && prefs.smartSpreads);
+  const spreads = useMemo(() => buildSpreads(total, aspects, prefs.smartSpreads, prefs.singleCover), [total, aspects, prefs.smartSpreads, prefs.singleCover]);
+  const lastStart = double ? spreads.at(-1)?.[0] ?? 0 : total - 1;
+  useEffect(() => {
+    if (double && total > 0) setCurrentPage(p => p >= total ? p : spreadAt(spreads, p)[0]);
+  }, [double, total, spreads]);
   const complete = paged && currentPage >= total && total > 0;
   const bookSpreadLast =
     book && bookSpread
@@ -323,7 +329,7 @@ export function MangaReader({
           window.setTimeout(() => {
             const m = effModeRef.current;
             if (m === "paged" || m === "double") {
-              setCurrentPage(m === "double" ? sp - (sp % 2) : sp);
+              setCurrentPage(sp);
             } else {
               const el = pageEls.current[sp];
               if (el) {
@@ -494,7 +500,7 @@ export function MangaReader({
     rtl: prefs.rtl,
     total,
     currentPage,
-    step,
+    spreads,
     lastStart,
     nextIndex,
     prevIndex,
@@ -584,7 +590,8 @@ export function MangaReader({
     maxWidth: "none",
   } as const;
   const dStyle = doublePageStyle(prefs.fit, prefs.zoom);
-  const displayPage = Math.min(currentPage, Math.max(0, total - 1));
+  const rawPage = Math.min(currentPage, Math.max(0, total - 1));
+  const displayPage = double ? spreadAt(spreads, rawPage)[0] : rawPage;
   const pageCacheKey = (index: number) => `${manga.id}:${chapter.id}:${index}`;
 
   useEffect(() => {
@@ -742,7 +749,7 @@ export function MangaReader({
     root.addEventListener("wheel", onWheel, { passive: false });
     return () => root.removeEventListener("wheel", onWheel);
   }, [horizontal, loading, failed, prefs.rtl]);
-  const spread = double && !complete ? [displayPage, displayPage + 1].filter((i) => i < total) : [];
+  const spread = double && !complete && total > 0 ? spreadAt(spreads, displayPage) : [];
   const orderedSpread = rtl ? spread.slice().reverse() : spread;
 
   const bookmarkCurrent = {
@@ -979,6 +986,7 @@ export function MangaReader({
     pageIndex: displayPage,
     pageCount: total,
     spread: spreadPages,
+    doubleSpreads: double ? spreads : undefined,
     pageUrls,
     upscaledPageUrls: remoteUpscaledPageUrls,
     upscaleMode: settings.mangaUpscaleEnabled ? settings.mangaUpscaleQuality : "off",
@@ -1121,7 +1129,7 @@ export function MangaReader({
                   headers={pages[i]?.headers}
                   cacheKey={pageCacheKey(i)}
                   className="block"
-                  style={dStyle}
+                  style={spread.length === 1 ? pStyle : dStyle}
                 />
               ))
             ) : (
@@ -1364,7 +1372,7 @@ export function MangaReader({
         <ReaderPageJump
           currentPage={displayPage}
           totalPages={total}
-          label={book && bookSpread ? bookSpread : undefined}
+          label={book && bookSpread ? bookSpread : double && spread.length > 1 ? spread.map(i => i + 1).join("-") : undefined}
           onJump={(n) => {
             if (book) {
               bookApi.current?.goToPage(n + 1);

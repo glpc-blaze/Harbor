@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TurnDir } from "./gesture-math";
+import { adjacentSpread } from "@/lib/manga/spread-layout";
 
 const REVERT_MS = 700;
 
@@ -10,6 +11,7 @@ export function useOptimisticPage(
   pageCount: number,
   chapterId: string,
   seq: number,
+  groups?: number[][],
 ) {
   const [pending, setPending] = useState<Pending | null>(null);
 
@@ -35,7 +37,7 @@ export function useOptimisticPage(
     setPending((prev) => {
       const base = prev ? prev.target : pageIndex;
       const max = Math.max(0, pageCount - 1);
-      const target = dir === "next" ? Math.min(base + 1, max) : Math.max(base - 1, 0);
+      const target = groups?.length ? Math.max(0, Math.min(groups.at(-1)![0], adjacentSpread(groups, base, dir))) : dir === "next" ? Math.min(base + 1, max) : Math.max(base - 1, 0);
       return { target, seq, dir };
     });
   };
