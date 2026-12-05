@@ -1,6 +1,7 @@
 import seekSteps from "./ar/seek-steps";
 import reviews from "./ar/reviews";
 import playOrders from "./ar/play-orders";
+import pickerModern from "./ar/picker-modern";
 import gameRomLibrary from "./ar/game-rom-library";
 import dmChat from "./ar/dm-chat";
 import gameNotes from "./ar/game-notes";
@@ -433,6 +434,7 @@ const ar: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
   ...contextActions,
   ...reviews,
   ...queueBasket,

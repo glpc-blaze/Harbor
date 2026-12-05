@@ -1,6 +1,7 @@
 import seekSteps from "./ko/seek-steps";
 import reviews from "./ko/reviews";
 import playOrders from "./ko/play-orders";
+import pickerModern from "./ko/picker-modern";
 import gameRomLibrary from "./ko/game-rom-library";
 import gameNotes from "./ko/game-notes";
 import gameLibraryRefinements from "./ko/game-library-refinements";
@@ -374,6 +375,7 @@ const ko: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
   ...reviews,
   ...queueBasket,
   ...liveWeb,

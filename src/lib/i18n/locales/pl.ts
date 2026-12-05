@@ -1,6 +1,7 @@
 import seekSteps from "./pl/seek-steps";
 import reviews from "./pl/reviews";
 import playOrders from "./pl/play-orders";
+import pickerModern from "./pl/picker-modern";
 import gameRomLibrary from "./pl/game-rom-library";
 import gameNotes from "./pl/game-notes";
 import gameLibraryRefinements from "./pl/game-library-refinements";
@@ -382,6 +383,7 @@ const pl: Record<string, string> = {
   ...gameRomLibrary,
   ...gameNotes,
   ...playOrders,
+  ...pickerModern,
   ...reviews,
   ...queueBasket,
   ...liveWeb,
