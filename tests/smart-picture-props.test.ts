@@ -95,6 +95,21 @@ test("the next player view finds the same mpv and still gets mpv's own values ba
   assert.deepEqual(m.now(), OWN);
 });
 
+test("Smart's chain does not stay on the kept mpv for the next title, the manual one does", async () => {
+  const m = mpvAndModule({ ...OWN, "glsl-shaders": "C:/shaders/nnedi3.hook" });
+  m.noteSmartPictureChain(true);
+  await m.applySmartPictureProps(FILM);
+  await m.resetSmartPictureProps();
+  assert.deepEqual(m.now(), { ...OWN, "glsl-shaders": "" });
+
+  // The next view runs the manual choices: their chain is what its mpv starts with.
+  m.mpv.set("glsl-shaders", "C:/shaders/Anime4K_Restore.glsl");
+  m.noteSmartPictureChain(false);
+  await m.resetSmartPictureProps();
+  assert.equal(m.mpv.get("glsl-shaders"), "C:/shaders/Anime4K_Restore.glsl");
+  assert.equal(m.writes.filter(([name]) => name === "glsl-shaders").length, 1);
+});
+
 test("a view that closes while mpv is still being asked leaves nothing of Smart behind", async () => {
   const m = mpvAndModule(OWN);
   m.holdReads();

@@ -18,7 +18,7 @@ import {
   withoutUserKeys,
   type SmartPlan,
 } from "@/lib/player/smart-picture";
-import { applySmartPictureProps } from "@/lib/player/smart-picture-props";
+import { applySmartPictureProps, noteSmartPictureChain } from "@/lib/player/smart-picture-props";
 import { setSmartPictureStatus } from "@/lib/player/smart-picture-status";
 import { useSettings, type Settings } from "@/lib/settings";
 import type { PlayerSrc } from "@/lib/view";
@@ -195,6 +195,7 @@ export function useAnime4k(
     }),
     props: shaderCompanionProps(settings),
     smartProps: smartPropsFor(settings, smart),
+    smart: !!smart,
   });
   // mpv can be started anew for a file of the size the last one had; nothing
   // in the configuration changes then, and the new mpv would stay without a
@@ -203,16 +204,18 @@ export function useAnime4k(
 
   useEffect(() => {
     if (!bridgeReady) return;
-    const { chain, props, smartProps } = JSON.parse(shaderConfig) as {
+    const { chain, props, smartProps, smart } = JSON.parse(shaderConfig) as {
       chain: string[];
       props: Record<string, string>;
       smartProps: Record<string, string>;
+      smart: boolean;
     };
     bridgeRef.current?.setAnime4kShaders(chain);
     bridgeRef.current?.setShaderProps?.(props);
     // Only an mpv of this window can be asked what it held before; the values
     // it gets back are kept outside this hook, because that mpv outlives it.
     if (!bridgeRef.current?.readProp) return;
+    noteSmartPictureChain(smart && chain.length > 0);
     // A shader the user switched on by hand brings its own values.
     const own = Object.entries(smartProps).filter(([name]) => !(name in props));
     void applySmartPictureProps(Object.fromEntries(own));

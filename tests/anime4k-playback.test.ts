@@ -613,7 +613,8 @@ test("the player closes and opens again on the same mpv: its own values are stil
   await h.settle();
   // The view goes (the guard hook asks for this); on Windows mpv stays.
   await h.props.resetSmartPictureProps();
-  assert.deepEqual(h.mpv, before);
+  assert.deepEqual(h.mpv, { ...before, "glsl-shaders": "" }, "and Smart's chain is taken off");
+  delete h.mpv["glsl-shaders"];
 
   h.render(false, 1920, 1920, 1080);
   h.render(true, 1920, 1920, 1080);
