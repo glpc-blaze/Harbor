@@ -8,7 +8,8 @@ import { Tooltip } from "./tooltip";
 function useHdrToSdr() {
   const { settings, update } = useSettings();
   const on = settings.playerHdrToSdr;
-  return { on, toggle: () => update({ playerHdrToSdr: !on }) };
+  // A press is a manual choice: it also leaves "Automatic, match the display".
+  return { on, toggle: () => update({ playerHdrToSdr: !on, playerHdrAuto: false }) };
 }
 
 export function HdrToggleStremioBtn() {

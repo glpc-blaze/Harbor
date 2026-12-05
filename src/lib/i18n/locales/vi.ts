@@ -2,6 +2,7 @@ import seekSteps from "./vi/seek-steps";
 import reviews from "./vi/reviews";
 import playOrders from "./vi/play-orders";
 import pickerModern from "./vi/picker-modern";
+import hdrAuto from "./vi/hdr-auto";
 import gameRomLibrary from "./vi/game-rom-library";
 import gameNotes from "./vi/game-notes";
 import gameLibraryRefinements from "./vi/game-library-refinements";
@@ -417,6 +418,7 @@ const vi: Record<string, string> = {
   ...gameNotes,
   ...playOrders,
   ...pickerModern,
+  ...hdrAuto,
   ...reviews,
   ...queueBasket,
   ...liveWeb,

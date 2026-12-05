@@ -479,6 +479,7 @@ export const DEFAULT: Settings = {
   tabHotkeys: true,
   bigPictureOverscan: null,
   playerHdrStage: "auto",
+  playerHdrAuto: false,
   opensubtitlesApiKey: "",
   theIntroDbKey: "",
   jimakuToken: "",

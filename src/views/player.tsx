@@ -26,6 +26,7 @@ import { isLivePlaybackSrc } from "@/lib/player/live-src";
 import { hasPlaybackStartedForStallCheck, stallWaitMs } from "@/lib/player/stall-wait";
 import { useAuth } from "@/lib/auth";
 import { embedFlags } from "./player/player-utils";
+import { HdrAutoScope } from "./player/hdr-auto-scope";
 import { useFullscreen } from "./player/hooks/use-fullscreen";
 import { useSvpGuard } from "./player/hooks/use-svp-guard";
 import { usePlayerCast } from "./player/hooks/use-player-cast";
@@ -153,7 +154,9 @@ export function PlayerView({ src }: { src: PlayerSrc }) {
   return src.officialBroadcast ? (
     <EmbeddedBroadcastPlayer src={src} stream={src.officialBroadcast} />
   ) : (
-    <NativePlayerView src={src} />
+    <HdrAutoScope>
+      <NativePlayerView src={src} />
+    </HdrAutoScope>
   );
 }
 

@@ -2,6 +2,7 @@ import seekSteps from "./zh/seek-steps";
 import reviews from "./zh/reviews";
 import playOrders from "./zh/play-orders";
 import pickerModern from "./zh/picker-modern";
+import hdrAuto from "./zh/hdr-auto";
 import gameRomLibrary from "./zh/game-rom-library";
 import gameNotes from "./zh/game-notes";
 import gameLibraryRefinements from "./zh/game-library-refinements";
@@ -370,6 +371,7 @@ const zh: Record<string, string> = {
   ...gameNotes,
   ...playOrders,
   ...pickerModern,
+  ...hdrAuto,
   ...reviews,
   ...queueBasket,
   ...liveWeb,

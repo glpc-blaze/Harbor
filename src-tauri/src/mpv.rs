@@ -1116,22 +1116,10 @@ pub async fn mpv_start(
         args.hdr_to_sdr,
     )?;
     // Resolve the monitor this session's video lands on before anything reads HDR
-    // state. Embedded mpv is a child of "main"; a separate window goes to the
-    // chosen display, or "main"'s when the setting is Automatic or the monitor is
-    // gone. HDR must key off this monitor, not off "main", or a separate player on
+    // state. HDR must key off this monitor, not off "main", or a separate player on
     // another display flips the wrong screen.
     #[cfg(windows)]
-    let target_monitor = if want_embed {
-        app.get_webview_window("main")
-            .and_then(|w| w.hwnd().ok())
-            .and_then(|h| crate::monitors::resolve_for_hwnd(h.0 as isize))
-    } else {
-        crate::monitors::resolve_or_default(args.separate_display.as_ref()).or_else(|| {
-            app.get_webview_window("main")
-                .and_then(|w| w.hwnd().ok())
-                .and_then(|h| crate::monitors::resolve_for_hwnd(h.0 as isize))
-        })
-    };
+    let target_monitor = session_target_monitor(&app, want_embed, args.separate_display.as_ref());
     // OS-level HDR state before this transition begins. Compared at teardown
     // against the script-reported state: only off->on waits for restore.
     #[cfg(windows)]
@@ -3601,25 +3589,54 @@ pub async fn mpv_set_hdr_stage(_app: AppHandle, active: bool) -> Result<(), Stri
     Ok(())
 }
 
+/// The monitor a session's video lands on. Embedded mpv is a child of "main"; a
+/// separate window goes to the chosen display, or "main"'s when the setting is
+/// Automatic or the monitor is gone.
+#[cfg(windows)]
+fn session_target_monitor(
+    app: &AppHandle,
+    embed: bool,
+    separate_display: Option<&crate::monitors::MonitorInfo>,
+) -> Option<crate::monitors::ResolvedMonitor> {
+    let main = || {
+        app.get_webview_window("main")
+            .and_then(|w| w.hwnd().ok())
+            .and_then(|h| crate::monitors::resolve_for_hwnd(h.0 as isize))
+    };
+    if embed {
+        main()
+    } else {
+        crate::monitors::resolve_or_default(separate_display).or_else(main)
+    }
+}
+
+/// Whether HDR is turned on for the display a session's video lands on. With no
+/// arguments that is the display of Harbor's own window.
 #[tauri::command]
-pub async fn display_hdr_active(_app: AppHandle) -> Result<bool, String> {
+pub async fn display_hdr_active(
+    _app: AppHandle,
+    embed: Option<bool>,
+    separate_display: Option<crate::monitors::MonitorInfo>,
+) -> Result<bool, String> {
     #[cfg(windows)]
     {
-        use tauri::Manager;
-        let window = match _app.get_webview_window("main") {
-            Some(w) => w,
-            None => return Ok(false),
+        let target =
+            session_target_monitor(&_app, embed.unwrap_or(true), separate_display.as_ref())
+                .map(|m| m.hmon.0 as isize);
+        let Some(hmon_raw) = target else {
+            return Ok(false);
         };
-        let hwnd = match window.hwnd() {
-            Ok(h) => h,
-            Err(_) => return Ok(false),
-        };
-        return Ok(crate::monitors::resolve_for_hwnd(hwnd.0 as isize)
-            .map(|m| monitor_hdr_active(m.hmon))
-            .unwrap_or(false));
+        // The player asks this every few seconds while "Automatic, match the
+        // display" is chosen, so the DXGI walk stays off the async workers.
+        return Ok(tokio::task::spawn_blocking(move || {
+            monitor_hdr_active(windows::Win32::Graphics::Gdi::HMONITOR(hmon_raw as *mut _))
+        })
+        .await
+        .unwrap_or(false));
     }
     #[cfg(not(windows))]
     {
+        let _ = (embed, separate_display);
         Ok(false)
     }
 }
