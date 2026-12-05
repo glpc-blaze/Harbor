@@ -32,10 +32,24 @@ test("seek buttons handle pointer, keyboard and accessibility activation exactly
   const deps: Record<string, unknown> = {
     react: React,
     "react/jsx-runtime": jsxRuntime,
-    "lucide-react": { ChevronDown: () => null },
+    "lucide-react": {
+      Check: () => null,
+      Minus: () => null,
+      Plus: () => null,
+      Settings2: () => null,
+    },
     "@/lib/i18n": { useT: () => (key: string) => key },
     "@/lib/settings": { useSettings: () => ({ settings: {}, update() {} }) },
+    "@/lib/settings/defaults": {
+      DEFAULT: {
+        seekBackStepShortSec: 3,
+        seekForwardStepShortSec: 3,
+        seekBackStepLongSec: 30,
+        seekForwardStepLongSec: 30,
+      },
+    },
     "@/lib/seek-step": seekStep,
+    "./hotkey-label": { KeyChips: () => null },
     "./tooltip": { Tooltip: ({ children }: { children: React.ReactNode }) => children },
   };
   const output: Record<string, any> = {};
@@ -86,7 +100,8 @@ test("seek buttons handle pointer, keyboard and accessibility activation exactly
       dispatch(back, "click", 1);
     });
     assert.deepEqual(deltas, [-10, 10, 10], "long press must not seek");
-    assert.match(document.body.textContent ?? "", /All times/);
+    assert.match(document.body.textContent ?? "", /\{word\} \{n\} seconds/);
+    assert.equal(document.querySelectorAll('[role="menuitem"]').length, 2, "short and long seeks");
   } finally {
     await React.act(async () => root.unmount());
     dom.window.close();

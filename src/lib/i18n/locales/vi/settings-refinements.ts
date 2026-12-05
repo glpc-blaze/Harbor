@@ -919,6 +919,29 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "Bỏ tin nhắn",
   "This message may already have been delivered. Sending it again can post it twice.":
     "Tin nhắn này có thể đã được gửi đến. Gửi lại có thể khiến nó bị đăng hai lần.",
+  "Save the last": "Lưu đoạn cuối",
+  Shorter: "Ngắn hơn",
+  Longer: "Dài hơn",
+  "Right-click or hold for more options": "Nhấp chuột phải hoặc giữ để xem thêm tùy chọn",
+  "Short seek": "Tua ngắn",
+  "Change seek steps": "Đổi bước tua",
+  Started: "Đã bắt đầu",
+  Screenshots: "Ảnh chụp màn hình",
+  GIFs: "GIF",
+  "Video clips": "Clip video",
+  "Player captures": "Ảnh và clip từ trình phát",
+  "Pictures/Harbor": "Ảnh/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Lưu khung hình hiện tại (chỉ video, không phụ đề) thành PNG vào thư mục ảnh chụp màn hình.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Bắt đầu hoặc dừng ghi GIF từ video (không phụ đề). Lưu vào thư mục GIF.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Lưu những giây cuối của video, theo độ dài clip, thành clip có âm thanh, có hoặc không có phụ đề. Lưu vào thư mục clip video.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Bắt đầu tải video bạn đang xem, hoặc hủy lượt tải đang chạy.",
+  "Open the list of devices to cast to.": "Mở danh sách thiết bị để truyền.",
+  "Cycle audio tracks backward": "Chuyển rãnh âm thanh lùi",
+  "Switch to the previous audio track.": "Chuyển sang rãnh âm thanh trước.",
 };
 
 export default settingsRefinements;

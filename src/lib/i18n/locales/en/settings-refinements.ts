@@ -946,6 +946,29 @@ const settingsRefinements: Record<string, string> = {
     "Harbor couldn't find this episode's file in this source. Pick another source.",
   "Your debrid couldn't serve the selected file from this source. Pick another source.":
     "Your debrid couldn't serve the selected file from this source. Pick another source.",
+  "Save the last": "Save the last",
+  Shorter: "Shorter",
+  Longer: "Longer",
+  "Right-click or hold for more options": "Right-click or hold for more options",
+  "Short seek": "Short seek",
+  "Change seek steps": "Change seek steps",
+  Started: "Started",
+  Screenshots: "Screenshots",
+  GIFs: "GIFs",
+  "Video clips": "Video clips",
+  "Player captures": "Player captures",
+  "Pictures/Harbor": "Pictures/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Start downloading the video you are watching, or cancel a download in progress.",
+  "Open the list of devices to cast to.": "Open the list of devices to cast to.",
+  "Cycle audio tracks backward": "Cycle audio tracks backward",
+  "Switch to the previous audio track.": "Switch to the previous audio track.",
 };
 
 export default settingsRefinements;

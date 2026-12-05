@@ -25,7 +25,7 @@ import {
 } from "./settings/anchor-navigation";
 import { PageActionsProvider, type PageActionReg } from "./settings/page-actions";
 import { SettingsFooter } from "./settings/settings-footer";
-import { SettingsActiveContext, type SectionId } from "./settings/shared";
+import { SettingsActiveContext, settingsAnchor, type SectionId } from "./settings/shared";
 import { SectionCards } from "./settings/section-cards";
 import { LicensesPanel } from "./settings/licenses-panel";
 import { IconsPanel } from "./settings/icons-panel";
@@ -483,8 +483,9 @@ export function Settings({ visible = true }: { visible?: boolean }) {
   };
 
   useEffect(() => {
-    if (!settingsSectionRequest.section) return;
-    handleNav(settingsSectionRequest.section, undefined, settingsSectionRequest.tab);
+    const { section, tab, anchor } = settingsSectionRequest;
+    if (!section) return;
+    handleNav(section, anchor ? settingsAnchor(anchor) : undefined, tab);
     // A request is a one-shot navigation event, not a subscription to panel state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingsSectionRequest]);

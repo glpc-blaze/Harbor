@@ -35,8 +35,10 @@ export function usePlayerHotkeys(params: {
   togglePip: () => void;
   fullscreen: boolean;
   cycleSubtitles: (direction: 1 | -1) => TrackInfo | null | undefined;
-  cycleAudio: () => void;
+  cycleAudio: (direction: 1 | -1) => void;
   onSubSize: (direction: 1 | -1) => void;
+  onDownload?: () => void;
+  onCast?: () => void;
   canShowShortcuts: () => boolean;
   playNext: () => void;
   playPrev: () => void;
@@ -80,6 +82,8 @@ export function usePlayerHotkeys(params: {
     cycleSubtitles,
     cycleAudio,
     onSubSize,
+    onDownload,
+    onCast,
     canShowShortcuts,
     playNext,
     playPrev,
@@ -138,6 +142,8 @@ export function usePlayerHotkeys(params: {
     cycleSubtitles,
     cycleAudio,
     onSubSize,
+    onDownload,
+    onCast,
     setShowStats,
     showShortcuts,
     setShowShortcuts,

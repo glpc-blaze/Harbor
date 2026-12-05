@@ -6865,7 +6865,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     section: "hotkeys",
     tab: "keys",
     anchorTitle: "Player",
-    keywords: ["clip last 30 seconds", "save clip", "video capture", "c key", "clip with audio"],
+    keywords: ["clip last seconds", "save clip", "video capture", "c key", "clip with audio"],
   },
   {
     label: "Clip length",
@@ -7027,6 +7027,27 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     tab: "keys",
     anchorTitle: "Player",
     keywords: ["previous subtitle", "reverse subtitle cycle", "shift s", "subtitles back"],
+  },
+  {
+    label: "Cycle audio tracks backward",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["previous audio track", "reverse audio cycle", "shift d", "audio back"],
+  },
+  {
+    label: "Download video",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["download key", "save video offline", "y key", "cancel download"],
+  },
+  {
+    label: "Cast",
+    section: "hotkeys",
+    tab: "keys",
+    anchorTitle: "Player",
+    keywords: ["cast key", "chromecast shortcut", "shift c", "send to tv"],
   },
   {
     label: "Subtitle delay −0.1s",
@@ -7970,6 +7991,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
       "save location",
       "downloads directory",
       "where videos save",
+    ],
+  },
+  {
+    label: "Player captures",
+    section: "advanced",
+    tab: "system",
+    anchorTitle: "Player captures",
+    keywords: [
+      "screenshot folder",
+      "gif folder",
+      "clip folder",
+      "frame grab folder",
+      "where screenshots go",
+      "capture location",
     ],
   },
   {

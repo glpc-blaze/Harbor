@@ -10,11 +10,15 @@ import {
   DEFAULT_STREMIO_CONFIG,
   CONTROL_META,
 } from "../src/lib/player-chrome.ts";
+import * as seekStep from "../src/lib/seek-step.ts";
 import { sanitizeClipLength } from "../src/lib/seek-step.ts";
 import * as hotkeys from "../src/lib/hotkeys.ts";
 import * as jumpMarks from "../src/lib/player/jump-marks.ts";
 
-function loadExtras() {
+function loadExtras(
+  settings: Record<string, unknown> = {},
+  update: (patch: Record<string, unknown>) => void = () => {},
+) {
   const compiled = ts.transpileModule(
     readFileSync("src/components/player/transport/extra-controls.tsx", "utf8"),
     {
@@ -36,11 +40,17 @@ function loadExtras() {
     },
     "@/lib/hotkeys": hotkeys,
     "@/lib/player/overlay-dismiss": { watchOutsideMouseDown: () => () => {} },
-    "@/lib/settings": { useSettings: () => ({ settings: { hotkeys: {} } }) },
+    "@/lib/settings": { useSettings: () => ({ settings: { hotkeys: {}, ...settings }, update }) },
+    "@/lib/settings/defaults": { DEFAULT: { clipLengthSec: 30 } },
+    "@/lib/seek-step": seekStep,
     "./transport-utils": { fmtTime: (s: number) => `${s}s` },
     "@/lib/player/jump-marks": jumpMarks,
     "@/lib/trickplay": { thumbCacheGet: () => undefined, subscribeThumbnails: () => () => {} },
-    "./hotkey-label": { withHotkey: (label: string, id: string) => `${label} [${id}]` },
+    "./hotkey-label": {
+      withHotkey: (label: string, id: string) => `${label} [${id}]`,
+      KeyChips: ({ ids, keys }: { ids?: string[]; keys?: string[] }) =>
+        React.createElement("kbd", null, [...(ids ?? []), ...(keys ?? [])].join(" ")),
+    },
     "./tooltip": {
       Tooltip: ({ label, children }: any) =>
         typeof label === "string"
@@ -132,7 +142,71 @@ test("the GIF button follows the recorder's state and the clip button opens the 
       ctx: { extras: { onClip: () => {} }, Button, iconSize: 22 },
     }),
   );
-  assert.match(clip, /data-tip="Save video clip \[playerClipRecord\]"/);
+  assert.match(clip, /Save the last 30 seconds \[playerClipRecord\]/);
+  assert.match(clip, /data-wired="yes"/, "a click opens the chooser");
+  assert.match(clip, /Right-click or hold for more options/);
+});
+
+test("the clip button's menu changes the clip length and saves with or without subtitles", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { createRoot } = await import("react-dom/client");
+  const dom = new JSDOM("<div id='root'></div>");
+  const previous = {
+    window: globalThis.window,
+    document: globalThis.document,
+    IS_REACT_ACT_ENVIRONMENT: (globalThis as any).IS_REACT_ACT_ENVIRONMENT,
+  };
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  const updates: unknown[] = [];
+  const saves: boolean[] = [];
+  const { ExtraControl } = loadExtras({ clipLengthSec: 30 }, (patch) => updates.push(patch));
+  const root = createRoot(dom.window.document.getElementById("root")!);
+  try {
+    await React.act(async () =>
+      root.render(
+        React.createElement(ExtraControl, {
+          id: "clip-record",
+          ctx: {
+            extras: { onClip: () => {}, onClipSave: (subs: boolean) => saves.push(subs) },
+            Button: ({ onClick, ariaLabel, children }: any) =>
+              React.createElement("button", { onClick, "aria-label": ariaLabel }, children),
+            iconSize: 22,
+          },
+        }),
+      ),
+    );
+    const wrap = dom.window.document.querySelector(".relative")!;
+    await React.act(async () => {
+      wrap.dispatchEvent(
+        new dom.window.MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+      );
+    });
+    const byLabel = (label: string) =>
+      dom.window.document.querySelector(`[aria-label="${label}"]`) as HTMLElement;
+    await React.act(async () => byLabel("Longer").click());
+    await React.act(async () => byLabel("Shorter").click());
+    assert.deepEqual(updates, [{ clipLengthSec: 60 }, { clipLengthSec: 20 }]);
+    const items = [...dom.window.document.querySelectorAll('[role="menuitem"]')] as HTMLElement[];
+    assert.deepEqual(
+      items.map((b) => b.textContent),
+      ["With subtitles", "Without subtitles"],
+    );
+    await React.act(async () => items[1].click());
+    assert.deepEqual(saves, [false]);
+    assert.equal(
+      dom.window.document.querySelector('[role="menu"]'),
+      null,
+      "saving closes the menu",
+    );
+  } finally {
+    await React.act(async () => root.unmount());
+    Object.assign(globalThis, previous);
+    dom.window.close();
+  }
 });
 
 test("the jump buttons seek to the start, the end and the 0-9 grid, and stay off live", () => {

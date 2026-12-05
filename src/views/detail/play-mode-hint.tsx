@@ -41,7 +41,7 @@ export function PlayModeHint({ children }: { children: React.ReactNode }) {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  openSettings("player");
+                  openSettings("player", "play", "Play button behavior");
                 }}
                 className="self-start text-[12px] font-semibold text-accent transition-colors hover:underline"
               >

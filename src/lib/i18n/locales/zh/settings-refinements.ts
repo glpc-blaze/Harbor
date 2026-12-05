@@ -871,6 +871,29 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "丢弃消息",
   "This message may already have been delivered. Sending it again can post it twice.":
     "这条消息可能已经送达。再次发送可能会导致重复发布。",
+  "Save the last": "保存最后",
+  Shorter: "更短",
+  Longer: "更长",
+  "Right-click or hold for more options": "右键单击或长按以查看更多选项",
+  "Short seek": "短跳转",
+  "Change seek steps": "更改跳转步长",
+  Started: "已开始",
+  Screenshots: "截图",
+  GIFs: "GIF",
+  "Video clips": "视频片段",
+  "Player captures": "播放器截取",
+  "Pictures/Harbor": "图片/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "将当前画面（仅视频，不含字幕）保存为 PNG，存到截图文件夹。",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "开始或停止录制视频的 GIF（不含字幕）。保存到 GIF 文件夹。",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "按片段时长保存视频的最后几秒，作为带声音的片段，可选是否带字幕。保存到视频片段文件夹。",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "开始下载正在观看的视频，或取消正在进行的下载。",
+  "Open the list of devices to cast to.": "打开可投放的设备列表。",
+  "Cycle audio tracks backward": "向后切换音轨",
+  "Switch to the previous audio track.": "切换到上一个音轨。",
 };
 
 export default settingsRefinements;

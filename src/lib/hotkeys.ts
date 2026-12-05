@@ -23,6 +23,9 @@ export type HotkeyId =
   | "playerLoopEnd"
   | "playerLoopClear"
   | "playerAudioCycle"
+  | "playerAudioCycleBack"
+  | "playerDownload"
+  | "playerCast"
   | "playerSubSizeDown"
   | "playerSubSizeUp"
   | "playerNextEpisode"
@@ -276,7 +279,8 @@ export const HOTKEYS: HotkeyDef[] = [
     scope: "Player",
     group: "Playback",
     label: "Screenshot",
-    description: "Save the current frame (video only, no subtitles) as a PNG to Pictures/Harbor.",
+    description:
+      "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.",
     defaultBinding: "p",
   },
   {
@@ -285,7 +289,7 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Playback",
     label: "Record GIF",
     description:
-      "Start or stop recording a GIF of the video (no subtitles). Saves to Pictures/Harbor.",
+      "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.",
     defaultBinding: "o",
   },
   {
@@ -294,8 +298,24 @@ export const HOTKEYS: HotkeyDef[] = [
     group: "Playback",
     label: "Save video clip",
     description:
-      "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to Pictures/Harbor.",
+      "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.",
     defaultBinding: "c",
+  },
+  {
+    id: "playerDownload",
+    scope: "Player",
+    group: "Playback",
+    label: "Download video",
+    description: "Start downloading the video you are watching, or cancel a download in progress.",
+    defaultBinding: "y",
+  },
+  {
+    id: "playerCast",
+    scope: "Player",
+    group: "Playback",
+    label: "Cast",
+    description: "Open the list of devices to cast to.",
+    defaultBinding: "shift+c",
   },
   {
     id: "playerAnime4kToggle",
@@ -510,6 +530,14 @@ export const HOTKEYS: HotkeyDef[] = [
     label: "Cycle audio tracks",
     description: "Switch to the next available audio track.",
     defaultBinding: "d",
+  },
+  {
+    id: "playerAudioCycleBack",
+    scope: "Player",
+    group: "Tracks",
+    label: "Cycle audio tracks backward",
+    description: "Switch to the previous audio track.",
+    defaultBinding: "shift+d",
   },
   {
     id: "playerSubSizeDown",

@@ -29,7 +29,7 @@ export function NoSourcesConfiguredModal({ meta }: { meta: Meta }) {
             Browse addons
           </button>
           <button
-            onClick={() => openSettings("streaming")}
+            onClick={() => openSettings("streaming", "services", "Debrid services")}
             className="flex h-11 items-center justify-center rounded-full bg-elevated text-[13.5px] font-medium text-ink ring-1 ring-edge-soft transition-colors hover:bg-raised"
           >
             Open settings

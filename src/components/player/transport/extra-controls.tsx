@@ -1,5 +1,7 @@
 import {
   Activity,
+  Captions,
+  CaptionsOff,
   ChevronFirst,
   ChevronLast,
   ListOrdered,
@@ -7,6 +9,8 @@ import {
   History,
   ImagePlay,
   Lock,
+  Minus,
+  Plus,
   Repeat,
   RotateCw,
   ServerCog,
@@ -16,17 +20,18 @@ import { useT } from "@/lib/i18n";
 import {
   DIGIT_GROUP_OFF,
   effectiveBinding,
-  formatBindingForDisplay,
   formatHotkeyBinding,
   type HotkeyId,
 } from "@/lib/hotkeys";
+import { CLIP_LENGTH_PRESETS, nudgeStep, sanitizeClipLength } from "@/lib/seek-step";
+import { DEFAULT } from "@/lib/settings/defaults";
 import { jumpTargets, setJumpMarksPinned } from "@/lib/player/jump-marks";
 import { subscribeThumbnails, thumbCacheGet } from "@/lib/trickplay";
 import { watchOutsideMouseDown } from "@/lib/player/overlay-dismiss";
 import { useSettings } from "@/lib/settings";
 import { fmtTime } from "./transport-utils";
 import type { PlayerControlId } from "@/lib/player-chrome";
-import { withHotkey } from "./hotkey-label";
+import { KeyChips, withHotkey } from "./hotkey-label";
 import type { PlayerExtras } from "./player-extras";
 import { Tooltip } from "./tooltip";
 
@@ -155,12 +160,7 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
     }
     case "clip-record":
       if (!x?.onClip && !ctx.editing) return null;
-      return button(
-        t("Save video clip"),
-        "playerClipRecord",
-        <Clapperboard size={s} strokeWidth={1.9} />,
-        x?.onClip,
-      );
+      return <ClipButton ctx={ctx} />;
     case "screen-lock":
       if (!x?.screenLock && !ctx.editing) return null;
       return button(
@@ -198,7 +198,6 @@ export function ExtraControl({ id, ctx }: { id: ExtraControlId; ctx: ExtraContro
 
 function AbLoopButton({ ctx }: { ctx: ExtraControlCtx }) {
   const t = useT();
-  const { settings } = useSettings();
   const loop = ctx.extras?.loop;
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -252,6 +251,7 @@ function AbLoopButton({ ctx }: { ctx: ExtraControlCtx }) {
             <span className="tabular-nums text-white/60">{status}</span>
           </span>
         }
+        hidden={open}
       >
         <Button
           onClick={loop ? () => setOpen((o) => !o) : undefined}
@@ -273,29 +273,173 @@ function AbLoopButton({ ctx }: { ctx: ExtraControlCtx }) {
             </div>
             <div className="mt-0.5 text-[12px] tabular-nums text-ink-muted">{status}</div>
           </div>
-          {rows.map((r) => {
-            const key = effectiveBinding(r.hotkey, settings.hotkeys ?? {});
-            return (
-              <button
-                key={r.hotkey}
-                type="button"
-                role="menuitem"
-                disabled={r.disabled || !r.run}
-                onClick={() => {
-                  r.run?.();
-                  if (r.hotkey !== "playerLoopStart") setOpen(false);
-                }}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-[13px] text-ink transition-colors hover:bg-canvas/60 disabled:cursor-not-allowed disabled:text-ink-subtle disabled:hover:bg-transparent"
-              >
-                <span className="min-w-0 flex-1 truncate">{r.label}</span>
-                {key && (
-                  <kbd className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded border border-edge-soft bg-canvas/60 px-1 font-sans text-[11px] font-semibold leading-none text-ink-muted">
-                    {formatBindingForDisplay(key)}
-                  </kbd>
-                )}
-              </button>
-            );
-          })}
+          {rows.map((r) => (
+            <button
+              key={r.hotkey}
+              type="button"
+              role="menuitem"
+              disabled={r.disabled || !r.run}
+              onClick={() => {
+                r.run?.();
+                if (r.hotkey !== "playerLoopStart") setOpen(false);
+              }}
+              className={MENU_ROW}
+            >
+              <span className="min-w-0 flex-1 truncate">{r.label}</span>
+              <KeyChips ids={[r.hotkey]} />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const MENU_ROW =
+  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start text-[13px] text-ink transition-colors hover:bg-canvas/60 disabled:cursor-not-allowed disabled:text-ink-subtle disabled:hover:bg-transparent";
+const STEP_BTN =
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-canvas/60 text-ink-muted transition-colors hover:bg-canvas hover:text-ink";
+
+// Click opens the save chooser; right-click or hold opens a menu that also changes the clip length.
+function ClipButton({ ctx }: { ctx: ExtraControlCtx }) {
+  const t = useT();
+  const { settings, update } = useSettings();
+  const x = ctx.extras;
+  const seconds = sanitizeClipLength(settings.clipLengthSec, DEFAULT.clipLengthSec);
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const holdRef = useRef<number | null>(null);
+  const heldRef = useRef(false);
+  const onMenuOpenChange = ctx.onMenuOpenChange;
+  useEffect(() => {
+    onMenuOpenChange?.(open);
+  }, [open, onMenuOpenChange]);
+  useEffect(() => {
+    if (!open) return;
+    const stopOutside = watchOutsideMouseDown((e) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      stopOutside();
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+  useEffect(
+    () => () => {
+      if (holdRef.current != null) window.clearTimeout(holdRef.current);
+    },
+    [],
+  );
+  const cancelHold = () => {
+    if (holdRef.current != null) window.clearTimeout(holdRef.current);
+    holdRef.current = null;
+  };
+  const setLength = (dir: 1 | -1) =>
+    update({
+      clipLengthSec: sanitizeClipLength(nudgeStep(seconds, dir, CLIP_LENGTH_PRESETS), seconds),
+    });
+  const save = (withSubs: boolean) => {
+    setOpen(false);
+    x?.onClipSave?.(withSubs);
+  };
+  const label = t("Save the last {n} seconds", { n: seconds });
+  const { Button, iconSize } = ctx;
+  return (
+    <div
+      ref={wrap}
+      className="relative"
+      onPointerDownCapture={(e) => {
+        if (e.button !== 0 || open || !x?.onClip) return;
+        heldRef.current = false;
+        cancelHold();
+        holdRef.current = window.setTimeout(() => {
+          holdRef.current = null;
+          heldRef.current = true;
+          setOpen(true);
+        }, 380);
+      }}
+      onPointerUpCapture={cancelHold}
+      onPointerLeave={cancelHold}
+      onClickCapture={(e) => {
+        if (!heldRef.current) return;
+        heldRef.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onContextMenu={(e) => {
+        if (!x?.onClip) return;
+        e.preventDefault();
+        setOpen(true);
+      }}
+    >
+      <Tooltip
+        label={
+          <span className="inline-flex flex-col items-center gap-1">
+            {withHotkey(label, "playerClipRecord")}
+            <span className="text-white/60">{t("Right-click or hold for more options")}</span>
+          </span>
+        }
+        hidden={open}
+      >
+        <Button onClick={x?.onClip} ariaLabel={label} active={open} disabled={!x?.onClip}>
+          <Clapperboard size={iconSize} strokeWidth={1.9} />
+        </Button>
+      </Tooltip>
+      {open && (
+        <div
+          role="menu"
+          className="absolute bottom-[calc(100%+12px)] left-1/2 z-30 w-60 -translate-x-1/2 rounded-md bg-elevated p-1.5 shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)] animate-menu-pop"
+        >
+          <div className="px-2.5 pb-1 pt-1 text-[10.5px] font-semibold uppercase tracking-[0.2em] text-ink-subtle">
+            {t("Save video clip")}
+          </div>
+          <div className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-ink">
+            <span className="min-w-0 flex-1 truncate">{t("Clip length")}</span>
+            <button
+              type="button"
+              aria-label={t("Shorter")}
+              onClick={() => setLength(-1)}
+              className={STEP_BTN}
+            >
+              <Minus size={14} strokeWidth={2.4} />
+            </button>
+            <span className="w-10 text-center tabular-nums">{t("{n}s", { n: seconds })}</span>
+            <button
+              type="button"
+              aria-label={t("Longer")}
+              onClick={() => setLength(1)}
+              className={STEP_BTN}
+            >
+              <Plus size={14} strokeWidth={2.4} />
+            </button>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!x?.onClipSave}
+            onClick={() => save(true)}
+            className={MENU_ROW}
+          >
+            <Captions size={15} strokeWidth={2.1} className="text-ink-muted" />
+            <span className="min-w-0 flex-1 truncate">{t("With subtitles")}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={!x?.onClipSave}
+            onClick={() => save(false)}
+            className={MENU_ROW}
+          >
+            <CaptionsOff size={15} strokeWidth={2.1} className="text-ink-muted" />
+            <span className="min-w-0 flex-1 truncate">{t("Without subtitles")}</span>
+          </button>
         </div>
       )}
     </div>
@@ -374,7 +518,13 @@ function JumpDigits({ ctx }: { ctx: ExtraControlCtx }) {
       onPointerLeave={() => setHovered(false)}
     >
       <Tooltip
-        label={range ? `${t("Jump through video 0-9")} (${range})` : t("Jump through video 0-9")}
+        label={
+          <span className="inline-flex items-center gap-2">
+            <span>{t("Jump through video 0-9")}</span>
+            {range && <KeyChips keys={[keyFor(0), keyFor(9)]} tone="tip" />}
+          </span>
+        }
+        hidden={open}
       >
         <Button
           onClick={jump && dur > 0 ? () => setOpen((o) => !o) : undefined}

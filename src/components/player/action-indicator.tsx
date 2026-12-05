@@ -6,6 +6,7 @@ import {
   ChevronLast,
   Clock,
   Crop,
+  Download,
   FastForward,
   Moon,
   Pause,
@@ -40,7 +41,8 @@ export type ActionIcon =
   | "sleep"
   | "upscale"
   | "video"
-  | "loop";
+  | "loop"
+  | "download";
 
 /** A short confirmation for a player action: an uppercase title and the state it reached. */
 export type ActionFeedback = { icon: ActionIcon; title: string; value: string };
@@ -66,6 +68,7 @@ const ICONS: Record<ActionIcon, LucideIcon> = {
   upscale: Sparkles,
   video: ScanSearch,
   loop: Repeat,
+  download: Download,
 };
 
 // Same anchors as the volume card, centred by transform because this card grows with its label.

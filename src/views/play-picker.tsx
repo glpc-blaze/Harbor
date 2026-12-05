@@ -1258,7 +1258,7 @@ export function PlayPicker({
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={() => openSettings("player")}
+                onClick={() => openSettings("p2p", "engine", "P2P streaming")}
                 className="rounded-md border border-amber-300/40 px-3 py-1 text-[12px] font-semibold text-amber-100 transition-colors hover:bg-amber-300/10"
               >
                 Open Settings
@@ -1359,8 +1359,12 @@ export function PlayPicker({
               rawCount={rawCount}
               strictMode={strictMode}
               forceShowAll={forceShowAll}
-              onOpenLibrarySettings={() => openSettings("library", "providers")}
-              onOpenStreamingSettings={() => openSettings("streaming")}
+              onOpenLibrarySettings={() =>
+                openSettings("library", "providers", "Metadata providers")
+              }
+              onOpenStreamingSettings={() =>
+                openSettings("streaming", "services", "Debrid services")
+              }
               onShowAll={() => setForceShowAll(true)}
               onSearchWider={() => {
                 if (strictMode) setStrictMode(false);

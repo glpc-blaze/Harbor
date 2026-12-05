@@ -929,6 +929,29 @@ const settingsRefinements: Record<string, string> = {
   "Discard message": "Buang pesan",
   "This message may already have been delivered. Sending it again can post it twice.":
     "Pesan ini mungkin sudah terkirim. Mengirimnya lagi dapat membuatnya terkirim dua kali.",
+  "Save the last": "Simpan yang terakhir",
+  Shorter: "Lebih pendek",
+  Longer: "Lebih panjang",
+  "Right-click or hold for more options": "Klik kanan atau tahan untuk opsi lainnya",
+  "Short seek": "Lompatan pendek",
+  "Change seek steps": "Ubah lompatan",
+  Started: "Dimulai",
+  Screenshots: "Tangkapan layar",
+  GIFs: "GIF",
+  "Video clips": "Klip video",
+  "Player captures": "Tangkapan pemutar",
+  "Pictures/Harbor": "Gambar/Harbor",
+  "Save the current frame (video only, no subtitles) as a PNG to the Screenshots folder.":
+    "Simpan bingkai saat ini (hanya video, tanpa subtitle) sebagai PNG ke folder tangkapan layar.",
+  "Start or stop recording a GIF of the video (no subtitles). Saves to the GIFs folder.":
+    "Mulai atau hentikan perekaman GIF dari video (tanpa subtitle). Disimpan ke folder GIF.",
+  "Save the last seconds of video, set by Clip length, as a clip with audio, choosing subtitles on or off. Saves to the Video clips folder.":
+    "Simpan detik terakhir video, sesuai panjang klip, sebagai klip dengan audio, dengan atau tanpa subtitle. Disimpan ke folder klip video.",
+  "Start downloading the video you are watching, or cancel a download in progress.":
+    "Mulai mengunduh video yang sedang ditonton, atau batalkan unduhan yang berjalan.",
+  "Open the list of devices to cast to.": "Buka daftar perangkat untuk transmisi.",
+  "Cycle audio tracks backward": "Putar trek audio mundur",
+  "Switch to the previous audio track.": "Beralih ke trek audio sebelumnya.",
 };
 
 export default settingsRefinements;
