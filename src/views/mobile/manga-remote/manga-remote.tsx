@@ -93,6 +93,7 @@ export function MangaRemote({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageJumpOpen, setPageJumpOpen] = useState(false);
   const [touchpadOpen, setTouchpadOpen] = useState(false);
+  const [openTool, setOpenTool] = useState<"auto" | null>(null);
   const [chromeHidden, setChromeHidden] = useState(false);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open) && active, setChromeHidden);
   const wake = useReaderWakeLock(Boolean(m?.open) && active);
@@ -373,12 +374,6 @@ export function MangaRemote({
           }}
         />
 
-        {m.autoScroll && (!chromeHidden || m.autoScroll.running) && (
-          <div className={`${fullscreen ? "absolute inset-x-0 bottom-20 z-30" : "relative shrink-0"} flex justify-center px-4 pb-2`}>
-            <AutoScrollControl state={m.autoScroll} paged={m.mode !== "long" && m.mode !== "long-h"} disabled={!connected || !m.autoScroll.available}
-              update={(patch) => sendCommand({ action: "mangaSetAutoScroll", ...patch })} />
-          </div>
-        )}
         <div inert={chromeHidden} className={`${fullscreen ? "absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas to-transparent pt-6" : ""} flex items-center justify-center gap-2 px-4 ${chromeCls}`} style={fullscreen ? { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" } : undefined}>
           <DockButton
             label={t("Previous chapter")}
@@ -440,9 +435,13 @@ export function MangaRemote({
           </DockButton>
         </div>
 
-        <div inert={chromeHidden} className={`absolute start-4 z-20 ${chromeCls}`} style={{bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)"}}>
+        <div inert={chromeHidden} className={`absolute start-4 z-30 flex items-center gap-2 ${chromeCls}`} style={{bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)"}}>
           <ReaderWakeButton wake={wake} />
-          {m.canZoom && <button type="button" aria-label={t("Precision touchpad")} onClick={() => setTouchpadOpen(true)} className="mt-2 grid h-11 w-11 place-items-center rounded-full bg-elevated/80 text-ink-muted ring-1 ring-edge-soft/50"><Hand size={20}/></button>}
+          {m.canZoom && <button type="button" aria-label={t("Precision touchpad")} onClick={() => { setOpenTool(null); setTouchpadOpen(true); }} className="grid h-11 w-11 place-items-center rounded-full bg-elevated/80 text-ink-muted ring-1 ring-edge-soft/50"><Hand size={20}/></button>}
+          {m.autoScroll && <AutoScrollControl state={m.autoScroll} paged={m.mode !== "long" && m.mode !== "long-h"} disabled={!connected || !m.autoScroll.available}
+            expanded={openTool === "auto" && !chromeHidden} onExpandedChange={(open) => setOpenTool(open ? "auto" : null)}
+            update={(patch) => sendCommand({ action: "mangaSetAutoScroll", ...patch })} />}
+
         </div>
 
         {m.canZoom && (

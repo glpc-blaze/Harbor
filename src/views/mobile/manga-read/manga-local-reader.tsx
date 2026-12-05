@@ -347,7 +347,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
 
       {(!chromeHidden || autoScroll.state.running) && !waiting && (
         <div className="absolute start-4 z-30" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 144px)" }}>
-          <AutoScrollControl state={autoScroll.state} update={autoScroll.update} paged={!strip} compact />
+          <AutoScrollControl state={autoScroll.state} update={autoScroll.update} paged={!strip} />
         </div>
       )}
       <button

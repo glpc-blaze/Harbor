@@ -118,6 +118,7 @@ export function MangaReader({
   const [currentPage, setCurrentPage] = useState(0);
   const [pagesHidden, setPagesHidden] = useState(false);
   const autoScroll = useAutoScrollState(prefsKey + ".autoScroll");
+  const [autoScrollExpanded, setAutoScrollExpanded] = useState(false);
   const [exitLocalSeq, setExitLocalSeq] = useState(0);
   const [bookSpread, setBookSpread] = useState("");
   const [chromeOpen, setChromeOpen] = useState(true);
@@ -1368,9 +1369,9 @@ export function MangaReader({
         />
       )}
 
-      {!loading && !failed && !complete && !pagesHidden && (controlsVisible || autoScroll.state.running) && (
+      {!loading && !failed && !complete && !pagesHidden && (controlsVisible || autoScroll.state.running || autoScrollExpanded) && (
         <div className="absolute start-4 z-[45]" style={{ bottom: book ? 24 : 84 }}>
-          <AutoScrollControl state={autoScroll.state} update={autoScroll.update} paged={paged} disabled={!canAutoScroll} />
+          <AutoScrollControl state={autoScroll.state} update={autoScroll.update} paged={paged} disabled={!canAutoScroll} expanded={autoScrollExpanded} onExpandedChange={setAutoScrollExpanded} />
         </div>
       )}
       {!book && (
