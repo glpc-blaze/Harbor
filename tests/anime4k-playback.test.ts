@@ -114,13 +114,7 @@ function fixture() {
     writes,
     status,
     bridgeRef,
-    render(
-      ready = true,
-      width = 1920,
-      sourceWidth = 1280,
-      sourceHeight = 0,
-      firstFrame = false,
-    ) {
+    render(ready = true, width = 1920, sourceWidth = 1280, sourceHeight = 0, firstFrame = false) {
       effectIndex = 0;
       refIndex = 0;
       const result = api.useAnime4k(
@@ -369,7 +363,9 @@ test("catalog shaders that feed an upscale run before Anime4K", () => {
   assert.ok(idx("CAS.glsl") > clamp, `sharpen runs after Anime4K: ${JSON.stringify(chain)}`);
 });
 
-const SMART_DIRS = Object.fromEntries(Object.keys(smart.SMART_PACKS).map((id) => [id, `D:/s/${id}`]));
+const SMART_DIRS = Object.fromEntries(
+  Object.keys(smart.SMART_PACKS).map((id) => [id, `D:/s/${id}`]),
+);
 
 function smartFixture() {
   const h = fixture();
@@ -498,7 +494,10 @@ test("the manual shaders rest under Smart picture, a tone-mapping pipeline stays
   h.render(true, 1920, 1920, 1080);
   await h.settle();
   const chain = h.calls.at(-1) ?? [];
-  assert.equal(chain.some((p) => p.startsWith("D:/fsr/") || p.startsWith("D:/cas/")), false);
+  assert.equal(
+    chain.some((p) => p.startsWith("D:/fsr/") || p.startsWith("D:/cas/")),
+    false,
+  );
   const tone = chain.filter((p) => p.startsWith("D:/hdr/"));
   assert.ok(tone.length > 0);
   assert.deepEqual(chain.slice(-tone.length), tone, "tone mapping runs after the picture passes");

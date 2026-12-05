@@ -162,8 +162,14 @@ test("anime turns deband on and live action turns it off, both on spline64", () 
 });
 
 test("each level down is lighter, in the order of the build's fallback profiles", () => {
-  assert.deepEqual(names(plan({ width: 720, height: 480, level: 1 }).chain)[0], "nnedi3-nns64-win8x4.hook");
-  assert.deepEqual(names(plan({ width: 1280, height: 720, level: 1 }).chain)[0], "nnedi3-nns32-win8x4.hook");
+  assert.deepEqual(
+    names(plan({ width: 720, height: 480, level: 1 }).chain)[0],
+    "nnedi3-nns64-win8x4.hook",
+  );
+  assert.deepEqual(
+    names(plan({ width: 1280, height: 720, level: 1 }).chain)[0],
+    "nnedi3-nns32-win8x4.hook",
+  );
   assert.deepEqual(names(plan({ level: 1 }).chain), [
     FSRCNNX_8,
     KRIG,
@@ -263,9 +269,12 @@ test("a key the user set themself is left alone", () => {
 
 function rustPackFiles(source: string): Map<string, Set<string>> {
   const packs = new Map<string, Set<string>>();
-  for (const pack of source.matchAll(/Pack\s*\{\s*id:\s*"([^"]+)"[\s\S]*?files:\s*&\[([\s\S]*?)\],\s*\}/g)) {
+  for (const pack of source.matchAll(
+    /Pack\s*\{\s*id:\s*"([^"]+)"[\s\S]*?files:\s*&\[([\s\S]*?)\],\s*\}/g,
+  )) {
     const files = new Set<string>();
-    for (const file of pack[2].matchAll(/\(\s*"[^"]*"\s*,\s*"([^"]+)"\s*,?\s*\)/g)) files.add(file[1]);
+    for (const file of pack[2].matchAll(/\(\s*"[^"]*"\s*,\s*"([^"]+)"\s*,?\s*\)/g))
+      files.add(file[1]);
     packs.set(pack[1], files);
   }
   return packs;

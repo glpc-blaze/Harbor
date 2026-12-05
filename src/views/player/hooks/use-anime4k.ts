@@ -224,7 +224,7 @@ export function useAnime4k(
     smartQueue.current = smartQueue.current.then(async () => {
       const bridge = bridgeRef.current;
       if (!bridge?.setShaderProps || !bridge.getShaderProp) return;
-      for (const [name, before] of [...held]) {
+      for (const [name, before] of held) {
         if (name in smartProps || name in props) continue;
         held.delete(name);
         bridge.setShaderProps({ [name]: before });
