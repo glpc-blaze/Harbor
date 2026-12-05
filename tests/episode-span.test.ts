@@ -99,6 +99,14 @@ test("a rejected episode range matches no file", () => {
   assert.equal(episodeVariantMatch("Show.1x02-05.mkv", 1, 2), false);
 });
 
+test("a rejected range is not rescued by a season folder and bare episode name", () => {
+  assert.equal(
+    matchEpisodeFileIndex(["Season 01/E01 - Show.S01E01-E04.mkv"], { season: 1, episode: 1 }),
+    -1,
+  );
+  assert.equal(matchEpisodeFileIndex(["Season 01/E01.mkv"], { season: 1, episode: 1 }), 0);
+});
+
 test("valid explicit episode tokens still match", () => {
   assert.equal(matchEpisodeFileIndex(["Show.S00E03.mkv"], { season: 0, episode: 3 }), 0);
   assert.equal(matchEpisodeFileIndex(["Show.S01E01E02.mkv"], { season: 1, episode: 2 }), 0);
