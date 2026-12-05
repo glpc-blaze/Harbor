@@ -80,8 +80,9 @@ const ACTIONABLE_PROVIDER_CODES = new Set([
 
 /**
  * Picks the failure code that best describes what actually blocked playback.
- * A validated link is stronger evidence than a provider that never selected a
- * file, so link and validation failures come before provider-stage ones.
+ * Stage precedence beats recency: a real verified link outranks an unrelated
+ * provider account error, while a rate limit that happened while fetching the
+ * link is still the link stage's answer.
  */
 export function chooseResolveFailure(
   diagnostics: AttemptDiagnostic[],
@@ -91,17 +92,17 @@ export function chooseResolveFailure(
     (d) => d.stage === "validate" && d.code === "stub-or-error-video",
   );
   if (hasValidationStub) return "stub-or-error-video";
-  // An actionable provider answer survives a later stage wrapper: a 429 while
-  // fetching the link still means rate-limited, not a generic link failure.
-  for (let i = diagnostics.length - 1; i >= 0; i--) {
-    const d = diagnostics[i];
-    if (d.stage === "provider" && ACTIONABLE_PROVIDER_CODES.has(d.code)) return d.code;
-    if (d.stage === "link" && d.cause != null && ACTIONABLE_PROVIDER_CODES.has(d.cause)) {
-      return d.cause;
-    }
-  }
-  const verifiedLink = diagnostics.some((d) => d.stage === "link" && d.verified);
-  if (verifiedLink) return "link-failure";
+
+  const links = diagnostics.filter((d) => d.stage === "link" && d.verified);
+  const actionableLink = links.find(
+    (d) => d.cause != null && ACTIONABLE_PROVIDER_CODES.has(d.cause),
+  );
+  const nonActionableLink = links.some(
+    (d) => d.cause == null || !ACTIONABLE_PROVIDER_CODES.has(d.cause),
+  );
+  if (nonActionableLink) return "link-failure";
+  if (actionableLink?.cause != null) return actionableLink.cause;
+
   const hasSelectionFailure = diagnostics.some((d) => d.stage === "select");
   if (selection?.scope === "file" && hasSelectionFailure) return "exact-file-unavailable";
   if (
@@ -109,6 +110,11 @@ export function chooseResolveFailure(
     diagnostics.some((d) => d.stage === "select" && d.code === "episode-unconfirmed")
   ) {
     return "episode-unconfirmed";
+  }
+
+  for (let i = diagnostics.length - 1; i >= 0; i--) {
+    const d = diagnostics[i];
+    if (d.stage === "provider" && ACTIONABLE_PROVIDER_CODES.has(d.code)) return d.code;
   }
   return "provider-failure";
 }

@@ -73,6 +73,45 @@ test("an actionable code wrapped as a link failure still surfaces", () => {
   );
 });
 
+test("a verified link failure outranks a later provider account error", () => {
+  assert.equal(
+    chooseResolveFailure([
+      diagnostic({ stage: "link", code: "link-failure", verified: true }),
+      diagnostic({ code: "unauthorized", status: 401 }),
+    ]),
+    "link-failure",
+  );
+});
+
+test("a selection failure outranks a later provider account error", () => {
+  assert.equal(
+    chooseResolveFailure(
+      [
+        diagnostic({ stage: "select", code: "episode-unconfirmed" }),
+        diagnostic({ code: "unauthorized", status: 401 }),
+      ],
+      episodeSelection,
+    ),
+    "episode-unconfirmed",
+  );
+});
+
+test("a plain link failure outranks an actionable link cause from another provider", () => {
+  assert.equal(
+    chooseResolveFailure([
+      diagnostic({ stage: "link", code: "link-failure", verified: true }),
+      diagnostic({
+        stage: "link",
+        code: "link-failure",
+        cause: "rate-limited",
+        status: 429,
+        verified: true,
+      }),
+    ]),
+    "link-failure",
+  );
+});
+
 test("file scope reports a selection failure as exact-file-unavailable", () => {
   assert.equal(
     chooseResolveFailure(

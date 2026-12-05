@@ -16,8 +16,7 @@ const SINGLE_PATTERNS = [
 ];
 
 export function parseEpisodeSpan(text: string): EpisodeSpan | null {
-  if (/(?:^|[^a-z0-9])s\d{1,3}[ ._-]*e\d{1,4}\s*-\s*s\d{1,3}[ ._-]*e\d{1,4}(?!\d)/i.test(text))
-    return null;
+  if (hasRejectedEpisodeSpan(text)) return null;
   for (const pattern of SPAN_PATTERNS) {
     const match = pattern.exec(text);
     if (!match) continue;
@@ -36,6 +35,26 @@ export function parseEpisodeSpan(text: string): EpisodeSpan | null {
     if (season > 0 && episode > 0) return { season, episode, episodeEnd: episode };
   }
   return null;
+}
+
+/**
+ * True when the text uses explicit range notation the span parser recognizes
+ * but refuses: a cross-season range, or a span whose end is not exactly the
+ * next episode. Single tokens return false.
+ */
+export function hasRejectedEpisodeSpan(text: string): boolean {
+  if (/(?:^|[^a-z0-9])s\d{1,3}[ ._-]*e\d{1,4}\s*-\s*s\d{1,3}[ ._-]*e\d{1,4}(?!\d)/i.test(text)) {
+    return true;
+  }
+  for (const pattern of SPAN_PATTERNS) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const season = Number(match[1]);
+    const episode = Number(match[2]);
+    const episodeEnd = Number(match[3]);
+    return !(season > 0 && episode > 0 && episodeEnd === episode + 1);
+  }
+  return false;
 }
 
 export function episodeSpanContains(

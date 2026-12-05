@@ -246,6 +246,30 @@ test("episode scope refuses a rejected multi-token range as unnumbered evidence"
   });
 });
 
+test("episode scope refuses a rejected same-season or x-notation range", () => {
+  assert.deepEqual(
+    pickWithSelection(
+      [{ name: "Show.S01E01-E04.mkv", size: 9 }],
+      0,
+      undefined,
+      seriesEpisode(1, 1),
+    ),
+    { ok: false, code: "episode-unconfirmed" },
+  );
+  assert.deepEqual(
+    pickWithSelection([{ name: "Show.1x02-05.mkv", size: 9 }], 0, undefined, seriesEpisode(1, 2)),
+    { ok: false, code: "episode-unconfirmed" },
+  );
+});
+
+test("a lone unnumbered video still qualifies for an episode request", () => {
+  const files = [{ name: "Show.The.Pilot.mkv", size: 9 }];
+  assert.deepEqual(pickWithSelection(files, undefined, undefined, seriesEpisode(2, 5)), {
+    ok: true,
+    file: files[0],
+  });
+});
+
 test("an empty listing uses the scope's selection code", () => {
   assert.deepEqual(pickWithSelection([], 0, undefined, movieFile()), {
     ok: false,

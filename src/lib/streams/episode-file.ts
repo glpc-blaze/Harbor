@@ -1,6 +1,11 @@
 export type EpisodeHint = { season: number | null; episode: number | null };
 import type { SelectionContext } from "./selection";
-import { episodeSpanContains, parseEpisodeSpan, type EpisodeSpan } from "@/lib/episode-span";
+import {
+  episodeSpanContains,
+  hasRejectedEpisodeSpan,
+  parseEpisodeSpan,
+  type EpisodeSpan,
+} from "@/lib/episode-span";
 
 const VIDEO_EXT_RE = /\.(mkv|mp4|avi|mov|m4v|webm|ts|flv|wmv|m2ts|mpg|mpeg|ogv|3gp)(\?|#|$)/i;
 const SEASON_DIR_RE = /^(?:season|s)[ ._-]*0*(\d{1,3})$/i;
@@ -99,13 +104,15 @@ function explicitEpisode(name: string): { season: number; episode: number } | nu
 }
 
 /**
- * A multi-token range the span parser rejected (e.g. `S01E01-S02E02`) names no
- * single episode we can trust. Matching it by the loose token regex would play
- * the wrong file, so the notation is treated as evidence for none of them.
+ * A range the span parser rejected (e.g. `S01E01-E04`, `1x02-05`,
+ * `S01E01-S02E02`) names no single episode we can trust. Matching it by the
+ * loose token regex would play the wrong file, so the notation is treated as
+ * evidence for none of them.
  */
 function isRejectedEpisodeNotation(name: string): boolean {
   const base = baseName(name);
   if (parseEpisodeSpan(base)) return false;
+  if (hasRejectedEpisodeSpan(base)) return true;
   const tokens = base.match(EXPLICIT_EPISODE_TOKEN_RE) ?? [];
   return tokens.length >= 2;
 }
@@ -121,6 +128,8 @@ function hasEpisodeEvidence(name: string): boolean {
 function namesOtherEpisode(name: string, season: number, episode: number): boolean {
   const span = fileEpisodeSpan(name);
   if (span) return !episodeSpanContains(span, season, episode);
+  // A rejected range names no trustworthy episode, so it cannot stand in for one.
+  if (isRejectedEpisodeNotation(name)) return true;
   // parseEpisodeSpan rejects season 0, but an explicit S00E04 still names a
   // different episode from an S00E03 request.
   const explicit = explicitEpisode(name);

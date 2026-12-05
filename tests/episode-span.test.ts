@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   episodeSpanContains,
   episodeSpanLabel,
+  hasRejectedEpisodeSpan,
   parseEpisodeSpan,
 } from "../src/lib/episode-span.ts";
 import { parseFilename } from "../src/lib/local-library.ts";
@@ -74,6 +75,28 @@ test("a rejected multi-token range matches no episode", () => {
   assert.equal(matchEpisodeFileIndex([name], { season: 1, episode: 1 }), -1);
   assert.equal(episodeVariantMatch(name, 2, 2), false);
   assert.equal(episodeVariantMatch(name, 1, 1), false);
+});
+
+test("rejected range notation is recognized without a valid span", () => {
+  for (const name of ["Show.S01E01-E04.mkv", "Show.1x02-05.mkv", "Show.S01E01-S02E02.mkv"]) {
+    assert.equal(hasRejectedEpisodeSpan(name), true, name);
+  }
+  for (const name of [
+    "Show.S01E01-E02.mkv",
+    "Show.S01E01E02.mkv",
+    "Show.S00E03.mkv",
+    "Show.1x02.mkv",
+    "Show.S02E05.mkv",
+  ]) {
+    assert.equal(hasRejectedEpisodeSpan(name), false, name);
+  }
+});
+
+test("a rejected episode range matches no file", () => {
+  assert.equal(matchEpisodeFileIndex(["Show.S01E01-E04.mkv"], { season: 1, episode: 1 }), -1);
+  assert.equal(matchEpisodeFileIndex(["Show.1x02-05.mkv"], { season: 1, episode: 2 }), -1);
+  assert.equal(episodeVariantMatch("Show.S01E01-E04.mkv", 1, 1), false);
+  assert.equal(episodeVariantMatch("Show.1x02-05.mkv", 1, 2), false);
 });
 
 test("valid explicit episode tokens still match", () => {
