@@ -10,6 +10,8 @@ import { ModeBook } from "./mode-book";
 import type { BookApi } from "@/views/manga/manga-reader/book-view";
 import { useLocalPager } from "./hooks/use-local-pager";
 import { useReaderFullscreen } from "./hooks/use-reader-fullscreen";
+import { useReaderWakeLock } from "./hooks/use-reader-wake-lock";
+import { ReaderWakeButton } from "./reader-wake-button";
 import {
   loadLocalMode,
   loadLocalRtl,
@@ -35,6 +37,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   );
   const [chromeHidden, setChromeHidden] = useState(false);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open), setChromeHidden);
+  const wake = useReaderWakeLock(Boolean(m?.open));
   const [showPreview, setShowPreview] = useState(loadStripPreview);
   const [localZoom, setLocalZoomState] = useState(() => (mode === "book" ? 1 : loadLocalZoom()));
   const [zoomFlash, setZoomFlash] = useState(false);
@@ -297,6 +300,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           hasNext={hasNext}
           onPrev={() => jumpChapter(chapterIndex - 1)}
           onNext={() => jumpChapter(chapterIndex + 1)}
+          extra={<ReaderWakeButton wake={wake} />}
         />
       </div>
 

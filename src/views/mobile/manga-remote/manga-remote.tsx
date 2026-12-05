@@ -26,6 +26,8 @@ import { useRemoteLayout, useStripPreview, type RemoteLayout } from "./use-remot
 import { useHistoryBackGuard } from "./use-history-guard";
 import { clampZoom, type TurnDir } from "./gesture-math";
 import { useReaderFullscreen } from "../manga-read/hooks/use-reader-fullscreen";
+import { useReaderWakeLock } from "../manga-read/hooks/use-reader-wake-lock";
+import { ReaderWakeButton } from "../manga-read/reader-wake-button";
 
 const ChapterNavigator = lazy(() =>
   import("./chapter-navigator").then((m) => ({ default: m.ChapterNavigator })),
@@ -70,9 +72,11 @@ function TapPagesIcon({ size = 18, double = false }: { size?: number; double?: b
 
 export function MangaRemote({
   standalone = false,
+  active = true,
   onReadHere,
 }: {
   standalone?: boolean;
+  active?: boolean;
   onReadHere?: () => void;
 }) {
   const { connected, snapshot, sendCommand } = useMobileRemote();
@@ -86,7 +90,8 @@ export function MangaRemote({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageJumpOpen, setPageJumpOpen] = useState(false);
   const [chromeHidden, setChromeHidden] = useState(false);
-  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open), setChromeHidden);
+  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open) && active, setChromeHidden);
+  const wake = useReaderWakeLock(Boolean(m?.open) && active);
   const [hint, setHint] = useState<string | null>(null);
   const hintTimer = useRef(0);
   const [zoomFlash, setZoomFlash] = useState(false);
@@ -420,6 +425,10 @@ export function MangaRemote({
           >
             <ChevronsRight size={24} strokeWidth={2.2} />
           </DockButton>
+        </div>
+
+        <div inert={chromeHidden} className={`absolute start-4 z-20 ${chromeCls}`} style={{bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)"}}>
+          <ReaderWakeButton wake={wake} />
         </div>
 
         {m.canZoom && (

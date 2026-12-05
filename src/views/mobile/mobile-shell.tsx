@@ -116,7 +116,7 @@ function ShellBody() {
             </BrowseScroll>
           )}
         </TabLayer>
-        <TabLayer active={tab === "remote"}>{seen.has("remote") && <RemoteSurface />}</TabLayer>
+        <TabLayer active={tab === "remote"}>{seen.has("remote") && <RemoteSurface active={tab === "remote"} />}</TabLayer>
       </div>
       {showNowPlaying && <NowPlayingBar onExpand={() => selectTab("remote")} />}
       <BottomTabBar active={tab} onSelect={selectTab} />
@@ -296,12 +296,12 @@ function NowPlayingBar({ onExpand }: { onExpand: () => void }) {
   );
 }
 
-function RemoteSurface() {
+function RemoteSurface({ active }: { active: boolean }) {
   const { snapshot } = useMobileRemote();
   const style = useMobileRemoteStyle();
   const content = snapshot.manga?.open ? (
     <Suspense fallback={<FullLoader />}>
-      <MangaRemote />
+      <MangaRemote active={active} />
     </Suspense>
   ) : style === "dpad" ? (
     <DpadRemote />

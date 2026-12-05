@@ -6,11 +6,13 @@ export function ReaderDock({
   hasNext,
   onPrev,
   onNext,
+  extra,
 }: {
   hasPrev: boolean;
   hasNext: boolean;
   onPrev: () => void;
   onNext: () => void;
+  extra?: React.ReactNode;
 }) {
   const t = useT();
   return (
@@ -23,6 +25,7 @@ export function ReaderDock({
           <ChevronsLeft size={20} strokeWidth={2.4} />
           <span>{t("Prev")}</span>
         </ChapterButton>
+        {extra}
         <ChapterButton label={t("Next chapter")} disabled={!hasNext} onPress={onNext}>
           <span>{t("Next")}</span>
           <ChevronsRight size={20} strokeWidth={2.4} />
