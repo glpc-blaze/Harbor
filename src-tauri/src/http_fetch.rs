@@ -203,7 +203,8 @@ fn is_public_network_ip(ip: IpAddr) -> bool {
                 || (a == 169 && b == 254)
                 || (a == 172 && (16..=31).contains(&b))
                 || (a == 192 && b == 168)
-                || (a == 192 && b == 0)
+                // Only 192.0.0.0/24 and 192.0.2.0/24 are special; the rest of 192.0/16 is public (i0.wp.com is 192.0.77.2).
+                || (a == 192 && b == 0 && (c == 0 || c == 2))
                 || (a == 192 && b == 88 && c == 99)
                 || (a == 198 && (b == 18 || b == 19))
                 || (a == 198 && b == 51 && c == 100)
@@ -335,7 +336,7 @@ fn collect_headers(headers: &reqwest::header::HeaderMap) -> HashMap<String, Stri
     out
 }
 
-fn is_followable_redirect(status: reqwest::StatusCode) -> bool {
+pub(crate) fn is_followable_redirect(status: reqwest::StatusCode) -> bool {
     use reqwest::StatusCode;
     matches!(
         status,
@@ -1308,7 +1309,7 @@ pub(crate) fn browser_request(args: &HarborFetchArgs) -> Option<BrowserRequest> 
     })
 }
 
-const MAX_CHAPTER_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
+pub(crate) const MAX_CHAPTER_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
 
 // This is an explicit reader-only opt-in, never a blanket binary-fetch fallback.
 // Do not use a remote page as a challenge solver for authenticated requests.
@@ -1908,6 +1909,8 @@ mod tests {
             "169.254.1.1",
             "198.18.0.1",
             "203.0.113.1",
+            "192.0.0.1",
+            "192.0.2.1",
             "::1",
             "fe80::1",
             "fc00::1",
@@ -1919,7 +1922,7 @@ mod tests {
             let ip: std::net::IpAddr = value.parse().unwrap();
             assert!(!is_public_network_ip(ip), "{value}");
         }
-        for value in ["1.1.1.1", "8.8.8.8", "2606:4700:4700::1111"] {
+        for value in ["1.1.1.1", "8.8.8.8", "192.0.77.2", "2606:4700:4700::1111"] {
             let ip: std::net::IpAddr = value.parse().unwrap();
             assert!(is_public_network_ip(ip), "{value}");
         }
