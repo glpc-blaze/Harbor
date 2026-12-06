@@ -503,6 +503,7 @@ export function RemoteHostMount() {
 
     let cancelled = false;
     const unsubs: Array<() => void> = [];
+    const scopedClients = new Set<number>();
 
     void listen<{ clientId: number; raw: string; authed?: boolean }>("remote://cmd", (e) => {
       const raw = e.payload?.raw;
@@ -520,6 +521,7 @@ export function RemoteHostMount() {
       }
       if (!remoteFrameAllowed(msg, authed)) return;
       if (msg.t === "hello") {
+        if (authed && msg.mangaScope === 1) scopedClients.add(clientId);
         sendToRemoteClient(clientId, hostHello());
         pushSnapshot(true);
         return;
@@ -545,11 +547,18 @@ export function RemoteHostMount() {
             }
             if (isMangaCommand(msg.command.action)) {
               if (isChapterScopedCommand(msg.command) && typeof msg.command.scope !== "string") {
-                sendToRemoteClient(clientId, {
-                  t: "error",
-                  code: "remote-update-required",
-                  message: "Refresh the Harbor remote page to update the reader controls.",
-                });
+                if (scopedClients.has(clientId)) {
+                  sendToRemoteClient(clientId, {
+                    t: "error",
+                    code: "remote-update-required",
+                    message: "Refresh the Harbor remote page to update the reader controls.",
+                  });
+                } else {
+                  // The old bundle understands only the pairing alert. Stop its
+                  // snapshots so they cannot immediately dismiss that alert.
+                  await invoke("remote_ws_require_update", { clientId });
+                  releaseMangaDevice(clientId);
+                }
                 return;
               }
               await dispatchMangaCommand(msg.command, clientId);
@@ -582,6 +591,7 @@ export function RemoteHostMount() {
         pushSnapshot(true);
       }
       if (e.payload?.action === "leave" && typeof e.payload.clientId === "number") {
+        scopedClients.delete(e.payload.clientId);
         hostPairing().release(e.payload.clientId);
         releaseMangaDevice(e.payload.clientId);
       }

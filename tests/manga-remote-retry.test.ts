@@ -6,7 +6,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { JSDOM } from "jsdom";
 
-test("remote upscaling retries cancelled and transient requests and invalidates capabilities on join", async () => {
+test("remote upscaling retries cancelled and transient requests and invalidates capabilities only on server generation change", async () => {
   const dom = new JSDOM("<div id='root'></div>");
   const prior = {
     window: globalThis.window,
@@ -22,7 +22,9 @@ test("remote upscaling retries cancelled and transient requests and invalidates 
   const cached = new Set<string>();
   const attempts = new Map<string, number>();
   const released: string[] = [];
-  let join: (() => void) | undefined;
+  let join: ((authed: boolean) => void) | undefined;
+  let generation = 1;
+  let authenticated = 0;
   let releaseFirst: (() => void) | undefined;
   let validFirst: (() => boolean) | undefined;
   let published = 0;
@@ -55,7 +57,7 @@ test("remote upscaling retries cancelled and transient requests and invalidates 
     react: React,
     "@tauri-apps/api/core": {
       invoke: async (cmd: string, args: any) => {
-        if (cmd === "remote_ws_client_count") return 1;
+        if (cmd === "remote_manga_server_state") return [generation, authenticated];
         if (cmd === "remote_manga_release_pages") {
           released.push(...args.urls);
           return;
@@ -66,7 +68,7 @@ test("remote upscaling retries cancelled and transient requests and invalidates 
     },
     "@tauri-apps/api/event": {
       listen: async (_event: string, cb: (event: any) => void) => {
-        join = () => cb({ payload: { action: "join" } });
+        join = (authed) => cb({ payload: { action: "join", authed } });
         return () => {};
       },
     },
@@ -115,6 +117,13 @@ test("remote upscaling retries cancelled and transient requests and invalidates 
   };
   try {
     await render(0);
+    await React.act(async () => {
+      join?.(false);
+      await new Promise((r) => setTimeout(r, 100));
+    });
+    assert.equal(attempts.size, 0);
+    authenticated = 1;
+    await React.act(async () => join?.(true));
     await until(() => !!releaseFirst);
     await render(9);
     assert.equal(validFirst?.(), false);
@@ -124,7 +133,15 @@ test("remote upscaling retries cancelled and transient requests and invalidates 
     await until(() => !!urls[0]);
     assert.equal(attempts.get("m:c:0"), 3);
     const before = urls[0]!;
-    await React.act(async () => join?.());
+    await React.act(async () => {
+      join?.(false);
+      join?.(true);
+      await new Promise((r) => setTimeout(r, 100));
+    });
+    assert.equal(urls[0], before);
+    assert.ok(!released.includes(before));
+    generation++;
+    await React.act(async () => join?.(true));
     await until(() => !!urls[0] && urls[0] !== before);
     assert.ok(released.includes(before));
   } finally {

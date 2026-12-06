@@ -31,8 +31,8 @@ const release = (urls: string[]) => {
 export function useRemoteMangaUpscale(options: Options): (string | null)[] {
   const { mangaId, chapterId, pages, page, enabled, quality, autoDownload } = options;
   const [connected, setConnected] = useState(false);
-  const [connectionEpoch, setConnectionEpoch] = useState(0);
-  const scope = JSON.stringify([mangaId, chapterId, quality, enabled, connectionEpoch]);
+  const [serverGeneration, setServerGeneration] = useState(0);
+  const scope = JSON.stringify([mangaId, chapterId, quality, enabled, serverGeneration]);
   const [published, setPublished] = useState<{ scope: string; urls: (string | null)[] } | null>(
     null,
   );
@@ -47,16 +47,20 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
     }
     let cancelled = false;
     let unlisten: (() => void) | undefined;
+    let request = 0;
     const check = async () => {
-      const count = await invoke<number>("remote_ws_client_count").catch(() => 0);
-      if (!cancelled) setConnected(count > 0);
+      const id = ++request;
+      const [generation, count] = await invoke<[number, number]>("remote_manga_server_state").catch(
+        () => [0, 0],
+      );
+      if (!cancelled && id === request) {
+        setServerGeneration(generation);
+        setConnected(count > 0);
+      }
     };
     void check();
-    void listen<{ action: string }>("remote://client", (event) => {
-      // Every new socket may belong to a replacement native image store.
-      // Reissue capabilities even when polling never observed zero clients.
-      if (!cancelled && event.payload.action === "join") setConnectionEpoch((n) => n + 1);
-      void check();
+    void listen<{ authed?: boolean }>("remote://client", (event) => {
+      if (event.payload.authed) void check();
     })
       .then((stop) => {
         if (cancelled) stop();

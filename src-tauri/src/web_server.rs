@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
 use tokio::net::TcpListener;
-use tokio::sync::{broadcast, mpsc, oneshot};
+use tokio::sync::{broadcast, mpsc, oneshot, watch};
 
 pub const WEB_PORT: u16 = 11471;
 const DEV_FRONTEND: &str = "http://127.0.0.1:1420";
@@ -23,6 +23,7 @@ fn is_tauri_dev() -> bool {
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static NEXT_CLIENT_ID: AtomicU64 = AtomicU64::new(1);
+static NEXT_SERVER_GENERATION: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone)]
 struct ServeState {
@@ -30,11 +31,14 @@ struct ServeState {
     outbound: broadcast::Sender<String>,
     clients: Arc<ClientRegistry>,
     manga_pages: Arc<Mutex<RemoteMangaPages>>,
+    generation: u64,
+    stopped: watch::Sender<bool>,
 }
 
 struct ClientSlot {
     tx: mpsc::UnboundedSender<String>,
     authed: bool,
+    update_required: bool,
 }
 
 /// Connected /api/remote sockets by client id, each with a direct channel into its send task.
@@ -49,7 +53,7 @@ impl ClientRegistry {
         self.slots
             .lock()
             .unwrap()
-            .insert(client_id, ClientSlot { tx, authed });
+            .insert(client_id, ClientSlot { tx, authed, update_required: false });
         rx
     }
 
@@ -63,7 +67,7 @@ impl ClientRegistry {
         let Some(slot) = slots.get(&client_id) else {
             return false;
         };
-        if !slot.authed && !direct_allowed_unauthed(&payload) {
+        if slot.update_required || (!slot.authed && !direct_allowed_unauthed(&payload)) {
             return false;
         }
         slot.tx.send(payload).is_ok()
@@ -71,6 +75,24 @@ impl ClientRegistry {
 
     fn len(&self) -> usize {
         self.slots.lock().unwrap().len()
+    }
+
+    fn authenticated_count(&self) -> usize {
+        self.slots.lock().unwrap().values().filter(|slot| slot.authed && !slot.update_required).count()
+    }
+
+    fn require_update(&self, client_id: u64) -> bool {
+        let mut slots = self.slots.lock().unwrap();
+        let Some(slot) = slots.get_mut(&client_id) else { return false; };
+        if !slot.authed { return false; }
+        slot.update_required = true;
+        // Pre-scope clients only render the existing pairing alert. Re-scanning
+        // the QR opens the current bundle; the pairing token itself is unchanged.
+        slot.tx.send(r#"{"t":"error","code":"unauthorized","message":"Reopen the Harbor remote using the QR code to update the reader controls."}"#.to_string()).is_ok()
+    }
+
+    fn update_required(&self, client_id: u64) -> bool {
+        self.slots.lock().unwrap().get(&client_id).is_some_and(|slot| slot.update_required)
     }
 }
 
@@ -524,6 +546,8 @@ async fn remote_ws_handler(
 
 async fn handle_remote_socket(socket: WebSocket, state: ServeState, authed: bool) {
     let client_id = NEXT_CLIENT_ID.fetch_add(1, Ordering::SeqCst);
+    let mut stopped = state.stopped.subscribe();
+    if *stopped.borrow() { return; }
     let mut direct_rx = state.clients.register(client_id, authed);
 
     let (mut sender, mut receiver) = socket.split();
@@ -533,6 +557,7 @@ async fn handle_remote_socket(socket: WebSocket, state: ServeState, authed: bool
             .await;
     }
     let mut outbound_rx = state.outbound.subscribe();
+    let clients = state.clients.clone();
     let _ = state.app.emit(
         "remote://client",
         serde_json::json!({ "action": "join", "clientId": client_id, "authed": authed }),
@@ -546,7 +571,7 @@ async fn handle_remote_socket(socket: WebSocket, state: ServeState, authed: bool
                     None => break,
                 },
                 shared = outbound_rx.recv() => match shared {
-                    Ok(msg) if authed || outbound_allowed_unauthed(&msg) => msg,
+                    Ok(msg) if !clients.update_required(client_id) && (authed || outbound_allowed_unauthed(&msg)) => msg,
                     Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => continue,
                     Err(broadcast::error::RecvError::Closed) => break,
                 },
@@ -557,9 +582,17 @@ async fn handle_remote_socket(socket: WebSocket, state: ServeState, authed: bool
         }
     });
 
-    while let Some(Ok(msg)) = receiver.next().await {
+    loop {
+        let msg = tokio::select! {
+            _ = stopped.changed() => break,
+            msg = receiver.next() => match msg {
+                Some(Ok(msg)) => msg,
+                _ => break,
+            },
+        };
         match msg {
             Message::Text(text) => {
+                if state.clients.update_required(client_id) { continue; }
                 let _ = state.app.emit(
                     "remote://cmd",
                     serde_json::json!({
@@ -594,7 +627,10 @@ pub async fn web_serve_start(app: AppHandle) -> Result<u16, String> {
     *shutdown_slot().lock().unwrap() = Some(tx);
 
     let (outbound, _) = broadcast::channel::<String>(256);
+    let generation = NEXT_SERVER_GENERATION.fetch_add(1, Ordering::SeqCst);
     let state = ServeState {
+        generation,
+        stopped: watch::channel(false).0,
         app: app.clone(),
         outbound,
         clients: Arc::new(ClientRegistry::default()),
@@ -616,8 +652,13 @@ pub async fn web_serve_start(app: AppHandle) -> Result<u16, String> {
                 let _ = rx.await;
             })
             .await;
-        RUNNING.store(false, Ordering::SeqCst);
-        *serve_state_slot().lock().unwrap() = None;
+        // A stopped older server may finish draining after a new one starts.
+        // Its completion must not clear the replacement server's state.
+        let mut slot = serve_state_slot().lock().unwrap();
+        if slot.as_ref().is_some_and(|state| state.generation == generation) {
+            *slot = None;
+            RUNNING.store(false, Ordering::SeqCst);
+        }
     });
     if is_tauri_dev() {
         eprintln!(
@@ -638,7 +679,9 @@ pub fn web_serve_stop() {
     if let Some(tx) = shutdown_slot().lock().unwrap().take() {
         let _ = tx.send(());
     }
-    *serve_state_slot().lock().unwrap() = None;
+    if let Some(state) = serve_state_slot().lock().unwrap().take() {
+        state.stopped.send_replace(true);
+    }
     RUNNING.store(false, Ordering::SeqCst);
 }
 
@@ -672,6 +715,18 @@ pub fn remote_ws_send(client_id: u64, payload: String) -> Result<bool, String> {
 pub async fn remote_ws_client_count() -> Result<usize, String> {
     let guard = serve_state_slot().lock().unwrap();
     Ok(guard.as_ref().map_or(0, |state| state.clients.len()))
+}
+
+#[tauri::command]
+pub fn remote_manga_server_state() -> (u64, usize) {
+    let guard = serve_state_slot().lock().unwrap();
+    guard.as_ref().map_or((0, 0), |state| (state.generation, state.clients.authenticated_count()))
+}
+
+#[tauri::command]
+pub fn remote_ws_require_update(client_id: u64) -> bool {
+    let guard = serve_state_slot().lock().unwrap();
+    guard.as_ref().is_some_and(|state| state.clients.require_update(client_id))
 }
 
 #[cfg(test)]
@@ -803,6 +858,23 @@ mod tests {
         assert_ne!(a, b);
         assert!(!is_valid_token("xyz"));
         assert!(!is_valid_token(&TOKEN.to_uppercase()));
+    }
+
+    #[test]
+    fn manga_client_count_excludes_probes_and_outdated_clients() {
+        let registry = ClientRegistry::default();
+        let _probe = registry.register(1, false);
+        let mut legacy = registry.register(2, true);
+        let _current = registry.register(3, true);
+        assert_eq!(registry.authenticated_count(), 2);
+        assert!(!registry.require_update(1));
+        assert!(registry.require_update(2));
+        assert!(legacy.try_recv().unwrap().contains("unauthorized"));
+        assert!(registry.update_required(2));
+        assert!(!registry.send(2, r#"{"t":"snapshot"}"#.to_string()));
+        assert_eq!(registry.authenticated_count(), 1);
+        registry.remove(3);
+        assert_eq!(registry.authenticated_count(), 0);
     }
 
     #[test]

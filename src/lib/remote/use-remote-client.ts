@@ -116,7 +116,7 @@ export function useRemoteClient(initialHost?: string) {
       ws.onopen = () => {
         if (wsRef.current !== ws) return;
         lastMessageRef.current = Date.now();
-        send({ t: "hello", client: "harbor-remote", proto: REMOTE_PROTO });
+        send({ t: "hello", client: "harbor-remote", proto: REMOTE_PROTO, mangaScope: 1 });
         // Do not castDiscover here — reconnect/refresh storms overlap native
         // DLNA discovery and have hard-crashed the host (heap corruption).
       };
