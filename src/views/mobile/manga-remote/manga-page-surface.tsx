@@ -56,6 +56,8 @@ export function MangaPageSurface({
           cropBorders={cropBorders}
           initialPage={initialPage}
           initialFraction={initialFraction}
+          followPage={initialPage}
+          followFraction={initialFraction}
           onNextChapter={onNextChapter}
           nextChapterLabel={nextChapterLabel}
           direction={layout === "strip-h" ? "horizontal" : "vertical"}

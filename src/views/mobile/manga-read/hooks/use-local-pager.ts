@@ -34,9 +34,13 @@ export function useLocalPager(
     if (!followRemote) return;
     const target = clamp(snapshotPage, total);
     if (target === pageRef.current) return;
-    if (performance.now() - lastLocal.current < FOLLOW_IDLE_MS) return;
-    setPageRaw(target);
-  }, [snapshotPage, chapterId, total, followRemote]);
+    const remaining = FOLLOW_IDLE_MS - (performance.now() - lastLocal.current);
+    if (remaining <= 0) setPageRaw(target);
+    else {
+      const timer = window.setTimeout(() => setPageRaw(target), remaining);
+      return () => window.clearTimeout(timer);
+    }
+  }, [snapshotPage, chapterId, total, followRemote, page]);
 
   return { page, setPage };
 }

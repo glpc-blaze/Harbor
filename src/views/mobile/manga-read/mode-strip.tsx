@@ -15,6 +15,8 @@ export function ModeStrip({
   cropBorders,
   initialPage,
   initialFraction,
+  followPage = initialPage,
+  followFraction = initialFraction,
   onPageChange,
   onToggleChrome,
   onScrollState,
@@ -35,6 +37,8 @@ export function ModeStrip({
   cropBorders?: boolean;
   initialPage: number;
   initialFraction?: number;
+  followPage?: number;
+  followFraction?: number;
   onPageChange: (p: number, frac?: number) => void;
   onToggleChrome: () => void;
   onScrollState?: (page: number, frac: number, vel: number) => void;
@@ -80,10 +84,11 @@ export function ModeStrip({
   const userScroll = useRef(false);
   const autoRunning = useRef(false);
   autoRunning.current = !!autoScroll?.running;
+  const stopRestore = useRef<(() => void) | null>(null);
   const currentRef = useRef(initialPage);
   const currentFraction = useRef(initialFraction);
-  const targetRef = useRef(initialPage);
-  targetRef.current = initialPage;
+  const targetRef = useRef({ page: followPage, fraction: followFraction });
+  targetRef.current = { page: followPage, fraction: followFraction };
   const firstUrl = useRef(pages[0]);
   const firstDir = useRef(horizontal);
   const firstRtl = useRef(rtl);
@@ -198,7 +203,11 @@ export function ModeStrip({
     quietUntil.current = performance.now() + 3500;
     deadline = window.setTimeout(finish, 3500);
     align();
-    return finish;
+    stopRestore.current = finish;
+    return () => {
+      finish();
+      stopRestore.current = null;
+    };
   }, [pages, horizontal, rtl]);
 
   useEffect(() => {
@@ -262,27 +271,65 @@ export function ModeStrip({
   }, [pages, horizontal, rtl]);
 
   useEffect(() => {
-    if (targetRef.current === currentRef.current) return;
-    // Do not pull the strip back toward a delayed host snapshot during a gesture.
-    if (performance.now() - lastInput.current < FOLLOW_IDLE_MS && userScroll.current) return;
-    const node = els.current[targetRef.current];
-    if (!node) return;
-    if (performance.now() - lastInput.current < FOLLOW_IDLE_MS) {
-      const t = window.setTimeout(() => {
-        if (targetRef.current === currentRef.current) return;
-        if (performance.now() - lastInput.current < FOLLOW_IDLE_MS) return;
-        userScroll.current = false;
-        quietUntil.current = performance.now() + 250;
-        els.current[targetRef.current]?.scrollIntoView(
+    let timer = 0;
+    const follow = () => {
+      const target = targetRef.current;
+      const remaining = FOLLOW_IDLE_MS - (performance.now() - lastInput.current);
+      if (userScroll.current && remaining > 0) {
+        timer = window.setTimeout(follow, remaining + 30);
+        return;
+      }
+      const root = rootRef.current;
+      const node = els.current[target.page];
+      if (!root || !node) return;
+      if (
+        target.page === currentRef.current &&
+        (target.fraction === undefined ||
+          Math.abs(target.fraction - (currentFraction.current ?? -1)) < 0.015)
+      )
+        return;
+      stopRestore.current?.();
+      userScroll.current = false;
+      quietUntil.current = performance.now() + 350;
+      const a = root.getBoundingClientRect(),
+        b = node.getBoundingClientRect();
+      const extent = horizontal
+        ? root.scrollWidth - root.clientWidth
+        : root.scrollHeight - root.clientHeight;
+      if (target.fraction === undefined) {
+        node.scrollIntoView(
           horizontal ? { inline: "center", block: "nearest" } : { block: "start" },
         );
-      }, FOLLOW_IDLE_MS + 100);
-      return () => window.clearTimeout(t);
-    }
-    userScroll.current = false;
-    quietUntil.current = performance.now() + 250;
-    node.scrollIntoView(horizontal ? { inline: "center", block: "nearest" } : { block: "start" });
-  }, [initialPage, horizontal, rtl]);
+      } else {
+        const first = target.page === 0 && target.fraction === (horizontal && rtl ? 1 : 0);
+        const last =
+          target.page === pages.length - 1 && target.fraction === (horizontal && rtl ? 0 : 1);
+        const offset = first
+          ? 0
+          : last
+            ? horizontal && rtl
+              ? -extent
+              : extent
+            : centeredScrollOffset(
+                horizontal ? root.scrollLeft : root.scrollTop,
+                horizontal ? a.left : a.top,
+                horizontal ? root.clientWidth : root.clientHeight,
+                horizontal ? b.left : b.top,
+                horizontal ? b.width : b.height,
+                target.fraction,
+                horizontal && rtl ? -extent : 0,
+                horizontal && rtl ? 0 : extent,
+              );
+        root.scrollTo(
+          horizontal ? { left: offset, behavior: "auto" } : { top: offset, behavior: "auto" },
+        );
+      }
+      currentRef.current = target.page;
+      currentFraction.current = target.fraction;
+    };
+    follow();
+    return () => window.clearTimeout(timer);
+  }, [followPage, followFraction, horizontal, rtl, pages]);
 
   const innerStyle: CSSProperties = horizontal
     ? {

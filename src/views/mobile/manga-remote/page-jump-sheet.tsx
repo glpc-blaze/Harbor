@@ -42,7 +42,13 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
             ? p
             : p - 1
           : p;
-    if (sendCommand({ action: "mangaSetPage", page: clampPage(Math.round(target), total) - 1 }))
+    if (
+      sendCommand({
+        action: "mangaSetPage",
+        page: clampPage(Math.round(target), total) - 1,
+        scope: JSON.stringify([manga.mangaId, manga.chapterId]),
+      })
+    )
       onClose();
   };
 

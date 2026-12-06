@@ -219,8 +219,14 @@ export function MangaRemote({
     feedState.current = { page, frac, t: performance.now(), seq: m?.seq ?? -1 };
     sendCommand(
       scroll == null
-        ? { action: "mangaSetPage", page }
-        : { action: "mangaSetPage", page, scroll: frac, vel: v },
+        ? { action: "mangaSetPage", page, scope: JSON.stringify([m.mangaId, m.chapterId]) }
+        : {
+            action: "mangaSetPage",
+            page,
+            scroll: frac,
+            vel: v,
+            scope: JSON.stringify([m.mangaId, m.chapterId]),
+          },
     );
   };
   const flipProgress = (p: number) => {
@@ -383,7 +389,7 @@ export function MangaRemote({
           pageUrls={feedUrls}
           enhancedUrls={m.upscaledPageUrls}
           cropBorders={m.display?.cropBorders}
-          initialPage={feedPage ?? m.readingPosition?.page ?? displayPage}
+          initialPage={m.readingPosition?.page ?? displayPage}
           initialFraction={m.readingPosition?.fraction}
           onNextChapter={
             m.hasNext

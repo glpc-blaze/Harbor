@@ -282,7 +282,7 @@ export type RemoteCommand =
       op: RemoteLibraryAction;
     }
   | { action: "mangaTurnPage"; dir: "next" | "prev" }
-  | { action: "mangaSetPage"; page: number; scroll?: number; vel?: number }
+  | { action: "mangaSetPage"; page: number; scroll?: number; vel?: number; scope?: string }
   | { action: "mangaJumpChapter"; index: number }
   | { action: "mangaZoomIn" }
   | { action: "mangaZoomOut" }

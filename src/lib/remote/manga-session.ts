@@ -4,6 +4,7 @@ import {
   removeMangaBookmark,
   type MangaBookmark,
 } from "@/lib/manga-bookmarks";
+import { RemoteReadingDevices, readingScope } from "./manga-devices";
 import type { RemoteCommand, RemoteMangaChapter, RemoteMangaState } from "./protocol";
 
 export { subscribeMangaBookmarks } from "@/lib/manga-bookmarks";
@@ -69,6 +70,7 @@ const clampZoom = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.roun
 
 let binding: RemoteMangaBinding | null = null;
 let stateSeq = 0;
+const devices = new RemoteReadingDevices();
 const listeners = new Set<Listener>();
 
 function notify(): void {
@@ -83,6 +85,15 @@ export function subscribeRemoteManga(cb: Listener): () => void {
 }
 
 export function registerRemoteManga(next: RemoteMangaBinding | null): void {
+  if (
+    !next ||
+    next.mangaId !== binding?.mangaId ||
+    next.exitLocalReader !== binding?.exitLocalReader
+  ) {
+    devices.clear();
+    if (next && binding && next.exitLocalReader === binding.exitLocalReader)
+      next.setPagesHidden(false);
+  }
   binding = next;
   if (next) stateSeq += 1;
   notify();
@@ -142,7 +153,16 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
   };
 }
 
-export async function dispatchMangaCommand(command: RemoteCommand): Promise<void> {
+export function releaseMangaDevice(clientId: number) {
+  if (devices.release(clientId)) binding?.setPagesHidden(devices.hidden);
+}
+
+export function resetMangaDevices() {
+  devices.clear();
+  binding?.setPagesHidden(false);
+}
+
+export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0): Promise<void> {
   const b = binding;
   if (!b) return;
   switch (command.action) {
@@ -150,6 +170,10 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       b.turnPage(command.dir);
       return;
     case "mangaSetPage":
+      if (command.scope !== undefined && command.scope !== readingScope(b.mangaId, b.chapterId))
+        return;
+      if (!Number.isInteger(command.page) || command.page < 0 || command.page >= b.pageCount)
+        return;
       b.setPage(command.page, command.scroll, command.vel);
       return;
     case "mangaJumpChapter":
@@ -199,7 +223,7 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       return;
     }
     case "mangaSetPagesHidden":
-      b.setPagesHidden(command.hidden);
+      if (devices.setHidden(clientId, command.hidden)) b.setPagesHidden(devices.hidden);
       return;
     case "mangaSetAutoScroll":
       b.setAutoScroll?.({

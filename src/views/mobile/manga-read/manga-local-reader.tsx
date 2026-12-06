@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { readingScope, canReplayReadingPosition } from "@/lib/remote/manga-devices";
 import { viewportReadingPosition } from "@/lib/manga/reading-position";
 import { useT } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
@@ -66,12 +67,15 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const [bookSpread, setBookSpread] = useState("");
   const [bookStart, setBookStart] = useState(() => m?.pageIndex ?? 0);
   const bookApiLocal = useRef<BookApi | null>(null);
+  const bookFollow = useRef<number | null>(null);
+  const [bookActual, setBookActual] = useState(-1);
+  const bookIntent = useRef(false);
 
   const chapterId = m?.chapterId ?? "";
   const chapterIndex = m?.chapterIndex ?? 0;
   const chapterLabel = m?.chapterLabel ?? "";
   const [localRtl, setLocalRtl] = useState<boolean | null>(() => m?.rtl ?? loadLocalRtl());
-  const rtl = localRtl ?? m?.rtl ?? true;
+  const rtl = m?.rtl ?? localRtl ?? true;
   const hasPrev = m?.hasPrev ?? false;
   const hasNext = m?.hasNext ?? false;
 
@@ -85,15 +89,20 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   );
   const total = pages.length || (m?.pageCount ?? 0);
 
-  const scope = JSON.stringify([m?.mangaId, chapterId]);
+  const scope = readingScope(m?.mangaId ?? "", chapterId);
   const rootRef = useRef<HTMLDivElement>(null);
-  const handoff = useRef({ scope, position: m?.readingPosition });
-  if (handoff.current.scope !== scope) handoff.current = { scope, position: m?.readingPosition };
+
   const snapshotPage =
     mode === "strip" || mode === "strip-h"
       ? (m?.readingPosition?.page ?? m?.pageIndex ?? 0)
       : (m?.pageIndex ?? 0);
-  const pendingProgress = useRef<{ scope: string; page: number; scroll?: number } | null>(null);
+  const authoritative = { page: snapshotPage, fraction: m?.readingPosition?.fraction };
+  const pendingProgress = useRef<{
+    scope: string;
+    page: number;
+    scroll?: number;
+    base: typeof authoritative;
+  } | null>(null);
   if (pendingProgress.current?.scope !== scope) pendingProgress.current = null;
   const { page, setPage } = useLocalPager(
     scope,
@@ -101,6 +110,19 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     snapshotPage,
     connected && !pendingProgress.current,
   );
+
+  useEffect(() => {
+    if (mode !== "book" || !connected || pendingProgress.current || bookActual === snapshotPage)
+      return;
+    const timer = window.setTimeout(() => {
+      const api = bookApiLocal.current;
+      if (!api) return;
+      bookFollow.current = snapshotPage;
+      api.goToPage(snapshotPage + 1);
+      setPage(snapshotPage);
+    }, 1300);
+    return () => window.clearTimeout(timer);
+  }, [mode, connected, snapshotPage, bookActual, scope]);
 
   const double = mode === "double";
   const groups = useMemo(
@@ -124,12 +146,12 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     }
   }, [m?.exitLocalReader, onExit]);
   useEffect(() => {
+    if (!connected) return;
     sendCommand({ action: "mangaSetPagesHidden", hidden: !loadStripPreview() });
     return () => {
       sendCommand({ action: "mangaSetPagesHidden", hidden: false });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [connected, sendCommand]);
   useEffect(() => {
     if (firstChapter.current) {
       firstChapter.current = false;
@@ -137,6 +159,9 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     }
     setBookStart(m?.pageIndex ?? 0);
     setBookSpread("");
+    setBookActual(-1);
+    bookFollow.current = null;
+    bookIntent.current = false;
   }, [chapterId]);
 
   const prevMode = useRef(mode);
@@ -157,20 +182,31 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     saveLocalMode(desktopMapped);
   }, [desktopMapped]);
 
-  const reportRef = useRef({ scope, page: -1, frac: -1 });
-  if (reportRef.current.scope !== scope) reportRef.current = { scope, page: -1, frac: -1 };
+  const reportRef = useRef({ scope, page: -1, frac: -1, at: 0 });
+  if (reportRef.current.scope !== scope) reportRef.current = { scope, page: -1, frac: -1, at: 0 };
   // Replay only the most recent local reading position, and only into the same
   // manga/chapter after the new socket has received an authoritative snapshot.
   useEffect(() => {
     const pending = pendingProgress.current;
     if (!connected || !pending || pending.scope !== scope) return;
+    if (!canReplayReadingPosition(pending.base, authoritative)) {
+      pendingProgress.current = null;
+      setPage(snapshotPage);
+      return;
+    }
     if (
-      sendCommand({ action: "mangaSetPage", page: pending.page, scroll: pending.scroll, vel: 0 })
+      sendCommand({
+        action: "mangaSetPage",
+        scope,
+        page: pending.page,
+        scroll: pending.scroll,
+        vel: 0,
+      })
     ) {
       setPage(pending.page);
       pendingProgress.current = null;
     }
-  }, [connected, scope, sendCommand]);
+  }, [connected, scope, sendCommand, snapshotPage, m?.readingPosition?.fraction]);
   const reportStripPage = (page: number, scroll?: number, vel?: number) => {
     setPage(page);
     const last = reportRef.current;
@@ -181,16 +217,21 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           : 0
         : Math.max(0, Math.min(1, Math.round(scroll * 1000) / 1000));
     const v = vel == null || !Number.isFinite(vel) ? 0 : Math.round(vel * 100000) / 100000;
-    if (page === last.page && frac === last.frac) return;
-    reportRef.current = { scope, page, frac };
+    if (page === last.page && frac === last.frac && performance.now() - last.at < 200) return;
+    reportRef.current = { scope, page, frac, at: performance.now() };
     const sent = sendCommand(
       scroll == null
-        ? { action: "mangaSetPage", page }
-        : { action: "mangaSetPage", page, scroll: frac, vel: v },
+        ? { action: "mangaSetPage", scope, page }
+        : { action: "mangaSetPage", scope, page, scroll: frac, vel: v },
     );
     pendingProgress.current = sent
       ? null
-      : { scope, page, scroll: scroll == null ? undefined : frac };
+      : {
+          scope,
+          page,
+          scroll: scroll == null ? undefined : frac,
+          base: pendingProgress.current?.base ?? authoritative,
+        };
   };
 
   const pageLabel = useMemo(() => {
@@ -220,7 +261,10 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
       );
       if (mode === "book") {
         if (lastBookPage >= total || page >= total - 1) stopAutoScroll();
-        else bookApiLocal.current?.next();
+        else {
+          bookIntent.current = true;
+          bookApiLocal.current?.next();
+        }
       } else if (double ? adjacentSpread(groups, anchor, "next") >= total : page >= total - 1)
         stopAutoScroll();
       else turn("next");
@@ -276,7 +320,8 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           mode === "strip-h",
           rtl,
         );
-        if (pos) reportStripPage(pos.page, pos.fraction, 0);
+        if (pos && performance.now() - reportRef.current.at < 1200)
+          reportStripPage(pos.page, pos.fraction, 0);
       }
     }
     exitFullscreen();
@@ -304,6 +349,10 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     <div
       ref={rootRef}
       onPointerDownCapture={(e) => {
+        if (mode === "book" && (e.target as Element).closest(".harbor-flipbook")) {
+          bookIntent.current = true;
+          bookFollow.current = null;
+        }
         if (
           autoScroll.state.running &&
           !(e.target as Element).closest("[data-auto-scroll-control]")
@@ -329,9 +378,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             cropBorders={m.display?.cropBorders}
             initialPage={page}
             initialFraction={
-              handoff.current.position?.page === page
-                ? handoff.current.position.fraction
-                : undefined
+              m.readingPosition?.page === page ? m.readingPosition.fraction : undefined
+            }
+            followPage={connected && !pendingProgress.current ? snapshotPage : page}
+            followFraction={
+              connected && !pendingProgress.current ? m.readingPosition?.fraction : undefined
             }
             onPageChange={(p, f) => reportStripPage(p, f)}
             onScrollState={(p, f, v) => reportStripPage(p, f, v)}
@@ -364,15 +415,27 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             onZoom={setLocalZoom}
             onToggleChrome={toggleChrome}
             onProgress={(p, sp) => {
-              reportStripPage(p);
+              setBookActual(p);
+              // A programmatic seek or initial book load is not a new local turn.
+              if (bookFollow.current !== null) {
+                if (p === bookFollow.current) bookFollow.current = null;
+              } else if (bookIntent.current && p !== snapshotPage) {
+                bookIntent.current = false;
+                reportStripPage(p);
+              }
               setBookSpread(sp);
             }}
             onTurn={(dir) => {
+              bookIntent.current = true;
+              bookFollow.current = null;
               if (dir === "next") bookApiLocal.current?.next();
               else bookApiLocal.current?.prev();
             }}
             onReady={(api) => {
               bookApiLocal.current = api;
+              bookIntent.current = false;
+              bookFollow.current = snapshotPage;
+              if (bookStart !== snapshotPage) api.goToPage(snapshotPage + 1);
             }}
           />
         ) : (

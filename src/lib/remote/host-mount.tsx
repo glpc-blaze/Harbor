@@ -39,6 +39,8 @@ import {
 import {
   buildRemoteMangaState,
   dispatchMangaCommand,
+  releaseMangaDevice,
+  resetMangaDevices,
   isMangaCommand,
   subscribeRemoteManga,
 } from "./manga-session";
@@ -541,7 +543,7 @@ export function RemoteHostMount() {
               return;
             }
             if (isMangaCommand(msg.command.action)) {
-              await dispatchMangaCommand(msg.command);
+              await dispatchMangaCommand(msg.command, clientId);
               return;
             }
             if (msg.command.action.startsWith("music")) {
@@ -572,6 +574,7 @@ export function RemoteHostMount() {
       }
       if (e.payload?.action === "leave" && typeof e.payload.clientId === "number") {
         hostPairing().release(e.payload.clientId);
+        releaseMangaDevice(e.payload.clientId);
       }
     }).then((u) => {
       if (cancelled) u();
@@ -627,6 +630,7 @@ export function RemoteHostMount() {
     return () => {
       cancelled = true;
       window.clearInterval(timerRef.current);
+      resetMangaDevices();
       for (const u of unsubs) u();
     };
   }, [enabled]);
