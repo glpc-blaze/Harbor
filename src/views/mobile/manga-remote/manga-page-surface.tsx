@@ -12,6 +12,9 @@ type Props = {
   pageUrls: string[];
   enhancedUrls?: (string | null)[];
   initialPage: number;
+  initialFraction?: number;
+  onNextChapter?: () => void;
+  nextChapterLabel?: string;
   rtl?: boolean;
   showPreview: boolean;
   onPageVisible: (page: number, scroll?: number, vel?: number) => void;
@@ -27,6 +30,9 @@ export function MangaPageSurface({
   pageUrls,
   enhancedUrls,
   initialPage,
+  initialFraction,
+  onNextChapter,
+  nextChapterLabel,
   rtl,
   showPreview,
   onPageVisible,
@@ -46,6 +52,9 @@ export function MangaPageSurface({
           pages={pageUrls}
           enhancedUrls={enhancedUrls}
           initialPage={initialPage}
+          initialFraction={initialFraction}
+          onNextChapter={onNextChapter}
+          nextChapterLabel={nextChapterLabel}
           direction={layout === "strip-h" ? "horizontal" : "vertical"}
           rtl={rtl}
           showImages={showPreview}

@@ -18,6 +18,7 @@ export type RemoteMangaBinding = {
   chapterLabel: string;
   chapters: RemoteMangaChapter[];
   pageIndex: number;
+  readingPosition?: RemoteMangaState["readingPosition"];
   pageCount: number;
   spread: number[];
   doubleSpreads?: number[][];
@@ -36,6 +37,8 @@ export type RemoteMangaBinding = {
   mode: RemoteMangaState["mode"];
   hasPrev: boolean;
   hasNext: boolean;
+  nextChapterIndex?: number;
+  prevChapterIndex?: number;
   turnPage: (dir: "next" | "prev") => void;
   setPage: (page: number, scroll?: number, vel?: number) => void;
   jumpChapter: (index: number) => void;
@@ -112,6 +115,7 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
     chapterLabel: b.chapterLabel,
     chapters: b.chapters,
     pageIndex: b.pageIndex,
+    readingPosition: b.readingPosition,
     pageCount: b.pageCount,
     spread: b.spread,
     doubleSpreads: b.doubleSpreads,
@@ -128,6 +132,8 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
     mode: b.mode,
     hasPrev: b.hasPrev,
     hasNext: b.hasNext,
+    nextChapterIndex: b.nextChapterIndex,
+    prevChapterIndex: b.prevChapterIndex,
     bookmarks,
     exitLocalReader: b.exitLocalReader,
   };

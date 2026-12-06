@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { BookOpen, Bookmark, Download, EyeOff } from "lucide-react";
 import type { MangaChapter } from "@/lib/manga/api";
 import { loadReaderChapterUrls, preloadReaderChapter, takePreparedReaderChapter, warmReaderPages } from "./manga-reader/chapter-preload";
+import { centeredScrollOffset, viewportReadingPosition, type ReadingPosition } from "@/lib/manga/reading-position";
 import { adaptivePreloadPlan, ReadingPace } from "@/lib/manga/adaptive-preload";
 import { chapterImageStatistics } from "./manga-reader/chapter-image-cache";
 import { pageHeadersFor } from "@/lib/manga/plugins/adapter";
@@ -125,6 +126,7 @@ export function MangaReader({
   const [reloadTick, setReloadTick] = useState(0);
   const [prefs, setPrefs] = useState<ReaderPrefs>(() => loadPrefs(prefsKey));
   const [currentPage, setCurrentPage] = useState(0);
+  const [readingPosition, setReadingPosition] = useState<ReadingPosition | undefined>(undefined);
   const [pagesHidden, setPagesHidden] = useState(false);
   const autoScroll = useAutoScrollState(prefsKey + ".autoScroll");
   const [autoScrollExpanded, setAutoScrollExpanded] = useState(false);
@@ -292,6 +294,7 @@ export function MangaReader({
     bookApi.current = null;
     setPages([]);
     setCurrentPage(0);
+    setReadingPosition(undefined);
     setBookSpread("");
     setAutoLong(false);
     settled.current = false;
@@ -933,6 +936,7 @@ export function MangaReader({
 
   const bookTurn = useBookTurnQueue(bookApi);
 
+  const followAnchor = useRef<{ page: number; fraction: number; expires: number } | null>(null);
   const followRaf = useRef(0);
   const followTarget = useRef<{ top: number; left: number } | null>(null);
   const followVel = useRef({ x: 0, y: 0, page: -1, t: 0 });
@@ -948,6 +952,65 @@ export function MangaReader({
   useEffect(() => {
     if (!book || complete) bookApi.current = null;
   }, [book, complete]);
+
+  useLayoutEffect(() => {
+    if (followRaf.current) cancelAnimationFrame(followRaf.current);
+    followRaf.current = 0;
+    followTarget.current = null;
+    followVel.current = { x: 0, y: 0, page: -1, t: 0 };
+    followAnchor.current = null;
+  }, [chapterKey, effMode, rtl]);
+
+  useEffect(() => {
+    if (paged || loading || failed) { setReadingPosition(undefined); return; }
+    const root = scrollRef.current;
+    if (!root) return;
+    let timer: number | undefined;
+    const measure = () => {
+      timer = undefined;
+      const pos = viewportReadingPosition(root, pageEls.current.slice(0, total), horizontal, rtl);
+      setReadingPosition(old => old?.page === pos?.page && old?.fraction === pos?.fraction ? old : pos);
+    };
+    const schedule = () => { if (timer === undefined) timer = window.setTimeout(measure, 100); };
+    const clearFollow = () => { followAnchor.current = null; };
+    const observer = new ResizeObserver(() => {
+      const anchor = followAnchor.current;
+      const el = anchor && pageEls.current[anchor.page];
+      if (anchor && el && performance.now() <= anchor.expires) {
+        const a = root.getBoundingClientRect(), b = el.getBoundingClientRect();
+        const extent = Math.max(0, horizontal ? root.scrollWidth - root.clientWidth : root.scrollHeight - root.clientHeight);
+        const start = anchor.page === 0 && anchor.fraction === (horizontal && rtl ? 1 : 0);
+        const end = anchor.page === total - 1 && anchor.fraction === (horizontal && rtl ? 0 : 1);
+        const offset = start ? 0 : end ? (horizontal && rtl ? -extent : extent) : centeredScrollOffset(
+          horizontal ? root.scrollLeft : root.scrollTop, horizontal ? a.left : a.top,
+          horizontal ? root.clientWidth : root.clientHeight, horizontal ? b.left : b.top,
+          horizontal ? b.width : b.height, anchor.fraction,
+          horizontal && rtl ? -extent : 0, horizontal && rtl ? 0 : extent,
+        );
+        if (followRaf.current) cancelAnimationFrame(followRaf.current);
+        followRaf.current = 0;
+        followTarget.current = null;
+        root.scrollTo(horizontal ? { left: offset, behavior: "auto" } : { top: offset, behavior: "auto" });
+      }
+      schedule();
+    });
+    observer.observe(root);
+    const content = root.firstElementChild;
+    if (content) observer.observe(content);
+    root.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("pointerdown", clearFollow, true);
+    window.addEventListener("wheel", clearFollow, true);
+    window.addEventListener("keydown", clearFollow, true);
+    measure();
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      root.removeEventListener("scroll", schedule);
+      window.removeEventListener("pointerdown", clearFollow, true);
+      window.removeEventListener("wheel", clearFollow, true);
+      window.removeEventListener("keydown", clearFollow, true);
+      observer.disconnect();
+    };
+  }, [chapterKey, paged, horizontal, rtl, total, loading, failed, pages]);
 
   const remoteSetPage = (page: number, scroll?: number, vel?: number) => {
     const clamped = Math.max(0, Math.min(Math.max(0, total - 1), page));
@@ -993,6 +1056,7 @@ export function MangaReader({
     }
     const s = scroll != null && Number.isFinite(scroll) ? Math.max(0, Math.min(1, scroll)) : 0;
     const now = performance.now();
+    followAnchor.current = { page: clamped, fraction: s, expires: now + 8000 };
     const rRoot = root.getBoundingClientRect();
     const rEl = el.getBoundingClientRect();
     const geom = {
@@ -1001,18 +1065,29 @@ export function MangaReader({
       h: Math.max(1, rEl.height),
       w: Math.max(1, rEl.width),
     };
-    const top = horizontal
+    let top = horizontal
       ? root.scrollTop
-      : Math.max(0, geom.top + s * geom.h - root.clientHeight / 2);
+      : centeredScrollOffset(root.scrollTop, rRoot.top, root.clientHeight, rEl.top, geom.h, s, 0, Math.max(0, root.scrollHeight - root.clientHeight));
     // Geom is already in scroll space in both models, so only the clamp
     // differs: Chromium RTL scrolls negative, LTR never goes below zero.
     const maxLeft = Math.max(0, root.scrollWidth - root.clientWidth);
-    const centeredLeft = geom.left + s * geom.w - root.clientWidth / 2;
-    const left = !horizontal
+    let left = !horizontal
       ? root.scrollLeft
-      : rtl
-        ? Math.max(-maxLeft, Math.min(0, centeredLeft))
-        : Math.max(0, centeredLeft);
+      : centeredScrollOffset(root.scrollLeft, rRoot.left, root.clientWidth, rEl.left, geom.w, s, rtl ? -maxLeft : 0, rtl ? 0 : maxLeft);
+    // Boundary anchors represent the actual scroll extent, not a point
+    // centered inside the first/last image (which excludes the footer).
+    const atStart = clamped === 0 && s === (horizontal && rtl ? 1 : 0);
+    const atEnd = clamped === total - 1 && s === (horizontal && rtl ? 0 : 1);
+    if (atStart || atEnd) {
+      if (horizontal) left = atStart ? 0 : rtl ? -maxLeft : maxLeft;
+      else top = atStart ? 0 : Math.max(0, root.scrollHeight - root.clientHeight);
+      if (followRaf.current) cancelAnimationFrame(followRaf.current);
+      followRaf.current = 0;
+      followTarget.current = null;
+      root.scrollTo({ top, left, behavior: "auto" });
+      setCurrentPage(clamped);
+      return;
+    }
     const prev = followVel.current;
     if (prev.page === clamped && now > prev.t && vel != null && Number.isFinite(vel)) {
       const cap = 0.05;
@@ -1080,6 +1155,7 @@ export function MangaReader({
     chapterLabel: label,
     chapters: remoteChapters,
     pageIndex: displayPage,
+    readingPosition: !paged && !loading ? readingPosition : undefined,
     pageCount: total,
     spread: spreadPages,
     doubleSpreads: double || (smartBook && bookLayoutReady) ? spreads : undefined,
@@ -1098,8 +1174,11 @@ export function MangaReader({
     mode: effMode,
     hasPrev: !atFirstChapter,
     hasNext: !atLastChapter,
+    nextChapterIndex: nextIndex ?? undefined,
+    prevChapterIndex: prevIndex ?? undefined,
     turnPage: (dir) => {
       stopAutoScroll();
+      followAnchor.current = null;
       if (book) bookTurn(dir);
       else if (dir === "next") nextPage();
       else prevPage();
@@ -1110,6 +1189,7 @@ export function MangaReader({
     setZoom: (z) => patchPrefs({ zoom: book ? Math.max(1, z) : z }),
     pan: (dx, dy) => {
       stopAutoScroll();
+      followAnchor.current = null;
       if (book) bookApi.current?.pan?.(dx, dy);
       else scrollRef.current?.scrollBy({ left: dx, top: dy });
     },
@@ -1121,7 +1201,7 @@ export function MangaReader({
       if (book) bookApi.current?.dragEnd?.(commit, dir);
     },
     setRtl: (r) => patchPrefs({ rtl: r }),
-    setPagesHidden: (h) => setPagesHidden(h),
+    setPagesHidden: (h) => { if (h) stopAutoScroll(); setPagesHidden(h); },
     setMode: (m) => {
       setAutoLong(false);
       patchPrefs({ mode: m });

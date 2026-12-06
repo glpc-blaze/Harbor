@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ChevronRight, ChevronLeft, ChevronDown } from "lucide-react";
+import { useT } from "@/lib/i18n";
+import { centeredScrollOffset, viewportReadingPosition } from "@/lib/manga/reading-position";
 import { ProxiedImg } from "./proxied-img";
 import { useAutoScrollMotion, type AutoScroll } from "@/lib/manga/use-auto-scroll";
 import { usePinchZoom } from "./hooks/use-pinch-zoom";
@@ -10,6 +13,7 @@ export function ModeStrip({
   pages,
   enhancedUrls,
   initialPage,
+  initialFraction,
   onPageChange,
   onToggleChrome,
   onScrollState,
@@ -22,10 +26,13 @@ export function ModeStrip({
   onPan,
   autoScroll,
   onStopAutoScroll,
+  onNextChapter,
+  nextChapterLabel,
 }: {
   pages: string[];
   enhancedUrls?: (string | null)[];
   initialPage: number;
+  initialFraction?: number;
   onPageChange: (p: number, frac?: number) => void;
   onToggleChrome: () => void;
   onScrollState?: (page: number, frac: number, vel: number) => void;
@@ -38,7 +45,10 @@ export function ModeStrip({
   onPan?: (dx: number, dy: number) => void;
   autoScroll?: AutoScroll;
   onStopAutoScroll?: () => void;
+  onNextChapter?: () => void;
+  nextChapterLabel?: string;
 }) {
+  const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const els = useRef<Array<HTMLDivElement | null>>([]);
   const change = useRef(onPageChange);
@@ -55,11 +65,14 @@ export function ModeStrip({
   const horizontal = direction === "horizontal";
   useAutoScrollMotion({ running: !!autoScroll?.running, speed: autoScroll?.speed ?? 35, horizontal, rtl, root: rootRef, onStop: () => onStopAutoScroll?.() });
 
-  const didScroll = useRef(false);
   const quietUntil = useRef(0);
   const lastScrollSend = useRef(0);
   const lastInput = useRef(0);
+  const userScroll = useRef(false);
+  const autoRunning = useRef(false);
+  autoRunning.current = !!autoScroll?.running;
   const currentRef = useRef(initialPage);
+  const currentFraction = useRef(initialFraction);
   const targetRef = useRef(initialPage);
   targetRef.current = initialPage;
   const firstUrl = useRef(pages[0]);
@@ -73,7 +86,7 @@ export function ModeStrip({
     firstUrl.current = pages[0];
     firstDir.current = horizontal;
     firstRtl.current = rtl;
-    didScroll.current = false;
+    userScroll.current = false;
     quietUntil.current = performance.now() + 200;
   }
 
@@ -81,38 +94,80 @@ export function ModeStrip({
     const root = rootRef.current;
     if (!root) return;
     const obs = new IntersectionObserver(
-      (entries) => {
+      () => {
+        if (!userScroll.current && !autoRunning.current) return;
         if (performance.now() < quietUntil.current) return;
         if (performance.now() - lastScrollSend.current < OBSERVER_FALLBACK_MS) return;
-        const rRoot = root.getBoundingClientRect();
-        const center = horizontal ? rRoot.left + rRoot.width / 2 : rRoot.top + rRoot.height / 2;
-        for (const e of entries) {
-          if (!e.isIntersecting) continue;
-          const box = (e.target as HTMLElement).getBoundingClientRect();
-          const start = horizontal ? box.left : box.top;
-          const size = horizontal ? box.width : box.height;
-          if (size < 2) continue;
-          const i = Number((e.target as HTMLElement).dataset.page);
-          if (!Number.isFinite(i)) continue;
-          const frac = Math.max(0, Math.min(1, (center - start) / size));
-          currentRef.current = i;
-          change.current(i, frac);
-        }
+        const pos = viewportReadingPosition(root, els.current.slice(0, pages.length), horizontal, rtl);
+        if (pos) { currentRef.current = pos.page; currentFraction.current = pos.fraction; change.current(pos.page, pos.fraction); }
       },
       { root, rootMargin: horizontal ? "0px -45% 0px -45%" : "-45% 0px -45% 0px" },
     );
     els.current.forEach((el) => el && obs.observe(el));
     return () => obs.disconnect();
-  }, [pages, horizontal]);
+  }, [pages, horizontal, rtl]);
 
   useEffect(() => {
-    if (didScroll.current || pages.length === 0) return;
-    didScroll.current = true;
-    if (initialPage <= 0) return;
-    els.current[initialPage]?.scrollIntoView(
-      horizontal ? { inline: "center", block: "nearest" } : { block: "start" },
-    );
-  }, [pages, initialPage, horizontal, rtl]);
+    if (pages.length === 0) return;
+    const root = rootRef.current;
+    const target = els.current[initialPage];
+    if (!root || !target) return;
+    if (initialFraction === undefined) {
+      if (initialPage > 0) target.scrollIntoView(horizontal ? { inline: "center", block: "nearest" } : { block: "start" });
+      else root.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      currentRef.current = initialPage;
+      return;
+    }
+    // Re-center the source anchor while lazy image dimensions settle, but
+    // relinquish control immediately if the reader starts interacting.
+    let active = true;
+    let raf = 0;
+    let deadline = 0;
+    const align = () => {
+      raf = 0;
+      if (!active) return;
+      const a = root.getBoundingClientRect(), b = target.getBoundingClientRect();
+      const max = horizontal ? root.scrollWidth - root.clientWidth : root.scrollHeight - root.clientHeight;
+      let offset = centeredScrollOffset(horizontal ? root.scrollLeft : root.scrollTop,
+        horizontal ? a.left : a.top, horizontal ? root.clientWidth : root.clientHeight,
+        horizontal ? b.left : b.top, horizontal ? b.width : b.height, initialFraction,
+        horizontal && rtl ? -max : 0, horizontal && rtl ? 0 : max);
+      if (initialPage === 0 && initialFraction === (horizontal && rtl ? 1 : 0)) offset = 0;
+      else if (initialPage === pages.length - 1 && initialFraction === (horizontal && rtl ? 0 : 1)) offset = horizontal && rtl ? -max : max;
+      root.scrollTo(horizontal ? { left: offset, behavior: "auto" } : { top: offset, behavior: "auto" });
+      currentRef.current = initialPage;
+      currentFraction.current = initialFraction;
+
+    };
+    const schedule = () => {
+      if (!active) return;
+      quietUntil.current = performance.now() + 500;
+      if (!raf) raf = requestAnimationFrame(align);
+    };
+    const observer = new ResizeObserver(schedule);
+    const finish = () => {
+      if (!active) return;
+      active = false;
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+      window.clearTimeout(deadline);
+      root.removeEventListener("pointerdown", finish);
+      root.removeEventListener("wheel", finish);
+      quietUntil.current = performance.now() + 100;
+    };
+    for (let i = 0; i <= initialPage; i++) {
+      const node = els.current[i];
+      if (node) observer.observe(node);
+    }
+    observer.observe(root);
+    if (root.firstElementChild) observer.observe(root.firstElementChild);
+    root.addEventListener("pointerdown", finish, { once: true });
+    root.addEventListener("wheel", finish, { once: true });
+    quietUntil.current = performance.now() + 3500;
+    deadline = window.setTimeout(finish, 3500);
+    align();
+    return finish;
+  }, [pages, horizontal, rtl]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -125,28 +180,18 @@ export function ModeStrip({
       const cb = scrollState.current;
       if (!cb) return;
       const now = performance.now();
-      if (now - last < 50 || now < quietUntil.current) return;
+      if ((!userScroll.current && !autoRunning.current) || now - last < 50 || now < quietUntil.current) return;
       last = now;
-      const rRoot = root.getBoundingClientRect();
-      const center = horizontal ? rRoot.left + rRoot.width / 2 : rRoot.top + rRoot.height / 2;
-      for (let i = 0; i < els.current.length; i++) {
-        const el = els.current[i];
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        const start = horizontal ? r.left : r.top;
-        const size = horizontal ? r.width : r.height;
-        if (center >= start && center < start + size && size > 0) {
-          const frac = Math.max(0, Math.min(1, (center - start) / size));
-          let vel = 0;
-          if (lastSample.page === i && now > lastSample.t) {
-            vel = (frac - lastSample.frac) / (now - lastSample.t);
-          }
-          lastSample = { frac, page: i, t: now };
-          lastScrollSend.current = now;
-          currentRef.current = i;
-          cb(i, frac, vel);
-          return;
-        }
+      if (userScroll.current) lastInput.current = now;
+      const pos = viewportReadingPosition(root, els.current.slice(0, pages.length), horizontal, rtl);
+      if (pos) {
+        const { page, fraction } = pos;
+        const vel = lastSample.page === page && now > lastSample.t ? (fraction - lastSample.frac) / (now - lastSample.t) : 0;
+        lastSample = { frac: fraction, page, t: now };
+        lastScrollSend.current = now;
+        currentRef.current = page;
+        currentFraction.current = fraction;
+        cb(page, fraction, vel);
       }
     };
     const onScroll = () => {
@@ -155,32 +200,42 @@ export function ModeStrip({
     };
     const stamp = () => {
       lastInput.current = performance.now();
+      userScroll.current = true;
+      quietUntil.current = 0;
     };
     root.addEventListener("scroll", onScroll, { passive: true });
     root.addEventListener("pointerdown", stamp);
     root.addEventListener("wheel", stamp, { passive: true });
+    root.addEventListener("keydown", stamp);
     return () => {
       root.removeEventListener("scroll", onScroll);
       root.removeEventListener("pointerdown", stamp);
       root.removeEventListener("wheel", stamp);
+      root.removeEventListener("keydown", stamp);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [pages, horizontal]);
+  }, [pages, horizontal, rtl]);
 
   useEffect(() => {
     if (targetRef.current === currentRef.current) return;
+    // Do not pull the strip back toward a delayed host snapshot during a gesture.
+    if (performance.now() - lastInput.current < FOLLOW_IDLE_MS && userScroll.current) return;
     const node = els.current[targetRef.current];
     if (!node) return;
     if (performance.now() - lastInput.current < FOLLOW_IDLE_MS) {
       const t = window.setTimeout(() => {
         if (targetRef.current === currentRef.current) return;
         if (performance.now() - lastInput.current < FOLLOW_IDLE_MS) return;
+        userScroll.current = false;
+        quietUntil.current = performance.now() + 250;
         els.current[targetRef.current]?.scrollIntoView(
           horizontal ? { inline: "center", block: "nearest" } : { block: "start" },
         );
       }, FOLLOW_IDLE_MS + 100);
       return () => window.clearTimeout(t);
     }
+    userScroll.current = false;
+    quietUntil.current = performance.now() + 250;
     node.scrollIntoView(horizontal ? { inline: "center", block: "nearest" } : { block: "start" });
   }, [initialPage, horizontal, rtl]);
 
@@ -207,7 +262,7 @@ export function ModeStrip({
     const ro = new ResizeObserver(update);
     ro.observe(root);
     return () => ro.disconnect();
-  }, [pages, horizontal]);
+  }, [pages, horizontal, rtl]);
 
   const zoomed = applyZoom && zoom > 1;
   const imgStyle: CSSProperties | undefined =
@@ -229,7 +284,7 @@ export function ModeStrip({
             ? "overflow-x-auto overflow-y-auto"
             : "overflow-y-auto"
       }`}
-      style={onZoom ? { touchAction: "pan-x pan-y" } : undefined}
+      style={{ overflowAnchor: "none", touchAction: onZoom ? "pan-x pan-y" : undefined }}
       onClick={onRootClick}
       onPointerDown={pinch.onPointerDown}
       onPointerMove={pinch.onPointerMove}
@@ -272,6 +327,17 @@ export function ModeStrip({
             )}
           </div>
         ))}
+        {onNextChapter && (
+          <div data-strip-end className={horizontal ? "flex h-full w-[min(78vw,340px)] shrink-0 items-center justify-center px-5" : "flex w-full flex-col items-center justify-center px-5 py-12"}>
+            <div className="flex w-full max-w-xs flex-col items-center gap-3 rounded-2xl border border-edge-soft bg-elevated/80 px-5 py-6 text-center">
+              <span className="text-xs font-semibold uppercase tracking-widest text-ink-subtle">{t("Chapter finished")}</span>
+              {nextChapterLabel && <span className="text-sm font-medium text-ink-muted">{nextChapterLabel}</span>}
+              <button type="button" onClick={e => { e.stopPropagation(); onNextChapter(); }} className="flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-canvas active:scale-95">
+                {t("Next chapter")}{horizontal ? rtl ? <ChevronLeft size={18}/> : <ChevronRight size={18}/> : <ChevronDown size={18}/>}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

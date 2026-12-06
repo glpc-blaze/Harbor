@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { viewportReadingPosition } from "@/lib/manga/reading-position";
 import { useT } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { useMobileRemote } from "../mobile-remote";
@@ -37,7 +38,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const m = snapshot.manga;
 
   const [mode, setMode] = useState<LocalMode>(() =>
-    loadLocalMode(mapDesktopMode(m?.mode ?? "long")),
+    m ? mapDesktopMode(m.mode) : loadLocalMode("strip"),
   );
   const [chromeHidden, setChromeHidden] = useState(false);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open), setChromeHidden);
@@ -66,7 +67,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const chapterId = m?.chapterId ?? "";
   const chapterIndex = m?.chapterIndex ?? 0;
   const chapterLabel = m?.chapterLabel ?? "";
-  const [localRtl, setLocalRtl] = useState<boolean | null>(loadLocalRtl);
+  const [localRtl, setLocalRtl] = useState<boolean | null>(() => m?.rtl ?? loadLocalRtl());
   const rtl = localRtl ?? m?.rtl ?? true;
   const hasPrev = m?.hasPrev ?? false;
   const hasNext = m?.hasNext ?? false;
@@ -79,9 +80,13 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const total = pages.length || (m?.pageCount ?? 0);
 
   const scope = JSON.stringify([m?.mangaId, chapterId]);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const handoff = useRef({ scope, position: m?.readingPosition });
+  if (handoff.current.scope !== scope) handoff.current = { scope, position: m?.readingPosition };
+  const snapshotPage = (mode === "strip" || mode === "strip-h") ? m?.readingPosition?.page ?? m?.pageIndex ?? 0 : m?.pageIndex ?? 0;
   const pendingProgress = useRef<{ scope: string; page: number; scroll?: number } | null>(null);
   if (pendingProgress.current?.scope !== scope) pendingProgress.current = null;
-  const { page, setPage } = useLocalPager(scope, total, m?.pageIndex ?? 0, connected && !pendingProgress.current);
+  const { page, setPage } = useLocalPager(scope, total, snapshotPage, connected && !pendingProgress.current);
 
   const double = mode === "double";
   const groups = useMemo(() => m?.doubleSpreads ?? buildSpreads(total, [], false), [m?.doubleSpreads, total]);
@@ -113,7 +118,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
       firstChapter.current = false;
       return;
     }
-    setBookStart(0);
+    setBookStart(m?.pageIndex ?? 0);
     setBookSpread("");
   }, [chapterId]);
 
@@ -197,11 +202,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     if (dir === "next") {
       const target = double ? adjacentSpread(groups, anchor, "next") : anchor + 1;
       if (target < total) reportStripPage(target);
-      else if (hasNext) jumpChapter(chapterIndex + 1);
+      else if (hasNext) jumpChapter((m.nextChapterIndex ?? chapterIndex + 1));
     } else {
       const target = double ? adjacentSpread(groups, anchor, "prev") : anchor - 1;
       if (target >= 0) reportStripPage(target);
-      else if (hasPrev) jumpChapter(chapterIndex - 1);
+      else if (hasPrev) jumpChapter((m.prevChapterIndex ?? chapterIndex - 1));
     }
   };
 
@@ -227,6 +232,15 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   };
 
   const handleExit = () => {
+    // Flush the actual visible position before returning to the desktop,
+    // even if the final scroll event is still waiting in its throttle window.
+    if (strip) {
+      const root = rootRef.current?.querySelector<HTMLElement>("[data-reader-scroll]");
+      if (root) {
+        const pos = viewportReadingPosition(root, Array.from(root.querySelectorAll<HTMLElement>("[data-page]")), mode === "strip-h", rtl);
+        if (pos) reportStripPage(pos.page, pos.fraction, 0);
+      }
+    }
     exitFullscreen();
     setShowPreview(true);
     saveStripPreview(true);
@@ -249,7 +263,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const waiting = pages.length === 0;
 
   return (
-    <div onPointerDownCapture={(e) => { if (autoScroll.state.running && !(e.target as Element).closest("[data-auto-scroll-control]")) stopAutoScroll(); }} data-manga-fullscreen={fullscreen ? "" : undefined} className="fixed inset-0 z-[70] select-none overflow-hidden bg-[#0b0b0d] text-ink">
+    <div ref={rootRef} onPointerDownCapture={(e) => { if (autoScroll.state.running && !(e.target as Element).closest("[data-auto-scroll-control]")) stopAutoScroll(); }} data-manga-fullscreen={fullscreen ? "" : undefined} className="fixed inset-0 z-[70] select-none overflow-hidden bg-[#0b0b0d] text-ink">
       <div className="absolute inset-0">
         {waiting ? (
           <div className="grid h-full w-full place-items-center">
@@ -260,9 +274,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           </div>
         ) : mode === "strip" || mode === "strip-h" ? (
           <ModeStrip
+            key={scope + mode}
             pages={pages}
             enhancedUrls={enhancedUrls}
             initialPage={page}
+            initialFraction={handoff.current.position?.page === page ? handoff.current.position.fraction : undefined}
             onPageChange={(p, f) => reportStripPage(p, f)}
             onScrollState={(p, f, v) => reportStripPage(p, f, v)}
             onToggleChrome={toggleChrome}
@@ -272,10 +288,13 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             applyZoom
             autoScroll={autoScroll.state}
             onStopAutoScroll={stopAutoScroll}
+            onNextChapter={hasNext ? () => jumpChapter((m.nextChapterIndex ?? chapterIndex + 1)) : undefined}
+            nextChapterLabel={m.chapters.find(c => c.index === (m.nextChapterIndex ?? chapterIndex + 1))?.label}
             onZoom={setLocalZoom}
           />
         ) : mode === "book" ? (
           <ModeBook
+            key={scope}
             pages={pages}
             enhancedUrls={enhancedUrls}
             groups={m.doubleSpreads}
@@ -340,8 +359,8 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         <ReaderDock
           hasPrev={hasPrev}
           hasNext={hasNext}
-          onPrev={() => jumpChapter(chapterIndex - 1)}
-          onNext={() => jumpChapter(chapterIndex + 1)}
+          onPrev={() => jumpChapter((m.prevChapterIndex ?? chapterIndex - 1))}
+          onNext={() => jumpChapter((m.nextChapterIndex ?? chapterIndex + 1))}
           extra={<ReaderWakeButton wake={wake} />}
           options={<RemoteUpscaleControl compact />}
         />

@@ -361,7 +361,10 @@ export function MangaRemote({
           layout={layout}
           pageUrls={feedUrls}
           enhancedUrls={m.upscaledPageUrls}
-          initialPage={feedPage ?? displayPage}
+          initialPage={feedPage ?? m.readingPosition?.page ?? displayPage}
+          initialFraction={m.readingPosition?.fraction}
+          onNextChapter={m.hasNext ? () => sendCommand({ action: "mangaJumpChapter", index: (m.nextChapterIndex ?? m.chapterIndex + 1) }) : undefined}
+          nextChapterLabel={m.chapters.find(c => c.index === (m.nextChapterIndex ?? m.chapterIndex + 1))?.label}
           rtl={m.rtl}
           showPreview={showPreview}
           onPageVisible={reportFeedPage}
@@ -388,7 +391,7 @@ export function MangaRemote({
           <DockButton
             label={t("Previous chapter")}
             disabled={!m.hasPrev}
-            onPress={() => sendCommand({ action: "mangaJumpChapter", index: m.chapterIndex - 1 })}
+            onPress={() => sendCommand({ action: "mangaJumpChapter", index: (m.prevChapterIndex ?? m.chapterIndex - 1) })}
           >
             <ChevronsLeft size={24} strokeWidth={2.2} />
           </DockButton>
@@ -439,7 +442,7 @@ export function MangaRemote({
           <DockButton
             label={t("Next chapter")}
             disabled={!m.hasNext}
-            onPress={() => sendCommand({ action: "mangaJumpChapter", index: m.chapterIndex + 1 })}
+            onPress={() => sendCommand({ action: "mangaJumpChapter", index: (m.nextChapterIndex ?? m.chapterIndex + 1) })}
           >
             <ChevronsRight size={24} strokeWidth={2.2} />
           </DockButton>

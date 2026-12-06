@@ -125,6 +125,8 @@ export type RemoteMangaState = {
   chapterIndex: number;
   chapterLabel: string;
   pageIndex: number;
+  /** Source-page position for device handoff, independent of screen dimensions. */
+  readingPosition?: { page: number; fraction: number };
   pageCount: number;
   spread?: number[];
   /** Zero-based groups in double-page mode, independent of reading direction. */
@@ -143,6 +145,8 @@ export type RemoteMangaState = {
   mode: "long" | "long-h" | "paged" | "double" | "book";
   hasPrev: boolean;
   hasNext: boolean;
+  nextChapterIndex?: number;
+  prevChapterIndex?: number;
   chapters: RemoteMangaChapter[];
   bookmarks: RemoteMangaBookmark[];
   exitLocalReader: number;
