@@ -104,16 +104,26 @@ export function getEpisodeProgress(
   }
   const startedAt = entry?.t ?? 0;
 
-  const manualSelf = readManual(
-    resumeId,
-    season,
-    episode,
-    imdbAlias ? [resumeId, imdbAlias] : [resumeId],
-  );
-  const manualCanon = canonDiffers
-    ? readManual(resumeId, canonS, canonE, imdbAlias ? [resumeId, imdbAlias] : [resumeId])
-    : undefined;
-  const manual = manualSelf !== undefined ? manualSelf : manualCanon;
+  const aliasIds = imdbAlias ? [resumeId, imdbAlias] : [resumeId];
+  let manual: boolean | undefined;
+  if (animeId) {
+    // An entry numbers its own rows from 1, so its marks are read without the show's IMDb id.
+    manual = readManual(resumeId, season, episode);
+    // Playback stores the provider season with the entry's episode number. Bulk marks store the
+    // mapped pair there too, so skip a key that an earlier row of the entry maps onto.
+    const mappedOffset = canonE - episode;
+    if (
+      manual === undefined &&
+      canonS !== season &&
+      (mappedOffset === 0 || (mappedOffset > 0 && episode <= mappedOffset))
+    )
+      manual = readManual(resumeId, canonS, episode);
+    if (manual === undefined && imdbAlias) manual = readManual(imdbAlias, canonS, canonE);
+  } else {
+    const manualSelf = readManual(resumeId, season, episode, aliasIds);
+    const manualCanon = canonDiffers ? readManual(resumeId, canonS, canonE, aliasIds) : undefined;
+    manual = manualSelf !== undefined ? manualSelf : manualCanon;
+  }
   if (manual === false) return { ratio: 0, watched: false, startedAt };
 
   const durationMs = runtimeMin && runtimeMin > 0 ? runtimeMin * 60 * 1000 : 0;

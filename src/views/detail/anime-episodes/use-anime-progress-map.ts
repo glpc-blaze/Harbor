@@ -13,6 +13,10 @@ import type { Settings } from "@/lib/settings/types";
 
 const NO_PROGRESS: EpisodeProgress = { ratio: 0, watched: false, startedAt: 0 };
 
+// An episode id is only unique inside its entry: rows built without Kitsu's
+// episode list are numbered from 1 in every entry.
+const rowKey = (ep: KitsuEpisode): string => `${ep.sourceMetaId ?? ""}|${ep.id}`;
+
 export function useAnimeProgressMap({
   episodes,
   displayEpisodes,
@@ -51,25 +55,26 @@ export function useAnimeProgressMap({
     Pick<Settings, "animeWatchedThreshold" | "nonAnimeWatchedThreshold">;
 }) {
   const watchedThresholdValue = watchedThreshold(settings, true, 85);
-  const sourceById = useMemo(() => {
-    const byId = new Map<number, KitsuEpisode>();
+  const sourceByKey = useMemo(() => {
+    const byKey = new Map<string, KitsuEpisode>();
     for (const ep of episodes) {
-      if (!byId.has(ep.id)) byId.set(ep.id, ep);
+      if (!byKey.has(rowKey(ep))) byKey.set(rowKey(ep), ep);
     }
-    return byId;
+    return byKey;
   }, [episodes]);
   const progressFor = useMemo(() => {
     const local = createEpisodeProgressSnapshot();
-    const progressById = new Map<number, EpisodeProgress>();
-    const displayById = new Map<number, KitsuEpisode>();
+    const progressByKey = new Map<string, EpisodeProgress>();
+    const displayByKey = new Map<string, KitsuEpisode>();
     for (const ep of displayEpisodes) {
-      if (!displayById.has(ep.id)) displayById.set(ep.id, ep);
+      if (!displayByKey.has(rowKey(ep))) displayByKey.set(rowKey(ep), ep);
     }
     return (episode: KitsuEpisode): EpisodeProgress => {
-      const cached = progressById.get(episode.id);
+      const key = rowKey(episode);
+      const cached = progressByKey.get(key);
       if (cached) return cached;
       // Prefer the source row's coordinates when a season view reuses its episode ID.
-      const ep = sourceById.get(episode.id) ?? displayById.get(episode.id);
+      const ep = sourceByKey.get(key) ?? displayByKey.get(key);
       if (!ep) return NO_PROGRESS;
       const isCurrent = ep.sourceMetaId == null;
       const isEntry = entrySourceId != null && ep.sourceMetaId === entrySourceId;
@@ -125,11 +130,11 @@ export function useAnimeProgressMap({
         );
         if (alt.watched || alt.ratio > prog.ratio) prog = alt;
       }
-      progressById.set(ep.id, prog);
+      progressByKey.set(key, prog);
       return prog;
     };
   }, [
-    sourceById,
+    sourceByKey,
     displayEpisodes,
     metaId,
     trackId,

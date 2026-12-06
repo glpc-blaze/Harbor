@@ -161,7 +161,10 @@ function finishPlayback(owner, season, episode, mappedSeason = season) {
   playback.clock(1550);
   playback.tick();
   playback.unmount();
-  assert.deepEqual(playback.watched, [[owner, mappedSeason, episode, true]]);
+  const expected = [[owner, mappedSeason, episode, true]];
+  // An anime entry also gets the mark at its own season, where its page reads it.
+  if (owner !== IMDB && season !== mappedSeason) expected.push([owner, season, episode, true]);
+  assert.deepEqual(playback.watched, expected);
   return playback.watched;
 }
 

@@ -63,6 +63,8 @@ export function useAnimeWatchedRouting(meta: Meta, franchise: FranchiseEntry[], 
       return target;
     };
     const groups = new Map<string, Array<{ season: number; episode: number }>>();
+    // Tracker counts are in the entry's own numbering, not the mapped provider episode.
+    const highestOwn = new Map<string, number>();
     for (const ep of eligible) {
       const id = ep.sourceMetaId ?? meta.id;
       const list = groups.get(id) ?? [];
@@ -76,10 +78,8 @@ export function useAnimeWatchedRouting(meta: Meta, franchise: FranchiseEntry[], 
       ) {
         list.push({ season: ep.imdbSeason, episode: ep.imdbEpisode });
       }
-      if (primaryS !== 1 && ep.number > 0) {
-        list.push({ season: 1, episode: ep.number });
-      }
       groups.set(id, list);
+      if (primaryE > (highestOwn.get(id) ?? 0)) highestOwn.set(id, primaryE);
     }
     void pushSimklAnimeMarks(
       meta.id,
@@ -95,8 +95,8 @@ export function useAnimeWatchedRouting(meta: Meta, franchise: FranchiseEntry[], 
           ? trackId
           : id;
       if (watched && ANIME_TRACK_ID.test(syncId)) {
-        const highest = Math.max(...eps.map((e) => e.episode));
-        if (Number.isFinite(highest) && highest > 0) {
+        const highest = highestOwn.get(id) ?? 0;
+        if (highest > 0) {
           const title = manualMetaFor(id).name;
           if (settings.anilistAutoSync)
             void syncAnimeProgress(
