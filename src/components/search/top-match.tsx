@@ -41,6 +41,7 @@ export function TopMatch({
         <div className="relative aspect-[2/3] w-[104px] shrink-0 overflow-hidden rounded-xl ring-1 ring-edge-soft">
           <ResultPoster
             id={match.meta.id}
+            type={match.meta.type}
             poster={match.meta.poster}
             className="block h-full w-full"
           />

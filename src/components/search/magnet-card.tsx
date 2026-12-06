@@ -256,6 +256,7 @@ export function MagnetCard({ raw, onClose }: { raw: string; onClose: () => void 
         <div className="h-[64px] w-[44px] shrink-0 overflow-hidden rounded-lg shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
           <ResultPoster
             id={match.meta.id}
+            type={match.meta.type}
             poster={match.meta.poster}
             className="block h-full w-full"
           />

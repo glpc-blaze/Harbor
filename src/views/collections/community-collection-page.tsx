@@ -349,6 +349,7 @@ export function CommunityCollectionPage({
                       <div className="relative transition-transform duration-200 ease-out group-hover/poster:-translate-y-0.5">
                         <ResultPoster
                           id={item.id}
+                          type={item.type}
                           poster={item.poster}
                           className="ring-1 ring-transparent transition-all duration-200 group-hover/poster:ring-edge"
                         />
