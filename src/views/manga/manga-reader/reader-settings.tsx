@@ -110,9 +110,9 @@ export function ReaderSettings({
               />
             ))}
           </CardRow>
-          {prefs.mode === "double" && (
+          {(prefs.mode === "double" || prefs.mode === "book") && (
             <>
-              <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />
+              {prefs.mode === "double" && <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />}
               <ToggleRow label={t("Intelligent double-page detection")} on={prefs.smartSpreads} onToggle={() => onChange({ smartSpreads: !prefs.smartSpreads })} />
               <ToggleRow label={t("Show first page alone")} on={prefs.singleCover} onToggle={() => onChange({ singleCover: !prefs.singleCover })} />
             </>

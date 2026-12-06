@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
+import { SmartBookFlip } from "@/views/manga/manga-reader/smart-book-flip";
 import { BookFlip, type BookApi } from "@/views/manga/manga-reader/book-view";
 import { proxied, READER_BG_HEX } from "./local-reader-types";
 import { usePinchZoom } from "./hooks/use-pinch-zoom";
@@ -6,6 +7,8 @@ import { usePinchZoom } from "./hooks/use-pinch-zoom";
 export function ModeBook({
   pages,
   enhancedUrls,
+  groups,
+  widePages,
   rtl,
   resumePage,
   onProgress,
@@ -18,6 +21,8 @@ export function ModeBook({
 }: {
   pages: string[];
   enhancedUrls?: (string | null)[];
+  groups?: number[][];
+  widePages?: number[];
   rtl: boolean;
   resumePage: number;
   onProgress: (page: number, spread: string) => void;
@@ -88,6 +93,7 @@ export function ModeBook({
     };
   }, [rtl, zoom]);
 
+  const BookComponent = groups && widePages ? SmartBookFlip : BookFlip;
   return (
     <div
       ref={wrapRef}
@@ -102,7 +108,9 @@ export function ModeBook({
       onPointerUp={pinch.onPointerUp}
       onPointerCancel={pinch.onPointerCancel}
     >
-      <BookFlip
+      <BookComponent
+        groups={groups ?? []}
+        widePages={widePages ?? []}
         pages={proxiedPages}
         pageOverrides={enhancedUrls}
         rtl={false}

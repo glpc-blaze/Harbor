@@ -20,8 +20,15 @@ export async function fetchImageObjectUrl(
 function aspectOf(src: string): Promise<number | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve(img.naturalHeight / (img.naturalWidth || 1));
-    img.onerror = () => resolve(null);
+    const finish = (aspect: number | null) => {
+      window.clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve(aspect);
+    };
+    const timer = window.setTimeout(() => finish(null), MEASURE_TIMEOUT_MS);
+    img.onload = () => finish(img.naturalHeight / (img.naturalWidth || 1));
+    img.onerror = () => finish(null);
     img.src = src;
   });
 }

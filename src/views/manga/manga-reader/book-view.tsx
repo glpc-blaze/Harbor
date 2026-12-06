@@ -154,6 +154,8 @@ export function BookFlip({
   instantTurns = false,
   pageAspectRatio,
   pageOverrides,
+  mappedLeaves = false,
+  decodeOverride,
   onProgress,
   onReady,
   onError,
@@ -172,6 +174,8 @@ export function BookFlip({
   pageAspectRatio?: number;
   /** Remote-only, same-origin replacement images; does not rebuild the book. */
   pageOverrides?: (string | null)[];
+  mappedLeaves?: boolean;
+  decodeOverride?: (key: string) => Promise<ImageBitmap>;
   onProgress: (page: number, spread: string) => void;
   onReady?: (api: BookApi) => void;
   onError?: (error: unknown) => void;
@@ -203,7 +207,7 @@ export function BookFlip({
   const liveImagesEnabled = pageOverrides !== undefined;
   useEffect(() => {
     if (!liveImagesEnabled) return;
-    const live = createBookLiveImages();
+    const live = createBookLiveImages(decodeOverride);
     const update = () => live.tick(instRef.current, pages, overridesRef.current ?? []);
     update();
     const timer = window.setInterval(update, 120);
@@ -356,7 +360,7 @@ export function BookFlip({
         FB.threejsSrc = `${BASE}/js/libs/three.min.js`;
         FB.flipbookWebGlSrc = `${BASE}/js/flipbook.webgl.min.js`;
       }
-      const singlePageMode = aspect < 1.2 || aspect > 1.9;
+      const singlePageMode = !mappedLeaves && (aspect < 1.2 || aspect > 1.9);
       inst = new Ctor(ref.current, {
         name: instanceName,
         pages: pages.map((src) => ({ src })),
@@ -366,7 +370,8 @@ export function BookFlip({
         matchProtocol: false,
         viewMode: "webgl",
         singlePageMode,
-        singlePageModeIfMobile: true,
+        singlePageModeIfMobile: !mappedLeaves,
+        ...(mappedLeaves ? { responsiveView: false } : {}),
         cover: false,
         rightToLeft: rtl,
         startPage: Math.min(pages.length, Math.max(1, resumePage + 1)),
@@ -425,7 +430,7 @@ export function BookFlip({
       ready.current?.({
         goToPage: (n) => {
           try {
-            local?.goToPage?.(n);
+            local?.goToPage?.(n, mappedLeaves ? true : undefined);
           } catch {
             /* noop */
           }
@@ -527,7 +532,7 @@ export function BookFlip({
       }
       ref.current?.replaceChildren();
     };
-  }, [pages, rtl, bg, resumePage, instanceName, pageAspectRatio]);
+  }, [pages, rtl, bg, resumePage, instanceName, pageAspectRatio, mappedLeaves]);
 
   return (
     <div

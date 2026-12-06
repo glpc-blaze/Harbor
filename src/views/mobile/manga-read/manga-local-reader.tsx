@@ -278,6 +278,8 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           <ModeBook
             pages={pages}
             enhancedUrls={enhancedUrls}
+            groups={m.doubleSpreads}
+            widePages={m.bookWidePages}
             rtl={rtl}
             resumePage={bookStart}
             zoom={localZoom}

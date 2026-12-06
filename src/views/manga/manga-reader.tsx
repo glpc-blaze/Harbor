@@ -46,6 +46,7 @@ import {
   scheduleBestUpscalerUnload,
 } from "@/lib/manga/upscale/best";
 import { keepMangaUpscalerLoaded, scheduleMangaUpscalerUnload } from "@/lib/manga/upscale";
+import { SmartBookFlip } from "./manga-reader/smart-book-flip";
 import { BookFlip, type BookApi } from "./manga-reader/book-view";
 import { ReaderNav } from "./manga-reader/reader-nav";
 import { BookmarksPanel, BookmarkPagePicker } from "./manga-reader/reader-bookmarks";
@@ -228,8 +229,12 @@ export function MangaReader({
   const paged = effMode === "paged" || double || book;
   const rtl = prefs.rtl;
   const autoNext = prefs.autoNextChapter;
-  const aspects = useSpreadAspects(pageUrls, double && prefs.smartSpreads);
+  const aspects = useSpreadAspects(pageUrls, (double || book) && prefs.smartSpreads);
   const spreads = useMemo(() => buildSpreads(total, aspects, prefs.smartSpreads, prefs.singleCover), [total, aspects, prefs.smartSpreads, prefs.singleCover]);
+  const smartBook = book && (prefs.smartSpreads || prefs.singleCover);
+  const bookLayoutReady = !prefs.smartSpreads || aspects.length === total;
+  const widePages = useMemo(() => prefs.smartSpreads ? aspects.flatMap((a, i) => a > 0 && a <= 0.95 ? [i] : []) : [], [aspects, prefs.smartSpreads]);
+  const BookComponent = smartBook ? SmartBookFlip : BookFlip;
   const lastStart = double ? spreads.at(-1)?.[0] ?? 0 : total - 1;
   useEffect(() => {
     if (double && total > 0) setCurrentPage(p => p >= total ? p : spreadAt(spreads, p)[0]);
@@ -901,6 +906,12 @@ export function MangaReader({
         setCurrentPage(clamped);
         return;
       }
+      if (smartBook) {
+        const target = spreadAt(spreads, clamped)[0];
+        if (target !== spreadAt(spreads, currentPage)[0]) api.goToPage(target + 1);
+        setCurrentPage(target);
+        return;
+      }
       if (api && api.view() !== 1) {
         // Wide desktop shows two-page spreads while single-page callers
         // advance one page per turn: step across spread boundaries with the
@@ -1019,7 +1030,8 @@ export function MangaReader({
     pageIndex: displayPage,
     pageCount: total,
     spread: spreadPages,
-    doubleSpreads: double ? spreads : undefined,
+    doubleSpreads: double || (smartBook && bookLayoutReady) ? spreads : undefined,
+    bookWidePages: smartBook && bookLayoutReady ? widePages : undefined,
     pageUrls,
     upscaledPageUrls: remoteUpscaledPageUrls,
     upscaleMode: settings.mangaUpscaleEnabled ? settings.mangaUpscaleQuality : "off",
@@ -1119,7 +1131,10 @@ export function MangaReader({
           <ReaderFailed onRetry={() => setReloadTick((t) => t + 1)} onExit={onExit} />
         ) : book && !complete ? (
           <div className="absolute inset-x-0 bottom-0 top-14">
-            <BookFlip
+            {smartBook && !bookLayoutReady ? <ReaderLoading /> : <BookComponent
+              key={chapter.id}
+              groups={spreads}
+              widePages={widePages}
               pages={pageUrls}
               rtl={rtl}
               bg={readerBackground.image ? "transparent" : BG_HEX[prefs.bg]}
@@ -1141,7 +1156,7 @@ export function MangaReader({
                   remoteSetPage(pending);
                 }
               }}
-            />
+            />}
           </div>
         ) : paged ? (
           <div
