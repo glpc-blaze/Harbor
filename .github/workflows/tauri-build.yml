@@ -134,54 +134,9 @@ jobs:
         if: matrix.platform.target == 'x86_64-pc-windows-msvc'
         run: pnpm run setup:mpv
 
+      # Same source as app-build's `pnpm run setup`; on macOS, prepare below relinks ffmpeg/ffprobe for the bundle.
       - name: Fetch external binaries
-        shell: bash
-        run: |
-          mkdir -p src-tauri/binaries
-          cd src-tauri/binaries
-          TARGET="${{ matrix.platform.target }}"
-          EXT=""
-          if [[ "$TARGET" == *"windows"* ]]; then EXT=".exe"; fi
-
-          echo "Downloading yt-dlp..."
-          if [[ "$TARGET" == *"windows"* ]]; then
-            curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -o "yt-dlp-${TARGET}${EXT}"
-          elif [[ "$TARGET" == *"apple"* ]]; then
-            curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos" -o "yt-dlp-${TARGET}${EXT}"
-          else
-            curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp" -o "yt-dlp-${TARGET}${EXT}"
-          fi
-          chmod +x "yt-dlp-${TARGET}${EXT}" || true
-
-          echo "Fetching ffmpeg and ffprobe..."
-          if [[ "$TARGET" == *"windows"* ]]; then
-            curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -o ffmpeg.zip
-            unzip -j ffmpeg.zip "*/bin/ffmpeg.exe" "*/bin/ffprobe.exe"
-            mv ffmpeg.exe "ffmpeg-${TARGET}${EXT}"
-            mv ffprobe.exe "ffprobe-${TARGET}${EXT}"
-          elif [[ "$TARGET" == *"apple"* ]]; then
-            if [[ "$TARGET" == *"aarch64"* ]]; then
-              curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://www.osxexperts.net/ffmpeg6arm.zip" -o ffmpeg.zip
-              curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://www.osxexperts.net/ffprobe6arm.zip" -o ffprobe.zip
-            else
-              curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://www.osxexperts.net/ffmpeg6intel.zip" -o ffmpeg.zip
-              curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://www.osxexperts.net/ffprobe6intel.zip" -o ffprobe.zip
-            fi
-            unzip ffmpeg.zip
-            unzip ffprobe.zip
-            mv ffmpeg "ffmpeg-${TARGET}${EXT}"
-            mv ffprobe "ffprobe-${TARGET}${EXT}"
-            chmod +x "ffmpeg-${TARGET}${EXT}" "ffprobe-${TARGET}${EXT}" || true
-          else
-            if [[ "$TARGET" == *"aarch64"* ]]; then
-              curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linuxarm64-gpl.tar.xz" -o ffmpeg.tar.xz
-            else
-              curl --retry 6 --retry-delay 4 --retry-all-errors -L "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz" -o ffmpeg.tar.xz
-            fi
-            tar -xf ffmpeg.tar.xz --strip-components=2 --wildcards '*/bin/ffmpeg' '*/bin/ffprobe'
-            mv ffmpeg "ffmpeg-${TARGET}${EXT}"
-            mv ffprobe "ffprobe-${TARGET}${EXT}"
-          fi
+        run: pnpm run setup:binaries
 
       - name: harbor-core check
         working-directory: harbor-core

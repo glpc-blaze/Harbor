@@ -17,6 +17,33 @@ brew install mpv pkg-config meson ninja
 brew_root="$(brew --prefix)"
 export PKG_CONFIG_PATH="$brew_root/lib/pkgconfig:$brew_root/share/pkgconfig:$(brew --prefix libarchive)/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
 
+# The mpv revision needs libplacebo >= 7.387.0; Homebrew's Intel bottle can lag behind, so build that release here.
+placebo_version=7.387.0
+placebo_revision=275f7dea27924cdd34ab2e6c20e448b6bc4fab65
+if ! pkg-config --atleast-version="$placebo_version" libplacebo; then
+  echo "Homebrew libplacebo $(pkg-config --modversion libplacebo) is older than $placebo_version; building v$placebo_version"
+  git init -q "$work/libplacebo"
+  git -C "$work/libplacebo" remote add origin https://github.com/haasn/libplacebo.git
+  git -C "$work/libplacebo" fetch --depth=1 origin "$placebo_revision"
+  git -C "$work/libplacebo" checkout --detach FETCH_HEAD
+  [[ "$(git -C "$work/libplacebo" rev-parse HEAD)" = "$placebo_revision" ]]
+  git -C "$work/libplacebo" submodule update --init -- \
+    3rdparty/Vulkan-Headers 3rdparty/fast_float 3rdparty/glad 3rdparty/jinja 3rdparty/markupsafe
+  meson setup "$work/libplacebo-build" "$work/libplacebo" --prefix="$prefix" --libdir=lib \
+    --buildtype=release --wrap-mode=nodownload -Ddemos=false -Dtests=false \
+    -Dvulkan=enabled -Dopengl=enabled -Dshaderc=enabled -Dlcms=enabled
+  meson compile -C "$work/libplacebo-build"
+  meson install -C "$work/libplacebo-build"
+  # An absolute install name lets libmpv and mpv record it like the Homebrew libraries they also load.
+  for library in "$prefix"/lib/libplacebo.*.dylib; do
+    [[ -L "$library" ]] || install_name_tool -id "$library" "$library"
+  done
+  # Keep the older headers and dylib in $brew_root out of mpv's -I/-L search; the keg's opt/ link stays for brew's mpv.
+  brew unlink libplacebo
+  export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$PKG_CONFIG_PATH"
+  [[ "$(pkg-config --modversion libplacebo)" = "$placebo_version" ]]
+fi
+
 git init -q "$work/mpv"
 git -C "$work/mpv" remote add origin https://github.com/mpv-player/mpv.git
 git -C "$work/mpv" fetch --depth=1 origin "$revision"
