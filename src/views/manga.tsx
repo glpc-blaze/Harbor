@@ -1,11 +1,10 @@
 import { MediaStartPage } from "@/components/media-start-page";
 import { isPortableMangaId } from "@/lib/manga/portable-title";
-import { ArrowDownToLine, ChevronLeft, ChevronRight, Layers, Settings2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { CoverImg } from "@/components/cover-img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BackToTop } from "@/components/back-to-top";
 import { LazyMount } from "@/components/lazy-mount";
-import { useMangaDownloadsCount } from "@/lib/manga-downloads";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { useScrollMemory, useView } from "@/lib/view";
@@ -84,7 +83,6 @@ export function MangaView() {
   );
   const [featured, setFeatured] = useState<MangaSummary[]>([]);
   const [sourceTick, setSourceTick] = useState(0);
-  const downloadsCount = useMangaDownloadsCount();
 
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -301,30 +299,6 @@ export function MangaView() {
           featured={featured}
           onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
         />
-        <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-          <PrivateReadingToggle />
-          <button
-            type="button"
-            onClick={() => setMode({ screen: "sources" })}
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-edge-soft bg-surface/60 px-4 text-[13.5px] font-medium text-ink-muted transition-colors hover:border-edge hover:bg-elevated/60 hover:text-ink"
-          >
-            <Settings2 size={16} strokeWidth={2} />
-            {t("Manage Servers")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode({ screen: "downloads" })}
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-edge-soft bg-surface/60 px-4 text-[13.5px] font-medium text-ink-muted transition-colors hover:border-edge hover:bg-elevated/60 hover:text-ink"
-          >
-            <ArrowDownToLine size={16} strokeWidth={2} />
-            {t("Downloads")}
-            {downloadsCount > 0 && (
-              <span className="rounded-full bg-elevated px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-ink ring-1 ring-edge-soft">
-                {downloadsCount}
-              </span>
-            )}
-          </button>
-        </div>
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <button
             type="button"
@@ -389,6 +363,7 @@ export function MangaView() {
         <MangaBrowse
           onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
           onManageSources={() => setMode({ screen: "sources" })}
+          onOpenDownloads={() => setMode({ screen: "downloads" })}
           onBrowseExtension={(source) => setMode({ screen: "browse-extension", source })}
           onOpenLibrary={() => setMode({ screen: "library" })}
         />

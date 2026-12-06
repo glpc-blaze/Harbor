@@ -15,7 +15,7 @@ export function PrivateReadingToggle({ activeOnly = false }: { activeOnly?: bool
         "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
       )}
       onClick={() => setPrivateReading(!active)}
-      className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border px-4 text-[13.5px] font-medium transition-colors active:scale-[0.98] ${active ? "border-accent/40 bg-accent/15 text-accent hover:bg-accent/20" : "border-edge-soft bg-surface/60 text-ink-muted hover:border-edge hover:bg-elevated/60 hover:text-ink"}`}
+      className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border px-3 text-[13px] font-medium transition-colors active:scale-[0.98] ${active ? "border-accent/40 bg-accent/15 text-accent hover:bg-accent/20" : "border-edge-soft bg-elevated/40 text-ink hover:bg-elevated/70"}`}
     >
       <ShieldCheck size={17} strokeWidth={2} />
       {t("Private reading")}

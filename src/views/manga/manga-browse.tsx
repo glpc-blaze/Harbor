@@ -1,4 +1,4 @@
-import { BookCheck, ChevronDown, Clock3, Loader2, Sparkles } from "lucide-react";
+import { ArrowDownToLine, BookCheck, ChevronDown, Clock3, Loader2, Sparkles } from "lucide-react";
 import { Search } from "@/components/icons/search-icon";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n";
@@ -41,6 +41,8 @@ import {
 } from "./manga-browse/langs";
 import { MangaCard } from "./manga-browse/manga-card";
 import { useOpenTitle } from "./use-open-title";
+import { PrivateReadingToggle } from "./private-reading-toggle";
+import { useMangaDownloadsCount } from "@/lib/manga-downloads";
 
 type Status = "loading" | "ready" | "error";
 type SortMode = "latest" | "new" | "chapters";
@@ -52,15 +54,18 @@ type SearchResultGroup = { sourceId: string; name: string; items: MangaSummary[]
 export function MangaBrowse({
   onOpen,
   onManageSources,
+  onOpenDownloads,
   onBrowseExtension,
   onOpenLibrary,
 }: {
   onOpen: (mangaId: string) => void;
   onManageSources: () => void;
+  onOpenDownloads: () => void;
   onBrowseExtension: (source: SuwayomiSource) => void;
   onOpenLibrary?: () => void;
 }) {
   const t = useT();
+  const downloadsCount = useMangaDownloadsCount();
   const [query, setQuery] = useSessionState<string>("manga.query", "");
   const [tagId, setTagId] = useSessionState<string>("manga.tag", "");
   const [sortMode, setSortMode] = useSessionState<SortMode>("manga.sort", "latest");
@@ -363,7 +368,7 @@ export function MangaBrowse({
   return (
     <div className="flex flex-col gap-7">
       <div className="flex flex-wrap items-center gap-3 mb-1">
-        <div className="relative max-w-sm flex-1">
+        <div className="relative min-w-[160px] max-w-sm flex-1">
           <Search
             size={16}
             className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 text-ink-subtle"
@@ -379,7 +384,24 @@ export function MangaBrowse({
         <SourceDropdown />
         <TagDropdown tagId={tagId} onSelect={setTagId} onOpenLibrary={onOpenLibrary} />
         {activeSource?.kind === "suwayomi" && <LanguageDropdown />}
-        <ManageServersButton onClick={onManageSources} className="ms-auto me-2" />
+        <div className="ms-auto flex flex-wrap items-center gap-2">
+          <PrivateReadingToggle />
+          <button
+            type="button"
+            aria-label={t("Downloads")}
+            onClick={onOpenDownloads}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-edge-soft bg-elevated/40 px-3 text-[13px] text-ink transition-colors hover:bg-elevated/70"
+          >
+            <ArrowDownToLine size={16} strokeWidth={2} />
+            {t("Downloads")}
+            {downloadsCount > 0 && (
+              <span className="rounded-full bg-elevated px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-ink ring-1 ring-edge-soft">
+                {downloadsCount}
+              </span>
+            )}
+          </button>
+          <ManageServersButton onClick={onManageSources} className="shrink-0" />
+        </div>
       </div>
       <div className="-mt-3 flex flex-wrap items-center gap-2 border-b border-edge-soft/60 pb-4">
         {!allExtensionsMode ? (
