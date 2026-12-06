@@ -827,6 +827,8 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Posição do indicador de velocidade",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Mostra a velocidade de reprodução quando você a altera com um atalho ou o menu de velocidade.",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "Recarregue a página do controle remoto do Harbor para atualizar os controles do leitor.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Este controle não está pareado. Escaneie novamente o código QR nas configurações do Harbor no seu computador.",
   "Pair {name} with this Harbor?": "Parear {name} com este Harbor?",

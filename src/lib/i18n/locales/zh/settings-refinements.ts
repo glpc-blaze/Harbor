@@ -769,6 +769,8 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "速度弹窗位置",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "通过快捷键或速度菜单更改播放速度时显示当前速度。",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "请刷新 Harbor 遥控页面以更新阅读器控件。",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "此遥控器尚未配对。请在电脑上的 Harbor 设置中重新扫描二维码。",
   "Pair {name} with this Harbor?": "要将 {name} 与此 Harbor 配对吗？",
