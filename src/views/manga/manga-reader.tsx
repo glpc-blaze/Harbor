@@ -788,7 +788,7 @@ export function MangaReader({
     width: "auto",
     maxWidth: "none",
   } as const;
-  const dStyle = doublePageStyle(prefs.fit, prefs.zoom);
+  const dStyle = doublePageStyle(prefs.fit, prefs.zoom, prefs.doubleGap);
   const rawPage = Math.min(currentPage, Math.max(0, total - 1));
   const displayPage = double ? spreadAt(spreads, rawPage)[0] : rawPage;
   const pageCacheKey = (index: number) => `${manga.id}:${chapter.id}:${index}`;
@@ -1651,7 +1651,7 @@ export function MangaReader({
           </div>
         ) : paged ? (
           <div
-            className="flex min-h-full items-start justify-center px-4 py-3"
+            className="flex min-h-full items-center justify-center px-4 py-3"
             style={double ? { gap: `${prefs.doubleGap}px` } : undefined}
             onClick={(e) => {
               const t = e.target as HTMLElement;
