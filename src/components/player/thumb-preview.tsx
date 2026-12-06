@@ -32,10 +32,12 @@ export function ThumbPreview({
   time,
   dur,
   canFetch = true,
+  chapter = null,
 }: {
   time: number;
   dur: number;
   canFetch?: boolean;
+  chapter?: string | null;
 }) {
   const bucket = Math.round(time / BUCKET_SECONDS);
   const liveBucketRef = useRef(bucket);
@@ -123,7 +125,7 @@ export function ThumbPreview({
   if (!seekrTile && !src && !loading) {
     return (
       <div
-        className="pointer-events-none absolute -top-9 flex -translate-x-1/2 items-center gap-1 rounded-md border border-white/10 bg-black/90 px-2 py-1 font-mono text-[12px] font-semibold tabular-nums text-white shadow-lg backdrop-blur-md"
+        className="pointer-events-none absolute -top-9 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-md border border-white/10 bg-black/90 px-2 py-1 font-mono text-[12px] font-semibold tabular-nums text-white shadow-lg backdrop-blur-md"
         style={{ left: `${pct}%` }}
       >
         {segLabel && (
@@ -131,6 +133,7 @@ export function ThumbPreview({
             {segLabel}
           </span>
         )}
+        {chapter && <ChapterLabel title={chapter} />}
         {label}
       </div>
     );
@@ -194,6 +197,11 @@ export function ThumbPreview({
         >
           <Spinner size={20} className="text-white/70" />
         </div>
+        {chapter && (
+          <div className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/85 to-transparent px-2 pb-1.5 pt-5 text-[11px] font-medium text-white">
+            {chapter}
+          </div>
+        )}
       </div>
       <div className="mt-1 flex items-center justify-center gap-1">
         {segLabel && (
@@ -206,6 +214,17 @@ export function ThumbPreview({
         </span>
       </div>
     </div>
+  );
+}
+
+export function ChapterLabel({ title }: { title: string }) {
+  return (
+    <>
+      <span className="max-w-[220px] truncate font-sans font-medium text-white/80">{title}</span>
+      <span aria-hidden className="text-white/30">
+        ·
+      </span>
+    </>
   );
 }
 
