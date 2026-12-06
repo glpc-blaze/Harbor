@@ -170,7 +170,16 @@ export function PageImage({
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !enhanced) return;
+    // React may replay layout effects after the bitmap-owning effect has
+    // disposed its previous image. A closed bitmap cannot be drawn.
+    if (
+      !canvas ||
+      !enhanced ||
+      enhancedRef.current !== enhanced ||
+      !enhanced.width ||
+      !enhanced.height
+    )
+      return;
     const ctx = canvas.getContext("2d");
     if (enhancedRect) {
       const r = enhancedRect;
@@ -324,7 +333,7 @@ export function PageImage({
       const token = ++enhanceToken.current;
       const show = async (blob: Blob, quality: "fast" | "best") => {
         const result = await createImageBitmap(blob);
-        if (token !== enhanceToken.current) {
+        if (disposed || token !== enhanceToken.current) {
           result.close();
           return;
         }
@@ -473,6 +482,7 @@ export function PageImage({
 
     return () => {
       disposed = true;
+      enhanceToken.current += 1;
       gpuJobs.wake();
       observer.disconnect();
       resizeObserver.disconnect();

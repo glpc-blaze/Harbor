@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mangaPaperOptions, paperReturnProgress } from "../src/lib/manga/book-physics.ts";
+import {
+  mangaPaperOptions,
+  paperReturnProgress,
+  physicalBookTurn,
+} from "../src/lib/manga/book-physics.ts";
+import { readingDir } from "../src/views/mobile/manga-remote/gesture-math.ts";
 
 test("manga paper has finer, more flexible geometry with a bounded mobile/long-book mesh", () => {
   const desktop = mangaPaperOptions(32, false, false);
@@ -26,4 +31,15 @@ test("released paper settles continuously and does not overshoot", () => {
   assert.ok(samples.every((value, i) => i === 0 || value >= samples[i - 1]));
   assert.ok(samples[1] < 0.001);
   assert.ok(1 - samples[99] < 0.001);
+});
+
+test("book swipe directions agree with logical next and previous in both reading directions", () => {
+  for (const rtl of [false, true]) {
+    for (const dx of [-100, 100]) {
+      const logical = readingDir(dx, rtl);
+      const physical = physicalBookTurn(logical, rtl);
+      assert.equal(physical, dx < 0 ? "next" : "prev");
+    }
+    assert.equal(physicalBookTurn("next", rtl), rtl ? "prev" : "next");
+  }
 });

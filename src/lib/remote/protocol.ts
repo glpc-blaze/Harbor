@@ -141,6 +141,7 @@ export type RemoteMangaState = {
   readingPosition?: { page: number; fraction: number };
   display?: RemoteMangaDisplay;
   pageCount: number;
+  /** One-based source page numbers in physical left-to-right order. */
   spread?: number[];
   /** Zero-based groups in double-page mode, independent of reading direction. */
   doubleSpreads?: number[][];

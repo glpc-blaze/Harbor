@@ -22,6 +22,19 @@ export function spreadAt(groups: readonly number[][], page: number): number[] {
   return groups.find((g) => g.includes(page)) ?? [page];
 }
 
+/** Convert source indices to physical left-to-right page numbers. A wide
+ * source image or a cover remains a single number, never a synthetic leaf. */
+export function visibleSpreadNumbers(
+  indices: readonly number[],
+  rtl: boolean,
+  total: number,
+): number[] {
+  const nums = [...new Set(indices.filter((i) => Number.isInteger(i) && i >= 0 && i < total))]
+    .sort((a, b) => a - b)
+    .map((i) => i + 1);
+  return rtl ? nums.reverse() : nums;
+}
+
 export function adjacentSpread(
   groups: readonly number[][],
   page: number,

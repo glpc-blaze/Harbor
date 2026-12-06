@@ -67,6 +67,7 @@ import { useMangaReaderBackground } from "./manga-reader/reader-background";
 import { readerBackgroundStyle } from "@/components/reader-background/use-reader-background";
 import { prefetchBestMangaPage, prefetchMangaPage } from "./manga-reader/manga-upscale";
 import { useRemoteMangaUpscale } from "./manga-reader/use-remote-manga-upscale";
+import { useBookUpscale } from "./manga-reader/use-book-upscale";
 import {
   activateBestChapter,
   keepBestUpscalerLoaded,
@@ -82,7 +83,7 @@ import { ReaderMatchPicker } from "./manga-reader/reader-match-picker";
 import { useReaderProgress } from "./manga-reader/hooks/use-reader-progress";
 import { useReaderPaging } from "./manga-reader/hooks/use-reader-paging";
 import { detectWebtoon } from "./manga-reader/reader-utils";
-import { buildSpreads, spreadAt } from "@/lib/manga/spread-layout";
+import { buildSpreads, spreadAt, visibleSpreadNumbers } from "@/lib/manga/spread-layout";
 import { useSpreadAspects } from "./manga-reader/hooks/use-spread-aspects";
 import { addMangaBookmark, type MangaBookmark } from "@/lib/manga-bookmarks";
 import { chapterSourceOf } from "./manga-reader/reader-source-menu";
@@ -1036,8 +1037,10 @@ export function MangaReader({
   pageRef.current = currentPage;
   const wasBookRef = useRef(book);
   useEffect(() => {
-    if (book && !wasBookRef.current)
+    if (book && !wasBookRef.current) {
+      setBookSpread("");
       setBookStart((prev) => (prev === pageRef.current ? prev : pageRef.current));
+    }
     wasBookRef.current = book;
   }, [book]);
   useEffect(() => {
@@ -1129,11 +1132,26 @@ export function MangaReader({
           .split("-")
           .map(Number)
           .filter((n) => Number.isFinite(n) && n > 0);
-        return rtl ? nums.slice().reverse() : nums;
+        const indices = nums.length
+          ? nums.map((n) => n - 1)
+          : smartBook && bookLayoutReady
+            ? spreadAt(spreads, displayPage)
+            : [displayPage];
+        return visibleSpreadNumbers(indices, rtl, total);
       })()
     : double
-      ? orderedSpread.map((i) => i + 1)
+      ? visibleSpreadNumbers(spread, rtl, total)
       : [displayPage + 1];
+
+  const bookUpscaledPages = useBookUpscale({
+    enabled: book && !complete && settings.mangaUpscaleEnabled,
+    quality: settings.mangaUpscaleQuality,
+    mangaId: manga.id,
+    chapterId: chapter.id,
+    pages,
+    visiblePages: (spreadPages.length ? spreadPages : [displayPage + 1]).map((n) => n - 1),
+    autoDownload: settings.mangaUpscaleAutoDownload,
+  });
 
   const bookmarkAtPage = (page: number) => {
     if (privateRef.current) return;
@@ -1170,7 +1188,7 @@ export function MangaReader({
     });
   }, [collapsed, readingOrder]);
 
-  const bookTurn = useBookTurnQueue(bookApi);
+  const bookTurn = useBookTurnQueue(bookApi, JSON.stringify([chapterKey, book, rtl]));
 
   const followAnchor = useRef<{ page: number; fraction: number; expires: number } | null>(null);
   const followRaf = useRef(0);
@@ -1626,6 +1644,7 @@ export function MangaReader({
                 groups={spreads}
                 widePages={widePages}
                 pages={pageUrls}
+                pageOverrides={bookUpscaledPages}
                 rtl={rtl}
                 bg={readerBackground.image ? "transparent" : BG_HEX[prefs.bg]}
                 contextActions={readerBackground.actions}
@@ -1924,6 +1943,7 @@ export function MangaReader({
             mode={effMode}
             currentPage={displayPage}
             totalPages={total}
+            pageLabel={double && spreadPages.length ? spreadPages.join("-") : undefined}
             onScrubTo={goToPage}
             onPrevPage={prevPage}
             onNextPage={nextPage}
@@ -1941,13 +1961,7 @@ export function MangaReader({
         <ReaderPageJump
           currentPage={displayPage}
           totalPages={total}
-          label={
-            book && bookSpread
-              ? bookSpread
-              : double && spread.length > 1
-                ? spread.map((i) => i + 1).join("-")
-                : undefined
-          }
+          label={(book || double) && spreadPages.length ? spreadPages.join("-") : undefined}
           onJump={(n) => {
             if (book) {
               bookApi.current?.goToPage(n + 1);

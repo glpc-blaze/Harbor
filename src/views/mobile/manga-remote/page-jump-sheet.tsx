@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { PageThumbnails } from "./page-thumbnails";
-import { spreadAt } from "@/lib/manga/spread-layout";
+import { spreadAt, visibleSpreadNumbers } from "@/lib/manga/spread-layout";
 import { useMobileRemote } from "../mobile-remote";
 import { useRegisterSheet } from "../mobile-sheet-lock";
 import { SHEET_EXIT_CSS, useSheetPresence } from "../remote-extras";
@@ -31,7 +31,9 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
   const start = group ? group[0] + 1 : page % 2 === 1 ? page : page - 1;
   const pairEnd = group ? group.at(-1)! + 1 : Math.min(start + 1, total);
   const isPair = paged2 && pairEnd > start;
-  const pageDisp = isPair ? `${start}-${pairEnd}` : String(page);
+  const pageDisp = isPair
+    ? visibleSpreadNumbers([start - 1, pairEnd - 1], manga.rtl, total).join("-")
+    : String(page);
 
   const commit = (p: number) => {
     const target =

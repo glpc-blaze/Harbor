@@ -49,6 +49,7 @@ export function ReaderFooter({
   mode,
   currentPage,
   totalPages,
+  pageLabel,
   onScrubTo,
   onPrevPage,
   onNextPage,
@@ -63,6 +64,7 @@ export function ReaderFooter({
   mode: ReaderMode;
   currentPage: number;
   totalPages: number;
+  pageLabel?: string;
   onScrubTo: (page: number) => void;
   onPrevPage: () => void;
   onNextPage: () => void;
@@ -114,7 +116,7 @@ export function ReaderFooter({
           }}
         />
         <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-muted">
-          {page + 1} / {Math.max(1, totalPages)}
+          {pageLabel ?? page + 1} / {Math.max(1, totalPages)}
         </span>
       </div>
 

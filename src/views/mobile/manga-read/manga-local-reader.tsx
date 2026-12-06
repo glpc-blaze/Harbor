@@ -12,7 +12,12 @@ import { ModePaged } from "./mode-paged";
 import { ModeBook } from "./mode-book";
 import type { BookApi } from "@/views/manga/manga-reader/book-view";
 import { useLocalPager } from "./hooks/use-local-pager";
-import { buildSpreads, spreadAt, adjacentSpread } from "@/lib/manga/spread-layout";
+import {
+  buildSpreads,
+  spreadAt,
+  adjacentSpread,
+  visibleSpreadNumbers,
+} from "@/lib/manga/spread-layout";
 import { useReaderFullscreen } from "./hooks/use-reader-fullscreen";
 import { useReaderWakeLock } from "./hooks/use-reader-wake-lock";
 import { ReaderWakeButton } from "./reader-wake-button";
@@ -169,6 +174,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     if (mode === "book" && prevMode.current !== "book") {
       setBookStart(page);
+      setBookSpread("");
       setLocalZoom(1);
     }
     prevMode.current = mode;
@@ -237,14 +243,20 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
 
   const pageLabel = useMemo(() => {
     if (total <= 0) return "";
-    if (mode === "book" && bookSpread) return `${bookSpread} / ${total}`;
+    if (mode === "book" && bookSpread) {
+      const nums = visibleSpreadNumbers(
+        bookSpread.split("-").map((n) => Number(n) - 1),
+        rtl,
+        total,
+      );
+      return `${nums.join("-")} / ${total}`;
+    }
     if (double) {
-      const lo = anchor + 1;
-      const hi = Math.min(pair.at(-1)! + 1, total);
-      return hi > lo ? `${lo}-${hi} / ${total}` : `${lo} / ${total}`;
+      const nums = visibleSpreadNumbers(pair, rtl, total);
+      return `${nums.join("-")} / ${total}`;
     }
     return `${Math.min(page + 1, total)} / ${total}`;
-  }, [mode, bookSpread, double, anchor, page, total, pair]);
+  }, [mode, bookSpread, double, page, total, pair, rtl]);
 
   const strip = mode === "strip" || mode === "strip-h";
   const stopAutoScroll = () => autoScroll.update({ running: false });

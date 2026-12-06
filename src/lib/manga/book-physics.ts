@@ -16,6 +16,11 @@ export function mangaPaperOptions(pageCount: number, mobile: boolean, reduceMoti
   };
 }
 
+/** Convert a logical reading turn to the physical WebGL turn direction. */
+export function physicalBookTurn(dir: "next" | "prev", rtl: boolean): "next" | "prev" {
+  return rtl ? (dir === "next" ? "prev" : "next") : dir;
+}
+
 /** Smooth release of a partially turned page. Endpoints have zero velocity. */
 export function paperReturnProgress(t: number) {
   const x = Math.max(0, Math.min(1, t));

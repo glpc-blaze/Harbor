@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSpreads } from "../src/lib/manga/spread-layout.ts";
+import { buildSpreads, visibleSpreadNumbers } from "../src/lib/manga/spread-layout.ts";
 import {
   buildBookLeaves,
   bookLeafForPage,
@@ -33,4 +33,17 @@ test("unpaired portrait pages get a blank leaf, never an extra source page", () 
   ]);
   assert.deepEqual(bookPagesForLeaf(leaves, 1), [0]);
   assert.deepEqual(bookPagesForLeaf(leaves, 5), [3]);
+});
+
+test("spread numbers follow physical reading direction and preserve single pages", () => {
+  const groups = buildSpreads(6, [1.4, 1.4, 1.4, 0.7, 1.4, 1.4], true, true);
+  assert.deepEqual(
+    groups.map((g) => visibleSpreadNumbers(g, false, 6)),
+    [[1], [2, 3], [4], [5, 6]],
+  );
+  assert.deepEqual(
+    groups.map((g) => visibleSpreadNumbers(g, true, 6)),
+    [[1], [3, 2], [4], [6, 5]],
+  );
+  assert.deepEqual(visibleSpreadNumbers([2, 2, 1, 99, -1], true, 6), [3, 2]);
 });

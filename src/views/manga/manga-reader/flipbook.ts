@@ -5,12 +5,16 @@ import { isBatcaveImageUrl } from "./image-request-headers";
 import { isPdfFlipbookPageUrl, loadPdfFlipbookPageBitmap } from "@/lib/ebook/pdf-flipbook-pages";
 
 export type FlipPage = {
+  indexF?: number;
+  indexB?: number;
   _setAngle?: (deg: number) => void;
   angle?: number;
   dragging?: boolean;
 };
 
 export type FlipBookView = {
+  view?: number;
+  isFlipping?: () => boolean;
   onSwipe?: (
     target: unknown,
     phase: string,

@@ -115,7 +115,7 @@ export function ModeBook({
         widePages={widePages ?? []}
         pages={proxiedPages}
         pageOverrides={enhancedUrls}
-        rtl={false}
+        rtl={rtl}
         paperPhysics
         cropBorders={cropBorders}
         bg={READER_BG_HEX}

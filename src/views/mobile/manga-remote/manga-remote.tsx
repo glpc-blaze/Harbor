@@ -26,6 +26,7 @@ import { RendererSheet } from "../renderer-sheet";
 import { MangaPageSurface } from "./manga-page-surface";
 import { MangaRemoteEmpty } from "./manga-remote-empty";
 import { useOptimisticPage } from "./use-optimistic-page";
+import { spreadAt, buildSpreads, visibleSpreadNumbers } from "@/lib/manga/spread-layout";
 import { useRemoteLayout, useStripPreview, type RemoteLayout } from "./use-remote-layout";
 import { useHistoryBackGuard } from "./use-history-guard";
 import { clampZoom, type TurnDir } from "./gesture-math";
@@ -169,9 +170,11 @@ export function MangaRemote({
   const { displayPage, advance } = useOptimisticPage(
     m?.pageIndex ?? 0,
     count,
-    m?.chapterId ?? "",
+    JSON.stringify([m?.scope ?? m?.mangaId, m?.chapterId, m?.mode, m?.rtl, m?.doubleSpreads]),
     m?.seq ?? 0,
     m?.mode === "double" || m?.mode === "book" ? m.doubleSpreads : undefined,
+    m?.mode === "book",
+    connected,
   );
   const feedSignature = JSON.stringify(m?.pageUrls ?? []);
   const feedUrls = useMemo<string[]>(() => JSON.parse(feedSignature), [feedSignature]);
@@ -270,9 +273,15 @@ export function MangaRemote({
   const chromeVisible = !chromeHidden;
   const zoomBadgeVisible = (chromeVisible && zoomPct !== 100) || zoomFlash;
   const total = Math.max(1, count);
-  const spreadNums = (m.spread ?? []).filter((n) => n > 0);
-  const isSpread = (m.mode === "book" || m.mode === "double") && spreadNums.length >= 2;
-  const spreadLabel = isSpread ? `${Math.min(...spreadNums)}-${Math.max(...spreadNums)}` : "";
+  const spreadMode = m.mode === "book" || m.mode === "double";
+  const actual = (m.spread ?? []).filter((n) => n > 0 && n <= total);
+  const nextGroup = spreadAt(m.doubleSpreads ?? buildSpreads(count, [], false), displayPage);
+  const spreadNums =
+    displayPage === m.pageIndex && actual.length
+      ? actual
+      : visibleSpreadNumbers(nextGroup, m.rtl, total);
+  const isSpread = spreadMode && spreadNums.length >= 2;
+  const spreadLabel = isSpread ? spreadNums.join("-") : "";
   const chipPage =
     (layout === "strip" || layout === "strip-h") && feedPage != null
       ? String(Math.min(feedPage + 1, total))

@@ -15,7 +15,7 @@ type LiveBook = {
   Book?: { pages?: Sheet[]; needsUpdate?: boolean };
 };
 type Decoded = { bitmap?: ImageBitmap; pending?: Promise<void>; failedAt?: number };
-type Applied = { original: unknown; url: string };
+type Applied = { original: unknown; url: string; bitmap: ImageBitmap };
 
 export function createBookLiveImages(
   decode: (url: string) => Promise<ImageBitmap> = async (url) => {
@@ -29,6 +29,9 @@ export function createBookLiveImages(
   let instance: LiveBook | null = null;
 
   const restore = (texture: Texture, entry: Applied) => {
+    // The vendor can recycle a texture for another leaf before the next tick.
+    // Never overwrite its newly loaded image with an unrelated old page.
+    if (texture.image !== entry.bitmap) return;
     texture.image = entry.original;
     texture.needsUpdate = true;
     if (instance?.Book) instance.Book.needsUpdate = true;
@@ -100,7 +103,11 @@ export function createBookLiveImages(
       if (!bitmap) continue; // original or previous quality stays visible
       const previous = applied.get(texture);
       if (previous?.url === url && texture.image === bitmap) continue;
-      applied.set(texture, { original: previous?.original ?? texture.image, url });
+      applied.set(texture, {
+        original: previous && texture.image === previous.bitmap ? previous.original : texture.image,
+        url,
+        bitmap,
+      });
       texture.image = bitmap;
       texture.needsUpdate = true;
       view.needsUpdate = true;

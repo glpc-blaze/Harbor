@@ -14,8 +14,7 @@ export function registerBookLeafImages(
   cropBorders = false,
 ) {
   const id = ++nextId;
-  const height = 1600;
-  const width = Math.max(1, Math.round(height / aspect));
+
   const urls = leaves.map((_, i) => new URL(`/__harbor_book_leaf/${id}/${i}`, location.href).href);
   const originalBlob = async (url: string) => {
     if ("__TAURI_INTERNALS__" in window) return chapterImageBlob(url, headers?.[url]);
@@ -24,6 +23,10 @@ export function registerBookLeafImages(
     return response.blob();
   };
   const draw = async (leaf: BookLeaf, override?: string) => {
+    // Keep identical leaf geometry, but do not downsample enhanced pages
+    // to the original 1600px texture before the WebGL renderer sees them.
+    const height = override ? 2048 : 1600;
+    const width = Math.max(1, Math.round(height / aspect));
     const canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Book leaf canvas unavailable");
