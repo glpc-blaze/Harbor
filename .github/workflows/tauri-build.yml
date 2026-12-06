@@ -122,6 +122,11 @@ jobs:
           CARGO_BUILD_JOBS: 2
         run: cargo test --manifest-path scripts/http-redirect-tests/Cargo.toml --locked --lib
 
+      # The font files are not committed. Without this step a release ships
+      # fonts/ with only the licence files.
+      - name: Fetch bundled subtitle fonts
+        run: pnpm run setup:fonts
+
       - name: Fetch libmpv (Windows)
         if: contains(matrix.platform.runner, 'windows')
         run: pnpm run setup:libmpv
