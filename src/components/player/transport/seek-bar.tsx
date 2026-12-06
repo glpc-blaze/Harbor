@@ -61,6 +61,23 @@ export function SeekBar({
       fullyCached || settings.seekBarFill === false ? 0 : Math.max(cacheFill, downloaded) * 100,
     [fullyCached, settings.seekBarFill, cacheFill, downloaded],
   );
+  const showChapters = settings.seekBarChapters !== false && durationSec > 0;
+  const orderedChapters = useMemo(
+    () =>
+      showChapters
+        ? chapters
+            .filter((chapter) => Number.isFinite(chapter.startSec))
+            .sort((a, b) => a.startSec - b.startSec)
+        : [],
+    [chapters, showChapters],
+  );
+  const chapterMarks = useMemo(
+    () =>
+      orderedChapters
+        .filter((chapter) => chapter.startSec > 0 && chapter.startSec < durationSec)
+        .map((chapter) => (chapter.startSec / durationSec) * 100),
+    [orderedChapters, durationSec],
+  );
   const skipSegments = useSkipSegmentsView();
   const segmentSpans = useMemo(
     () =>
@@ -191,6 +208,7 @@ export function SeekBar({
           scrubbing={scrub != null}
           hovered={hover != null}
           segments={segmentSpans}
+          marks={chapterMarks}
         />
         {jumpMarks && hover == null && durationSec > 0 && (
           <div
@@ -222,19 +240,6 @@ export function SeekBar({
             })}
           </div>
         )}
-        {settings.seekBarChapters !== false &&
-          durationSec > 0 &&
-          chapters
-            .filter((chapter) => chapter.startSec > 0 && chapter.startSec < durationSec)
-            .map((chapter, index) => (
-              <span
-                key={`${chapter.startSec}-${index}`}
-                title={chapter.title || `Chapter ${index + 1}`}
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 z-[2] h-3 -translate-x-1/2 -translate-y-1/2 border-l border-black/65 bg-white/90 shadow-[0_0_2px_rgba(0,0,0,0.8)]"
-                style={{ left: `${(chapter.startSec / durationSec) * 100}%`, width: 1 }}
-              />
-            ))}
         {hover != null &&
           !(overDot && scrub == null) &&
           (previewActive ? (
