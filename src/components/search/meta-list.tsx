@@ -23,7 +23,7 @@ function MetaRow({ m, onClose, index }: { m: Meta; onClose: () => void; index?: 
       }`}
     >
       <div className="h-[96px] w-[64px] shrink-0 overflow-hidden rounded-xl shadow-[0_6px_16px_-8px_rgba(0,0,0,0.55)] ring-1 ring-edge-soft">
-        <ResultPoster id={m.id} poster={m.poster} className="block h-full w-full" />
+        <ResultPoster id={m.id} type={m.type} poster={m.poster} className="block h-full w-full" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-[16px] font-semibold text-ink">{m.name}</span>

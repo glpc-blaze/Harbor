@@ -688,6 +688,7 @@ export function CommunityCollectionEditor({
                       <div className="relative transition-transform duration-200 ease-out group-hover/hit:-translate-y-0.5">
                         <ResultPoster
                           id={hit.id}
+                          type={hit.type}
                           poster={hit.poster}
                           className={`ring-2 transition-all duration-200 ${inSet ? "ring-accent" : "ring-transparent group-hover/hit:ring-edge"}`}
                         />
@@ -758,7 +759,7 @@ export function CommunityCollectionEditor({
                     className="group/item flex cursor-grab touch-none select-none flex-col gap-1.5 active:cursor-grabbing"
                   >
                     <div className="relative">
-                      <ResultPoster id={item.id} poster={item.poster} />
+                      <ResultPoster id={item.id} type={item.type} poster={item.poster} />
                       {collection.numbered ? (
                         <span className="pointer-events-none absolute start-1.5 top-1.5 flex min-w-[1.4rem] items-center justify-center rounded-full bg-black/70 px-1.5 py-0.5 text-[11.5px] font-bold tabular-nums text-white backdrop-blur-md">
                           {i + 1}
