@@ -1,3 +1,4 @@
+import readerTools from "./en/reader-tools";
 import ebookPdf from "./en/ebook-pdf";
 import playOrders from "./en/play-orders";
 import gameRomLibrary from "./en/game-rom-library";
@@ -503,6 +504,7 @@ const en: Record<string, string> = {
   ...gameNotes,
   ...playOrders,
   ...ebookPdf,
+  ...readerTools,
 };
 
 export default en;

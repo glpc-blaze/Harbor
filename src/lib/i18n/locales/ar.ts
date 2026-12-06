@@ -1,3 +1,4 @@
+import readerTools from "./ar/reader-tools";
 import seekSteps from "./ar/seek-steps";
 import reviews from "./ar/reviews";
 import playOrders from "./ar/play-orders";
@@ -494,6 +495,7 @@ const ar: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "تعذر على Refract تأكيد تغيير قائمة المشاهدة. حاول مجددًا.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default ar;

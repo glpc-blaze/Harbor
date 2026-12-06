@@ -1,3 +1,4 @@
+import readerTools from "./ko/reader-tools";
 import seekSteps from "./ko/seek-steps";
 import reviews from "./ko/reviews";
 import playOrders from "./ko/play-orders";
@@ -436,6 +437,7 @@ const ko: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract가 시청 목록 변경을 확인하지 못했습니다. 다시 시도하세요.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default ko;
