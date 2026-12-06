@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Desktop display": "Tampilan desktop",
   "Auto-scroll": "Gulir otomatis",
   "Auto-scroll controls": "Kontrol gulir otomatis",
   "Collapse auto-scroll": "Ciutkan gulir otomatis",

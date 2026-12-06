@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Desktop display": "Màn hình máy tính",
   "Auto-scroll": "Cuộn tự động",
   "Auto-scroll controls": "Điều khiển cuộn tự động",
   "Collapse auto-scroll": "Thu gọn cuộn tự động",

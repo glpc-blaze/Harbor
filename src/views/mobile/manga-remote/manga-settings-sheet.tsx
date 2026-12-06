@@ -1,9 +1,11 @@
-import { ArrowLeftRight, Check, Sun } from "lucide-react";
+import { ArrowLeftRight, Check, Sun, Monitor } from "lucide-react";
 import { useMobileRemote } from "../mobile-remote";
 import { useRegisterSheet } from "../mobile-sheet-lock";
 import { SHEET_EXIT_CSS, useSheetDrag, useSheetPresence } from "../remote-extras";
 import { useT } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
+import { ModeSwitcher } from "../manga-read/mode-switcher";
+import { mapDesktopMode, mapLocalToDesktopMode } from "../manga-read/local-reader-types";
 import { RemoteUpscaleControl } from "../manga-read/remote-upscale-control";
 import type { RemoteMangaState } from "@/lib/remote/protocol";
 
@@ -64,6 +66,33 @@ export function MangaSettingsSheet({
 
         <div className="flex flex-col gap-5 px-4 pb-2">
           <RemoteUpscaleControl />
+          {manga.display && (
+            <section className="flex flex-col gap-3 rounded-2xl border border-edge-soft/60 bg-surface/50 p-3">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+                <Monitor size={17} className="text-accent" />{t("Desktop display")}
+              </div>
+              <div className="flex gap-2">
+                <OptionButton active={manga.display.fullscreen} label={t("Fullscreen")} onPick={() => sendCommand({ action: "mangaSetDisplay", display: { fullscreen: !manga.display!.fullscreen } })} />
+                <OptionButton active={manga.display.focusMode} label={t("Focus mode")} onPick={() => sendCommand({ action: "mangaSetDisplay", display: { focusMode: !manga.display!.focusMode } })} />
+              </div>
+              <span className="text-[12px] font-medium text-ink-subtle">{t("Reading mode")}</span>
+              <div className="flex justify-center">
+                <ModeSwitcher mode={mapDesktopMode(manga.mode)} reduce={reduce} onPick={mode => sendCommand({ action: "mangaSetMode", mode: mapLocalToDesktopMode(mode) })} />
+              </div>
+              {(manga.mode === "double" || manga.mode === "book") && (
+                <>
+                  <OptionButton active={manga.display.smartSpreads} label={t("Intelligent double-page detection")} onPick={() => sendCommand({ action: "mangaSetDisplay", display: { smartSpreads: !manga.display!.smartSpreads } })} />
+                  <OptionButton active={manga.display.singleCover} label={t("Show first page alone")} onPick={() => sendCommand({ action: "mangaSetDisplay", display: { singleCover: !manga.display!.singleCover } })} />
+                  {manga.mode === "double" && (
+                    <label className="flex flex-col gap-2 text-[12px] font-semibold text-ink-muted">
+                      <span className="flex justify-between">{t("Page gap")} <span>{manga.display.doubleGap}px</span></span>
+                      <input type="range" min={0} max={48} step={2} aria-label={t("Double page gap")} value={manga.display.doubleGap} onChange={e => sendCommand({ action: "mangaSetDisplay", display: { doubleGap: Number(e.target.value) } })} className="reader-slider w-full" />
+                    </label>
+                  )}
+                </>
+              )}
+            </section>
+          )}
           <section className="flex flex-col gap-2">
             <span className="px-1 text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-subtle">
               {t("Direction")}

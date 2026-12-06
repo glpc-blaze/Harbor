@@ -19,6 +19,8 @@ export type RemoteMangaBinding = {
   chapters: RemoteMangaChapter[];
   pageIndex: number;
   readingPosition?: RemoteMangaState["readingPosition"];
+  display?: RemoteMangaState["display"];
+  setDisplay?: (patch: Partial<NonNullable<RemoteMangaState["display"]>>) => void;
   pageCount: number;
   spread: number[];
   doubleSpreads?: number[][];
@@ -116,6 +118,7 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
     chapters: b.chapters,
     pageIndex: b.pageIndex,
     readingPosition: b.readingPosition,
+    display: b.display,
     pageCount: b.pageCount,
     spread: b.spread,
     doubleSpreads: b.doubleSpreads,
@@ -150,7 +153,7 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       b.setPage(command.page, command.scroll, command.vel);
       return;
     case "mangaJumpChapter":
-      if (command.index >= 0 && command.index < b.chapters.length) b.jumpChapter(command.index);
+      if (b.chapters.some(c => c.index === command.index)) b.jumpChapter(command.index);
       return;
     case "mangaZoomIn":
       b.zoomBy(ZOOM_STEP);
@@ -176,6 +179,19 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
     case "mangaSetMode":
       b.setMode(command.mode);
       return;
+    case "mangaSetDisplay": {
+      const v = command.display;
+      if (!v || typeof v !== "object") return;
+      const patch: Partial<NonNullable<RemoteMangaState["display"]>> = {};
+      for (const key of ["fullscreen", "focusMode", "smartSpreads", "singleCover"] as const) {
+        if (typeof v[key] === "boolean") patch[key] = v[key];
+      }
+      if (typeof v.doubleGap === "number" && Number.isFinite(v.doubleGap)) {
+        patch.doubleGap = Math.min(48, Math.max(0, Math.round(v.doubleGap / 2) * 2));
+      }
+      if (Object.keys(patch).length) b.setDisplay?.(patch);
+      return;
+    }
     case "mangaSetPagesHidden":
       b.setPagesHidden(command.hidden);
       return;

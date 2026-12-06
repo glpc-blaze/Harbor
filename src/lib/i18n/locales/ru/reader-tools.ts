@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Desktop display": "Экран компьютера",
   "Auto-scroll": "Автопрокрутка",
   "Auto-scroll controls": "Управление автопрокруткой",
   "Collapse auto-scroll": "Свернуть автопрокрутку",

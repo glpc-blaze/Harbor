@@ -115,6 +115,14 @@ export type RemoteMangaBookmark = {
 
 export type RemoteMangaUpscaleMode = "off" | "fast" | "best";
 
+export type RemoteMangaDisplay = {
+  fullscreen: boolean;
+  focusMode: boolean;
+  smartSpreads: boolean;
+  singleCover: boolean;
+  doubleGap: number;
+};
+
 export type RemoteMangaState = {
   open: boolean;
   seq: number;
@@ -127,6 +135,7 @@ export type RemoteMangaState = {
   pageIndex: number;
   /** Source-page position for device handoff, independent of screen dimensions. */
   readingPosition?: { page: number; fraction: number };
+  display?: RemoteMangaDisplay;
   pageCount: number;
   spread?: number[];
   /** Zero-based groups in double-page mode, independent of reading direction. */
@@ -270,6 +279,7 @@ export type RemoteCommand =
   | { action: "mangaFlipEnd"; commit: boolean; dir: "next" | "prev" }
   | { action: "mangaSetRtl"; rtl: boolean }
   | { action: "mangaSetMode"; mode: RemoteMangaState["mode"] }
+  | { action: "mangaSetDisplay"; display: Partial<RemoteMangaDisplay> }
   | { action: "mangaSetUpscale"; mode: RemoteMangaUpscaleMode }
   | { action: "mangaSetAutoScroll"; running?: boolean; speed?: number; interval?: number }
   | { action: "mangaSetFit"; fit: "width" | "height" | "original" }

@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Desktop display": "Ekran komputera",
   "Auto-scroll": "Automatyczne przewijanie",
   "Auto-scroll controls": "Sterowanie automatycznym przewijaniem",
   "Collapse auto-scroll": "Zwiń automatyczne przewijanie",

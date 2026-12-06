@@ -14,6 +14,8 @@ type Params = {
   chapters: RemoteMangaChapter[];
   pageIndex: number;
   readingPosition?: RemoteMangaState["readingPosition"];
+  display?: RemoteMangaState["display"];
+  setDisplay?: (patch: Partial<NonNullable<RemoteMangaState["display"]>>) => void;
   pageCount: number;
   spread: number[];
   doubleSpreads?: number[][];
@@ -69,6 +71,8 @@ export function useMangaRemoteBinding(params: Params) {
       chapters: params.chapters,
       pageIndex: params.pageIndex,
       readingPosition: params.readingPosition,
+      display: params.display,
+      setDisplay: patch => ref.current.setDisplay?.(patch),
       pageCount: params.pageCount,
       spread: params.spread,
       doubleSpreads: params.doubleSpreads,
@@ -117,6 +121,11 @@ export function useMangaRemoteBinding(params: Params) {
     params.pageIndex,
     params.readingPosition?.page,
     params.readingPosition?.fraction,
+    params.display?.fullscreen,
+    params.display?.focusMode,
+    params.display?.smartSpreads,
+    params.display?.singleCover,
+    params.display?.doubleGap,
     params.pageCount,
     params.pageUrls,
     params.upscaledPageUrls,

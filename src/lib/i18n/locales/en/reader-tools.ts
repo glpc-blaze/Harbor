@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Desktop display": "Desktop display",
   "Auto-scroll": "Auto-scroll",
   "Auto-scroll controls": "Auto-scroll controls",
   "Collapse auto-scroll": "Collapse auto-scroll",

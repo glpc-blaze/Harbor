@@ -29,7 +29,7 @@ import { activeMangaSourceId, listMangaSources } from "@/lib/manga/sources";
 import { useProfiles } from "@/lib/profiles";
 import { effectiveBinding, findHotkeyMatch, formatBindingForDisplay } from "@/lib/hotkeys";
 import { useSettings } from "@/lib/settings";
-import { toggleWindowFullscreen } from "@/lib/fullscreen-state";
+import { toggleWindowFullscreen, enterWindowFullscreen, exitWindowFullscreen } from "@/lib/fullscreen-state";
 import { useWindowFullscreen } from "@/lib/use-window-fullscreen";
 import { ReaderBar } from "./manga-reader/reader-bar";
 import { AutoScrollControl } from "./manga-reader/auto-scroll-control";
@@ -1156,6 +1156,13 @@ export function MangaReader({
     chapters: remoteChapters,
     pageIndex: displayPage,
     readingPosition: !paged && !loading ? readingPosition : undefined,
+    display: { fullscreen, focusMode: prefs.focusMode, smartSpreads: prefs.smartSpreads, singleCover: prefs.singleCover, doubleGap: prefs.doubleGap },
+    setDisplay: ({ fullscreen: requested, ...patch }) => {
+      if (requested !== undefined && requested !== fullscreen) {
+        void (requested ? enterWindowFullscreen() : exitWindowFullscreen());
+      }
+      if (Object.keys(patch).length) patchPrefs(patch);
+    },
     pageCount: total,
     spread: spreadPages,
     doubleSpreads: double || (smartBook && bookLayoutReady) ? spreads : undefined,

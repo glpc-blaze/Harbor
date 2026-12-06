@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Desktop display": "桌面显示",
   "Auto-scroll": "自动滚动",
   "Auto-scroll controls": "自动滚动控制",
   "Collapse auto-scroll": "收起自动滚动",
