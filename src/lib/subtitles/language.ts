@@ -1,5 +1,8 @@
 const ISO_3_TO_1: Record<string, string> = {
   eng: "en",
+  // Anime releases tag a second English track "enm" (often the one that keeps honorifics)
+  // so players can tell it from the plain one. Nobody ships Middle English subtitles.
+  enm: "en",
   fre: "fr",
   fra: "fr",
   ger: "de",
@@ -386,6 +389,14 @@ export function langScore(lang: string, preferred: string[]): number {
   return -1;
 }
 
+const UNDETERMINED_LANGS = new Set(["und", "unknown", "undetermined"]);
+
+/** True when a track has no language tag, or one that only says the language is unknown. */
+export function isUndeterminedLang(lang?: string | null): boolean {
+  const value = (lang ?? "").trim().toLowerCase();
+  return value === "" || UNDETERMINED_LANGS.has(value);
+}
+
 export function filterTracksByPreferredLanguage<T extends { id: string; lang?: string }>(
   tracks: T[],
   preferred: string[],
@@ -393,7 +404,29 @@ export function filterTracksByPreferredLanguage<T extends { id: string; lang?: s
   if (preferred.length === 0) return tracks;
   // An untagged track has no evidence that it is the wrong language. Keep it
   // visible so local sidecars and poorly tagged media are still selectable.
-  return tracks.filter((track) => !track.lang || langScore(track.lang, preferred) >= 0);
+  return tracks.filter(
+    (track) => isUndeterminedLang(track.lang) || langScore(track.lang ?? "", preferred) >= 0,
+  );
+}
+
+/**
+ * Splits a subtitle panel's tracks into the ones the preferred languages let through
+ * and the ones they hide, so the panel can say how many it is not showing. `alwaysShown`
+ * names the tracks that stay listed whatever their language, such as the selected one.
+ */
+export function splitTracksByPreferredLanguage<T extends { id: string; lang?: string }>(
+  tracks: T[],
+  preferred: string[],
+  alwaysShown: (track: T) => boolean = () => false,
+): { shown: T[]; hidden: T[] } {
+  const passes = new Set(filterTracksByPreferredLanguage(tracks, preferred));
+  const shown: T[] = [];
+  const hidden: T[] = [];
+  for (const track of tracks) {
+    if (passes.has(track) || alwaysShown(track)) shown.push(track);
+    else hidden.push(track);
+  }
+  return { shown, hidden };
 }
 
 export function pickBestTrack<T extends { lang?: string; default?: boolean; forced?: boolean }>(

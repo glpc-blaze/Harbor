@@ -83,6 +83,30 @@ export function ImportBanner({ name }: { name: string }) {
   );
 }
 
+export function HiddenLanguagesNote({
+  count,
+  onShowAll,
+}: {
+  count: number;
+  onShowAll: () => void;
+}) {
+  const tr = useT();
+  return (
+    <div role="status" className="flex items-center gap-3 px-5 py-3 text-[11.5px] text-ink-muted">
+      <span className="min-w-0 flex-1">
+        {tr("{count} hidden by Subtitle languages in Settings", { count })}
+      </span>
+      <button
+        type="button"
+        onClick={onShowAll}
+        className="shrink-0 rounded-full bg-elevated px-3 py-1.5 font-semibold text-ink ring-1 ring-edge-soft transition-colors hover:bg-raised"
+      >
+        {tr("Show all")}
+      </button>
+    </div>
+  );
+}
+
 export function EmptyState({
   searchSettled,
   veryNewMovie,

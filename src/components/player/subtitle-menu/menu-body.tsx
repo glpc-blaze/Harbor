@@ -17,13 +17,20 @@ import { useT } from "@/lib/i18n";
 import { externalMpvEnabled } from "@/lib/player/external-mpv";
 import { useSettings } from "@/lib/settings";
 import { HoverTooltip } from "@/components/hover-tooltip";
-import { filterTracksByPreferredLanguage, isGeneratedLangLabel } from "@/lib/subtitles/language";
+import { isGeneratedLangLabel, splitTracksByPreferredLanguage } from "@/lib/subtitles/language";
 import { SearchSection } from "./search-section";
 import { VariantRow } from "./variant-row";
 import { MenuHeader } from "./menu-header";
 import { pickBestMatch, rankByRelease } from "./best-match";
 import { useSubtitleSearch } from "./subtitle-search-store";
-import { Count, EmptyState, ImportBanner, Tab, ToggleChip } from "./menu-body-parts";
+import {
+  Count,
+  EmptyState,
+  HiddenLanguagesNote,
+  ImportBanner,
+  Tab,
+  ToggleChip,
+} from "./menu-body-parts";
 import type { SubtitleMenuProps } from "./types";
 import { subtitleTrackLanguageLabel } from "@/lib/subtitles/track-label";
 import { groupByLang, isVeryNewRelease, variantTitle } from "./utils";
@@ -39,22 +46,25 @@ export function MenuBody(props: SubtitleMenuProps & { onClose: () => void }) {
   const importedTitles = useImportedSubs();
   // Harbor can't see which subtitles the user's own mpv has, so this panel never lists them.
   const externalMpv = externalMpvEnabled(useSettings().settings);
-  const languageTracks = useMemo(() => {
-    const filtered = filterTracksByPreferredLanguage(tracks, preferredLanguages);
-
-    const keep = new Set(filtered);
-    for (const t of tracks) {
-      const isImported =
-        t.imported || hasImportedSubTitle(t.title) || importedTitles.has(t.title ?? "");
-      // A generated subtitle ("Make Hindi") has no real language code, so the preferred
-      // language filter would drop it the moment it stops being selected. Keep it visible
-      // so the translated track stays reachable once it has been added.
-      if (isImported || t.id === props.selectedId || t.secondary || isGeneratedLangLabel(t.lang)) {
-        keep.add(t);
-      }
-    }
-    return tracks.filter((t) => keep.has(t));
-  }, [tracks, preferredLanguages, importedTitles, props.selectedId]);
+  // Lasts while the panel is open: the language setting itself is changed in Settings.
+  const [showOtherLanguages, setShowOtherLanguages] = useState(false);
+  const { shown: languageTracks, hidden: hiddenTracks } = useMemo(
+    () =>
+      splitTracksByPreferredLanguage(tracks, showOtherLanguages ? [] : preferredLanguages, (t) => {
+        const isImported =
+          t.imported || hasImportedSubTitle(t.title) || importedTitles.has(t.title ?? "");
+        // A generated subtitle ("Make Hindi") has no real language code, so the preferred
+        // language filter would drop it the moment it stops being selected. Keep it visible
+        // so the translated track stays reachable once it has been added.
+        return (
+          isImported ||
+          t.id === props.selectedId ||
+          t.secondary === true ||
+          isGeneratedLangLabel(t.lang)
+        );
+      }),
+    [tracks, preferredLanguages, showOtherLanguages, importedTitles, props.selectedId],
+  );
   const groups = useMemo(() => groupByLang(languageTracks), [languageTracks]);
   const [searchSettled, setSearchSettled] = useState(false);
   const [activeLang, setActiveLang] = useState<string | null>(null);
@@ -400,7 +410,9 @@ export function MenuBody(props: SubtitleMenuProps & { onClose: () => void }) {
                   ? tr(
                       "Harbor sends its subtitles to your mpv. Pick one in mpv's own subtitle menu.",
                     )
-                  : tr("Only embedded subtitles are available right now.")}
+                  : totalEmbedded > 0
+                    ? tr("Only embedded subtitles are available right now.")
+                    : tr("No subtitles in your languages right now.")}
               </span>
               {searchIdle && (
                 <button
@@ -429,6 +441,8 @@ export function MenuBody(props: SubtitleMenuProps & { onClose: () => void }) {
             <div className="flex-1 overflow-y-auto">
               {justImported && <ImportBanner name={justImported} />}
               {languageTracks.length === 0 ? (
+                // Tracks the language setting hides are named by the note below instead.
+                hiddenTracks.length === 0 &&
                 !externalMpv && (
                   <EmptyState searchSettled={searchSettled} veryNewMovie={veryNewMovie} />
                 )
@@ -482,6 +496,15 @@ export function MenuBody(props: SubtitleMenuProps & { onClose: () => void }) {
                     </button>
                   )}
                 </div>
+              )}
+              {hiddenTracks.length > 0 && (
+                <HiddenLanguagesNote
+                  count={hiddenTracks.length}
+                  onShowAll={() => {
+                    setShowOtherLanguages(true);
+                    setActiveLang(ALL_LANGS);
+                  }}
+                />
               )}
             </div>
           )}
