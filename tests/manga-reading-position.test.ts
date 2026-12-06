@@ -78,3 +78,55 @@ test("explicit rereading wins over local and server progress; exact local anchor
     scroll: undefined,
   });
 });
+
+test("long strip position lookup uses logarithmic geometry reads and preserves RTL/gaps", () => {
+  for (const horizontal of [false, true])
+    for (const rtl of [false, true]) {
+      let reads = 0;
+      const dir = horizontal && rtl ? -1 : 1;
+      const root = {
+        scrollTop: 150000,
+        scrollLeft: dir * 150000,
+        scrollHeight: 201000,
+        scrollWidth: 201000,
+        clientHeight: 800,
+        clientWidth: 800,
+        getBoundingClientRect: () => ({ top: 0, left: 0, width: 800, height: 800 }),
+      };
+      const pages = Array.from({ length: 200 }, (_, i) => ({
+        getBoundingClientRect: () => {
+          reads++;
+          const start = dir === 1 ? i * 1000 - 150000 : 800 - (i * 1000 - 150000) - 990;
+          return { top: start, left: start, width: 990, height: 990 };
+        },
+      }));
+      const result = viewportReadingPosition(
+        root as unknown as HTMLElement,
+        pages as unknown as HTMLElement[],
+        horizontal,
+        rtl,
+      );
+      assert.deepEqual(result, { page: 150, fraction: dir === 1 ? 0.404 : 0.596 });
+      assert.ok(reads <= 10, `geometry reads: ${reads}`);
+    }
+});
+
+test("position lookup preserves nearest-page behavior in gaps and with missing elements", () => {
+  const root = {
+    scrollTop: 1 + 2,
+    scrollHeight: 1000,
+    clientHeight: 100,
+    getBoundingClientRect: () => ({ top: 0, height: 100 }),
+  };
+  const page = (top: number, height: number) =>
+    ({ getBoundingClientRect: () => ({ top, height }) }) as unknown as HTMLElement;
+  const pages = [page(0, 40), page(60, 40), page(150, 40)];
+  assert.deepEqual(viewportReadingPosition(root as unknown as HTMLElement, pages, false), {
+    page: 0,
+    fraction: 1,
+  });
+  assert.deepEqual(
+    viewportReadingPosition(root as unknown as HTMLElement, [pages[0], null, pages[2]], false),
+    { page: 0, fraction: 1 },
+  );
+});

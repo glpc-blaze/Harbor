@@ -623,20 +623,25 @@ export async function downloadedPages(chapterId: string): Promise<string[] | nul
   const { convertFileSrc } = await import("@tauri-apps/api/core");
   const { readFile } = await import("@tauri-apps/plugin-fs");
   const meta = readMeta()[chapterId];
-  const present: boolean[] = [];
-  // Bound memory: verify one image at a time rather than decoding an entire chapter.
-  for (let i = 0; i < files.length; i++) {
-    const bytes = await readFile(files[i]).catch(() => null);
-    const fingerprint = meta?.pageFingerprints?.[i];
-    present.push(
-      Boolean(
+  const present: boolean[] = Array(files.length).fill(false);
+  // Overlap native file reads and hashing with a small, bounded worker pool.
+  // Legacy images can require expensive full decoding: keep those serialized.
+  const concurrency = meta?.pageFingerprints?.length === files.length ? 3 : 1;
+  let next = 0;
+  const worker = async () => {
+    while (next < files.length) {
+      const i = next++;
+      const bytes = await readFile(files[i]).catch(() => null);
+      const fingerprint = meta?.pageFingerprints?.[i];
+      present[i] = Boolean(
         bytes &&
         (fingerprint
           ? (await pageDigest(bytes)) === fingerprint.digest
           : await validateRaster(bytes)),
-      ),
-    );
-  }
+      );
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, files.length) }, worker));
   // Keep the manifest so a repair can reuse every surviving page without
   // exposing a shifted or incomplete list to the reader.
   if (!present.every(Boolean)) {

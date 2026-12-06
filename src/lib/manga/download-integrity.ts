@@ -30,7 +30,10 @@ export async function validateRaster(bytes: Uint8Array): Promise<string | null> 
 }
 
 export async function pageDigest(bytes: Uint8Array): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+  const hash = await crypto.subtle.digest(
+    "SHA-256",
+    bytes.buffer instanceof ArrayBuffer ? bytes : new Uint8Array(bytes),
+  );
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 

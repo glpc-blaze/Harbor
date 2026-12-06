@@ -1174,11 +1174,16 @@ export function MangaReader({
 
   const followAnchor = useRef<{ page: number; fraction: number; expires: number } | null>(null);
   const followRaf = useRef(0);
+  const remoteSeekRaf = useRef(0);
+  const pendingRemoteSeek = useRef<{ page: number; scroll?: number; vel?: number } | null>(null);
   const followTarget = useRef<{ top: number; left: number } | null>(null);
   const followVel = useRef({ x: 0, y: 0, page: -1, t: 0 });
   useEffect(
     () => () => {
       if (followRaf.current) cancelAnimationFrame(followRaf.current);
+      if (remoteSeekRaf.current) cancelAnimationFrame(remoteSeekRaf.current);
+      remoteSeekRaf.current = 0;
+      pendingRemoteSeek.current = null;
       followRaf.current = 0;
       followTarget.current = null;
     },
@@ -1195,6 +1200,9 @@ export function MangaReader({
     followTarget.current = null;
     followVel.current = { x: 0, y: 0, page: -1, t: 0 };
     followAnchor.current = null;
+    if (remoteSeekRaf.current) cancelAnimationFrame(remoteSeekRaf.current);
+    remoteSeekRaf.current = 0;
+    pendingRemoteSeek.current = null;
   }, [chapterKey, effMode, rtl]);
 
   useEffect(() => {
@@ -1207,7 +1215,7 @@ export function MangaReader({
     let timer: number | undefined;
     const measure = () => {
       timer = undefined;
-      const pos = viewportReadingPosition(root, pageEls.current.slice(0, total), horizontal, rtl);
+      const pos = viewportReadingPosition(root, pageEls.current, horizontal, rtl);
       setReadingPosition((old) =>
         old?.page === pos?.page && old?.fraction === pos?.fraction ? old : pos,
       );
@@ -1217,6 +1225,12 @@ export function MangaReader({
     };
     const clearFollow = () => {
       followAnchor.current = null;
+      if (remoteSeekRaf.current) cancelAnimationFrame(remoteSeekRaf.current);
+      if (followRaf.current) cancelAnimationFrame(followRaf.current);
+      remoteSeekRaf.current = 0;
+      pendingRemoteSeek.current = null;
+      followRaf.current = 0;
+      followTarget.current = null;
     };
     const observer = new ResizeObserver(() => {
       const anchor = followAnchor.current;
@@ -1246,9 +1260,14 @@ export function MangaReader({
                 horizontal && rtl ? -extent : 0,
                 horizontal && rtl ? 0 : extent,
               );
-        if (followRaf.current) cancelAnimationFrame(followRaf.current);
-        followRaf.current = 0;
-        followTarget.current = null;
+        // A resize while the phone is actively scrolling should update the
+        // target, not snap the viewport and cancel the current animation.
+        if (followRaf.current && followTarget.current) {
+          if (horizontal) followTarget.current.left = offset;
+          else followTarget.current.top = offset;
+          schedule();
+          return;
+        }
         root.scrollTo(
           horizontal ? { left: offset, behavior: "auto" } : { top: offset, behavior: "auto" },
         );
@@ -1405,6 +1424,7 @@ export function MangaReader({
       const dy = target.top - node.scrollTop;
       const dx = target.left - node.scrollLeft;
       if (Math.abs(dy) < 1 && Math.abs(dx) < 1) {
+        node.scrollTo({ top: target.top, left: target.left, behavior: "auto" });
         followTarget.current = null;
         return;
       }
@@ -1489,7 +1509,23 @@ export function MangaReader({
     },
     setPage: (p, scroll, vel) => {
       stopAutoScroll();
-      remoteSetPage(p, scroll, vel);
+      if (paged || book || scroll == null) {
+        if (remoteSeekRaf.current) cancelAnimationFrame(remoteSeekRaf.current);
+        remoteSeekRaf.current = 0;
+        pendingRemoteSeek.current = null;
+        remoteSetPage(p, scroll, vel);
+        return;
+      }
+      // Absolute phone scroll samples supersede one another. Coalesce bursts
+      // before touching layout, but never delay discrete page turns.
+      pendingRemoteSeek.current = { page: p, scroll, vel };
+      if (remoteSeekRaf.current) return;
+      remoteSeekRaf.current = requestAnimationFrame(() => {
+        remoteSeekRaf.current = 0;
+        const target = pendingRemoteSeek.current;
+        pendingRemoteSeek.current = null;
+        if (target) remoteSetPage(target.page, target.scroll, target.vel);
+      });
     },
     jumpChapter: onChangeIndex,
     zoomBy,

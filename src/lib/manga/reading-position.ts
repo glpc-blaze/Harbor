@@ -54,18 +54,43 @@ export function viewportReadingPosition(
   const center = horizontal ? bounds.left + bounds.width / 2 : bounds.top + bounds.height / 2;
   let best: ReadingPosition | undefined;
   let distance = Infinity;
-  for (let page = 0; page < pages.length; page++) {
+  const direction = horizontal && rtl ? -1 : 1;
+  const consider = (page: number) => {
     const el = pages[page];
-    if (!el) continue;
+    if (!el) return null;
     const rect = el.getBoundingClientRect();
     const start = horizontal ? rect.left : rect.top;
     const size = horizontal ? rect.width : rect.height;
-    if (size <= 0) continue;
+    if (size <= 0) return null;
     const gap = Math.max(start - center, center - start - size, 0);
-    if (gap < distance) {
+    if (gap < distance || (gap === distance && page < (best?.page ?? Infinity))) {
       distance = gap;
       best = { page, fraction: Math.round(readingFraction(center, start, size) * 1000) / 1000 };
-      if (gap === 0) break;
+    }
+    return {
+      start: direction === 1 ? start : -(start + size),
+      end: direction === 1 ? start + size : -start,
+    };
+  };
+  // Strip pages are laid out in DOM order (reversed on the physical axis for RTL).
+  // Binary search avoids a linear layout read for every remote or local scroll sample.
+  let lo = 0,
+    hi = pages.length - 1;
+  const target = center * direction;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const rect = consider(mid);
+    if (!rect) {
+      // A missing/zero-size element during a render transition is uncommon.
+      // Fall back to the full scan rather than guessing its geometry.
+      for (let i = 0; i < pages.length; i++) consider(i);
+      return best;
+    }
+    if (target < rect.start) hi = mid - 1;
+    else if (target > rect.end) lo = mid + 1;
+    else {
+      if (mid > 0 && target === rect.start) consider(mid - 1);
+      return best;
     }
   }
   return best;
