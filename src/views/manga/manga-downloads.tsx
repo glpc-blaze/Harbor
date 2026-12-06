@@ -1,13 +1,24 @@
 import { useEffect, useState } from "react";
 import { allowFsPaths } from "@/lib/fs-scope";
 import { CoverImg } from "@/components/cover-img";
-import { BookOpen, ChevronLeft, FolderOpen, HardDrive, Pause, Play, Trash2, X } from "lucide-react";
+import {
+  BookOpen,
+  ChevronLeft,
+  FolderOpen,
+  HardDrive,
+  Pause,
+  Play,
+  RotateCcw,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useT } from "@/lib/i18n";
 import type { MangaChapter } from "@/lib/manga/model";
 import {
   cancelMangaDownload,
   defaultMangaDownloadDir,
   deleteMangaDownload,
+  downloadChapter,
   hydrateDownloadProgress,
   importMangaDownloadsFromDisk,
   pauseChapterDownload,
@@ -24,12 +35,14 @@ import {
 type MangaMeta = { id: string; title: string; cover?: string };
 
 function readerChapters(group: MangaDownloadGroup): MangaChapter[] {
-  return group.chapters.map((c) => ({
-    id: c.chapterId,
-    chapter: c.chapterRaw === undefined ? null : c.chapterRaw,
-    pages: c.pages,
-    language: "en",
-  }));
+  return group.chapters
+    .filter((c) => !c.rec || c.rec.status === "done")
+    .map((c) => ({
+      id: c.chapterId,
+      chapter: c.chapterRaw === undefined ? null : c.chapterRaw,
+      pages: c.pages,
+      language: "en",
+    }));
 }
 
 function DownloadGroupSection({
@@ -107,7 +120,7 @@ function DownloadGroupSection({
           </button>
         </div>
       </div>
-      {group.chapters.map((c, i) => {
+      {group.chapters.map((c) => {
         const active = c.rec && c.rec.status !== "idle" && c.rec.status !== "done";
         const downloading = c.rec?.status === "downloading";
         const paused = c.rec?.status === "paused";
@@ -143,6 +156,23 @@ function DownloadGroupSection({
                         ? `${Math.min(c.rec!.done, c.rec!.total)} / ${c.rec!.total}`
                         : t("Resolving pages")}
                     </span>
+                    {failed && (
+                      <button
+                        type="button"
+                        aria-label={t("Retry")}
+                        title={t("Retry")}
+                        onClick={() =>
+                          void downloadChapter(group.key, c.chapterId, {
+                            title: group.title,
+                            cover: group.cover,
+                            chapter: c.chapterRaw,
+                          })
+                        }
+                        className="grid h-9 w-9 place-items-center rounded-lg text-ink-muted hover:bg-elevated/60 hover:text-ink"
+                      >
+                        <RotateCcw size={15} />
+                      </button>
+                    )}
                     {(downloading || paused) && (
                       <button
                         type="button"
@@ -171,11 +201,15 @@ function DownloadGroupSection({
                     <button
                       type="button"
                       onClick={() =>
-                        onRead(readerChapters(group), i, {
-                          id: group.key,
-                          title: group.title,
-                          cover: group.cover,
-                        })
+                        onRead(
+                          readerChapters(group),
+                          readerChapters(group).findIndex((ch) => ch.id === c.chapterId),
+                          {
+                            id: group.key,
+                            title: group.title,
+                            cover: group.cover,
+                          },
+                        )
                       }
                       className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-ink-muted transition-colors hover:bg-elevated/60 hover:text-ink"
                     >

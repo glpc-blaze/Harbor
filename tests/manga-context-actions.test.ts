@@ -12,6 +12,7 @@ import { executeContextAction } from "../src/lib/context-actions.ts";
 import * as domain from "../src/lib/manga-context-actions.ts";
 import * as chapterIdentity from "../src/lib/manga/chapter-identity.ts";
 import * as favoritesCleanup from "../src/lib/manga/favorites-cleanup.ts";
+import * as downloadIntegrity from "../src/lib/manga/download-integrity.ts";
 
 function load(file: string, dependencies: Record<string, unknown>): any {
   const code = ts.transpileModule(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), {
@@ -523,6 +524,7 @@ test("existing chapter downloader keeps provider headers, rejects unsupported pa
   const api = load("src/lib/manga-downloads.ts", {
     react: React,
     "@/lib/manga/api": { chapterPages: async () => urls },
+    "./manga/download-integrity": downloadIntegrity,
     "@/lib/manga/sources/suwayomi/auth-registry": { isSuwayomiServerUrl: () => false },
     "./manga/plugins/adapter": {
       pageHeadersFor: () => ({ Referer: "https://provider.invalid/reader" }),
@@ -533,6 +535,9 @@ test("existing chapter downloader keeps provider headers, rejects unsupported pa
     },
     "@tauri-apps/plugin-fs": {
       mkdir: async () => {},
+      readFile: async () => {
+        throw new Error("File missing");
+      },
       writeFile: async (path: string) => {
         written.push(path);
       },
@@ -540,7 +545,16 @@ test("existing chapter downloader keeps provider headers, rejects unsupported pa
     "@tauri-apps/plugin-http": {
       fetch: async (...args: unknown[]) => {
         fetched.push(args);
-        return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2]).buffer };
+        return {
+          ok: true,
+          arrayBuffer: async () =>
+            Uint8Array.from(
+              Buffer.from(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS1sAAAAASUVORK5CYII=",
+                "base64",
+              ),
+            ).buffer,
+        };
       },
     },
   });
