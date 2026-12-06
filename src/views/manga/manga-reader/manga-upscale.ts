@@ -68,6 +68,7 @@ export async function readBlob(
 
   const task = (async (): Promise<Blob | null> => {
     const origin = originOf(url);
+    let corsFailed = false;
     if (!corsBlocked.has(origin)) {
       try {
         const response = await fetch(url, { mode: "cors", credentials: "omit" });
@@ -77,9 +78,9 @@ export async function readBlob(
           return blob;
         }
       } catch (error) {
+        corsFailed = true;
         if (dev) console.warn("[manga-upscale] CORS fetch failed", error);
       }
-      corsBlocked.add(origin);
     }
 
     if (!isTauri) return null;
@@ -92,6 +93,9 @@ export async function readBlob(
       const response = await fetch(objectUrl);
       const blob = await response.blob();
       if (blob.type.startsWith("image/")) {
+        // Only bypass the browser after the alternate transport proves usable.
+        // A transient HTTP failure or two failed transports must be retryable.
+        if (corsFailed) corsBlocked.add(origin);
         if (dev) console.info("[manga-upscale] pixels via Harbor fetch");
         return blob;
       }
@@ -100,6 +104,7 @@ export async function readBlob(
     } finally {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     }
+    corsBlocked.delete(origin);
     return null;
   })();
 

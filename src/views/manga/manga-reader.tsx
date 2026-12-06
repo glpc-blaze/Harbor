@@ -1572,6 +1572,7 @@ export function MangaReader({
     },
     setFit: (f) => patchPrefs({ fit: f }),
     setBg: (b) => patchPrefs({ bg: b }),
+    isPrivate: () => disableMangaPersistence || privateRef.current || getPrivateReading(prefsKey),
     bookmarkCurrent: () => bookmarkCurrent,
     jumpBookmark,
     close: onExit,

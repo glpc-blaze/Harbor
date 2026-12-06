@@ -213,6 +213,7 @@ test("repair keeps healthy matching pages and refetches both corrupt and revised
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: false } });
   const fetched = [];
   let refreshed = false;
+  const jpeg = new Uint8Array([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1]);
   const revised = urls.slice();
   revised[2] = "https://fixture.invalid/revised/3.png";
   try {
@@ -236,11 +237,12 @@ test("repair keeps healthy matching pages and refetches both corrupt and revised
         mkdir: async () => {},
         readFile: async (f) => disk.get(f) ?? null,
         writeFile: async (f, b) => disk.set(f, b),
+        remove: async (f) => disk.delete(f),
       },
       "@tauri-apps/plugin-http": {
         fetch: async (url) => {
           fetched.push(url);
-          return { ok: true, arrayBuffer: async () => bytes.buffer };
+          return { ok: true, arrayBuffer: async () => (url === revised[2] ? jpeg : bytes).buffer };
         },
       },
     });
@@ -249,10 +251,13 @@ test("repair keeps healthy matching pages and refetches both corrupt and revised
     assert.equal(refreshed, true);
     assert.deepEqual(fetched, [revised[1], revised[2]]);
     assert.equal(m.mangaDownloadStatus("ch").status, "done");
-    assert.deepEqual(
-      await m.downloadedPages("ch"),
-      paths.map((f) => "asset:" + f),
-    );
+    assert.deepEqual(await m.downloadedPages("ch"), [
+      "asset:" + paths[0],
+      "asset:" + paths[1],
+      "asset:/fixture/ch/0003.jpg",
+    ]);
+    assert.equal(disk.has(paths[2]), false);
+    assert.deepEqual(disk.get("/fixture/ch/0003.jpg"), jpeg);
     assert.equal(
       JSON.parse(values.get("harbor.manga.downloads.meta.v1")).ch.pageFingerprints[2].source,
       await d.pageSourceKey(revised[2]),

@@ -45,6 +45,7 @@ import {
   subscribeRemoteManga,
 } from "./manga-session";
 import { buildRemoteMusicState, dispatchMusicCommand } from "./music-session";
+import { isChapterScopedCommand } from "./manga-devices";
 import { subscribeMangaBookmarks } from "@/lib/manga-bookmarks";
 import { installTextEntryListeners } from "./text-entry";
 import { remoteFrameAllowed } from "./remote-auth";
@@ -543,6 +544,14 @@ export function RemoteHostMount() {
               return;
             }
             if (isMangaCommand(msg.command.action)) {
+              if (isChapterScopedCommand(msg.command) && typeof msg.command.scope !== "string") {
+                sendToRemoteClient(clientId, {
+                  t: "error",
+                  code: "remote-update-required",
+                  message: "Refresh the Harbor remote page to update the reader controls.",
+                });
+                return;
+              }
               await dispatchMangaCommand(msg.command, clientId);
               return;
             }

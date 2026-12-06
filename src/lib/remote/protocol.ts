@@ -319,7 +319,7 @@ export type RemoteServerMessage =
   | { t: "hello"; proto: number; server: "harbor-remote"; trust?: string }
   | { t: "ack"; id: string; ok: boolean; code?: string }
   | { t: "pong"; at: number }
-  | { t: "error"; message: string; code?: "unauthorized" };
+  | { t: "error"; message: string; code?: "unauthorized" | "remote-update-required" };
 
 export type RemoteClientMessage =
   | { t: "cmd"; command: RemoteCommand }

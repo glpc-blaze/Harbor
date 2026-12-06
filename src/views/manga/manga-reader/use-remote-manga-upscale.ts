@@ -30,8 +30,9 @@ const release = (urls: string[]) => {
  * CacheStorage remains authoritative for both quality modes. */
 export function useRemoteMangaUpscale(options: Options): (string | null)[] {
   const { mangaId, chapterId, pages, page, enabled, quality, autoDownload } = options;
-  const scope = JSON.stringify([mangaId, chapterId, quality, enabled]);
   const [connected, setConnected] = useState(false);
+  const [connectionEpoch, setConnectionEpoch] = useState(0);
+  const scope = JSON.stringify([mangaId, chapterId, quality, enabled, connectionEpoch]);
   const [published, setPublished] = useState<{ scope: string; urls: (string | null)[] } | null>(
     null,
   );
@@ -51,7 +52,10 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
       if (!cancelled) setConnected(count > 0);
     };
     void check();
-    void listen("remote://client", () => {
+    void listen<{ action: string }>("remote://client", (event) => {
+      // Every new socket may belong to a replacement native image store.
+      // Reissue capabilities even when polling never observed zero clients.
+      if (!cancelled && event.payload.action === "join") setConnectionEpoch((n) => n + 1);
       void check();
     })
       .then((stop) => {
@@ -77,7 +81,17 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
     let dirty = false;
     let timer = 0;
     let warming = false;
-    const attempted = new Set<number>();
+    const retries = new Map<number, { count: number; at: number }>();
+    const publicationRetries = new Map<number, { count: number; at: number }>();
+    let retryTimer = 0;
+    const eligible = (map: typeof retries, index: number) => {
+      const retry = map.get(index);
+      return !retry || (retry.count < 3 && retry.at <= Date.now());
+    };
+    const defer = (map: typeof retries, index: number) => {
+      const count = (map.get(index)?.count ?? 0) + 1;
+      map.set(index, { count, at: Date.now() + 500 * 2 ** (count - 1) });
+    };
     const entries = new Map<number, Entry>();
     const keyFor = (index: number) => `${mangaId}:${chapterId}:${index}`;
     const emit = () => {
@@ -100,10 +114,9 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
         }, 25);
     };
     const warm = (index: number) => {
-      if (warming || attempted.has(index)) return;
+      if (warming || !eligible(retries, index)) return;
       const p = pages[index];
       if (!p?.url) return;
-      attempted.add(index);
       warming = true;
       const valid = () => !cancelled && range().includes(index);
       const background = () => index !== position.current;
@@ -121,6 +134,8 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
           : prefetchMangaPage(p.url, p.headers, keyFor(index), background, valid);
       void job.finally(() => {
         warming = false;
+        // A cancelled speculative request does not consume the retry budget.
+        if (!cancelled && range().includes(index)) defer(retries, index);
         schedule();
       });
     };
@@ -132,6 +147,9 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
         const nearby = range();
         const keep = new Set(nearby);
         const expired: string[] = [];
+        for (const index of retries.keys()) if (!keep.has(index)) retries.delete(index);
+        for (const index of publicationRetries.keys())
+          if (!keep.has(index)) publicationRetries.delete(index);
         for (const [i, entry] of entries) {
           if (!keep.has(i)) {
             entries.delete(i);
@@ -146,13 +164,22 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
         for (const index of nearby) {
           if (cancelled || !range().includes(index)) continue;
           const previous = entries.get(index);
-          if (previous?.quality === quality) continue;
+          if (previous?.quality === quality) {
+            retries.delete(index);
+            publicationRetries.delete(index);
+            continue;
+          }
           const key = keyFor(index);
           const best = quality === "best" ? await cachedBestPage(key) : null;
           const actual = best ? "best" : "fast";
           const blob = best ?? (previous ? null : await cachedMangaPage(key));
           if (cancelled || !range().includes(index)) continue;
-          if (blob && (!previous || previous.quality !== actual)) {
+          if (best || (quality === "fast" && blob)) retries.delete(index);
+          if (
+            blob &&
+            (!previous || previous.quality !== actual) &&
+            eligible(publicationRetries, index)
+          ) {
             const url = await invoke<string>(
               "remote_manga_publish_page",
               await blob.arrayBuffer(),
@@ -162,17 +189,26 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
                 release([url]);
                 continue;
               }
+              publicationRetries.delete(index);
               entries.set(index, { url, quality: actual });
               emit();
               if (previous) release([previous.url]);
+            } else {
+              defer(publicationRetries, index);
             }
-          } else if (!previous && !attempted.has(index) && missing === undefined) {
+          } else if (!blob && !previous && eligible(retries, index) && missing === undefined) {
             missing = index;
           }
-          if (quality === "best" && !best && !attempted.has(index) && missing === undefined)
+          if (quality === "best" && !best && eligible(retries, index) && missing === undefined)
             missing = index;
         }
         if (!cancelled && missing !== undefined) warm(missing);
+        window.clearTimeout(retryTimer);
+        const due = [...retries.values(), ...publicationRetries.values()]
+          .filter((retry) => retry.count < 3 && retry.at > Date.now())
+          .map((retry) => retry.at);
+        if (!cancelled && due.length)
+          retryTimer = window.setTimeout(schedule, Math.max(1, Math.min(...due) - Date.now()));
       } finally {
         running = false;
         if (dirty && !cancelled) schedule();
@@ -189,6 +225,7 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
+      window.clearTimeout(retryTimer);
       window.removeEventListener(MANGA_PAGE_CACHED_EVENT, onCached);
       wake.current = () => {};
       release([...entries.values()].map((e) => e.url));

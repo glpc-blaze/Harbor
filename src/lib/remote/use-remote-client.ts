@@ -34,6 +34,7 @@ export function useRemoteClient(initialHost?: string) {
   const [status, setStatus] = useState<RemoteClientStatus>("idle");
   const [error, setError] = useState<string | null>(null);
   const [unauthorized, setUnauthorized] = useState(false);
+  const [updateRequired, setUpdateRequired] = useState(false);
   const keyRef = useRef<string | null | undefined>(undefined);
   const [snapshot, setSnapshot] = useState<RemoteSnapshot>(() => idleSnapshot());
   const wsRef = useRef<WebSocket | null>(null);
@@ -107,6 +108,7 @@ export function useRemoteClient(initialHost?: string) {
       lastMessageRef.current = Date.now();
       setStatus("connecting");
       setError(null);
+      setUpdateRequired(false);
       if (keyRef.current === undefined) keyRef.current = readRemoteKey();
       const ws = new WebSocket(remoteWsUrl(h, WEB_PORT, keyRef.current));
       wsRef.current = ws;
@@ -134,6 +136,7 @@ export function useRemoteClient(initialHost?: string) {
           }
           if (msg.t === "error") {
             setError(msg.message);
+            if (msg.code === "remote-update-required") setUpdateRequired(true);
             if (msg.code === "unauthorized") {
               readyRef.current = false;
               setUnauthorized(true);
@@ -287,6 +290,7 @@ export function useRemoteClient(initialHost?: string) {
     status,
     error,
     unauthorized,
+    updateRequired,
     snapshot,
     connect,
     disconnect,

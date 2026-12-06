@@ -117,6 +117,7 @@ const PROFILE_KEY_PREFIXES = [
   "harbor.charfavorites.v1.",
   "harbor.mangafav.v1.",
   "harbor.mangaread.v1.",
+  "harbor.mangaread.chapters.v1.",
   "harbor.manga.match.mal.v1.",
   "harbor.manga.match.anilist.v1.",
   "harbor.localwatchlist.v1.",
@@ -165,7 +166,12 @@ function purgeProfileStorage(id: string): void {
     const tftPrefix = `harbor.games.tft.teams:${encodeURIComponent(id)}:`;
     for (let index = localStorage.length - 1; index >= 0; index--) {
       const key = localStorage.key(index);
-      if (key?.startsWith(tftPrefix)) localStorage.removeItem(key);
+      if (
+        key?.startsWith(tftPrefix) ||
+        key?.startsWith(`harbor.mangaread.v1.${id}.bucket.`) ||
+        key?.startsWith(`harbor.mangaread.chapters.v1.${id}.bucket.`)
+      )
+        localStorage.removeItem(key);
     }
   } catch {
     /* ignore */

@@ -22,6 +22,7 @@ export type RemoteMangaBinding = {
   readingPosition?: RemoteMangaState["readingPosition"];
   display?: RemoteMangaState["display"];
   setDisplay?: (patch: Partial<NonNullable<RemoteMangaState["display"]>>) => void;
+  isPrivate?: () => boolean;
   pageCount: number;
   spread: number[];
   doubleSpreads?: number[][];
@@ -115,7 +116,7 @@ export function isMangaCommand(action: string): boolean {
 export function buildRemoteMangaState(): RemoteMangaState | null {
   const b = binding;
   if (!b) return null;
-  const bookmarks = (b.display?.privateReading ? [] : listMangaBookmarks(b.pid))
+  const bookmarks = (b.isPrivate?.() || b.display?.privateReading ? [] : listMangaBookmarks(b.pid))
     .filter((x) => x.mangaId === b.mangaId)
     .map((bm) => ({
       id: bm.id,
@@ -253,7 +254,7 @@ export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0)
       b.setBg(command.bg);
       return;
     case "mangaBookmark": {
-      if (b.display?.privateReading) return;
+      if (b.isPrivate?.() || b.display?.privateReading) return;
       if (
         command.page !== undefined &&
         (!Number.isInteger(command.page) || command.page < 1 || command.page > b.pageCount)
@@ -264,13 +265,13 @@ export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0)
       return;
     }
     case "mangaJumpBookmark": {
-      if (b.display?.privateReading) return;
+      if (b.isPrivate?.() || b.display?.privateReading) return;
       const bm = listMangaBookmarks(b.pid).find((x) => x.id === command.id);
       if (bm) b.jumpBookmark(bm);
       return;
     }
     case "mangaBookmarkRemove":
-      if (b.display?.privateReading) return;
+      if (b.isPrivate?.() || b.display?.privateReading) return;
       removeMangaBookmark(b.pid, command.id);
       return;
     case "mangaCloseReader":

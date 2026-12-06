@@ -878,11 +878,7 @@ async function runChapterDownload(
         await waitForResume(chapterId, batchControl);
         checkCancelled();
         path =
-          previous &&
-          previous
-            .split(/[\\/]/)
-            .at(-1)
-            ?.startsWith(stem + ".")
+          previous && previous.split(/[\\/]/).at(-1)?.toLowerCase() === `${stem}.${result.ext}`
             ? previous
             : await join(dir, `${stem}.${result.ext}`);
         await writeFile(path, result.bytes);
@@ -901,6 +897,17 @@ async function runChapterDownload(
       await mutateManifest((m) => {
         m[chapterId] = [...files, ...(canReuse ? priorFiles.slice(files.length) : [])];
       });
+      if (
+        previous &&
+        previous !== path &&
+        !Object.values(readManifest()).some(
+          (list) => Array.isArray(list) && list.includes(previous),
+        )
+      ) {
+        // The new image and manifest are durable; remove only the superseded, unreferenced file.
+        const { remove } = await import("@tauri-apps/plugin-fs");
+        await remove(previous).catch(() => {});
+      }
       await mutateProg((p) => {
         if (p[chapterId]) p[chapterId] = { ...p[chapterId], done: i + 1 };
       });
