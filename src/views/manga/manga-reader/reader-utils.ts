@@ -63,6 +63,21 @@ export async function measureAspect(src?: string): Promise<number> {
   }
 }
 
+/** Measure the layout with bounded concurrency; preloaded results can be
+ * adopted by the next chapter without probing the images a second time. */
+export async function measureSpreadAspects(urls: string[], valid = () => true): Promise<number[]> {
+  let next = 0;
+  const aspects = Array<number>(urls.length).fill(0);
+  const worker = async () => {
+    while (valid() && next < urls.length) {
+      const i = next++;
+      aspects[i] = await measureAspect(urls[i]).catch(() => 0);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, urls.length) }, worker));
+  return aspects;
+}
+
 export async function detectWebtoon(urls: string[]): Promise<boolean> {
   if (!urls.length) return false;
   const samples = [urls[0], urls[Math.floor(urls.length / 2)]].filter(Boolean);

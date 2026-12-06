@@ -155,14 +155,21 @@ export function PageImage({
     return () => window.clearTimeout(id);
   }, [status]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!nativeFetch || (deferNativeFetch && !nearViewport)) return;
     let alive = true;
     let created: string | null = null;
     setStatus("loading");
+    const requestHeaders = wantHeaderFetch && headers ? headers : IMAGE_FALLBACK_HEADERS;
+    const warmed = bust === 0 ? cachedChapterImage(url, requestHeaders) : undefined;
+    if (warmed) {
+      const obj = URL.createObjectURL(warmed);
+      setBlobUrl(obj);
+      return () => URL.revokeObjectURL(obj);
+    }
     fetchImageObjectUrl(
       url,
-      wantHeaderFetch && headers ? headers : IMAGE_FALLBACK_HEADERS,
+      requestHeaders,
       30_000,
       { refresh: bust > 0 },
     )
@@ -444,7 +451,7 @@ export function PageImage({
             else if (isTauri && !nativeFallback) setNativeFallback(true);
             else setStatus("error");
           }}
-          className={`${className ?? ""} transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
+          className={`${className ?? ""} ${nativeFetch && bust === 0 && cachedChapterImage(url, headers) ? "" : "transition-opacity duration-500"} ${loaded ? "opacity-100" : "opacity-0"}`}
           style={style}
         />
       )}

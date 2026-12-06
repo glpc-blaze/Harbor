@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } fr
 import { createPortal } from "react-dom";
 import { BookOpen, Bookmark, Download, EyeOff } from "lucide-react";
 import type { MangaChapter } from "@/lib/manga/api";
-import { loadReaderChapterUrls, preloadReaderChapter } from "./manga-reader/chapter-preload";
+import { loadReaderChapterUrls, preloadReaderChapter, takePreparedReaderChapter } from "./manga-reader/chapter-preload";
 import { pageHeadersFor } from "@/lib/manga/plugins/adapter";
 import { t, useT } from "@/lib/i18n";
 import { downloadMangaPage } from "@/lib/manga-downloads";
@@ -114,6 +114,7 @@ export function MangaReader({
   const t = useT();
   const [loadedPages, setPages] = useState<MangaPage[]>([]);
   const [loadedChapterKey, setLoadedChapterKey] = useState<string | null>(null);
+  const [preparedAspects, setPreparedAspects] = useState<number[] | undefined>(undefined);
   const chapterKey = `${manga.id}:${chapter.id}`;
   // Never expose the outgoing chapter's URLs with the incoming cache identity.
   const pages = useMemo(() => loadedChapterKey === chapterKey ? loadedPages : [], [loadedChapterKey, chapterKey, loadedPages]);
@@ -233,7 +234,7 @@ export function MangaReader({
   const paged = effMode === "paged" || double || book;
   const rtl = prefs.rtl;
   const autoNext = prefs.autoNextChapter;
-  const aspects = useSpreadAspects(pageUrls, (double || book) && prefs.smartSpreads);
+  const aspects = useSpreadAspects(pageUrls, (double || book) && prefs.smartSpreads, loadedChapterKey === chapterKey ? preparedAspects : undefined);
   const spreads = useMemo(() => buildSpreads(total, aspects, prefs.smartSpreads, prefs.singleCover), [total, aspects, prefs.smartSpreads, prefs.singleCover]);
   const smartBook = book && (prefs.smartSpreads || prefs.singleCover);
   const bookLayoutReady = !prefs.smartSpreads || aspects.length === total;
@@ -280,11 +281,13 @@ export function MangaReader({
       return next;
     });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let cancelled = false;
     setLoading(true);
     setFailed(false);
     setLoadedChapterKey(chapterKey);
+    setPreparedAspects(undefined);
+    bookApi.current = null;
     setPages([]);
     setCurrentPage(0);
     setBookSpread("");
@@ -301,8 +304,7 @@ export function MangaReader({
       settled.current = true;
       return;
     }
-    loadReaderChapterUrls(chapter.id)
-      .then((urls) => {
+    const applyChapter = (urls: string[], prepared?: ReturnType<typeof takePreparedReaderChapter>) => {
         if (cancelled) return;
         if (!urls.length) {
           setFailed(true);
@@ -310,13 +312,14 @@ export function MangaReader({
           return;
         }
         setPages(
-          urls.map((u) => {
+          prepared?.pages ?? urls.map((u) => {
             const h = pageHeadersFor(u);
             return h ? { url: u, headers: h } : { url: u };
           }),
         );
         setLoading(false);
-        void detectWebtoon(urls).then((w) => {
+        if (prepared) { setAutoLong(prepared.autoLong); setPreparedAspects(prepared.aspects); }
+        else void detectWebtoon(urls).then((w) => {
           if (!cancelled) setAutoLong(w);
         });
         const localResume = resumePageForChapter(
@@ -361,17 +364,24 @@ export function MangaReader({
         } else {
           settled.current = true;
         }
-      })
-      .catch(() => {
+    };
+    const prepared = takePreparedReaderChapter(pid, manga.id, chapter.id);
+    if (prepared) {
+      // Synchronous state update in the layout effect avoids painting the
+      // chapter-loading screen when metadata and original pixels are ready.
+      applyChapter(prepared.pages.map(page => page.url), prepared);
+    } else {
+      void loadReaderChapterUrls(chapter.id).then(urls => applyChapter(urls)).catch(() => {
         if (!cancelled) {
           setFailed(true);
           setLoading(false);
         }
       });
+    }
     return () => {
       cancelled = true;
     };
-  }, [chapter.id, pagesOverride, reloadTick, startPage]);
+  }, [chapterKey, pid, pagesOverride, reloadTick, startPage]);
 
   useEffect(() => {
     const bump = () => {
@@ -620,14 +630,16 @@ export function MangaReader({
   const upcomingChapter = nextIndex == null ? undefined : chapters[nextIndex]?.id;
   // Start near the end of a chapter, not during startup. One background image
   // request at a time, after a quiet interval, with foreground work prioritized.
-  const nearChapterEnd = total > 0 && displayPage >= Math.max(0, total - 5, Math.floor(total * 0.7));
+  const lastVisiblePage = double ? Math.max(...spreadAt(spreads, rawPage)) : book ? Math.max(rawPage, bookSpreadLast - 1) : displayPage;
+  const nearChapterEnd = total > 0 && lastVisiblePage >= Math.max(0, total - 5, Math.floor(total * 0.7));
   useEffect(() => {
     if (!nearChapterEnd || loading || failed || !upcomingChapter || pagesOverride) return;
     let cancelled = false;
     const valid = () => !cancelled;
     const timer = window.setTimeout(() => {
       void preloadReaderChapter({
-        mangaId: manga.id, chapterId: upcomingChapter,
+        profileId: pid, mangaId: manga.id, chapterId: upcomingChapter,
+        prepareSpreads: (double || book) && prefs.smartSpreads,
         upscale: settings.mangaUpscaleEnabled, quality: settings.mangaUpscaleQuality,
         autoDownload: settings.mangaUpscaleAutoDownload,
         renderedWidth: (scrollRef.current?.clientWidth ?? window.innerWidth) * prefs.zoom / (double ? 2 : 1),
@@ -635,8 +647,8 @@ export function MangaReader({
       }).catch(() => {});
     }, 2000);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [chapter.id, manga.id, upcomingChapter, nearChapterEnd, loading, failed, pagesOverride,
-    prefs.zoom, double, settings.mangaUpscaleEnabled, settings.mangaUpscaleQuality, settings.mangaUpscaleAutoDownload]);
+  }, [chapter.id, manga.id, pid, upcomingChapter, nearChapterEnd, loading, failed, pagesOverride,
+    prefs.zoom, double, book, prefs.smartSpreads, settings.mangaUpscaleEnabled, settings.mangaUpscaleQuality, settings.mangaUpscaleAutoDownload]);
 
   useLayoutEffect(() => {
     activateBestChapter(`${manga.id}:${chapter.id}`);

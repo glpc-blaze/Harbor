@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { BookFlip, type BookApi } from "./book-view";
 import { buildBookLeaves, bookLeafForPage, bookPagesForLeaf } from "@/lib/manga/book-spread-layout";
 import { registerBookLeafImages } from "./book-leaf-images";
@@ -15,7 +15,7 @@ export function SmartBookFlip({ groups, widePages, ...props }: Props) {
   }, [signature]);
   const [registered, setRegistered] = useState<{ leaves: typeof leaves; pages: string[]; textures: ReturnType<typeof registerBookLeafImages>; start: number } | null>(null);
   const lastPage = useRef(resumePage);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const textures = registerBookLeafImages(leaves, pages, pageHeaders, 1.4);
     setRegistered({ leaves, pages, textures, start: bookLeafForPage(leaves, lastPage.current) });
     return () => textures.dispose();
