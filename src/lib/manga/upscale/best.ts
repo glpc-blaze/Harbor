@@ -8,6 +8,7 @@ import {
 } from "./model";
 import { MangaWorkerClient } from "./worker-client";
 import { notifyMangaPageCached } from "./events";
+import { clearUpscaledPages, readUpscaledPage, storeUpscaledPage } from "./page-cache";
 
 const worker = new MangaWorkerClient("best");
 const inFlight = new Map<string, Promise<Blob>>();
@@ -103,14 +104,7 @@ function heightOf(url: string): number | null {
 }
 
 export async function cachedBestPage(key: string): Promise<Blob | null> {
-  const cache = storage();
-  if (!cache) return null;
-  try {
-    const hit = await (await cache.open(BEST_PAGE_CACHE)).match(bestPageKey(key));
-    return hit ? await hit.blob() : null;
-  } catch {
-    return null;
-  }
+  return readUpscaledPage(BEST_PAGE_CACHE, bestPageKey(key));
 }
 
 export type BestModelStatus = { heights: number[]; bytes: number };
@@ -184,16 +178,12 @@ export async function upscaleBestPage(key: string, source: Blob, height: number)
   const running = inFlight.get(cacheKey);
   if (running) return running;
   const task = (async () => {
-    const cache = storage();
-    const hit = cache ? await (await cache.open(BEST_PAGE_CACHE)).match(cacheKey) : undefined;
-    if (hit) return await hit.blob();
+    const hit = await readUpscaledPage(BEST_PAGE_CACHE, cacheKey);
+    if (hit) return hit;
     await ensureBest(height);
     const bitmap = await createImageBitmap(source);
     const blob = await worker.upscale(bitmap);
-    if (cache)
-      await (
-        await cache.open(BEST_PAGE_CACHE)
-      ).put(cacheKey, new Response(blob, { headers: { "content-type": "image/png" } }));
+    await storeUpscaledPage(BEST_PAGE_CACHE, cacheKey, blob);
     notifyMangaPageCached(key);
     return blob;
   })();
@@ -213,7 +203,7 @@ export async function removeBestModels(): Promise<void> {
 
 export async function clearBestPages(): Promise<void> {
   inFlight.clear();
-  await storage()?.delete(BEST_PAGE_CACHE);
+  await clearUpscaledPages(BEST_PAGE_CACHE);
 }
 
 export { BEST_HEIGHTS };

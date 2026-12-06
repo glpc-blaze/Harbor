@@ -1,6 +1,7 @@
-import { BEST_PAGE_CACHE, MANGA_UPSCALE_MODEL, MODEL_CACHE, PAGE_CACHE } from "./model";
+import { MANGA_UPSCALE_MODEL, MODEL_CACHE, PAGE_CACHE } from "./model";
 import { MangaWorkerClient } from "./worker-client";
 import { notifyMangaPageCached } from "./events";
+import { clearUpscaledPages, readUpscaledPage, storeUpscaledPage, upscaleCacheUsage } from "./page-cache";
 
 const worker = new MangaWorkerClient("fast");
 const inFlight = new Map<string, Promise<Blob>>();
@@ -90,6 +91,7 @@ export type MangaUpscaleStatus = {
   installed: boolean;
   pages: number;
   bestPages: number;
+  cacheBytes: number;
   provider: "webgpu" | "wasm" | null;
 };
 
@@ -104,27 +106,19 @@ function pageKey(key: string): string {
 }
 
 export async function cachedMangaPage(key: string): Promise<Blob | null> {
-  const cache = storage();
-  if (!cache) return null;
-  try {
-    const hit = await (await cache.open(PAGE_CACHE)).match(pageKey(key));
-    return hit ? await hit.blob() : null;
-  } catch {
-    return null;
-  }
+  return readUpscaledPage(PAGE_CACHE, pageKey(key));
 }
 
 export async function mangaUpscaleStatus(): Promise<MangaUpscaleStatus> {
   const cache = storage();
   const provider = worker.activeProvider;
-  if (!cache) return { installed: false, pages: 0, bestPages: 0, provider };
+  if (!cache) return { installed: false, pages: 0, bestPages: 0, cacheBytes: 0, provider };
   try {
     const model = await (await cache.open(MODEL_CACHE)).match(MANGA_UPSCALE_MODEL.url);
-    const pages = (await (await cache.open(PAGE_CACHE)).keys()).length;
-    const bestPages = (await (await cache.open(BEST_PAGE_CACHE)).keys()).length;
-    return { installed: !!model, pages, bestPages, provider };
+    const usage = await upscaleCacheUsage();
+    return { installed: !!model, pages: usage.fast, bestPages: usage.best, cacheBytes: usage.bytes, provider };
   } catch {
-    return { installed: false, pages: 0, bestPages: 0, provider };
+    return { installed: false, pages: 0, bestPages: 0, cacheBytes: 0, provider };
   }
 }
 
@@ -157,8 +151,7 @@ export async function removeMangaModel(): Promise<void> {
 
 export async function clearMangaPages(): Promise<void> {
   inFlight.clear();
-  await storage()?.delete(PAGE_CACHE);
-  await storage()?.delete(BEST_PAGE_CACHE);
+  await clearUpscaledPages();
 }
 
 /**
@@ -174,18 +167,14 @@ export async function upscaleMangaPage(key: string, bitmap: ImageBitmap): Promis
     return running;
   }
   const task = (async () => {
-    const cache = storage();
-    const hit = cache ? await (await cache.open(PAGE_CACHE)).match(cacheKey) : undefined;
+    const hit = await readUpscaledPage(PAGE_CACHE, cacheKey);
     if (hit) {
       bitmap.close();
-      return await hit.blob();
+      return hit;
     }
     await sessionReady();
     const blob = await worker.upscale(bitmap);
-    if (cache)
-      await (
-        await cache.open(PAGE_CACHE)
-      ).put(cacheKey, new Response(blob, { headers: { "content-type": "image/png" } }));
+    await storeUpscaledPage(PAGE_CACHE, cacheKey, blob);
     notifyMangaPageCached(key);
     return blob;
   })();
