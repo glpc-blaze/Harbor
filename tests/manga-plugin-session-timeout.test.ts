@@ -118,6 +118,7 @@ test("routed chapter requests retain the owning extension's verification deadlin
       },
       "./sources/aggregate": { routeById: () => ({ provider, orig: "chapter" }) },
       "./sources/suwayomi/source-events": {},
+      "./sources/suwayomi/source-order": { suwayomiSourceOrderRevision: () => 0 },
       "./library-events": {},
       "./lang-filter": {},
       "./model": {},

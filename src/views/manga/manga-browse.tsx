@@ -14,7 +14,12 @@ import {
 import { useMangaFavorites } from "@/lib/manga-favorites";
 import { useSessionState } from "@/lib/session-state";
 import { subscribeMangaLibraryChanged } from "@/lib/manga/library-events";
-import { activeMangaSource, activeMangaSourceId, subscribeMangaSources } from "@/lib/manga/sources";
+import {
+  activeMangaSource,
+  activeMangaSourceId,
+  listMangaSources,
+  subscribeMangaSources,
+} from "@/lib/manga/sources";
 import type { SuwayomiSource } from "@/lib/manga/sources/suwayomi/provider";
 import {
   bySuwayomiSourceOrder,
@@ -82,6 +87,7 @@ export function MangaBrowse({
     loadSuwayomiSourceOrder(activeMangaSource()?.baseUrl ?? ""),
   );
   const [reorderSources, setReorderSources] = useState<SuwayomiSource[]>([]);
+  const [orderRevision, setOrderRevision] = useState(0);
 
   const offsetRef = useRef(0);
   const seenRef = useRef(new Set<string>());
@@ -136,6 +142,7 @@ export function MangaBrowse({
     () =>
       subscribeMangaSources(() => {
         const id = activeMangaSourceId();
+        setOrderedIds(loadSuwayomiSourceOrder(activeMangaSource()?.baseUrl ?? ""));
         if (id === sourceRef.current) return;
         sourceRef.current = id;
         setTagId("");
@@ -151,6 +158,7 @@ export function MangaBrowse({
     () =>
       subscribeSuwayomiSourceOrder(() => {
         setOrderedIds(loadSuwayomiSourceOrder(activeMangaSource()?.baseUrl ?? ""));
+        setOrderRevision((revision) => revision + 1);
       }),
     [],
   );
@@ -183,9 +191,17 @@ export function MangaBrowse({
         void cachedSuwayomiSources(config)
           .then((all) => {
             if (id !== reqRef.current) return { okSources: 0, failedSources: 0 };
-            const filtered = all.filter((source) =>
-              langFilterMatches(loadMangaLangFilter(config.baseUrl), source.lang),
-            );
+            const filtered = all
+              .filter((source) =>
+                langFilterMatches(loadMangaLangFilter(config.baseUrl), source.lang),
+              )
+              .sort(
+                bySuwayomiSourceOrder(
+                  loadSuwayomiSourceOrder(config.baseUrl),
+                  (source) => source.id,
+                  sourceDisplayName,
+                ),
+              );
             return searchExtensions(
               config,
               filtered,
@@ -228,7 +244,10 @@ export function MangaBrowse({
             if (id === reqRef.current) setStatus("error");
           });
       }, 350);
-      return () => window.clearTimeout(timer);
+      return () => {
+        window.clearTimeout(timer);
+        if (reqRef.current === id) reqRef.current++;
+      };
     }
     setStatus("loading");
     setItems([]);
@@ -261,7 +280,10 @@ export function MangaBrowse({
       },
       query.trim() ? 350 : 0,
     );
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (reqRef.current === id) reqRef.current++;
+    };
   }, [query, tagId, reloadTick, fetchPageStream, allExtensionsMode, extensionsSearchMode]);
 
   useEffect(() => {
@@ -288,6 +310,34 @@ export function MangaBrowse({
           sourceId: e.sourceId,
         }));
       list = qf ? favs.filter((m) => m.title.toLowerCase().includes(qf)) : favs;
+    } else if (query.trim() && activeMangaSourceId() === "all") {
+      // Stream results immediately, then put each arriving provider's results
+      // in its configured slot without changing the provider's own ranking.
+      const sources = listMangaSources();
+      const ranks = new Map(sources.map((source, index) => [source.id, index]));
+      const extensionRanks = new Map(
+        sources
+          .filter((s) => s.kind === "suwayomi")
+          .map(
+            (s) =>
+              [
+                s.id,
+                new Map(loadSuwayomiSourceOrder(s.baseUrl).map((id, index) => [id, index])),
+              ] as const,
+          ),
+      );
+      const rank = (id: string) => ranks.get(id) ?? Number.MAX_SAFE_INTEGER;
+      list = [...items].sort((a, b) => {
+        const [aSource, aId = ""] = a.id.split("::", 2);
+        const [bSource, bId = ""] = b.id.split("::", 2);
+        const diff = rank(aSource) - rank(bSource);
+        if (diff !== 0 || aSource !== bSource) return diff;
+        const ext = extensionRanks.get(aSource);
+        return ext
+          ? (ext.get(aId.split("~", 1)[0]) ?? Number.MAX_SAFE_INTEGER) -
+              (ext.get(bId.split("~", 1)[0]) ?? Number.MAX_SAFE_INTEGER)
+          : 0;
+      });
     } else {
       const favs: MangaSummary[] = [];
       const rest: MangaSummary[] = [];
@@ -305,7 +355,7 @@ export function MangaBrowse({
       return [...list].sort((a, b) => chapterNumber(b.lastChapter) - chapterNumber(a.lastChapter));
     }
     return list;
-  }, [items, favItems, tagId, query, sortMode, statusFilter]);
+  }, [items, favItems, tagId, query, sortMode, statusFilter, orderRevision, reloadTick]);
 
   // Search results follow the arranged extension order, with sources that have
   // no custom position falling in alphabetically after the ordered ones.

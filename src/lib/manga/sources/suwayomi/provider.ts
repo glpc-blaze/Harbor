@@ -43,12 +43,20 @@ import { loadSources, pickTransport, sourceLang, withTransportFallback } from ".
 import { registerServerPageHeaders } from "@/lib/manga/plugins/adapter";
 import { langFilterMatches, loadMangaLangFilter } from "@/lib/manga/lang-filter";
 import { subscribeSuwayomiSourcesChanged } from "./source-events";
+import {
+  bySuwayomiSourceOrder,
+  loadSuwayomiSourceOrder,
+  searchInPriorityOrder,
+} from "./source-order";
 
 const SEARCH_ALL_CONCURRENCY = 4;
 const CATEGORY_TAG = "category:";
 
 function normalizedTitle(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
 function isStrongSearchMatch(item: MangaSummary, query: string): boolean {
@@ -57,7 +65,7 @@ function isStrongSearchMatch(item: MangaSummary, query: string): boolean {
   return [item.title, item.altTitle]
     .filter((title): title is string => !!title)
     .map(normalizedTitle)
-    .some((title) => title === key || title.startsWith(key) || key.startsWith(title));
+    .some((title) => title === key);
 }
 
 function mapChapters(
@@ -229,7 +237,15 @@ export function makeSuwayomiProvider(
     if (tagId) return browse(tagId, "search", offset, q);
     if (offset > 0) return [];
     const lower = q.toLowerCase();
-    return (await library()).filter((m) => m.title.toLowerCase().includes(lower));
+    return (await library())
+      .filter((m) => m.title.toLowerCase().includes(lower))
+      .sort(
+        bySuwayomiSourceOrder(
+          loadSuwayomiSourceOrder(server.base),
+          (m) => decodeMangaId(m.id)?.sourceId ?? "",
+          () => "",
+        ),
+      );
   }
 
   async function searchAll(query: string, opts?: SearchAllOpts): Promise<MangaSummary[]> {
@@ -237,39 +253,25 @@ export function makeSuwayomiProvider(
     if (!q) return [];
     const exhaustive = opts?.exhaustive === true;
     const filter = loadMangaLangFilter(server.base);
-    const sources = (await loadSources(client, await pickTransport(client))).filter((s) =>
-      langFilterMatches(filter, s.lang),
-    );
+    const sources = (await loadSources(client, await pickTransport(client)))
+      .filter((s) => langFilterMatches(filter, s.lang))
+      .sort(
+        bySuwayomiSourceOrder(
+          loadSuwayomiSourceOrder(server.base),
+          (s) => s.id,
+          (s) => s.name,
+        ),
+      );
     if (!sources.length) return [];
 
-    const unique = new Map<string, MangaSummary>();
-    let nextSource = 0;
-    let exactFound = false;
-    let releaseExact: () => void = () => {};
-    const exact = new Promise<void>((resolve) => {
-      releaseExact = resolve;
-    });
-
-    const worker = async () => {
-      while (!exactFound) {
-        const source = sources[nextSource++];
-        if (!source) return;
-        const requestClient = makeClient(server, 0, background);
-        const items = await browse(source.id, "search", 0, q, requestClient).catch(() => []);
-        for (const item of items) unique.set(item.id, item);
-        if (!exhaustive && items.some((item) => isStrongSearchMatch(item, q))) {
-          exactFound = true;
-          releaseExact();
-        }
-      }
-    };
-
-    const workers = Array.from({ length: Math.min(SEARCH_ALL_CONCURRENCY, sources.length) }, () =>
-      worker(),
+    const items = await searchInPriorityOrder(
+      sources,
+      SEARCH_ALL_CONCURRENCY,
+      (source) => browse(source.id, "search", 0, q, makeClient(server, 0, background)),
+      exhaustive ? undefined : (item) => isStrongSearchMatch(item, q),
     );
-    const all = Promise.all(workers).then(() => undefined);
-    await Promise.race([all, exact]);
-    return [...unique.values()];
+    const seen = new Set<string>();
+    return items.filter((item) => !seen.has(item.id) && !!seen.add(item.id));
   }
 
   async function detail(id: string): Promise<MangaSummary | null> {

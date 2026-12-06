@@ -20,6 +20,7 @@ import {
   withProviderTag,
 } from "./sources/aggregate";
 import { suwayomiSourcesRevision } from "./sources/suwayomi/source-events";
+import { suwayomiSourceOrderRevision } from "./sources/suwayomi/source-order";
 import { mangaLibraryRevision } from "./library-events";
 import { loadMangaLangFilter, mangaLangFilterRevision } from "./lang-filter";
 import type { MangaChapter, MangaProvider, MangaSummary } from "./types";
@@ -221,7 +222,7 @@ export function popularManga(offset = 0, tagId?: string) {
 export function searchManga(query: string, offset = 0, tagId?: string) {
   return cached(
     "search",
-    `${mangaLibraryRevision()}|${query}|${offset}|${tagId ?? ""}`,
+    `${mangaLibraryRevision()}|${suwayomiSourceOrderRevision()}|${query}|${offset}|${tagId ?? ""}`,
     5 * MIN,
     (p) => withProviderTag(p, tagId, (tag) => p.search(query, offset, tag)),
   );
@@ -247,7 +248,7 @@ export function searchMangaEverywhere(query: string) {
   const revision = suwayomiSourcesRevision();
   return cached(
     "searchAll",
-    `${revision}|${query}`,
+    `${revision}|${suwayomiSourceOrderRevision()}|${mangaLangFilterRevision()}|${query}`,
     5 * MIN,
     (p) => p.searchAll?.(query) ?? p.search(query, 0),
     {
@@ -263,7 +264,7 @@ export function searchMangaEverywhereExhaustive(query: string) {
   const revision = suwayomiSourcesRevision();
   return cached(
     "searchAllEx",
-    `${revision}|${query}`,
+    `${revision}|${suwayomiSourceOrderRevision()}|${mangaLangFilterRevision()}|${query}`,
     5 * MIN,
     (p) => p.searchAll?.(query, { exhaustive: true }) ?? p.search(query, 0),
     {
@@ -361,7 +362,7 @@ export function searchMangaStream(
 ) {
   return streamOrCall(
     "search",
-    `${mangaLibraryRevision()}|${query}|${offset}|${tagId ?? ""}`,
+    `${mangaLibraryRevision()}|${suwayomiSourceOrderRevision()}|${query}|${offset}|${tagId ?? ""}`,
     5 * MIN,
     (p) => withProviderTag(p, tagId, (tag) => p.search(query, offset, tag)),
     {},
