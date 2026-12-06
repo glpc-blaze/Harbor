@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ShieldCheck } from "lucide-react";
 import { readingScope, canReplayReadingPosition } from "@/lib/remote/manga-devices";
 import { viewportReadingPosition } from "@/lib/manga/reading-position";
 import { useT } from "@/lib/i18n";
@@ -490,7 +491,28 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           hasNext={hasNext}
           onPrev={() => jumpChapter(m.prevChapterIndex ?? chapterIndex - 1)}
           onNext={() => jumpChapter(m.nextChapterIndex ?? chapterIndex + 1)}
-          extra={<ReaderWakeButton wake={wake} />}
+          extra={
+            <>
+              <ReaderWakeButton wake={wake} />
+              {m.display && (
+                <button
+                  type="button"
+                  aria-label={t("Private reading")}
+                  aria-pressed={!!m.display.privateReading}
+                  title={t("Private reading")}
+                  onClick={() =>
+                    sendCommand({
+                      action: "mangaSetDisplay",
+                      display: { privateReading: !m.display!.privateReading },
+                    })
+                  }
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full ${m.display.privateReading ? "bg-accent/15 text-accent" : "text-ink-muted"}`}
+                >
+                  <ShieldCheck size={19} />
+                </button>
+              )}
+            </>
+          }
           options={<RemoteUpscaleControl compact />}
         />
       </div>

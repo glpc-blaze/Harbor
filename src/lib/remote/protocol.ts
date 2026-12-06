@@ -122,6 +122,7 @@ export type RemoteMangaDisplay = {
   singleCover: boolean;
   doubleGap: number;
   cropBorders?: boolean;
+  privateReading?: boolean;
 };
 
 export type RemoteMangaState = {

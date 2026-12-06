@@ -106,7 +106,7 @@ export function isMangaCommand(action: string): boolean {
 export function buildRemoteMangaState(): RemoteMangaState | null {
   const b = binding;
   if (!b) return null;
-  const bookmarks = listMangaBookmarks(b.pid)
+  const bookmarks = (b.display?.privateReading ? [] : listMangaBookmarks(b.pid))
     .filter((x) => x.mangaId === b.mangaId)
     .map((bm) => ({
       id: bm.id,
@@ -213,6 +213,7 @@ export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0)
         "smartSpreads",
         "singleCover",
         "cropBorders",
+        "privateReading",
       ] as const) {
         if (typeof v[key] === "boolean") patch[key] = v[key];
       }
@@ -243,16 +244,19 @@ export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0)
       b.setBg(command.bg);
       return;
     case "mangaBookmark": {
+      if (b.display?.privateReading) return;
       const base = b.bookmarkCurrent();
       addMangaBookmark(b.pid, command.page != null ? { ...base, page: command.page } : base);
       return;
     }
     case "mangaJumpBookmark": {
+      if (b.display?.privateReading) return;
       const bm = listMangaBookmarks(b.pid).find((x) => x.id === command.id);
       if (bm) b.jumpBookmark(bm);
       return;
     }
     case "mangaBookmarkRemove":
+      if (b.display?.privateReading) return;
       removeMangaBookmark(b.pid, command.id);
       return;
     case "mangaCloseReader":

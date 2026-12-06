@@ -104,6 +104,21 @@ export function MangaSettingsSheet({
                   })
                 }
               />
+              <OptionButton
+                active={!!manga.display.privateReading}
+                label={t("Private reading")}
+                onPick={() =>
+                  sendCommand({
+                    action: "mangaSetDisplay",
+                    display: { privateReading: !manga.display!.privateReading },
+                  })
+                }
+              />
+              <p className="text-[11.5px] text-ink-subtle">
+                {t(
+                  "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+                )}
+              </p>
               <span className="text-[12px] font-medium text-ink-subtle">{t("Reading mode")}</span>
               <div className="flex justify-center">
                 <ModeSwitcher

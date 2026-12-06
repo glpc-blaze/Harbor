@@ -152,6 +152,18 @@ export function ReaderSettings({
             on={!prefs.hideChapterEndHint}
             onToggle={() => onChange({ hideChapterEndHint: !prefs.hideChapterEndHint })}
           />
+          <div className="flex flex-col gap-1 border-t border-edge-soft/60 pt-3">
+            <ToggleRow
+              label={t("Private reading")}
+              on={prefs.privateReading}
+              onToggle={() => onChange({ privateReading: !prefs.privateReading })}
+            />
+            <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
+              {t(
+                "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+              )}
+            </p>
+          </div>
         </div>
       )}
       {cat === "fit" && (

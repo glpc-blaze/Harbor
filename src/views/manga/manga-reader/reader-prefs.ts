@@ -17,6 +17,7 @@ export const DEFAULT_PREFS: ReaderPrefs = {
   flipSound: true,
   focusMode: false,
   cropBorders: false,
+  privateReading: false,
   hideChapterEndHint: false,
   enablePageDownload: false,
 };

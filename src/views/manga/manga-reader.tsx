@@ -146,6 +146,10 @@ export function MangaReader({
   const [failed, setFailed] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [prefs, setPrefs] = useState<ReaderPrefs>(() => loadPrefs(prefsKey));
+  const privateReading = prefs.privateReading === true;
+  const persistenceDisabled = disableMangaPersistence || privateReading;
+  const privateRef = useRef(privateReading);
+  privateRef.current = privateReading;
   const [currentPage, setCurrentPage] = useState(0);
   const [readingPosition, setReadingPosition] = useState<ReadingPosition | undefined>(undefined);
   const [pagesHidden, setPagesHidden] = useState(false);
@@ -292,7 +296,14 @@ export function MangaReader({
       : 0;
   const bookAtEnd = book && total > 0 && bookSpreadLast >= total;
 
-  const patchPrefs = (patch: Partial<ReaderPrefs>) =>
+  const patchPrefs = (patch: Partial<ReaderPrefs>) => {
+    if (patch.privateReading === true) {
+      privateRef.current = true;
+      clearMangaReading();
+      setMatchQueue([]);
+      setBookmarksOpen(false);
+      setPickBookmark(false);
+    }
     setPrefs((p) => {
       const next = { ...p, ...patch };
       try {
@@ -302,6 +313,7 @@ export function MangaReader({
       }
       return next;
     });
+  };
 
   const zoomBy = (delta: number) =>
     setPrefs((p) => {
@@ -508,8 +520,12 @@ export function MangaReader({
   );
 
   const label = chapterLabel(chapter);
+  useLayoutEffect(() => {
+    if (privateReading) clearMangaReading();
+  }, [privateReading]);
+
   const markChapterComplete = () => {
-    if (disableMangaPersistence) return;
+    if (disableMangaPersistence || privateRef.current) return;
     recordMangaProgress(pid, {
       id: manga.id,
       title: manga.title,
@@ -557,7 +573,8 @@ export function MangaReader({
     book,
     settled,
     scrollRef,
-    disabled: disableMangaPersistence,
+    disabled: persistenceDisabled,
+    isDisabled: () => disableMangaPersistence || privateRef.current,
     onCompleted: markChapterComplete,
   });
 
@@ -665,7 +682,7 @@ export function MangaReader({
           toggleFullscreen();
         } else if (action === "mangaMatch") {
           e.preventDefault();
-          if (manga.title) enqueueMatchWith(connectedTrackers());
+          if (manga.title && !privateRef.current) enqueueMatchWith(connectedTrackers());
         }
       }
     };
@@ -675,15 +692,19 @@ export function MangaReader({
 
   useEffect(() => {
     return subscribeMangaMatchRequest((req) => {
-      if (!manga.title || normalizeMatchTitle(req.title) !== normalizeMatchTitle(manga.title))
+      if (
+        privateRef.current ||
+        !manga.title ||
+        normalizeMatchTitle(req.title) !== normalizeMatchTitle(manga.title)
+      )
         return;
       enqueueMatchWith([req.tracker]);
     });
   }, [manga.title]);
 
   useEffect(() => {
-    enqueueMatch(connectedTrackers());
-  }, [manga.id, enqueueMatch]);
+    if (!privateReading) enqueueMatch(connectedTrackers());
+  }, [manga.id, enqueueMatch, privateReading]);
 
   const pStyle = pageStyle(prefs.fit, prefs.zoom);
   const longStyle = { width: "100%", maxWidth: `${Math.round(880 * prefs.zoom)}px` };
@@ -1014,7 +1035,7 @@ export function MangaReader({
       }
       return;
     }
-    if (!disableMangaPersistence)
+    if (!disableMangaPersistence && !privateRef.current)
       recordMangaProgress(pid, {
         id: manga.id,
         title: manga.title,
@@ -1044,6 +1065,7 @@ export function MangaReader({
       : [displayPage + 1];
 
   const bookmarkAtPage = (page: number) => {
+    if (privateRef.current) return;
     addMangaBookmark(pid, { ...bookmarkCurrent, page });
     setPickBookmark(false);
     setBookmarksOpen(true);
@@ -1353,6 +1375,7 @@ export function MangaReader({
       singleCover: prefs.singleCover,
       doubleGap: prefs.doubleGap,
       cropBorders: prefs.cropBorders,
+      privateReading,
     },
     setDisplay: ({ fullscreen: requested, ...patch }) => {
       if (requested !== undefined && requested !== fullscreen) {
@@ -1442,7 +1465,8 @@ export function MangaReader({
   return createPortal(
     <div
       data-harbor-manga-reader
-      ref={disableMangaPersistence ? undefined : chapterContext}
+      data-private-reading={privateReading ? "true" : undefined}
+      ref={persistenceDisabled ? undefined : chapterContext}
       onPointerDownCapture={(e) => {
         if (
           autoScroll.state.running &&
@@ -1689,6 +1713,8 @@ export function MangaReader({
           onOpenDetail={onExit}
           flipSound={book ? prefs.flipSound : null}
           onToggleFlipSound={() => patchPrefs({ flipSound: !prefs.flipSound })}
+          privateReading={privateReading}
+          onTogglePrivateReading={() => patchPrefs({ privateReading: !privateReading })}
         />
       </div>
 
@@ -1705,7 +1731,7 @@ export function MangaReader({
         />
       )}
 
-      {!disableMangaPersistence && controlsVisible && !loading && !failed && (
+      {!persistenceDisabled && controlsVisible && !loading && !failed && (
         <button
           type="button"
           onClick={() => setBookmarksOpen((v) => !v)}
@@ -1730,7 +1756,7 @@ export function MangaReader({
         </button>
       )}
 
-      {bookmarksOpen && (
+      {!privateReading && bookmarksOpen && (
         <BookmarksPanel
           mangaId={manga.id}
           current={bookmarkCurrent}
@@ -1741,7 +1767,7 @@ export function MangaReader({
         />
       )}
 
-      {pickBookmark && (
+      {!privateReading && pickBookmark && (
         <BookmarkPagePicker
           pages={spreadPages}
           onPick={bookmarkAtPage}
@@ -1749,7 +1775,7 @@ export function MangaReader({
         />
       )}
 
-      {matchQueue.length > 0 && (
+      {!privateReading && matchQueue.length > 0 && (
         <ReaderMatchPicker
           title={matchQueue[0].title}
           pid={pid}

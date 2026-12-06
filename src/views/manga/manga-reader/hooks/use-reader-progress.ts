@@ -22,6 +22,7 @@ type Args = {
   settled: RefObject<boolean>;
   scrollRef: RefObject<HTMLDivElement | null>;
   disabled?: boolean;
+  isDisabled?: () => boolean;
   onCompleted?: () => void;
 };
 
@@ -41,9 +42,12 @@ export function useReaderProgress(a: Args): (page: number) => void {
     settled,
     scrollRef,
     disabled,
+    isDisabled,
     onCompleted,
   } = a;
 
+  const blockedRef = useRef(() => Boolean(disabled || isDisabled?.()));
+  blockedRef.current = () => Boolean(disabled || isDisabled?.());
   const onCompletedRef = useRef(onCompleted);
   onCompletedRef.current = onCompleted;
   const completedKeyRef = useRef<string | null>(null);
@@ -74,6 +78,7 @@ export function useReaderProgress(a: Args): (page: number) => void {
   };
 
   const fireCompleted = (page?: number): boolean => {
+    if (blockedRef.current()) return false;
     const ids = idsRef.current;
     const key = `${ids.mangaId}|${ids.chapterId}`;
     if (completedKeyRef.current !== key) {
@@ -108,7 +113,7 @@ export function useReaderProgress(a: Args): (page: number) => void {
   }, [disabled, scrollRef]);
 
   useEffect(() => {
-    if (disabled || loading || failed || total === 0 || !manga.title) return;
+    if (blockedRef.current() || loading || failed || total === 0 || !manga.title) return;
     setMangaReading({
       mangaId: manga.id,
       title: manga.title,
@@ -134,7 +139,15 @@ export function useReaderProgress(a: Args): (page: number) => void {
   ]);
 
   useEffect(() => {
-    if (disabled || book || !settled.current || loading || failed || total === 0 || !manga.title)
+    if (
+      blockedRef.current() ||
+      book ||
+      !settled.current ||
+      loading ||
+      failed ||
+      total === 0 ||
+      !manga.title
+    )
       return;
     fireCompleted();
     setMangaReading({
@@ -147,6 +160,7 @@ export function useReaderProgress(a: Args): (page: number) => void {
       totalPages: total,
     });
     const t = window.setTimeout(() => {
+      if (blockedRef.current()) return;
       if (completedKeyRef.current === `${manga.id}|${chapter.id}` && completedStateRef.current)
         return;
       const root = scrollRef.current;
@@ -188,7 +202,7 @@ export function useReaderProgress(a: Args): (page: number) => void {
   ]);
 
   return (p: number) => {
-    if (disabled || !manga.title || total === 0) return;
+    if (blockedRef.current() || !manga.title || total === 0) return;
     const page = Math.min(p + 1, total);
     const justCompleted = fireCompleted(p);
     setMangaReading({

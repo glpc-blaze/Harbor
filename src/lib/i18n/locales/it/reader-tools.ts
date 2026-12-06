@@ -1,4 +1,7 @@
 const readerTools: Record<string, string> = {
+  "Private reading": "Lettura privata",
+  "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.":
+    "Cronologia, tracker e presenza manga su Discord vengono sospesi. Cronologia esistente e immagini in cache non vengono eliminate.",
   "Crop blank borders": "Ritaglia margini vuoti",
   "Desktop display": "Schermo del computer",
   "Auto-scroll": "Scorrimento automatico",
