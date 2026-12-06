@@ -54,6 +54,78 @@ const DISK_PREFIX = "harbor.manga.cache.v2.";
 const DISK_MAX_AGE = 7 * DAY;
 const POPULAR_DISK = { fresh: 30 * MIN, stale: 6 * HOUR };
 
+// Source-scoped browse metadata remains useful when an extension's worker
+// has forgotten the title (for example, after restarting with a cached feed).
+const summarySeeds = new Map<string, MangaSummary>();
+const SUMMARY_SEED_LIMIT = 2000;
+const LIST_KINDS = new Set(["pop2", "search", "searchAll", "searchAllEx"]);
+
+function idOnlyDetail(item: MangaSummary, id: string): boolean {
+  return (
+    (!item.title?.trim() || item.title.trim() === id) &&
+    !item.altTitle &&
+    !item.cover &&
+    !item.description &&
+    !item.author &&
+    item.year == null
+  );
+}
+
+function rememberSummaries(sourceId: string, data: unknown): void {
+  if (!Array.isArray(data)) return;
+  for (const value of data) {
+    if (!value || typeof value.id !== "string" || typeof value.title !== "string") continue;
+    const item = value as MangaSummary;
+    const separator = item.id.indexOf("::");
+    if (sourceId === "all" && separator <= 0) continue;
+    const owner = sourceId === "all" ? item.id.slice(0, separator) : sourceId;
+    const id = sourceId === "all" ? item.id.slice(separator + 2) : item.id;
+    if (!owner || !id || idOnlyDetail(item, id)) continue;
+    const key = JSON.stringify([owner, id]);
+    const prior = summarySeeds.get(key);
+    const next = {
+      ...prior,
+      ...Object.fromEntries(Object.entries(item).filter(([, v]) => v != null && v !== "")),
+      id,
+    } as MangaSummary;
+    summarySeeds.delete(key);
+    summarySeeds.set(key, next);
+    if (summarySeeds.size > SUMMARY_SEED_LIMIT)
+      summarySeeds.delete(summarySeeds.keys().next().value!);
+  }
+}
+
+function rememberList(key: string, data: unknown): void {
+  const [source, kind] = key.split("|", 2);
+  if (LIST_KINDS.has(kind)) rememberSummaries(source, data);
+}
+
+function summarySeed(source: string, id: string): MangaSummary | undefined {
+  const key = JSON.stringify([source, id]);
+  const hit = summarySeeds.get(key);
+  if (hit) return hit;
+  // Existing persisted popular results can survive a fresh extension worker.
+  // Only exact IDs in the same source (including routed aggregate IDs) qualify.
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k?.startsWith(DISK_PREFIX)) continue;
+      const disk = k.slice(DISK_PREFIX.length);
+      const [owner, kind] = disk.split("|", 2);
+      if ((owner !== source && owner !== "all") || kind !== "pop2") continue;
+      const rec = diskRead<MangaSummary[]>(disk);
+      if (!Array.isArray(rec?.data)) continue;
+      rememberSummaries(
+        owner,
+        rec.data.filter((item) => item?.id === (owner === "all" ? source + "::" + id : id)),
+      );
+    }
+  } catch {
+    // Storage may be unavailable; the provider can still return live metadata.
+  }
+  return summarySeeds.get(key);
+}
+
 function isEmpty(data: unknown): boolean {
   return data == null || (Array.isArray(data) && data.length === 0);
 }
@@ -114,6 +186,7 @@ function diskWrite<T>(key: string, data: T): void {
 }
 
 function settle<T>(key: string, data: T): void {
+  rememberList(key, data);
   cache.set(key, { at: Date.now(), p: Promise.resolve(data) });
 }
 
@@ -126,6 +199,7 @@ function remember<T>(key: string, p: Promise<T>, disk: string): Promise<T> {
         if (cache.get(key) === entry) cache.delete(key);
         return;
       }
+      rememberList(key, data);
       if (disk) diskWrite(disk, data);
     },
     () => {
@@ -195,6 +269,7 @@ async function cached<T>(
 export function clearMangaCache(): void {
   cache.clear();
   browseSearchTasks.clear();
+  summarySeeds.clear();
   try {
     const stale: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -331,7 +406,10 @@ async function streamOrCall(
     }
   }
 
-  const merged = await streamAll(run, onChunk);
+  const merged = await streamAll(run, (items) => {
+    rememberSummaries("all", items);
+    onChunk(items);
+  });
   if (merged.length) {
     settle(key, merged);
     if (disk) diskWrite(disk, merged);
@@ -413,6 +491,7 @@ async function browseAcrossSources(
                 .map((m) => ({ ...m, id: `${p.id}::${m.id}` }))
                 .filter((m) => !seen.has(m.id) && !!seen.add(m.id));
               if (!fresh.length) return;
+              rememberSummaries("all", fresh);
               collected.push(...fresh);
               created.chunks.push(fresh);
               for (const cb of created.subscribers) cb(fresh);
@@ -488,18 +567,48 @@ export function searchMangaStream(
   );
 }
 
-export function mangaDetail(id: string) {
+export async function mangaDetail(id: string): Promise<MangaSummary | null> {
   if (isPortableMangaId(id)) return portableMangaDetail(id);
-  return cached(
-    "detail",
-    id,
-    20 * MIN,
-    (provider) => {
-      const routed = routeById(id);
-      return routed ? routed.provider.detail(routed.orig) : provider.detail(id);
-    },
-    { timeout: 15_000 },
-  );
+  await ensureMangaSources();
+  const routed = routeById(id);
+  const active = activeMangaSourceId();
+  // Preserve aggregate's legacy routing of unqualified IDs to its first source.
+  const source =
+    routed?.provider.id ?? (active === "all" ? aggregateSubProviders()[0]?.id : active);
+  const rawId = routed?.orig ?? id;
+  if (!source || (!routed && id.includes("::"))) return null;
+  const seed = summarySeed(source, rawId);
+  try {
+    const detail = await cached(
+      "detail",
+      id,
+      20 * MIN,
+      async (provider) => {
+        const item = await (routed ? routed.provider.detail(rawId) : provider.detail(rawId));
+        if (
+          !item ||
+          (item.id !== rawId && item.id !== id) ||
+          idOnlyDetail(item, rawId) ||
+          idOnlyDetail(item, id)
+        )
+          return null;
+        return item;
+      },
+      { timeout: 15_000 },
+    );
+    if (!detail) return seed ?? summarySeed(source, rawId) ?? null;
+    // A real detail response wins, while missing fields can use the known card.
+    const fallback = seed ?? summarySeed(source, rawId);
+    return {
+      ...fallback,
+      ...Object.fromEntries(Object.entries(detail).filter(([, v]) => v != null && v !== "")),
+      id: detail.id,
+    } as MangaSummary;
+  } catch (error) {
+    const fallback = seed ?? summarySeed(source, rawId);
+    if (fallback) return fallback;
+    throw error;
+  }
 }
 
 const portableMatches = new Map<string, { at: number; task: Promise<string | null> }>();

@@ -3,13 +3,13 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 
-function load(path, mocks = {}) {
+function load(path, mocks = {}, storage = globalThis.localStorage) {
   const { outputText } = ts.transpileModule(
     readFileSync(new URL(`../${path}`, import.meta.url), "utf8"),
     { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
   );
   const module = { exports: {} };
-  new Function("require", "module", "exports", "window", outputText)(
+  new Function("require", "module", "exports", "window", "localStorage", outputText)(
     (name) => {
       assert.ok(Object.hasOwn(mocks, name), name);
       return mocks[name];
@@ -17,6 +17,7 @@ function load(path, mocks = {}) {
     module,
     module.exports,
     globalThis,
+    storage,
   );
   return module.exports;
 }
@@ -149,3 +150,108 @@ test("complete empty search is cached, failed searches are not", async () => {
     );
   assert.equal(failures, 2);
 });
+
+test("detail recovers an exact source card from persisted browse metadata after a cold worker", async () => {
+  let calls = 0;
+  let live = { id: "2VgNt", title: "2VgNt" };
+  const provider = {
+    id: "atsumaru",
+    detail: async () => {
+      calls++;
+      return live;
+    },
+  };
+  const other = { id: "other", detail: async () => ({ id: "2VgNt", title: "2VgNt" }) };
+  const entries = new Map([
+    [
+      "harbor.manga.cache.v2.atsumaru|pop2|0|",
+      JSON.stringify({
+        at: Date.now(),
+        data: [
+          {
+            id: "2VgNt",
+            title: "Witch Hat Atelier",
+            cover: "https://example.org/cover",
+            description: "Correct description",
+            year: 2016,
+          },
+        ],
+      }),
+    ],
+  ]);
+  const storage = {
+    get length() {
+      return entries.size;
+    },
+    key: (i) => [...entries.keys()][i],
+    getItem: (k) => entries.get(k) ?? null,
+  };
+  const api = detailHarness([provider, other], storage);
+  const fallback = await api.mangaDetail("atsumaru::2VgNt");
+  assert.equal(fallback.title, "Witch Hat Atelier");
+  assert.equal(fallback.description, "Correct description");
+  assert.equal(fallback.year, 2016);
+  assert.equal(await api.mangaDetail("other::2VgNt"), null, "never mix sources with identical IDs");
+  live = { id: "2VgNt", title: "Witch Hat Atelier", author: "Kamome Shirahama" };
+  const recovered = await api.mangaDetail("atsumaru::2VgNt");
+  assert.equal(calls, 2, "placeholder responses must not enter the detail cache");
+  assert.equal(recovered.author, "Kamome Shirahama");
+  assert.equal(recovered.description, "Correct description");
+  assert.equal((await api.mangaDetail("atsumaru::2VgNt")).author, "Kamome Shirahama");
+  assert.equal(calls, 2, "genuine detail responses remain cached");
+});
+
+test("streamed search results are available to detail before the extension finishes", async () => {
+  let release;
+  const provider = {
+    id: "atsumaru",
+    detail: async () => ({ id: "2VgNt", title: "2VgNt" }),
+    browseSearch: async (_q, _o, emit) => {
+      emit([{ id: "2VgNt", title: "Witch Hat Atelier", description: "Search metadata" }]);
+      await new Promise((r) => {
+        release = r;
+      });
+      return [];
+    },
+  };
+  const api = detailHarness([provider]);
+  let resolveChunk;
+  const chunk = new Promise((r) => {
+    resolveChunk = r;
+  });
+  const task = api.searchMangaStream("Witch Hat Atelier", 0, undefined, resolveChunk);
+  await chunk;
+  assert.equal((await api.mangaDetail("atsumaru::2VgNt")).description, "Search metadata");
+  release();
+  await task;
+});
+
+function detailHarness(providers, storage = { length: 0, key: () => null, getItem: () => null }) {
+  const zero = () => 0;
+  return load(
+    "src/lib/manga/api.ts",
+    {
+      "./portable-title": { isPortableMangaId: () => false },
+      "@/lib/storage-recovery": {},
+      "./sources": {
+        activeMangaSourceId: () => "all",
+        activeMangaProvider: () => ({ id: "all" }),
+        ensureMangaSources: async () => {},
+        aggregateSubProviders: () => providers,
+      },
+      "./sources/aggregate": {
+        routeById: (id) => {
+          const separator = id.indexOf("::");
+          const p = providers.find((p) => p.id === id.slice(0, separator));
+          return separator > 0 && p ? { provider: p, orig: id.slice(separator + 2) } : null;
+        },
+      },
+      "./sources/suwayomi/source-events": { suwayomiSourcesRevision: zero },
+      "./sources/suwayomi/source-order": { suwayomiSourceOrderRevision: zero },
+      "./library-events": { mangaLibraryRevision: zero },
+      "./lang-filter": { mangaLangFilterRevision: zero },
+      "./model": {},
+    },
+    storage,
+  );
+}
