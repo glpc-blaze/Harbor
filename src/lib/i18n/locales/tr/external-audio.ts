@@ -52,5 +52,8 @@ const externalAudio: Record<string, string> = {
   "The Downloads folder is not available": "İndirilenler klasörü kullanılamıyor",
   "Could not save this audio track": "Bu ses parçası kaydedilemedi",
   "Something went wrong with this audio.": "Bu seste bir sorun oluştu.",
+  "Auto-Sync": "Otomatik senkron",
+  "Audio you add is synced to this film automatically.":
+    "Eklediğiniz ses bu filmle otomatik olarak senkronize edilir.",
 };
 export default externalAudio;

@@ -19,6 +19,7 @@ import {
 import {
   AddAudioButton,
   AddedBadge,
+  AutoSyncNote,
   ExternalAudioStatus,
   TrackActions,
 } from "./external-audio-panel";
@@ -230,6 +231,7 @@ function MenuBody(props: Props & ExternalAudioProps & { onClose: () => void }) {
             <X size={13} strokeWidth={2.2} />
           </button>
         </div>
+        {external && <AutoSyncNote />}
         {searchable && (
           <div className="flex items-center gap-2 rounded-lg bg-raised px-2.5 py-1.5">
             <Search size={13} strokeWidth={2.2} className="shrink-0 text-ink-subtle" aria-hidden />
@@ -333,14 +335,15 @@ function TrackSection({
                 </span>
               )}
               <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate text-[12.5px] font-medium leading-snug text-ink">
-                    {trackTitle(t, tr)}
-                  </span>
-                  {t.external && <AddedBadge />}
+                <span className="truncate text-[12.5px] font-medium leading-snug text-ink">
+                  {trackTitle(t, tr)}
                 </span>
-                <span className="truncate text-[10.5px] uppercase tracking-[0.1em] text-ink-subtle">
-                  {trackSubtitle(t, tr)}
+                {/* The badge sits with the details, so an added file's long name keeps the line. */}
+                <span className="flex min-w-0 items-center gap-1.5">
+                  {t.external && <AddedBadge />}
+                  <span className="truncate text-[10.5px] uppercase tracking-[0.1em] text-ink-subtle">
+                    {trackSubtitle(t, tr)}
+                  </span>
                 </span>
               </div>
             </button>

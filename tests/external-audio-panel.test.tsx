@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AudioMenuBody } from "../src/components/player/audio-menu";
 import {
   AddAudioButton,
   ExternalAudioStatus,
@@ -10,7 +11,13 @@ import {
   externalAudioErrorText,
 } from "../src/components/player/external-audio-panel";
 import type { TrackInfo } from "../src/lib/player/bridge";
-import type { ExternalAudioJob, SyncResult } from "../src/lib/player/external-audio";
+import {
+  __setExternalAudioJobForTest,
+  getExternalAudioJob,
+  resetExternalAudio,
+  type ExternalAudioJob,
+  type SyncResult,
+} from "../src/lib/player/external-audio";
 
 const noop = () => {};
 
@@ -24,6 +31,7 @@ function result(extra: Partial<SyncResult> = {}): SyncResult {
     verdict: "match",
     source: "C:/films/film.mkv",
     outputPath: "C:/temp/harbor-synced-audio/abc.mka",
+    unsyncedPath: null,
     offsetSec: 10.464,
     speed: 1,
     segments: 2,
@@ -52,6 +60,46 @@ function buttonsByLabel(doc: Document): Map<string, HTMLButtonElement> {
     [...doc.querySelectorAll("button")].map((b) => [b.getAttribute("aria-label") ?? "", b]),
   );
 }
+
+test("the audio menu says up front that added audio syncs itself", () => {
+  const menu = (engine: "mpv" | "html5") =>
+    render(
+      <AudioMenuBody
+        tracks={[audioTrack({ selected: true }), audioTrack({ id: "3", lang: "en" })]}
+        selectedId="2"
+        delaySec={0}
+        engine={engine}
+        onSelect={noop}
+        onDelay={noop}
+        externalJob={{ kind: "idle" }}
+        onExternal={noop}
+        onClose={noop}
+      />,
+    );
+  const header = menu("mpv").querySelector("header")?.textContent ?? "";
+  assert.match(header, /Auto-Sync/);
+  assert.match(header, /Audio you add is synced to this film automatically\./);
+  // The browser engine can neither add nor save audio, so it promises neither.
+  assert.doesNotMatch(menu("html5").body.textContent ?? "", /Auto-Sync|Add audio from your files/);
+});
+
+test("a new film cancels the last film's job and clears what it reported", () => {
+  for (const stale of [
+    { kind: "done", path: "C:/dub.mka", result: result() },
+    {
+      kind: "mismatch",
+      path: "C:/dub.mka",
+      result: result({ verdict: "mismatch" }),
+      language: null,
+    },
+    { kind: "syncing", jobId: "s", path: "C:/dub.mka", stage: "render", progress: 0.4 },
+    { kind: "exported", trackId: "2", dest: "C:/Downloads/x.mka" },
+  ] satisfies ExternalAudioJob[]) {
+    __setExternalAudioJobForTest(stale);
+    resetExternalAudio();
+    assert.deepEqual(getExternalAudioJob(), { kind: "idle" });
+  }
+});
 
 test("every track can be saved, and only added tracks can be removed", () => {
   const own = buttonsByLabel(actionsOf(audioTrack(), { kind: "idle" }));

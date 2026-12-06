@@ -51,5 +51,8 @@ const externalAudio: Record<string, string> = {
   "The Downloads folder is not available": "Folder Unduhan tidak tersedia",
   "Could not save this audio track": "Tidak dapat menyimpan trek audio ini",
   "Something went wrong with this audio.": "Terjadi masalah dengan audio ini.",
+  "Auto-Sync": "Sinkron otomatis",
+  "Audio you add is synced to this film automatically.":
+    "Audio yang Anda tambahkan disinkronkan otomatis dengan film ini.",
 };
 export default externalAudio;

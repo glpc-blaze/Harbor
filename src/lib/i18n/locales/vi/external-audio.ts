@@ -51,5 +51,8 @@ const externalAudio: Record<string, string> = {
   "The Downloads folder is not available": "Thư mục Tải xuống không khả dụng",
   "Could not save this audio track": "Không thể lưu bản âm thanh này",
   "Something went wrong with this audio.": "Đã xảy ra lỗi với âm thanh này.",
+  "Auto-Sync": "Tự động đồng bộ",
+  "Audio you add is synced to this film automatically.":
+    "Âm thanh bạn thêm sẽ tự động đồng bộ với phim này.",
 };
 export default externalAudio;

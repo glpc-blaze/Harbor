@@ -52,5 +52,8 @@ const externalAudio: Record<string, string> = {
   "The Downloads folder is not available": "Le dossier Téléchargements n'est pas disponible",
   "Could not save this audio track": "Impossible d'enregistrer cette piste audio",
   "Something went wrong with this audio.": "Un problème est survenu avec cet audio.",
+  "Auto-Sync": "Synchro auto",
+  "Audio you add is synced to this film automatically.":
+    "L'audio que vous ajoutez est synchronisé automatiquement avec ce film.",
 };
 export default externalAudio;

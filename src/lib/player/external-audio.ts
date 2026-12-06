@@ -32,6 +32,8 @@ export type SyncResult = {
   verdict: "match" | "partial" | "mismatch";
   source: string;
   outputPath: string | null;
+  /** For audio that does not match: the chosen stream on its own, for "Add it anyway". */
+  unsyncedPath: string | null;
   offsetSec: number;
   speed: number;
   segments: number;
@@ -100,10 +102,17 @@ export const AUDIO_FILE_EXTENSIONS = [
 
 let job: ExternalAudioJob = { kind: "idle" };
 const listeners = new Set<() => void>();
+/** Bumped when the film changes, so a job started on the last one cannot report on this one. */
+let generation = 0;
 
 function set(next: ExternalAudioJob) {
   job = next;
   for (const fn of listeners) fn();
+}
+
+/** `set`, unless the film changed since the job that calls it started. */
+function setFor(started: number, next: ExternalAudioJob) {
+  if (started === generation) set(next);
 }
 
 export function getExternalAudioJob(): ExternalAudioJob {
@@ -182,16 +191,18 @@ function wasCancelled(error: unknown): boolean {
 
 /** Step 1: read the chosen file. One with several audio tracks asks which one before syncing. */
 async function pick(path: string) {
+  const started = generation;
   set({ kind: "probing", path });
   try {
     const info = await invoke<AudioFileInfo>("external_audio_probe", { path });
+    if (started !== generation) return;
     if (info.streams.length > 1) {
       set({ kind: "choose", path, info });
       return;
     }
     await sync(path, info.streams[0]?.ordinal ?? 0, info);
   } catch (error) {
-    set({ kind: "error", message: String(error) });
+    setFor(started, { kind: "error", message: String(error) });
   }
 }
 
@@ -203,12 +214,14 @@ function streamLanguage(info: AudioFileInfo | null, ordinal: number): string | n
 
 /** Step 2: Rust checks the audio belongs to this film, re-times it, and it is attached. */
 async function sync(path: string, ordinal: number, info: AudioFileInfo | null) {
+  const started = generation;
   const jobId = newJobId("sync");
   set({ kind: "syncing", jobId, path, stage: "prepare", progress: 0 });
   try {
     const result = await invoke<SyncResult>("external_audio_sync", {
       request: { jobId, path, ordinal },
     });
+    if (started !== generation) return;
     const language = streamLanguage(info, ordinal);
     if (result.verdict === "mismatch" || !result.outputPath) {
       set({ kind: "mismatch", path, result, language });
@@ -216,9 +229,12 @@ async function sync(path: string, ordinal: number, info: AudioFileInfo | null) {
     }
     // Rust refuses the attach when another film started while this one was being synced.
     await attach(result.outputPath, `${fileStem(path)} · ${t("Synced")}`, language, result.source);
-    set({ kind: "done", path, result });
+    setFor(started, { kind: "done", path, result });
   } catch (error) {
-    set(wasCancelled(error) ? { kind: "idle" } : { kind: "error", message: String(error) });
+    setFor(
+      started,
+      wasCancelled(error) ? { kind: "idle" } : { kind: "error", message: String(error) },
+    );
   }
 }
 
@@ -226,15 +242,19 @@ async function attach(path: string, title: string, language: string | null, sour
   await invoke("external_audio_attach", { request: { path, title, language, source } });
 }
 
-/** Adds the original file unchanged, for audio the check could not match. */
+/**
+ * Adds the chosen audio unchanged, for audio the check could not match. Rust kept that stream on
+ * its own: the original file would add every audio stream in it and play the first.
+ */
 async function attachAnyway() {
   if (job.kind !== "mismatch") return;
+  const started = generation;
   const { path, language, result } = job;
   try {
-    await attach(path, fileStem(path), language, result.source);
-    set({ kind: "idle" });
+    await attach(result.unsyncedPath ?? path, fileStem(path), language, result.source);
+    setFor(started, { kind: "idle" });
   } catch (error) {
-    set({ kind: "error", message: String(error) });
+    setFor(started, { kind: "error", message: String(error) });
   }
 }
 
@@ -242,13 +262,17 @@ async function attachAnyway() {
 async function exportTrack(trackId: string) {
   const id = Number(trackId);
   if (!Number.isInteger(id)) return;
+  const started = generation;
   const jobId = newJobId("export");
   set({ kind: "exporting", jobId, trackId, progress: 0 });
   try {
     const dest = await invoke<string>("audio_track_export", { request: { jobId, trackId: id } });
-    set({ kind: "exported", trackId, dest });
+    setFor(started, { kind: "exported", trackId, dest });
   } catch (error) {
-    set(wasCancelled(error) ? { kind: "idle" } : { kind: "error", message: String(error) });
+    setFor(
+      started,
+      wasCancelled(error) ? { kind: "idle" } : { kind: "error", message: String(error) },
+    );
   }
 }
 
@@ -300,6 +324,18 @@ export function runExternalAudioAction(action: ExternalAudioAction): void {
       if (!isExternalAudioBusy()) set({ kind: "idle" });
       return;
   }
+}
+
+/**
+ * A job belongs to the film it started on: when another film starts, or the player closes, a
+ * running sync or save is cancelled and whatever the last job reported is cleared.
+ */
+export function resetExternalAudio(): void {
+  generation += 1;
+  if (isTauri() && (job.kind === "syncing" || job.kind === "exporting")) {
+    void invoke("external_audio_cancel", { jobId: job.jobId }).catch(() => {});
+  }
+  if (job.kind !== "idle") set({ kind: "idle" });
 }
 
 /** Test hook: puts the store in a known state. */

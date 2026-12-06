@@ -17,7 +17,7 @@ use libmpv2::mpv_node::MpvNode;
 use libmpv2::Mpv;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -79,6 +79,11 @@ pub struct SyncResult {
     pub source: String,
     /// The re-timed track, absent when the audio does not belong to this film.
     pub output_path: Option<String>,
+    /// For audio that does not belong to this film: the chosen stream on its own and unchanged, for
+    /// "Add it anyway". Adding the original file would add every audio stream in it and play the
+    /// first, not the one chosen.
+    #[serde(default)]
+    pub unsynced_path: Option<String>,
     pub offset_sec: f64,
     pub speed: f64,
     pub segments: usize,
@@ -531,32 +536,47 @@ fn probe_file(path: &Path) -> Result<AudioFileInfo, String> {
 }
 
 /// Dubs downloaded from regional sites rarely carry a language tag; their names usually do.
+///
+/// Language names and three-letter codes count anywhere in the name. A two-letter code is also an
+/// everyday word ("It", "La Casa de Papel", "Es"), so it counts only as the last word, where release
+/// names put it ("Film.2020.ar.mka", "Film [AR].ac3").
 fn guess_language(path: &Path) -> Option<String> {
-    let name = path.file_name()?.to_string_lossy().to_lowercase();
-    if name.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c)) || name.contains("arabic") {
-        return Some("ara".into());
-    }
-    let tokens: HashSet<&str> = name
+    let name = path.file_stem()?.to_string_lossy().to_lowercase();
+    const LANGUAGES: &[(&[&str], &str, &str)] = &[
+        (&["ara", "arb", "arabic"], "ar", "ara"),
+        (&["eng", "english"], "en", "eng"),
+        (&["fre", "fra", "french", "vf", "vff"], "fr", "fre"),
+        (&["spa", "spanish", "latino", "castellano"], "es", "spa"),
+        (&["ger", "deu", "german", "deutsch"], "de", "ger"),
+        (&["ita", "italian"], "it", "ita"),
+        (&["por", "portuguese", "dublado"], "pt", "por"),
+        (&["rus", "russian"], "ru", "rus"),
+        (&["tur", "turkish"], "tr", "tur"),
+        (&["hin", "hindi"], "hi", "hin"),
+        (&["jpn", "japanese"], "ja", "jpn"),
+        (&["kor", "korean"], "ko", "kor"),
+    ];
+    let tokens: Vec<&str> = name
         .split(|c: char| !c.is_alphanumeric())
         .filter(|t| !t.is_empty())
         .collect();
-    const MAP: &[(&[&str], &str)] = &[
-        (&["ar", "ara", "arb"], "ara"),
-        (&["en", "eng", "english"], "eng"),
-        (&["fr", "fre", "fra", "french", "vf", "vff"], "fre"),
-        (&["es", "spa", "spanish", "latino"], "spa"),
-        (&["de", "ger", "deu", "german"], "ger"),
-        (&["it", "ita", "italian"], "ita"),
-        (&["pt", "por", "portuguese", "dublado"], "por"),
-        (&["ru", "rus", "russian"], "rus"),
-        (&["tr", "tur", "turkish"], "tur"),
-        (&["hi", "hin", "hindi"], "hin"),
-        (&["ja", "jpn", "japanese"], "jpn"),
-        (&["ko", "kor", "korean"], "kor"),
-    ];
-    MAP.iter()
-        .find(|(keys, _)| keys.iter().any(|k| tokens.contains(k)))
-        .map(|(_, code)| code.to_string())
+    let last = tokens.last().copied();
+    let named = LANGUAGES
+        .iter()
+        .find(|(words, short, _)| tokens.iter().any(|t| words.contains(t)) || last == Some(*short));
+    if let Some((_, _, code)) = named {
+        return Some(code.to_string());
+    }
+    // A name written in Arabic script is an Arabic dub, unless it uses the letters only Persian
+    // and Urdu add to that script ("دوبله فارسی" is a Persian dub).
+    let arabic_script = name.chars().any(|c| ('\u{0600}'..='\u{06FF}').contains(&c));
+    let persian_or_urdu = name.chars().any(|c| {
+        matches!(
+            c,
+            'پ' | 'چ' | 'ژ' | 'گ' | 'ک' | 'ی' | 'ٹ' | 'ڈ' | 'ڑ' | 'ں' | 'ہ' | 'ے'
+        )
+    });
+    (arabic_script && !persian_or_urdu).then(|| "ara".to_string())
 }
 
 fn chosen_file(path: &str) -> Result<PathBuf, String> {
@@ -893,6 +913,7 @@ fn stage(external: &Path, ordinal: u32, out: &Path, cancel: &AtomicBool) -> Resu
             if cancel.load(Ordering::SeqCst) {
                 drop(running);
                 let _ = err_reader.join();
+                let _ = std::fs::remove_file(&partial);
                 return Err("cancelled".into());
             }
             match running.child().try_wait() {
@@ -1161,6 +1182,7 @@ fn sync_with_progress(
         .into(),
         source: reference.url.clone(),
         output_path: None,
+        unsynced_path: None,
         offset_sec: headline,
         speed,
         segments: alignment.segments.len(),
@@ -1178,6 +1200,14 @@ fn sync_with_progress(
         result.verdict, result.windows, result.matched, result.segments, headline, speed
     );
     if alignment.verdict == Verdict::Mismatch {
+        // A file with one audio stream is added as it is; only a choice among several needs its
+        // stream kept apart.
+        if info.streams.len() > 1 {
+            let unsynced = dir.join(format!("{key}.unsynced.mka"));
+            if std::fs::rename(&staged.0, &unsynced).is_ok() {
+                result.unsynced_path = Some(unsynced.to_string_lossy().into_owned());
+            }
+        }
         emit("done", 1.0);
         return Ok(result);
     }
@@ -1322,12 +1352,24 @@ pub async fn external_audio_attach(
     if now.source != request.source {
         return Err(FILM_CHANGED.into());
     }
-    let file = path.to_string_lossy().replace('\\', "/");
+    let file = path.to_string_lossy().into_owned();
     let title = clean_title(&request.title);
     let language = clean_language(request.language.as_deref());
     crate::mpv::mpv_argv_command(&mpv, &["audio-add", &file, "select", &title, &language])?;
     crate::mpv::resync_audio_after_switch(&mpv);
     Ok(())
+}
+
+/// What plays once the added track `removing` is gone: the film's own default track, else its
+/// first, else another added one. mpv itself selects nothing in place of a removed track that was
+/// playing, which would leave the film silent.
+fn replacement_track(tracks: &[PlayerAudioTrack], removing: i64) -> Option<i64> {
+    let others = || tracks.iter().filter(|t| t.id != removing);
+    others()
+        .find(|t| !t.external && t.default)
+        .or_else(|| others().find(|t| !t.external))
+        .or_else(|| others().next())
+        .map(|t| t.id)
 }
 
 #[tauri::command]
@@ -1336,10 +1378,20 @@ pub async fn external_audio_remove(
     track_id: i64,
 ) -> Result<(), String> {
     let (mpv, now) = playing(&state).await?;
-    if !now.tracks.iter().any(|t| t.id == track_id && t.external) {
+    let Some(track) = now.tracks.iter().find(|t| t.id == track_id && t.external) else {
         return Err("Only added audio can be removed".into());
+    };
+    let was_playing = track.selected;
+    if was_playing {
+        if let Some(id) = replacement_track(&now.tracks, track_id) {
+            let _ = mpv.set_property("aid", id);
+        }
     }
-    crate::mpv::mpv_argv_command(&mpv, &["audio-remove", &track_id.to_string()])
+    crate::mpv::mpv_argv_command(&mpv, &["audio-remove", &track_id.to_string()])?;
+    if was_playing {
+        crate::mpv::resync_audio_after_switch(&mpv);
+    }
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1656,6 +1708,50 @@ mod tests {
             Some("fre")
         );
         assert_eq!(guess_language(Path::new("Sonic.2020.720p.mkv")), None);
+        // A two-letter code counts only where release names put it, at the end.
+        assert_eq!(
+            guess_language(Path::new("Film.2020.ar.mka")).as_deref(),
+            Some("ara")
+        );
+        assert_eq!(
+            guess_language(Path::new("Film 2020 [DE].ac3")).as_deref(),
+            Some("ger")
+        );
+        assert_eq!(guess_language(Path::new("It.2017.1080p.mkv")), None);
+        assert_eq!(
+            guess_language(Path::new("La Casa de Papel S01E01.mkv")),
+            None
+        );
+        assert_eq!(
+            guess_language(Path::new("La Casa de Papel S01E01 Castellano.mka")).as_deref(),
+            Some("spa")
+        );
+        // The extension is not a word of the name.
+        assert_eq!(guess_language(Path::new("Film 2020.ts")), None);
+        // Persian and Urdu share the Arabic script but not all of its letters.
+        assert_eq!(guess_language(Path::new("فیلم دوبله فارسی.mka")), None);
+        assert_eq!(
+            guess_language(Path::new("فيلم مدبلج عربي.mka")).as_deref(),
+            Some("ara")
+        );
+    }
+
+    #[test]
+    fn removing_the_playing_added_track_falls_back_to_the_films_own() {
+        let mut list = tracks();
+        for t in &mut list {
+            t.selected = t.id == 3;
+        }
+        // The film's default track, not merely its first.
+        assert_eq!(replacement_track(&list, 3), Some(1));
+        for t in &mut list {
+            t.default = false;
+        }
+        assert_eq!(replacement_track(&list, 3), Some(1));
+        // A film with no audio of its own keeps playing another added track.
+        let only_added: Vec<PlayerAudioTrack> = list.into_iter().filter(|t| t.external).collect();
+        assert_eq!(replacement_track(&only_added, 3), Some(4));
+        assert_eq!(replacement_track(&only_added[..1], 3), None);
     }
 
     #[test]
@@ -1761,7 +1857,8 @@ mod tests {
     }
 
     /// Syncs a real dub to a real film. Run with `HARBOR_SYNC_REF=<film> HARBOR_SYNC_REF_TRACK=<n>
-    /// HARBOR_SYNC_EXT=<audio file> cargo test --lib live_sync -- --ignored --nocapture`.
+    /// HARBOR_SYNC_EXT=<audio file> cargo test --lib live_sync -- --ignored --nocapture`, and
+    /// `HARBOR_SYNC_EXT_TRACK=<n>` for another audio stream of that file than its first.
     /// `HARBOR_SYNC_EXPECT=mismatch` checks that a dub of another film is refused instead.
     #[test]
     #[ignore]
@@ -1773,6 +1870,10 @@ mod tests {
             return;
         };
         let ordinal = std::env::var("HARBOR_SYNC_REF_TRACK")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0);
+        let ext_ordinal = std::env::var("HARBOR_SYNC_EXT_TRACK")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(0);
@@ -1791,7 +1892,7 @@ mod tests {
         let last = Mutex::new(String::new());
         let external = PathBuf::from(external);
         // A fresh analysis every run: remove what an earlier run cached.
-        let key = cache_key(&reference, &external, 0);
+        let key = cache_key(&reference, &external, ext_ordinal);
         let _ = std::fs::remove_file(cache_dir().join(format!("{key}.json")));
         let result = sync_with_progress(
             &|stage, p| {
@@ -1808,7 +1909,7 @@ mod tests {
             &reference,
             "live",
             &external,
-            0,
+            ext_ordinal,
             &cancel,
         )
         .expect("sync");
@@ -1819,6 +1920,16 @@ mod tests {
         if expect == "mismatch" {
             assert_eq!(result.verdict, "mismatch", "{result:?}");
             assert!(result.output_path.is_none());
+            // "Add it anyway" gets the chosen stream on its own when the file has several.
+            let streams = probe_file(&external).expect("probe audio").streams.len();
+            assert_eq!(
+                result
+                    .unsynced_path
+                    .as_deref()
+                    .is_some_and(|p| Path::new(p).is_file()),
+                streams > 1,
+                "{result:?}"
+            );
             return;
         }
         assert_eq!(result.verdict, expect, "{result:?}");

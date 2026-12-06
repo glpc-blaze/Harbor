@@ -51,5 +51,8 @@ const externalAudio: Record<string, string> = {
   "The Downloads folder is not available": "डाउनलोड फ़ोल्डर उपलब्ध नहीं है",
   "Could not save this audio track": "यह ऑडियो ट्रैक सहेजा नहीं जा सका",
   "Something went wrong with this audio.": "इस ऑडियो में कुछ गड़बड़ हो गई।",
+  "Auto-Sync": "ऑटो-सिंक",
+  "Audio you add is synced to this film automatically.":
+    "आप जो ऑडियो जोड़ते हैं, वह इस फ़िल्म से अपने आप सिंक हो जाता है।",
 };
 export default externalAudio;

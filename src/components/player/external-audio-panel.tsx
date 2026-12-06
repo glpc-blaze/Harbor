@@ -10,6 +10,7 @@ import {
   Plus,
   Scissors,
   ShieldCheck,
+  Sparkle,
   Timer,
   Trash2,
   TriangleAlert,
@@ -147,6 +148,24 @@ export function AddedBadge() {
       <Plus size={8} strokeWidth={3.4} aria-hidden />
       {tr("Added")}
     </span>
+  );
+}
+
+/** Says as soon as the menu opens that audio added here lines itself up with the film. */
+export function AutoSyncNote() {
+  const tr = useT();
+  return (
+    <p className="text-[10.5px] leading-snug text-ink-subtle">
+      <Sparkle
+        size={10}
+        strokeWidth={2.6}
+        className="me-1 inline-block -translate-y-px fill-accent/30 text-accent"
+        aria-hidden
+      />
+      <span className="font-semibold text-accent">{tr("Auto-Sync")}</span>
+      {" · "}
+      {tr("Audio you add is synced to this film automatically.")}
+    </p>
   );
 }
 

@@ -58,6 +58,7 @@ import { spoilerMaskFor } from "@/lib/spoilers";
 import { usePlayerWatched } from "./player/hooks/use-player-watched";
 import { useHoldSpeed } from "./player/hooks/use-hold-speed";
 import { EXTERNAL_PLAYER_CLOSED_EVENT } from "@/lib/player/external-mpv";
+import { resetExternalAudio } from "@/lib/player/external-audio";
 import { useRoomSync } from "./player/hooks/use-room-sync";
 import { setHostMove } from "@/lib/together/host-move";
 import { playbackKey } from "@/lib/together/client";
@@ -546,6 +547,9 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
         : { ...src, url: liveUrl, historyUrl: liveHistoryUrl, streamRef: liveStreamRef },
     [src, liveUrl, liveHistoryUrl, liveStreamRef],
   );
+  // Adding or saving audio works on the film on screen: another film, or closing the player,
+  // cancels a running job and clears what the last one reported.
+  useEffect(() => resetExternalAudio, [liveUrl]);
   const castSource = useMemo(
     () =>
       liveUrl === src.url && transcodedUrl
