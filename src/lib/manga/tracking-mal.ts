@@ -1,12 +1,17 @@
 import { malRequest } from "@/lib/mal/client";
-import { isAuthenticated } from "@/lib/mal/session";
+import { getSession, isAuthenticated } from "@/lib/mal/session";
 import { isConfidentTitleMatch } from "@/lib/manga-match";
 import { stripColorTag } from "@/lib/manga/title";
-import type { MangaCandidate } from "./sync";
+import type { MangaCandidate, MangaPushOptions } from "./sync";
 import type { MangaPushOutcome } from "./tracking-anilist";
 
 export function malMangaAuthed(): boolean {
   return isAuthenticated();
+}
+
+export function malMangaAccount(): string | null {
+  const session = getSession();
+  return session && isAuthenticated() ? session.userName : null;
 }
 
 type MalSearchNode = {
@@ -54,6 +59,7 @@ export async function pushMalManga(
   title: string,
   chapter: number,
   explicitId?: string,
+  options: MangaPushOptions = {},
 ): Promise<MangaPushOutcome> {
   try {
     let mangaId: string | null = explicitId ?? null;
@@ -66,9 +72,12 @@ export async function pushMalManga(
     const cur = await malRequest<{
       num_chapters: number | null;
       my_list_status: { num_chapters_read: number } | null;
-    }>(`/manga/${mangaId}?fields=num_chapters,my_list_status`);
+    }>(`/manga/${mangaId}?fields=num_chapters,my_list_status`, { signal: options.signal });
+    if (!cur) return { result: "error", id: null };
     const existing = cur?.my_list_status?.num_chapters_read ?? 0;
-    if (chapter <= existing) return { result: "noop", id: mangaId };
+    if (chapter <= existing) return { result: "noop", id: mangaId, progress: existing };
+    if (options.signal?.aborted || options.beforeWrite?.() === false)
+      return { result: "cancelled", id: mangaId };
     const total = cur?.num_chapters ?? 0;
     const status = total > 0 && chapter >= total ? "completed" : "reading";
     const body = new URLSearchParams();
@@ -76,10 +85,14 @@ export async function pushMalManga(
     body.set("num_chapters_read", String(chapter));
     const saved = await malRequest<{ num_chapters_read: number }>(
       `/manga/${mangaId}/my_list_status`,
-      { method: "PATCH", body },
+      { method: "PATCH", body, signal: options.signal },
     );
     const result = saved?.num_chapters_read === chapter ? "synced" : "error";
-    return { result, id: result === "error" ? null : mangaId };
+    return {
+      result,
+      id: result === "error" ? null : mangaId,
+      progress: result === "synced" ? chapter : undefined,
+    };
   } catch {
     return { result: "error", id: null };
   }

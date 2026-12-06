@@ -21,8 +21,14 @@ async function tauriFetch(input: string, init?: RequestInit): Promise<Response> 
 
 export async function malRequest<T>(
   path: string,
-  options: { method?: string; body?: URLSearchParams; accessToken?: string } = {},
+  options: {
+    method?: string;
+    body?: URLSearchParams;
+    accessToken?: string;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<T> {
+  options.signal?.throwIfAborted();
   const token = options.accessToken ?? getSession()?.accessToken ?? null;
   const headers: Record<string, string> = {
     Accept: "application/json",
@@ -36,17 +42,20 @@ export async function malRequest<T>(
     method: options.method ?? "GET",
     headers,
     body: options.body?.toString(),
+    signal: options.signal,
   });
 
   if (res.status === 401 && !options.accessToken) {
     const { ensureRefreshed } = await import("./auth");
     const refreshed = await ensureRefreshed();
+    options.signal?.throwIfAborted();
     if (refreshed) {
       headers["Authorization"] = `Bearer ${refreshed.accessToken}`;
       res = await tauriFetch(requestUrl, {
         method: options.method ?? "GET",
         headers,
         body: options.body?.toString(),
+        signal: options.signal,
       });
     }
   }
