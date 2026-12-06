@@ -48,6 +48,7 @@ import {
   keepBestUpscalerLoaded,
   scheduleBestUpscalerUnload,
 } from "@/lib/manga/upscale/best";
+import { observeUpscalePressure, gpuJobs } from "@/lib/manga/upscale/gpu-scheduler";
 import { keepMangaUpscalerLoaded, scheduleMangaUpscalerUnload } from "@/lib/manga/upscale";
 import { SmartBookFlip } from "./manga-reader/smart-book-flip";
 import { BookFlip, type BookApi } from "./manga-reader/book-view";
@@ -700,6 +701,11 @@ export function MangaReader({
     };
   }, []);
 
+  useEffect(() => {
+    if (!settings.mangaUpscaleEnabled) return;
+    return observeUpscalePressure();
+  }, [settings.mangaUpscaleEnabled]);
+
   // Warm the next page or two once the current page has had time to finish.
   // The delay resets on every page change, so fast scrolling does not queue work.
   useEffect(() => {
@@ -708,6 +714,8 @@ export function MangaReader({
     if (next.length === 0) return;
     const bestMode = settings.mangaUpscaleQuality === "best";
     const keyFor = (index: number) => `${manga.id}:${chapter.id}:${index}`;
+    let cancelled = false;
+    const valid = () => !cancelled;
     const id = window.setTimeout(() => {
       void (async () => {
         if (bestMode) {
@@ -718,7 +726,7 @@ export function MangaReader({
                 page.url,
                 page.headers,
                 keyFor(displayPage + offset),
-                settings.mangaUpscaleAutoDownload,
+                settings.mangaUpscaleAutoDownload, false, true, valid,
               );
           }
           return;
@@ -726,11 +734,11 @@ export function MangaReader({
         for (let offset = 0; offset < next.length; offset++) {
           const page = next[offset];
           if (page?.url)
-            await prefetchMangaPage(page.url, page.headers, keyFor(displayPage + 1 + offset));
+            await prefetchMangaPage(page.url, page.headers, keyFor(displayPage + 1 + offset), true, valid);
         }
       })();
     }, 800);
-    return () => window.clearTimeout(id);
+    return () => { cancelled = true; window.clearTimeout(id); gpuJobs.wake(); };
   }, [
     displayPage,
     pages,
@@ -779,9 +787,9 @@ export function MangaReader({
     warmedChapter.current = chapterKey;
     const key = pageCacheKey(index);
     if (settings.mangaUpscaleQuality === "best") {
-      void prefetchBestMangaPage(page.url, page.headers, key, settings.mangaUpscaleAutoDownload);
+      void prefetchBestMangaPage(page.url, page.headers, key, settings.mangaUpscaleAutoDownload, false, false);
     } else {
-      void prefetchMangaPage(page.url, page.headers, key);
+      void prefetchMangaPage(page.url, page.headers, key, false);
     }
   }, [
     pages,

@@ -22,6 +22,7 @@ import { MANGA_PAGE_CACHED_EVENT } from "@/lib/manga/upscale/events";
 import { fetchImageObjectUrl, IMAGE_FALLBACK_HEADERS } from "./reader-utils";
 import { cachedChapterImage } from "./chapter-image-cache";
 import { isBatcaveImageUrl } from "./image-request-headers";
+import { gpuJobs } from "@/lib/manga/upscale/gpu-scheduler";
 import { cropPixels, croppedPageBlob, pageBorderCrop, type PageBorderCrop } from "@/lib/manga/border-crop";
 import { isColorPage, noteRenderedPageWidth, readBlob, readableBlob } from "./manga-upscale";
 
@@ -257,6 +258,12 @@ export function PageImage({
 
     let timer = 0;
     let near = false;
+    let disposed = false;
+    const background = () => {
+      const r = img.getBoundingClientRect();
+      return r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth;
+    };
+    const valid = () => !disposed && near;
 
     const eligible = () => {
       const rendered = img.getBoundingClientRect().width / (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1);
@@ -327,7 +334,7 @@ export function PageImage({
                 return;
               }
               bitmap = await createImageBitmap(source);
-              const blob = await upscaleMangaPage(cacheId, bitmap);
+              const blob = await upscaleMangaPage(cacheId, bitmap, background, valid);
               bitmap = null;
               await show(blob, "fast");
               return;
@@ -344,7 +351,7 @@ export function PageImage({
                 // Keep the fast page on screen while the taller model fetches.
                 if (!fast) {
                   bitmap = await createImageBitmap(source);
-                  const blob = await upscaleMangaPage(cacheId, bitmap);
+                  const blob = await upscaleMangaPage(cacheId, bitmap, background, valid);
                   bitmap = null;
                   await show(blob, "fast");
                 }
@@ -356,7 +363,7 @@ export function PageImage({
                   return;
                 }
                 if (token !== enhanceToken.current) return;
-                const bestBlob = await upscaleBestPage(cacheId, source, height);
+                const bestBlob = await upscaleBestPage(cacheId, source, height, background, valid);
                 await show(bestBlob, "best");
                 return;
               }
@@ -368,14 +375,14 @@ export function PageImage({
                 );
               if (!fast) {
                 bitmap = await createImageBitmap(source);
-                const blob = await upscaleMangaPage(cacheId, bitmap);
+                const blob = await upscaleMangaPage(cacheId, bitmap, background, valid);
                 bitmap = null;
                 await show(blob, "fast");
               }
               return;
             }
             if (token !== enhanceToken.current) return;
-            const bestBlob = await upscaleBestPage(cacheId, source, height);
+            const bestBlob = await upscaleBestPage(cacheId, source, height, background, valid);
             await show(bestBlob, "best");
             return;
           }
@@ -391,7 +398,7 @@ export function PageImage({
           const source = await readableBlob(activeCrop ? null : img, url, headersRef.current);
           if (!source || !near) return;
           bitmap = await createImageBitmap(source);
-          const blob = await upscaleMangaPage(cacheId, bitmap);
+          const blob = await upscaleMangaPage(cacheId, bitmap, background, valid);
           bitmap = null;
           await show(blob, "fast");
         } catch (error) {
@@ -433,6 +440,8 @@ export function PageImage({
     window.addEventListener(MANGA_PAGE_CACHED_EVENT, onCached);
 
     return () => {
+      disposed = true;
+      gpuJobs.wake();
       observer.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener(MANGA_PAGE_CACHED_EVENT, onCached);

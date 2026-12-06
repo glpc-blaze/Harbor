@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { gpuJobs } from "@/lib/manga/upscale/gpu-scheduler";
 import { cachedMangaPage } from "@/lib/manga/upscale";
 import { cachedBestPage } from "@/lib/manga/upscale/best";
 import { MANGA_PAGE_CACHED_EVENT, type MangaPageCachedDetail } from "@/lib/manga/upscale/events";
@@ -81,9 +82,11 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
       if (!p?.url) return;
       attempted.add(index);
       warming = true;
+      const valid = () => !cancelled && range().includes(index);
+      const background = () => index !== position.current;
       const job = quality === "best"
-        ? prefetchBestMangaPage(p.url, p.headers, keyFor(index), autoDownload, true)
-        : prefetchMangaPage(p.url, p.headers, keyFor(index));
+        ? prefetchBestMangaPage(p.url, p.headers, keyFor(index), autoDownload, true, background, valid)
+        : prefetchMangaPage(p.url, p.headers, keyFor(index), background, valid);
       void job.finally(() => { warming = false; schedule(); });
     };
     async function pump() {
@@ -149,6 +152,6 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
     };
   }, [scope, mangaId, chapterId, pages, enabled, quality, autoDownload, connected]);
 
-  useEffect(() => { wake.current(); }, [page]);
+  useEffect(() => { gpuJobs.wake(); wake.current(); }, [page]);
   return enabled && connected && published?.scope === scope ? published.urls : EMPTY;
 }

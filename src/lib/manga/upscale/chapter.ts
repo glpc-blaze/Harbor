@@ -73,7 +73,7 @@ export function preUpscaleChapter(
               await downloadBestModel(bestHeight);
             }
             valid();
-            await upscaleBestPage(key, blob, bestHeight);
+            await upscaleBestPage(key, blob, bestHeight, true, () => options.isValid?.() ?? true);
           } else {
             if (await cachedMangaPage(key)) continue;
             if (!(await mangaUpscaleStatus()).installed) {
@@ -82,7 +82,7 @@ export function preUpscaleChapter(
               await downloadMangaModel();
             }
             valid();
-            await upscaleMangaPage(key, bitmap);
+            await upscaleMangaPage(key, bitmap, true, () => options.isValid?.() ?? true);
           }
         } finally {
           bitmap.close();

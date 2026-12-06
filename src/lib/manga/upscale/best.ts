@@ -11,12 +11,12 @@ import { notifyMangaPageCached } from "./events";
 import { clearUpscaledPages, readUpscaledPage, storeUpscaledPage } from "./page-cache";
 
 import { ChapterModelPlans } from "./chapter-model-plan";
-import { ModelJobQueue } from "./model-job-queue";
+import { gpuJobs, UpscaleDemand, type WorkPriority } from "./gpu-scheduler";
 
 const worker = new MangaWorkerClient("best");
-const jobs = new ModelJobQueue();
+
 const chapterPlans = new ChapterModelPlans();
-const inFlight = new Map<string, Promise<Blob>>();
+const inFlight = new Map<string, { promise: Promise<Blob>; demand: UpscaleDemand }>();
 const downloads = new Map<number, Promise<void>>();
 let lastPageHeight = 0;
 
@@ -176,36 +176,41 @@ async function ensureBest(height: number): Promise<void> {
 
 export function warmBestUpscaler(height: number): void {
   if (!storage()) return;
-  void jobs.run(() => ensureBest(height)).catch(() => {});
+  void gpuJobs.run(() => ensureBest(height), true, () => active).catch(() => {});
 }
 
 /**
  * Runs the heavy MangaJaNai pass for one page. The source is the original page
  * bytes, not the fast result, so the two models never stack.
  */
-export async function upscaleBestPage(key: string, source: Blob, height: number, background = false, valid = () => true): Promise<Blob> {
+export async function upscaleBestPage(key: string, source: Blob, height: number, background: WorkPriority = false, valid = () => true): Promise<Blob> {
   const cacheKey = bestPageKey(key);
   const running = inFlight.get(cacheKey);
-  if (running) return running;
+  if (running) {
+    running.demand.add(background, valid);
+    gpuJobs.wake();
+    return running.promise;
+  }
+  const demand = new UpscaleDemand(background, valid);
   const task = (async () => {
     const hit = await readUpscaledPage(BEST_PAGE_CACHE, cacheKey);
     if (hit) return hit;
-    const blob = await jobs.run(async () => {
-      if (!valid()) throw new Error("Manga preload cancelled");
+    const blob = await gpuJobs.run(async () => {
+      if (!demand.valid()) throw new Error("Manga preload cancelled");
       await ensureBest(height);
-      if (!valid()) throw new Error("Manga preload cancelled");
+      if (!demand.valid()) throw new Error("Manga preload cancelled");
       const bitmap = await createImageBitmap(source);
       return worker.upscale(bitmap);
-    }, background);
+    }, demand.background, demand.valid);
     await storeUpscaledPage(BEST_PAGE_CACHE, cacheKey, blob);
     notifyMangaPageCached(key);
     return blob;
   })();
-  inFlight.set(cacheKey, task);
+  inFlight.set(cacheKey, { promise: task, demand });
   try {
     return await task;
   } finally {
-    inFlight.delete(cacheKey);
+    if (inFlight.get(cacheKey)?.promise === task) inFlight.delete(cacheKey);
   }
 }
 

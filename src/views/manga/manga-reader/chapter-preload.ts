@@ -132,7 +132,7 @@ export async function preloadReaderChapter(options: PreloadOptions) {
     // with the light model, never stack a Best pass on its result.
     if (await cachedMangaPage(key) || !valid()) return;
     transferred = true;
-    await upscaleMangaPage(key, bitmap);
+    await upscaleMangaPage(key, bitmap, true, valid);
   } finally {
     if (!transferred) bitmap.close();
   }
