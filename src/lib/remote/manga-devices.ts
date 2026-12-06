@@ -1,5 +1,29 @@
-export function readingScope(mangaId: string, chapterId: string): string {
-  return JSON.stringify([mangaId, chapterId]);
+import type { RemoteCommand } from "./protocol";
+
+type ChapterScopedCommand = Extract<RemoteCommand, { scope?: string }>;
+
+export function isChapterScopedCommand(command: RemoteCommand): command is ChapterScopedCommand {
+  switch (command.action) {
+    case "mangaTurnPage":
+    case "mangaSetPage":
+    case "mangaJumpChapter":
+    case "mangaPan":
+    case "mangaFlipProgress":
+    case "mangaFlipEnd":
+    case "mangaBookmark":
+    case "mangaJumpBookmark":
+    case "mangaBookmarkRemove":
+    case "mangaCloseReader":
+      return true;
+    default:
+      return false;
+  }
+}
+
+export function readingScope(mangaId: string, chapterId: string, generation?: string): string {
+  return JSON.stringify(
+    generation === undefined ? [mangaId, chapterId] : [mangaId, chapterId, generation],
+  );
 }
 
 type Anchor = { page: number; fraction?: number };

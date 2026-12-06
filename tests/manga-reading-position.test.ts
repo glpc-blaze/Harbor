@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   centeredScrollOffset,
   readingFraction,
+  resolveReaderResume,
   viewportReadingPosition,
 } from "../src/lib/manga/reading-position.ts";
 
@@ -57,4 +58,23 @@ test("scroll extents produce portable boundary anchors, including RTL and footer
   assert.deepEqual(pos(true, true), { page: 1, fraction: 0 });
   root.scrollLeft = 2000;
   assert.deepEqual(pos(true, false), { page: 1, fraction: 1 });
+});
+
+test("explicit rereading wins over local and server progress; exact local anchor survives", () => {
+  assert.deepEqual(resolveReaderResume(20, { page: 0 }, { page: 8, fraction: 0.63 }, 18), {
+    page: 0,
+    fraction: undefined,
+    scroll: undefined,
+  });
+  assert.deepEqual(resolveReaderResume(20, undefined, { page: 4, fraction: 0.63 }, 18), {
+    page: 4,
+    fraction: 0.63,
+    scroll: undefined,
+  });
+  assert.equal(resolveReaderResume(20, undefined, undefined, 18).page, 18);
+  assert.deepEqual(resolveReaderResume(5, { page: 14, fraction: 0.3 }, undefined, undefined), {
+    page: 4,
+    fraction: undefined,
+    scroll: undefined,
+  });
 });

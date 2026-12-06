@@ -1,0 +1,266 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
+
+function load(file, deps) {
+  const source = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const mod = { exports: {} };
+  new Function("require", "module", "exports", outputText)(
+    (name) => {
+      assert.ok(name in deps, name);
+      return deps[name];
+    },
+    mod,
+    mod.exports,
+  );
+  return mod.exports;
+}
+
+test("reading history survives 501 chapters and progress survives 25 manga without cross-title collisions", () => {
+  const values = new Map();
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (k) => values.get(k) ?? null,
+      setItem: (k, v) => values.set(k, v),
+      removeItem: (k) => values.delete(k),
+    },
+  });
+  try {
+    const p = load("src/lib/manga-progress.ts", {
+      react: {},
+      "./profiles": {},
+      "./storage-recovery": { persistCritical: (k, v) => values.set(k, v) },
+      "./durable-store": { syncDurableStore() {} },
+      "./manga/sources/suwayomi/progress-bridge": { queueSuwayomiProgress() {} },
+    });
+    for (let i = 1; i <= 501; i++) p.recordMangaChapterRead("fixture", "series", "chapter-" + i);
+    assert.equal(p.listReadMangaChapters("fixture", "series").length, 501);
+    assert.ok(p.listReadMangaChapters("fixture", "series").includes("chapter-1"));
+    for (let i = 1; i <= 25; i++)
+      p.recordMangaProgress("fixture", {
+        id: "manga-" + i,
+        title: "Same title",
+        chapterId: "chapter-" + i,
+        chapterNumber: "1",
+        chapterLabel: "Chapter 1",
+        page: 8,
+        totalPages: 20,
+        fraction: 0.65,
+        updatedAt: i,
+      });
+    assert.equal(p.listMangaProgress("fixture").length, 25);
+    assert.equal(p.resumePageForChapter("fixture", "manga-1", "Same title", "chapter-1", "1"), 7);
+    assert.equal(
+      p.resumePageForChapter("fixture", "other", "Same title", "chapter-1", "1"),
+      undefined,
+    );
+    assert.equal(
+      p.resumePageForChapter("fixture", "manga-1", "Same title", "another-edition", "1"),
+      undefined,
+    );
+    assert.equal(p.listMangaProgress("fixture").at(-1).fraction, 0.65);
+  } finally {
+    if (prior) Object.defineProperty(globalThis, "localStorage", prior);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
+});
+
+test("chapter-scoped remote dispatch rejects stale and unscoped commands", async () => {
+  const d = load("src/lib/remote/manga-devices.ts", {});
+  const calls = [];
+  const m = load("src/lib/remote/manga-session.ts", {
+    "@/lib/manga-bookmarks": {
+      listMangaBookmarks: () => [],
+      addMangaBookmark: () => calls.push("bookmark"),
+      removeMangaBookmark: () => calls.push("remove"),
+    },
+    "./manga-devices": d,
+  });
+  m.registerRemoteManga({
+    mangaId: "M",
+    chapterId: "B",
+    chapters: [{ index: 0 }, { index: 1 }],
+    pageCount: 20,
+    exitLocalReader: 0,
+    turnPage: () => calls.push("turn"),
+    setPage: () => calls.push("page"),
+    jumpChapter: () => calls.push("chapter"),
+    flipEnd: () => calls.push("flip"),
+    close: () => calls.push("close"),
+    bookmarkCurrent: () => ({}),
+  });
+  const commands = [
+    { action: "mangaTurnPage", dir: "next" },
+    { action: "mangaSetPage", page: 5 },
+    { action: "mangaJumpChapter", index: 1 },
+    { action: "mangaFlipEnd", commit: true, dir: "next" },
+    { action: "mangaBookmark", page: 5 },
+    { action: "mangaCloseReader" },
+  ];
+  for (const command of commands) {
+    await m.dispatchMangaCommand({ ...command, scope: d.readingScope("M", "A") }, 1);
+    await m.dispatchMangaCommand(command, 1);
+  }
+  assert.deepEqual(calls, []);
+  const activeScope = m.buildRemoteMangaState().scope;
+  for (const command of commands)
+    await m.dispatchMangaCommand({ ...command, scope: activeScope }, 1);
+  assert.deepEqual(calls, ["turn", "page", "chapter", "flip", "bookmark", "close"]);
+  m.registerRemoteManga(null);
+  m.registerRemoteManga({
+    mangaId: "M",
+    chapterId: "B",
+    chapters: [],
+    pageCount: 20,
+    exitLocalReader: 0,
+    turnPage: () => calls.push("reopened"),
+  });
+  assert.notEqual(m.buildRemoteMangaState().scope, activeScope);
+  await m.dispatchMangaCommand({ action: "mangaTurnPage", dir: "next", scope: activeScope }, 1);
+  assert.equal(calls.length, 6);
+});
+
+test("offline validation rejects corrupt bytes and a valid but modified page", async () => {
+  const d = load("src/lib/manga/download-integrity.ts", {});
+  const original = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
+  const altered = new Uint8Array(original);
+  altered[11] = 5;
+  const fingerprint = {
+    source: await d.pageSourceKey("https://example.org/1"),
+    digest: await d.pageDigest(original),
+  };
+  assert.notEqual(fingerprint.source, await d.pageSourceKey("https://example.org/revised/1"));
+  const values = new Map([
+    ["harbor.manga.downloads.v1", JSON.stringify({ ch: ["0001.png", "0002.png"] })],
+    [
+      "harbor.manga.downloads.meta.v1",
+      JSON.stringify({ ch: { mangaId: "m", at: 0, pageFingerprints: [fingerprint, fingerprint] } }),
+    ],
+  ]);
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const nav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) },
+  });
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: false } });
+  try {
+    const m = load("src/lib/manga-downloads.ts", {
+      react: {},
+      "@/lib/manga/api": {},
+      "@/lib/manga/sources/suwayomi/auth-registry": {},
+      "./manga/plugins/adapter": {},
+      "./manga/download-integrity": d,
+      "@tauri-apps/api/core": { convertFileSrc: (f) => "asset:" + f },
+      "@tauri-apps/plugin-fs": { readFile: async (f) => (f === "0001.png" ? original : altered) },
+    });
+    assert.equal(await m.downloadedPages("ch"), null);
+    assert.equal(m.mangaDownloadStatus("ch").status, "error");
+    assert.equal(m.mangaDownloadStatus("ch").done, 1);
+    assert.deepEqual(JSON.parse(values.get("harbor.manga.downloads.v1")).ch, [
+      "0001.png",
+      "0002.png",
+    ]);
+  } finally {
+    if (prior) Object.defineProperty(globalThis, "localStorage", prior);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+    if (nav) Object.defineProperty(globalThis, "navigator", nav);
+    else Reflect.deleteProperty(globalThis, "navigator");
+  }
+});
+
+test("repair keeps healthy matching pages and refetches both corrupt and revised pages", async () => {
+  const d = load("src/lib/manga/download-integrity.ts", {});
+  const bytes = Uint8Array.from(
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS1sAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  );
+  const urls = [
+    "https://fixture.invalid/1.png",
+    "https://fixture.invalid/2.png",
+    "https://fixture.invalid/3.png",
+  ];
+  const paths = ["/fixture/ch/0001.png", "/fixture/ch/0002.png", "/fixture/ch/0003.png"];
+  const fingerprints = await Promise.all(
+    urls.map(async (url) => ({
+      source: await d.pageSourceKey(url),
+      digest: await d.pageDigest(bytes),
+    })),
+  );
+  const disk = new Map(paths.map((path) => [path, bytes]));
+  disk.set(paths[1], new Uint8Array([1, 2, 3]));
+  const values = new Map([
+    ["harbor.manga.downloads.v1", JSON.stringify({ ch: paths })],
+    [
+      "harbor.manga.downloads.meta.v1",
+      JSON.stringify({ ch: { mangaId: "m", at: 0, pageFingerprints: fingerprints } }),
+    ],
+  ]);
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const nav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) },
+  });
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { onLine: false } });
+  const fetched = [];
+  let refreshed = false;
+  const revised = urls.slice();
+  revised[2] = "https://fixture.invalid/revised/3.png";
+  try {
+    const m = load("src/lib/manga-downloads.ts", {
+      react: {},
+      "@/lib/manga/api": {
+        chapterPages: async (_id, refresh) => {
+          refreshed = refresh;
+          return revised;
+        },
+      },
+      "@/lib/manga/sources/suwayomi/auth-registry": {},
+      "./manga/plugins/adapter": { pageHeadersFor: () => ({}) },
+      "./manga/download-integrity": d,
+      "@tauri-apps/api/core": { convertFileSrc: (f) => "asset:" + f },
+      "@tauri-apps/api/path": {
+        join: async (...p) => p.join("/"),
+        appDataDir: async () => "/fixture",
+      },
+      "@tauri-apps/plugin-fs": {
+        mkdir: async () => {},
+        readFile: async (f) => disk.get(f) ?? null,
+        writeFile: async (f, b) => disk.set(f, b),
+      },
+      "@tauri-apps/plugin-http": {
+        fetch: async (url) => {
+          fetched.push(url);
+          return { ok: true, arrayBuffer: async () => bytes.buffer };
+        },
+      },
+    });
+    assert.equal(await m.downloadedPages("ch"), null);
+    assert.equal(await m.downloadChapter("m", "ch"), true);
+    assert.equal(refreshed, true);
+    assert.deepEqual(fetched, [revised[1], revised[2]]);
+    assert.equal(m.mangaDownloadStatus("ch").status, "done");
+    assert.deepEqual(
+      await m.downloadedPages("ch"),
+      paths.map((f) => "asset:" + f),
+    );
+    assert.equal(
+      JSON.parse(values.get("harbor.manga.downloads.meta.v1")).ch.pageFingerprints[2].source,
+      await d.pageSourceKey(revised[2]),
+    );
+  } finally {
+    if (prior) Object.defineProperty(globalThis, "localStorage", prior);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+    if (nav) Object.defineProperty(globalThis, "navigator", nav);
+    else Reflect.deleteProperty(globalThis, "navigator");
+  }
+});

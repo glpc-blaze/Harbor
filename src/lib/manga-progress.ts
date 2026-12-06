@@ -15,6 +15,8 @@ export type MangaProgressEntry = {
   page: number;
   totalPages: number;
   scroll?: number;
+  /** Source-page fraction at the viewport center, independent of zoom or viewport. */
+  fraction?: number;
   updatedAt: number;
   completed?: boolean;
   upNext?: boolean;
@@ -22,11 +24,10 @@ export type MangaProgressEntry = {
 
 const PREFIX = "harbor.mangaread.v1.";
 const keyFor = (pid: string) => PREFIX + pid;
-const MAX = 24;
+export const CONTINUE_READING_LIMIT = 24;
 
 const READ_PREFIX = "harbor.mangaread.chapters.v1.";
 const readKeyFor = (pid: string) => READ_PREFIX + pid;
-const READ_MAX_PER_MANGA = 500;
 
 const listeners = new Set<() => void>();
 
@@ -55,7 +56,7 @@ export function listMangaProgress(pid: string): MangaProgressEntry[] {
 
 function write(pid: string, list: MangaProgressEntry[]): void {
   try {
-    persistCritical(keyFor(pid), JSON.stringify(list.slice(0, MAX)));
+    persistCritical(keyFor(pid), JSON.stringify(list));
   } catch {
     return;
   }
@@ -75,7 +76,7 @@ export function recordMangaProgress(pid: string, entry: MangaProgressEntry): voi
     chapterId: entry.chapterId,
     page: Math.max(0, entry.page - 1),
     totalPages: entry.totalPages,
-    completed: entry.completed,
+    completed: entry.completed === true,
   });
 }
 
@@ -125,7 +126,7 @@ export function recordMangaChapterRead(
     }
     const prev = Array.isArray(rec[mangaId]) ? rec[mangaId] : [];
     if (prev.includes(chapterId)) return;
-    rec[mangaId] = [chapterId, ...prev].slice(0, READ_MAX_PER_MANGA);
+    rec[mangaId] = [chapterId, ...prev];
     persistCritical(readKeyFor(pid), JSON.stringify(rec));
   } catch {
     return;
@@ -185,10 +186,7 @@ function normTitle(t: string): string {
 
 export function useMangaProgressEntry(id?: string, title?: string): MangaProgressEntry | undefined {
   const items = useMangaProgressList();
-  if (id) {
-    const byId = items.find((e) => e.id === id);
-    if (byId) return byId;
-  }
+  if (id) return items.find((e) => e.id === id);
   if (title) {
     const key = normTitle(title);
     if (key) return items.find((e) => normTitle(e.title) === key);
@@ -199,20 +197,13 @@ export function useMangaProgressEntry(id?: string, title?: string): MangaProgres
 export function resumePageForChapter(
   pid: string,
   mangaId: string,
-  mangaTitle: string,
+  _mangaTitle: string,
   chapterId: string,
-  chapterNumber: string | null,
+  _chapterNumber: string | null,
 ): number | undefined {
   const items = listMangaProgress(pid);
-  const key = normTitle(mangaTitle);
-  const entry =
-    items.find((e) => e.id === mangaId) ??
-    (key ? items.find((e) => normTitle(e.title) === key) : undefined);
+  const entry = items.find((e) => e.id === mangaId);
   if (!entry) return undefined;
-  const sameChapter =
-    entry.chapterId === chapterId ||
-    (entry.chapterNumber != null && chapterNumber != null && entry.chapterNumber === chapterNumber);
-  if (!sameChapter) return undefined;
-  const page = Math.max(0, (entry.page ?? 1) - 1);
-  return page > 0 ? page : undefined;
+  if (entry.chapterId !== chapterId) return undefined;
+  return Math.max(0, (entry.page ?? 1) - 1);
 }

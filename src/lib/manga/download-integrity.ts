@@ -29,6 +29,15 @@ export async function validateRaster(bytes: Uint8Array): Promise<string | null> 
   return ext;
 }
 
+export async function pageDigest(bytes: Uint8Array): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function pageSourceKey(url: string): Promise<string> {
+  return pageDigest(new TextEncoder().encode(url));
+}
+
 export async function downloadIdentity(chapterId: string): Promise<string> {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(chapterId));
   return [...new Uint8Array(hash).slice(0, 12)]

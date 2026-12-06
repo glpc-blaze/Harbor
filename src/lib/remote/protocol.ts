@@ -128,6 +128,8 @@ export type RemoteMangaDisplay = {
 export type RemoteMangaState = {
   open: boolean;
   seq: number;
+  /** Host-issued generation, invalidated on every chapter/reader transition. */
+  scope?: string;
   mangaId: string;
   title: string;
   cover: string | null;
@@ -282,15 +284,15 @@ export type RemoteCommand =
       imdbId?: string | null;
       op: RemoteLibraryAction;
     }
-  | { action: "mangaTurnPage"; dir: "next" | "prev" }
+  | { action: "mangaTurnPage"; dir: "next" | "prev"; scope?: string }
   | { action: "mangaSetPage"; page: number; scroll?: number; vel?: number; scope?: string }
-  | { action: "mangaJumpChapter"; index: number }
+  | { action: "mangaJumpChapter"; index: number; scope?: string }
   | { action: "mangaZoomIn" }
   | { action: "mangaZoomOut" }
   | { action: "mangaSetZoom"; zoom: number }
-  | { action: "mangaPan"; dx: number; dy: number }
-  | { action: "mangaFlipProgress"; p: number }
-  | { action: "mangaFlipEnd"; commit: boolean; dir: "next" | "prev" }
+  | { action: "mangaPan"; dx: number; dy: number; scope?: string }
+  | { action: "mangaFlipProgress"; p: number; scope?: string }
+  | { action: "mangaFlipEnd"; commit: boolean; dir: "next" | "prev"; scope?: string }
   | { action: "mangaSetRtl"; rtl: boolean }
   | { action: "mangaSetMode"; mode: RemoteMangaState["mode"] }
   | { action: "mangaSetDisplay"; display: Partial<RemoteMangaDisplay> }
@@ -299,10 +301,10 @@ export type RemoteCommand =
   | { action: "mangaSetFit"; fit: "width" | "height" | "original" }
   | { action: "mangaSetBg"; bg: "dark" | "gray" | "light" }
   | { action: "mangaSetPagesHidden"; hidden: boolean }
-  | { action: "mangaBookmark"; page?: number }
-  | { action: "mangaJumpBookmark"; id: string }
-  | { action: "mangaBookmarkRemove"; id: string }
-  | { action: "mangaCloseReader" }
+  | { action: "mangaBookmark"; page?: number; scope?: string }
+  | { action: "mangaJumpBookmark"; id: string; scope?: string }
+  | { action: "mangaBookmarkRemove"; id: string; scope?: string }
+  | { action: "mangaCloseReader"; scope?: string }
   | { action: "musicToggle" }
   | { action: "musicNext" }
   | { action: "musicPrevious" }

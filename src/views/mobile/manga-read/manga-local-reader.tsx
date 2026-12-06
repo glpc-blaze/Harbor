@@ -90,7 +90,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   );
   const total = pages.length || (m?.pageCount ?? 0);
 
-  const scope = readingScope(m?.mangaId ?? "", chapterId);
+  const scope = m?.scope ?? readingScope(m?.mangaId ?? "", chapterId);
   const rootRef = useRef<HTMLDivElement>(null);
 
   const snapshotPage =

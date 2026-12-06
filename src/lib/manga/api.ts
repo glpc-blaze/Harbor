@@ -544,12 +544,12 @@ export async function streamChapters(
   if (all.length) settle(key, all);
 }
 
-export function chapterPages(chapterId: string) {
+export function chapterPages(chapterId: string, refresh = false) {
   const routed = routeById(chapterId);
   const run = routed
     ? () => routed.provider.pageUrls(routed.orig)
     : (p: MangaProvider) => p.pageUrls(chapterId);
-  return cached("pages", chapterId, 5 * MIN, run, { timeout: PAGES_TIMEOUT });
+  return cached("pages", chapterId, refresh ? 0 : 5 * MIN, run, { timeout: PAGES_TIMEOUT });
 }
 
 export function mangaTags() {

@@ -1,5 +1,35 @@
 export type ReadingPosition = { page: number; fraction: number };
 
+type ReaderResume = { page: number; fraction?: number; scroll?: number };
+
+/** Explicit navigation (including page zero) wins over local history and server progress.
+ * A later page number does not prove a more recent position. */
+export function resolveReaderResume(
+  total: number,
+  explicit: ReaderResume | undefined,
+  local: ReaderResume | undefined,
+  serverPage: number | undefined,
+): ReaderResume {
+  const selected = explicit ?? local ?? { page: serverPage ?? 0 };
+  const page = Number.isFinite(selected.page) ? Math.trunc(selected.page) : 0;
+  const validFraction =
+    selected.fraction !== undefined &&
+    Number.isFinite(selected.fraction) &&
+    selected.fraction >= 0 &&
+    selected.fraction <= 1;
+  return {
+    page: Math.max(0, Math.min(Math.max(0, total - 1), page)),
+    fraction: validFraction && page >= 0 && page < total ? selected.fraction : undefined,
+    scroll:
+      selected.scroll !== undefined &&
+      Number.isFinite(selected.scroll) &&
+      selected.scroll >= 0 &&
+      selected.scroll <= 1
+        ? selected.scroll
+        : undefined,
+  };
+}
+
 /** Portable reading anchor: the point at the center of the viewport, in
  * source-page coordinates, independent of display size and zoom. */
 export function readingFraction(center: number, start: number, size: number): number {

@@ -46,7 +46,7 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
       sendCommand({
         action: "mangaSetPage",
         page: clampPage(Math.round(target), total) - 1,
-        scope: JSON.stringify([manga.mangaId, manga.chapterId]),
+        scope: manga.scope ?? JSON.stringify([manga.mangaId, manga.chapterId]),
       })
     )
       onClose();

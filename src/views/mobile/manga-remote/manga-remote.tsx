@@ -219,13 +219,17 @@ export function MangaRemote({
     feedState.current = { page, frac, t: performance.now(), seq: m?.seq ?? -1 };
     sendCommand(
       scroll == null
-        ? { action: "mangaSetPage", page, scope: JSON.stringify([m.mangaId, m.chapterId]) }
+        ? {
+            action: "mangaSetPage",
+            page,
+            scope: m.scope ?? JSON.stringify([m.mangaId, m.chapterId]),
+          }
         : {
             action: "mangaSetPage",
             page,
             scroll: frac,
             vel: v,
-            scope: JSON.stringify([m.mangaId, m.chapterId]),
+            scope: m.scope ?? JSON.stringify([m.mangaId, m.chapterId]),
           },
     );
   };

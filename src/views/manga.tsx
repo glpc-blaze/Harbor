@@ -71,6 +71,7 @@ type Mode =
       index: number;
       startPage?: number;
       startScroll?: number;
+      startFraction?: number;
     };
 
 export function MangaView() {
@@ -269,6 +270,7 @@ export function MangaView() {
           index: i,
           startPage: Math.max(0, entry.page - 1),
           startScroll: entry.scroll,
+          startFraction: entry.fraction,
         });
         return;
       }
@@ -377,8 +379,23 @@ export function MangaView() {
           manga={mode.manga}
           startPage={mode.startPage}
           startScroll={mode.startScroll}
+          startFraction={mode.startFraction}
           onExit={() => setMode({ screen: "detail", mangaId: mode.mangaId })}
-          onChangeIndex={(i) => setMode({ ...mode, index: i })}
+          onChangeIndex={(i, page = 0) =>
+            setMode((current) =>
+              current.screen === "reader" &&
+              current.mangaId === mode.mangaId &&
+              current.index === mode.index
+                ? {
+                    ...current,
+                    index: i,
+                    startPage: page,
+                    startScroll: undefined,
+                    startFraction: undefined,
+                  }
+                : current,
+            )
+          }
         />
       )}
 
@@ -398,13 +415,14 @@ export function MangaView() {
             }
             onOpenManga={(id) => setMode({ screen: "detail", mangaId: id })}
             scrollRoot={detailScrollRef}
-            onRead={(chapters, index, manga) =>
+            onRead={(chapters, index, manga, startPage) =>
               setMode({
                 screen: "reader",
                 mangaId: mode.mangaId,
                 manga: manga ?? { id: mode.mangaId, title: "" },
                 chapters,
                 index,
+                startPage,
               })
             }
           />

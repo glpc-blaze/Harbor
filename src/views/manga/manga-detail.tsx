@@ -205,6 +205,7 @@ export function MangaDetail({
     chapters: MangaChapter[],
     index: number,
     manga?: { id: string; title: string; cover?: string },
+    startPage?: number,
   ) => void;
   onResume?: (entry: MangaProgressEntry) => void;
   onBack: () => void;
@@ -595,7 +596,7 @@ export function MangaDetail({
                   <button
                     type="button"
                     disabled={!canRead}
-                    onClick={() => canRead && onRead(langFiltered, 0, mangaMeta)}
+                    onClick={() => canRead && onRead(langFiltered, 0, mangaMeta, 0)}
                     className="inline-flex h-12 items-center rounded-full bg-white/[0.06] px-6 text-[15px] font-semibold text-ink ring-1 ring-inset ring-edge-soft transition-colors duration-150 hover:bg-white/[0.10] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
                   >
                     {t("Start from beginning")}

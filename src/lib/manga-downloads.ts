@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { chapterPages } from "@/lib/manga/api";
 import { isSuwayomiServerUrl } from "@/lib/manga/sources/suwayomi/auth-registry";
 import { pageHeadersFor } from "./manga/plugins/adapter";
-import { downloadIdentity, retryPage, validateRaster } from "./manga/download-integrity";
+import {
+  downloadIdentity,
+  retryPage,
+  validateRaster,
+  pageDigest,
+  pageSourceKey,
+} from "./manga/download-integrity";
 
 export type MangaDownloadStatus = "idle" | "downloading" | "paused" | "done" | "error";
 
@@ -34,7 +40,10 @@ export type MangaDownloadInfo = {
   chapter?: string | null;
 };
 
+type PageFingerprint = { source: string; digest: string };
+
 type MangaDownloadMetaRec = {
+  pageFingerprints?: (PageFingerprint | null)[];
   mangaId: string;
   title?: string;
   cover?: string;
@@ -612,22 +621,37 @@ export async function downloadedPages(chapterId: string): Promise<string[] | nul
   const files = readManifest()[chapterId];
   if (!files?.length || readProg()[chapterId]) return null;
   const { convertFileSrc } = await import("@tauri-apps/api/core");
-  const { exists } = await import("@tauri-apps/plugin-fs");
-  const present: boolean[] = await Promise.all(
-    files.map((f) =>
-      exists(f).catch(() => {
-        return false;
-      }),
-    ),
-  );
+  const { readFile } = await import("@tauri-apps/plugin-fs");
+  const meta = readMeta()[chapterId];
+  const present: boolean[] = [];
+  // Bound memory: verify one image at a time rather than decoding an entire chapter.
+  for (let i = 0; i < files.length; i++) {
+    const bytes = await readFile(files[i]).catch(() => null);
+    const fingerprint = meta?.pageFingerprints?.[i];
+    present.push(
+      Boolean(
+        bytes &&
+        (fingerprint
+          ? (await pageDigest(bytes)) === fingerprint.digest
+          : await validateRaster(bytes)),
+      ),
+    );
+  }
   // Keep the manifest so a repair can reuse every surviving page without
   // exposing a shifted or incomplete list to the reader.
   if (!present.every(Boolean)) {
-    const meta = readMeta()[chapterId];
+    // Do not resurrect a chapter deleted or changed during validation.
+    if (
+      chapterJobs.has(chapterId) ||
+      JSON.stringify(readManifest()[chapterId]) !== JSON.stringify(files)
+    )
+      return null;
     await mutateProg((p) => {
       p[chapterId] = {
-        ...meta,
         mangaId: meta?.mangaId ?? chapterId,
+        title: meta?.title,
+        cover: meta?.cover,
+        chapter: meta?.chapter,
         total: files.length,
         done: present.filter(Boolean).length,
         at: Date.now(),
@@ -635,8 +659,17 @@ export async function downloadedPages(chapterId: string): Promise<string[] | nul
     });
     runtime.delete(chapterId);
     notify(chapterId);
+    // Keep offline failures repairable; when online, repair in the background.
+    if (meta?.mangaId && (typeof navigator === "undefined" || navigator.onLine))
+      void downloadChapter(meta.mangaId, chapterId, meta);
     return null;
   }
+  if (
+    chapterJobs.has(chapterId) ||
+    readProg()[chapterId] ||
+    JSON.stringify(readManifest()[chapterId]) !== JSON.stringify(files)
+  )
+    return null;
   return files.map((f) => convertFileSrc(f));
 }
 
@@ -700,6 +733,7 @@ async function runChapterDownload(
 ): Promise<boolean> {
   const priorFiles = readManifest()[chapterId] ?? [];
   const priorProgress = readProg()[chapterId];
+  const priorFingerprints = readMeta()[chapterId]?.pageFingerprints ?? [];
   const checkCancelled = () => {
     if (controller.signal.aborted) throw new DOMException("aborted", "AbortError");
   };
@@ -726,7 +760,7 @@ async function runChapterDownload(
       ...groupInfo,
     });
     await waitForResume(chapterId, batchControl);
-    const urls = await chapterPages(chapterId);
+    const urls = await chapterPages(chapterId, Boolean(priorFiles.length));
     checkCancelled();
     if (!urls.length || urls.some((url) => !/^https?:\/\//i.test(url))) {
       setRec({ status: "error", ...groupInfo });
@@ -748,11 +782,7 @@ async function runChapterDownload(
         ([id, files]) =>
           id !== chapterId && Array.isArray(files) && files.some((f) => parent(f) === priorDir),
       );
-    const canReuse =
-      !!priorDir &&
-      !shared &&
-      priorFiles.every((f) => parent(f) === priorDir) &&
-      (!priorProgress || priorProgress.total === urls.length);
+    const canReuse = !!priorDir && !shared && priorFiles.every((f) => parent(f) === priorDir);
     const dir = canReuse
       ? priorDir!
       : await join(
@@ -802,6 +832,7 @@ async function runChapterDownload(
         cover: info?.cover,
         chapter: info?.chapter ?? null,
         at: Date.now(),
+        pageFingerprints: canReuse ? priorFingerprints : [],
       };
     });
 
@@ -811,6 +842,9 @@ async function runChapterDownload(
       checkCancelled();
       const stem = String(i + 1).padStart(4, "0");
       const previous = canReuse ? priorFiles[i] : undefined;
+      const source = await pageSourceKey(urls[i]);
+      const previousFingerprint = priorFingerprints[i];
+      let fingerprint: PageFingerprint | undefined;
       let path: string | undefined;
       if (
         previous &&
@@ -820,7 +854,15 @@ async function runChapterDownload(
           ?.startsWith(stem + ".")
       ) {
         const bytes = await readFile(previous).catch(() => null);
-        if (bytes && (await validateRaster(bytes))) path = previous;
+        // A valid image from a different source revision is not the requested page.
+        if (
+          bytes &&
+          previousFingerprint?.source === source &&
+          (await pageDigest(bytes)) === previousFingerprint.digest
+        ) {
+          path = previous;
+          fingerprint = previousFingerprint;
+        }
       }
       if (!path) {
         const result = await retryPage(
@@ -839,9 +881,17 @@ async function runChapterDownload(
             ? previous
             : await join(dir, `${stem}.${result.ext}`);
         await writeFile(path, result.bytes);
+        fingerprint = { source, digest: await pageDigest(result.bytes) };
       }
       checkCancelled();
       files.push(path);
+      await mutateMeta((m) => {
+        const rec = m[chapterId];
+        if (!rec || !fingerprint) return;
+        const fingerprints = [...(rec.pageFingerprints ?? [])];
+        fingerprints[i] = fingerprint;
+        m[chapterId] = { ...rec, pageFingerprints: fingerprints };
+      });
       // Keep untouched suffix paths so a failed repair never forgets good later pages.
       await mutateManifest((m) => {
         m[chapterId] = [...files, ...(canReuse ? priorFiles.slice(files.length) : [])];
@@ -854,6 +904,10 @@ async function runChapterDownload(
 
     await mutateManifest((m) => {
       m[chapterId] = files;
+    });
+    await mutateMeta((m) => {
+      if (m[chapterId]?.pageFingerprints)
+        m[chapterId].pageFingerprints = m[chapterId].pageFingerprints!.slice(0, files.length);
     });
     await mutateProg((p) => {
       delete p[chapterId];

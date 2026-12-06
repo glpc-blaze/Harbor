@@ -4,7 +4,7 @@ import {
   removeMangaBookmark,
   type MangaBookmark,
 } from "@/lib/manga-bookmarks";
-import { RemoteReadingDevices, readingScope } from "./manga-devices";
+import { RemoteReadingDevices, readingScope, isChapterScopedCommand } from "./manga-devices";
 import type { RemoteCommand, RemoteMangaChapter, RemoteMangaState } from "./protocol";
 
 export { subscribeMangaBookmarks } from "@/lib/manga-bookmarks";
@@ -70,6 +70,7 @@ const clampZoom = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.roun
 
 let binding: RemoteMangaBinding | null = null;
 let stateSeq = 0;
+let activeScope: string | undefined;
 const devices = new RemoteReadingDevices();
 const listeners = new Set<Listener>();
 
@@ -85,6 +86,14 @@ export function subscribeRemoteManga(cb: Listener): () => void {
 }
 
 export function registerRemoteManga(next: RemoteMangaBinding | null): void {
+  if (!next) activeScope = undefined;
+  else if (
+    !binding ||
+    next.mangaId !== binding.mangaId ||
+    next.chapterId !== binding.chapterId ||
+    next.pid !== binding.pid
+  )
+    activeScope = readingScope(next.mangaId, next.chapterId, crypto.randomUUID());
   if (
     !next ||
     next.mangaId !== binding?.mangaId ||
@@ -120,6 +129,7 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
   return {
     open: true,
     seq: stateSeq,
+    scope: activeScope,
     mangaId: b.mangaId,
     title: b.title,
     cover: b.cover,
@@ -165,13 +175,12 @@ export function resetMangaDevices() {
 export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0): Promise<void> {
   const b = binding;
   if (!b) return;
+  if (isChapterScopedCommand(command) && (!activeScope || command.scope !== activeScope)) return;
   switch (command.action) {
     case "mangaTurnPage":
       b.turnPage(command.dir);
       return;
     case "mangaSetPage":
-      if (command.scope !== undefined && command.scope !== readingScope(b.mangaId, b.chapterId))
-        return;
       if (!Number.isInteger(command.page) || command.page < 0 || command.page >= b.pageCount)
         return;
       b.setPage(command.page, command.scroll, command.vel);
@@ -245,6 +254,11 @@ export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0)
       return;
     case "mangaBookmark": {
       if (b.display?.privateReading) return;
+      if (
+        command.page !== undefined &&
+        (!Number.isInteger(command.page) || command.page < 1 || command.page > b.pageCount)
+      )
+        return;
       const base = b.bookmarkCurrent();
       addMangaBookmark(b.pid, command.page != null ? { ...base, page: command.page } : base);
       return;
