@@ -949,6 +949,7 @@ const settingsRefinements: Record<string, string> = {
   "Show {label}, or drag it onto the player": "Hiện {label}, hoặc kéo nó lên trình phát",
   "Open the layout editor over the video, without leaving playback.":
     "Mở trình chỉnh sửa bố cục ngay trên video mà không rời khỏi phát lại.",
+  Example: "Ví dụ",
 };
 
 export default settingsRefinements;

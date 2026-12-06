@@ -212,6 +212,7 @@ export function usePlayerBridge(params: {
             : null,
         separateCoverTaskbar: settings.playerSeparateCoverTaskbar,
         extraOptions: playerExtraOptions,
+        advancedOptions: settings.mpvExtraOptions,
         diskCache: mpvDiskCache(settings),
         getEmbedRect,
         external: externalMpv

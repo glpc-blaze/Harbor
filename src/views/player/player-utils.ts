@@ -78,6 +78,7 @@ export async function pickBridge(
     renderer?: "gpu-next" | "gpu";
     forceYuv420p?: boolean;
     extraOptions?: string;
+    advancedOptions?: string;
     diskCache?: MpvDiskCache | null;
     separateDisplay?: MonitorInfo | null;
     separateCoverTaskbar?: boolean;

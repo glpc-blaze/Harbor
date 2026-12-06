@@ -944,6 +944,7 @@ const settingsRefinements: Record<string, string> = {
   "Show {label}, or drag it onto the player": "{label} 표시 또는 플레이어로 끌어다 놓기",
   "Open the layout editor over the video, without leaving playback.":
     "재생을 멈추지 않고 영상 위에서 레이아웃 편집기를 엽니다.",
+  Example: "예시",
 };
 
 export default settingsRefinements;

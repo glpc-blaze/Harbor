@@ -963,6 +963,7 @@ const settingsRefinements: Record<string, string> = {
   "Show {label}, or drag it onto the player": "Pokaż {label} albo przeciągnij na odtwarzacz",
   "Open the layout editor over the video, without leaving playback.":
     "Otwiera edytor układu nad wideo, bez przerywania odtwarzania.",
+  Example: "Przykład",
 };
 
 export default settingsRefinements;
