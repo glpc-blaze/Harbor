@@ -84,6 +84,7 @@ let music: MusicPresence | null = null;
 let musicStartTs: number | undefined;
 let musicEndTs: number | undefined;
 let reading: MangaReadingState = null;
+let privateReaderActive = false;
 let browse: BrowsePresence | null = null;
 let party: PartyPresence | null = null;
 let lastEnabledSent: boolean | null = null;
@@ -328,6 +329,8 @@ function computeBase(): Base {
 }
 
 function compute(): Computed {
+  // Privacy takes precedence over every activity, including browsing fallback.
+  if (privateReaderActive) return { payload: null, key: "clear" };
   const base = computeBase();
   if (party) {
     const headcount = Math.max(1, party.size);
@@ -497,8 +500,20 @@ export function setMusicPresence(m: MusicPresence | null): void {
 }
 
 export function setReadingPresence(r: MangaReadingState): void {
-  reading = r;
+  reading = privateReaderActive ? null : r;
   schedule();
+}
+
+export function setPrivateReaderPresence(active: boolean): void {
+  if (privateReaderActive === active) return;
+  privateReaderActive = active;
+  if (active) {
+    reading = null;
+    flushNow();
+  } else {
+    // Let the reader or browsing view publish its current state before restoring RPC.
+    schedule();
+  }
 }
 
 export function setBrowsePresence(b: BrowsePresence | null): void {

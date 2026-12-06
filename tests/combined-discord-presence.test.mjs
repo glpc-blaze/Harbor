@@ -84,6 +84,8 @@ function harness() {
     advance,
     now: () => now / 1000,
     last: () => sent.filter((x) => x.cmd === "discord_set_presence").at(-1)?.args.p,
+    lastCommand: () => sent.at(-1)?.cmd,
+    sentCount: () => sent.length,
   };
 }
 
@@ -172,4 +174,38 @@ test("privacy and video / watch-party precedence remain intact", async () => {
   h.api.setPartyPresence({ id: "party", size: 2 });
   await h.advance();
   assert.match(h.last().details, /^Watch Party/);
+});
+
+test("private reader clears RPC immediately and prevents every fallback until exit", async () => {
+  const h = harness();
+  h.api.configureDiscord(h.config);
+  h.api.setBrowsePresence({ details: "Browsing manga" });
+  await h.advance();
+  assert.equal(h.last().details, "Browsing manga");
+  h.api.setReadingPresence(h.manga);
+  await h.advance();
+  assert.equal(h.last().details, "Berserk");
+  h.api.setPrivateReaderPresence(true);
+  await h.advance(0);
+  assert.equal(h.lastCommand(), "discord_clear");
+  const count = h.sentCount();
+  h.api.setReadingPresence({ ...h.manga, page: 14 });
+  h.api.setBrowsePresence({ details: "Browsing manga" });
+  h.api.setMusicPresence(h.song);
+  h.api.setPartyPresence({ id: "party", size: 2 });
+  await h.advance(10000);
+  assert.equal(h.sentCount(), count);
+  h.api.setMusicPresence(null);
+  h.api.setPartyPresence(null);
+  h.api.setPrivateReaderPresence(false);
+  await h.advance();
+  assert.equal(h.last().details, "Browsing manga");
+  h.api.setPrivateReaderPresence(true);
+  await h.advance(0);
+  assert.equal(h.lastCommand(), "discord_clear");
+  h.api.setPrivateReaderPresence(false);
+  h.api.setReadingPresence({ ...h.manga, page: 15 });
+  await h.advance();
+  assert.equal(h.last().details, "Berserk");
+  assert.match(h.last().state, /page 15\/24/);
 });

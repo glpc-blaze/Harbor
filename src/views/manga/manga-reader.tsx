@@ -25,6 +25,7 @@ import {
   resumePageForChapter,
 } from "@/lib/manga-progress";
 import { clearMangaReading } from "@/lib/manga-reading-state";
+import { setPrivateReaderPresence } from "@/lib/discord/presence";
 import {
   getPrivateReading,
   setPrivateReading,
@@ -526,6 +527,12 @@ export function MangaReader({
   );
 
   const label = chapterLabel(chapter);
+  useLayoutEffect(() => {
+    if (!privateReading) return;
+    setPrivateReaderPresence(true);
+    return () => setPrivateReaderPresence(false);
+  }, [privateReading]);
+
   useLayoutEffect(() => {
     if (privateReading) {
       clearMangaReading();
