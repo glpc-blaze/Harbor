@@ -20,6 +20,16 @@ function decodeBase64(body: string): Uint8Array {
 }
 
 const cache = createChapterImageCache(async (url, headers, timeoutMs) => {
+  const parsed = new URL(url, location.href);
+  if (parsed.protocol === "blob:" || parsed.protocol === "asset:" || parsed.hostname === "asset.localhost" || parsed.origin === location.origin) {
+    const abort = new AbortController();
+    const timer = window.setTimeout(() => abort.abort(), timeoutMs);
+    try {
+      return (await readImageResponse(await fetch(url, { signal: abort.signal }))).blob;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
   const response = await invoke<NativeImage>("harbor_fetch", {
     args: {
       url,

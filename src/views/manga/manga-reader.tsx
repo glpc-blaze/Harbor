@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Bookmark, Download, EyeOff } from "lucide-react";
-import { chapterPages, type MangaChapter } from "@/lib/manga/api";
+import type { MangaChapter } from "@/lib/manga/api";
+import { loadReaderChapterUrls, preloadReaderChapter } from "./manga-reader/chapter-preload";
 import { pageHeadersFor } from "@/lib/manga/plugins/adapter";
 import { t, useT } from "@/lib/i18n";
-import { downloadedPages, downloadMangaPage } from "@/lib/manga-downloads";
+import { downloadMangaPage } from "@/lib/manga-downloads";
 import {
   listMangaProgress,
   recordMangaChapterRead,
@@ -290,8 +291,7 @@ export function MangaReader({
       settled.current = true;
       return;
     }
-    downloadedPages(chapter.id)
-      .then((local) => local ?? chapterPages(chapter.id))
+    loadReaderChapterUrls(chapter.id)
       .then((urls) => {
         if (cancelled) return;
         if (!urls.length) {
@@ -607,6 +607,25 @@ export function MangaReader({
   const rawPage = Math.min(currentPage, Math.max(0, total - 1));
   const displayPage = double ? spreadAt(spreads, rawPage)[0] : rawPage;
   const pageCacheKey = (index: number) => `${manga.id}:${chapter.id}:${index}`;
+  const upcomingChapter = nextIndex == null ? undefined : chapters[nextIndex]?.id;
+  // Start near the end of a chapter, not during startup. One background image
+  // request at a time, after a quiet interval, with foreground work prioritized.
+  const nearChapterEnd = total > 0 && displayPage >= Math.max(0, total - 5, Math.floor(total * 0.7));
+  useEffect(() => {
+    if (!nearChapterEnd || loading || failed || !upcomingChapter || pagesOverride) return;
+    let cancelled = false;
+    const valid = () => !cancelled;
+    const timer = window.setTimeout(() => {
+      void preloadReaderChapter({
+        mangaId: manga.id, chapterId: upcomingChapter,
+        upscale: settings.mangaUpscaleEnabled, quality: settings.mangaUpscaleQuality,
+        renderedWidth: (scrollRef.current?.clientWidth ?? window.innerWidth) * prefs.zoom / (double ? 2 : 1),
+        dpr: window.devicePixelRatio || 1, valid,
+      }).catch(() => {});
+    }, 2000);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [chapter.id, manga.id, upcomingChapter, nearChapterEnd, loading, failed, pagesOverride,
+    prefs.zoom, double, settings.mangaUpscaleEnabled, settings.mangaUpscaleQuality]);
 
   useEffect(() => {
     resetBestChapterHeight();
