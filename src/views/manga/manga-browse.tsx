@@ -7,11 +7,11 @@ import {
   MANGA_PAGE,
   popularManga,
   popularMangaStream,
-  searchManga,
   searchMangaStream,
   type MangaSummary,
 } from "@/lib/manga/api";
 import { useMangaFavorites } from "@/lib/manga-favorites";
+import { mangaSearchScore, rankMangaSearch } from "@/lib/manga/search-relevance";
 import { useSessionState } from "@/lib/session-state";
 import { subscribeMangaLibraryChanged } from "@/lib/manga/library-events";
 import {
@@ -92,6 +92,9 @@ export function MangaBrowse({
   const offsetRef = useRef(0);
   const seenRef = useRef(new Set<string>());
   const reqRef = useRef(0);
+  const initialPending = useRef(false);
+  const morePending = useRef(false);
+  const searchAbort = useRef<AbortController | null>(null);
   const queryRef = useRef("");
   const tagRef = useRef("");
   queryRef.current = query;
@@ -100,15 +103,17 @@ export function MangaBrowse({
   const fetchPage = useCallback((offset: number) => {
     const q = queryRef.current.trim();
     const tag = tagRef.current || undefined;
-    return q || tagRef.current ? searchManga(q, offset, tag) : popularManga(offset, tag);
+    return q || tagRef.current
+      ? searchMangaStream(q, offset, tag, () => {}, searchAbort.current?.signal)
+      : popularManga(offset, tag);
   }, []);
 
   const fetchPageStream = useCallback(
-    (offset: number, onChunk: (items: MangaSummary[]) => void) => {
+    (offset: number, onChunk: (items: MangaSummary[]) => void, signal?: AbortSignal) => {
       const q = queryRef.current.trim();
       const tag = tagRef.current || undefined;
       return q || tagRef.current
-        ? searchMangaStream(q, offset, tag, onChunk)
+        ? searchMangaStream(q, offset, tag, onChunk, signal)
         : popularMangaStream(offset, tag, onChunk);
     },
     [],
@@ -132,7 +137,7 @@ export function MangaBrowse({
   useEffect(
     () =>
       subscribeMangaLangFilter(() => {
-        if (activeMangaSource()?.kind !== "suwayomi") return;
+        if (activeMangaSource()?.kind !== "suwayomi" && activeMangaSourceId() !== "all") return;
         reload();
       }),
     [reload],
@@ -165,6 +170,12 @@ export function MangaBrowse({
 
   useEffect(() => {
     const id = ++reqRef.current;
+    searchAbort.current?.abort();
+    searchAbort.current = null;
+    initialPending.current = false;
+    morePending.current = false;
+    setLoadingMore(false);
+    setSearchGroups([]);
     if (tagId === FAVORITES) {
       setItems([]);
       offsetRef.current = 0;
@@ -253,26 +264,36 @@ export function MangaBrowse({
     setItems([]);
     offsetRef.current = 0;
     seenRef.current = new Set();
-    setHasMore(true);
+    setHasMore(false);
+    initialPending.current = true;
+    const controller = new AbortController();
+    searchAbort.current = controller;
     const timer = window.setTimeout(
       () => {
         let any = false;
-        fetchPageStream(0, (chunk) => {
-          if (id !== reqRef.current || chunk.length === 0) return;
-          any = true;
-          setStatus("ready");
-          const fresh = chunk.filter((m) => !seenRef.current.has(m.id));
-          fresh.forEach((m) => seenRef.current.add(m.id));
-          if (fresh.length) setItems((prev) => [...prev, ...fresh]);
-        })
+        fetchPageStream(
+          0,
+          (chunk) => {
+            if (id !== reqRef.current || chunk.length === 0) return;
+            any = true;
+            setStatus("ready");
+            const fresh = chunk.filter((m) => !seenRef.current.has(m.id));
+            fresh.forEach((m) => seenRef.current.add(m.id));
+            if (fresh.length) setItems((prev) => [...prev, ...fresh]);
+          },
+          controller.signal,
+        )
           .then((all) => {
             if (id !== reqRef.current) return;
+            initialPending.current = false;
             offsetRef.current = MANGA_PAGE;
             setHasMore(all.length > 0);
             setStatus("ready");
           })
           .catch(() => {
-            if (id !== reqRef.current || any) return;
+            if (id !== reqRef.current) return;
+            initialPending.current = false;
+            if (any) return;
             setItems([]);
             setHasMore(false);
             setStatus("error");
@@ -281,13 +302,21 @@ export function MangaBrowse({
       query.trim() ? 350 : 0,
     );
     return () => {
+      controller.abort();
       window.clearTimeout(timer);
       if (reqRef.current === id) reqRef.current++;
     };
   }, [query, tagId, reloadTick, fetchPageStream, allExtensionsMode, extensionsSearchMode]);
 
   useEffect(() => {
-    if (status !== "ready" || !hasMore || items.length === 0) return;
+    if (
+      queryRef.current.trim() ||
+      initialPending.current ||
+      status !== "ready" ||
+      !hasMore ||
+      items.length === 0
+    )
+      return;
     const id = reqRef.current;
     const next = offsetRef.current;
     const timer = window.setTimeout(() => {
@@ -309,10 +338,15 @@ export function MangaBrowse({
           cover: e.cover,
           sourceId: e.sourceId,
         }));
-      list = qf ? favs.filter((m) => m.title.toLowerCase().includes(qf)) : favs;
+      list = qf
+        ? rankMangaSearch(
+            favs.filter((m) => mangaSearchScore(m, qf) > 0),
+            qf,
+          )
+        : favs;
     } else if (query.trim() && activeMangaSourceId() === "all") {
       // Stream results immediately, then put each arriving provider's results
-      // in its configured slot without changing the provider's own ranking.
+      // in its configured slot; relevance only sorts inside a source.
       const sources = listMangaSources();
       const ranks = new Map(sources.map((source, index) => [source.id, index]));
       const extensionRanks = new Map(
@@ -327,17 +361,24 @@ export function MangaBrowse({
           ),
       );
       const rank = (id: string) => ranks.get(id) ?? Number.MAX_SAFE_INTEGER;
+      const relevance = new Map(items.map((m) => [m.id, mangaSearchScore(m, query)]));
       list = [...items].sort((a, b) => {
         const [aSource, aId = ""] = a.id.split("::", 2);
         const [bSource, bId = ""] = b.id.split("::", 2);
         const diff = rank(aSource) - rank(bSource);
         if (diff !== 0 || aSource !== bSource) return diff;
         const ext = extensionRanks.get(aSource);
-        return ext
-          ? (ext.get(aId.split("~", 1)[0]) ?? Number.MAX_SAFE_INTEGER) -
-              (ext.get(bId.split("~", 1)[0]) ?? Number.MAX_SAFE_INTEGER)
-          : 0;
+        if (ext) {
+          const aExt = aId.split("~", 1)[0],
+            bExt = bId.split("~", 1)[0];
+          const diff =
+            (ext.get(aExt) ?? Number.MAX_SAFE_INTEGER) - (ext.get(bExt) ?? Number.MAX_SAFE_INTEGER);
+          if (diff || aExt !== bExt) return diff || aExt.localeCompare(bExt);
+        }
+        return (relevance.get(b.id) ?? 0) - (relevance.get(a.id) ?? 0);
       });
+    } else if (query.trim()) {
+      list = rankMangaSearch(items, query);
     } else {
       const favs: MangaSummary[] = [];
       const rest: MangaSummary[] = [];
@@ -372,8 +413,16 @@ export function MangaBrowse({
   );
 
   const loadMore = useCallback(() => {
-    if (loadingMore || status !== "ready" || !hasMore) return;
+    if (
+      initialPending.current ||
+      morePending.current ||
+      loadingMore ||
+      status !== "ready" ||
+      !hasMore
+    )
+      return;
     const id = reqRef.current;
+    morePending.current = true;
     setLoadingMore(true);
     fetchPage(offsetRef.current)
       .then((list) => {
@@ -382,11 +431,13 @@ export function MangaBrowse({
         fresh.forEach((m) => seenRef.current.add(m.id));
         if (fresh.length) setItems((prev) => [...prev, ...fresh]);
         offsetRef.current += MANGA_PAGE;
+        morePending.current = false;
         setHasMore(fresh.length > 0);
         setLoadingMore(false);
       })
       .catch(() => {
         if (id !== reqRef.current) return;
+        morePending.current = false;
         setHasMore(false);
         setLoadingMore(false);
       });
@@ -398,7 +449,8 @@ export function MangaBrowse({
   // Recreate the observer only when the sentinel appears. Recreating it on every
   // loadingMore/items change makes it fire again while the sentinel is still in
   // view, which walks the whole source catalog without a scroll.
-  const showSentinel = status === "ready" && displayItems.length > 0;
+  const showSentinel =
+    !initialPending.current && hasMore && status === "ready" && displayItems.length > 0;
   useEffect(() => {
     if (!showSentinel) return;
     const el = sentinelRef.current;
@@ -518,7 +570,7 @@ export function MangaBrowse({
             <SearchGroupSection
               key={group.sourceId}
               name={group.name}
-              items={group.items}
+              items={rankMangaSearch(group.items, query)}
               onOpen={onOpen}
             />
           ))}

@@ -194,6 +194,7 @@ async function cached<T>(
 
 export function clearMangaCache(): void {
   cache.clear();
+  browseSearchTasks.clear();
   try {
     const stale: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -354,19 +355,136 @@ export function popularMangaStream(offset: number, tagId: string | undefined, on
   );
 }
 
+type BrowseSearchTask = {
+  chunks: MangaSummary[][];
+  subscribers: Set<Chunk>;
+  task: Promise<MangaSummary[]>;
+};
+const browseSearchTasks = new Map<string, BrowseSearchTask>();
+
+/** Dedicated browse path: preserve library-only provider.search for identity
+ * resolution, but search installed extensions when the user chooses All Sources. */
+async function browseAcrossSources(
+  query: string,
+  offset: number,
+  onChunk: Chunk,
+  signal?: AbortSignal,
+): Promise<MangaSummary[]> {
+  await ensureMangaSources();
+  if (signal?.aborted) return [];
+  const providers = aggregateSubProviders();
+  const key = JSON.stringify([
+    "browse-search",
+    providers.map((p) => p.id),
+    suwayomiSourcesRevision(),
+    suwayomiSourceOrderRevision(),
+    mangaLangFilterRevision(),
+    query,
+    offset,
+  ]);
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < MIN) {
+    const items = (await hit.p) as MangaSummary[];
+    if (!signal?.aborted) onChunk(items);
+    return items;
+  }
+  let job = browseSearchTasks.get(key);
+  if (!job) {
+    const created: BrowseSearchTask = {
+      chunks: [],
+      subscribers: new Set(),
+      task: Promise.resolve([]),
+    };
+    browseSearchTasks.set(key, created);
+    const cancelled = () => created.subscribers.size === 0;
+    created.task = Promise.resolve()
+      .then(async () => {
+        let successes = 0;
+        let failed = false;
+        const lists = await Promise.all(
+          providers.map(async (p) => {
+            if (cancelled()) return [];
+            const seen = new Set<string>();
+            const collected: MangaSummary[] = [];
+            let finished = false;
+            const publish = (items: MangaSummary[]) => {
+              if (finished || cancelled()) return;
+              const fresh = items
+                .map((m) => ({ ...m, id: `${p.id}::${m.id}` }))
+                .filter((m) => !seen.has(m.id) && !!seen.add(m.id));
+              if (!fresh.length) return;
+              collected.push(...fresh);
+              created.chunks.push(fresh);
+              for (const cb of created.subscribers) cb(fresh);
+            };
+            try {
+              const items = await withTimeout(
+                Promise.resolve().then(() =>
+                  p.browseSearch
+                    ? p.browseSearch(query, offset, publish, () => finished || cancelled())
+                    : p.search(query, offset),
+                ),
+                Math.max(p.browseSearch ? 120_000 : CALL_TIMEOUT, p.requestTimeoutMs ?? 0),
+              );
+              publish(items);
+              successes++;
+            } catch {
+              failed = true;
+            } finally {
+              finished = true;
+            }
+            return collected;
+          }),
+        );
+        const items = lists.flat();
+        if (!cancelled() && !successes && providers.length && !items.length)
+          throw new Error("All manga sources failed");
+        if (!cancelled() && !failed && successes === providers.length) settle(key, items);
+        return items;
+      })
+      .finally(() => {
+        if (browseSearchTasks.get(key) === created) browseSearchTasks.delete(key);
+      });
+    job = created;
+  }
+  const current = job;
+  const subscriber = (items: MangaSummary[]) => {
+    if (!signal?.aborted) onChunk(items);
+  };
+  current.subscribers.add(subscriber);
+  for (const chunk of current.chunks) subscriber(chunk);
+  const remove = () => {
+    current.subscribers.delete(subscriber);
+    if (!current.subscribers.size && browseSearchTasks.get(key) === current)
+      browseSearchTasks.delete(key);
+  };
+  signal?.addEventListener("abort", remove, { once: true });
+  try {
+    return await current.task;
+  } finally {
+    signal?.removeEventListener("abort", remove);
+    remove();
+  }
+}
+
 export function searchMangaStream(
   query: string,
   offset: number,
   tagId: string | undefined,
   onChunk: Chunk,
+  signal?: AbortSignal,
 ) {
+  if (query.trim() && !tagId && activeMangaSourceId() === "all")
+    return browseAcrossSources(query.trim(), offset, onChunk, signal);
   return streamOrCall(
     "search",
     `${mangaLibraryRevision()}|${suwayomiSourceOrderRevision()}|${query}|${offset}|${tagId ?? ""}`,
     5 * MIN,
     (p) => withProviderTag(p, tagId, (tag) => p.search(query, offset, tag)),
     {},
-    onChunk,
+    (items) => {
+      if (!signal?.aborted) onChunk(items);
+    },
   );
 }
 

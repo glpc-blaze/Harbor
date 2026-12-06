@@ -142,19 +142,38 @@ export async function sourceLatest(
   return cachedSourceBrowse(config, sourceId, "latest", page);
 }
 
-export async function sourceSearch(
+const sourceSearchCache = new Map<string, { at: number; task: Promise<SuwayomiPage> }>();
+subscribeSuwayomiSourcesChanged(() => sourceSearchCache.clear());
+
+export function sourceSearch(
   config: ServerConfig,
   sourceId: string,
   query: string,
   page: number,
 ): Promise<SuwayomiPage> {
   const client = configClient(config);
-  const res = await withTransportFallback(client, (t) =>
+  const key = JSON.stringify([
+    client.server.base,
+    client.server.authHeader ?? "",
+    sourceId,
+    query.trim(),
+    page,
+  ]);
+  const cached = sourceSearchCache.get(key);
+  if (cached && Date.now() - cached.at < 60_000) return cached.task;
+  const task = withTransportFallback(client, (t) =>
     t === "rest"
-      ? restSearch(client, sourceId, query, page)
-      : gqlBrowse(client, sourceId, "search", page, query),
-  );
-  return mapPage(config, sourceId, res);
+      ? restSearch(client, sourceId, query.trim(), page)
+      : gqlBrowse(client, sourceId, "search", page, query.trim()),
+  ).then((res) => mapPage(config, sourceId, res));
+  const entry = { at: Date.now(), task };
+  sourceSearchCache.set(key, entry);
+  void task.catch(() => {
+    if (sourceSearchCache.get(key) === entry) sourceSearchCache.delete(key);
+  });
+  while (sourceSearchCache.size > 256)
+    sourceSearchCache.delete(sourceSearchCache.keys().next().value!);
+  return task;
 }
 
 export async function listExtensions(config: ServerConfig): Promise<SuwayomiExtension[]> {

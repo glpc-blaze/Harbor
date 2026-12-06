@@ -274,6 +274,54 @@ export function makeSuwayomiProvider(
     return items.filter((item) => !seen.has(item.id) && !!seen.add(item.id));
   }
 
+  async function browseSearch(
+    query: string,
+    offset: number,
+    onChunk: (items: MangaSummary[]) => void,
+    isCancelled: () => boolean,
+  ): Promise<MangaSummary[]> {
+    if (offset > 0 || isCancelled()) return [];
+    const filter = loadMangaLangFilter(server.base);
+    const sources = (await loadSources(client, await pickTransport(client)))
+      .filter((s) => langFilterMatches(filter, s.lang))
+      .sort(
+        bySuwayomiSourceOrder(
+          loadSuwayomiSourceOrder(server.base),
+          (s) => s.id,
+          (s) => s.name,
+        ),
+      );
+    const lists: MangaSummary[][] = [];
+    let next = 0,
+      successes = 0;
+    const worker = async () => {
+      while (!isCancelled() && next < sources.length) {
+        const index = next++;
+        try {
+          const items = await browse(
+            sources[index].id,
+            "search",
+            0,
+            query,
+            makeClient(server, 0, background),
+          );
+          if (isCancelled()) return;
+          successes++;
+          lists[index] = items;
+          if (items.length) onChunk(items);
+        } catch {
+          /* one failed extension must not block the others */
+        }
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(SEARCH_ALL_CONCURRENCY, sources.length) }, worker),
+    );
+    if (!isCancelled() && sources.length && !successes)
+      throw new Error("All manga extensions failed");
+    return lists.flat();
+  }
+
   async function detail(id: string): Promise<MangaSummary | null> {
     const parsed = decodeMangaId(id);
     if (!parsed) return null;
@@ -386,6 +434,7 @@ export function makeSuwayomiProvider(
     popular,
     search,
     searchAll,
+    browseSearch,
     detail,
     chapters,
     pageUrls,
