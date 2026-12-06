@@ -141,6 +141,7 @@ export function useAutoRetry(params: {
   const debridFailoverTriedRef = useRef(false);
   const p2pCompleteReloadedRef = useRef(false);
   const p2pCompleteReloadedAtRef = useRef(0);
+  const p2pReopenedAtRef = useRef(0);
   const liveRetryCountRef = useRef(0);
   const livePlayedRef = useRef(false);
   const truncatedReloadedRef = useRef(false);
@@ -201,6 +202,7 @@ export function useAutoRetry(params: {
     debridFailoverTriedRef.current = false;
     p2pCompleteReloadedRef.current = false;
     p2pCompleteReloadedAtRef.current = 0;
+    p2pReopenedAtRef.current = 0;
     liveRetryCountRef.current = 0;
     livePlayedRef.current = false;
     truncatedReloadedRef.current = false;
@@ -428,6 +430,31 @@ export function useAutoRetry(params: {
         .catch(retry);
       return cancel;
     }
+    // The engine fails a request after 12 s without a first byte so autoplay can move on, but a
+    // torrent the viewer picked is only slow while its swarm still delivers data: keep reopening
+    // it, like a download manager would, until the data stops (genuine failure / hard ceiling).
+    // An error sooner than that after the last open is not the engine's timeout, so it falls through.
+    if (
+      isP2pEngine &&
+      !engineFailure &&
+      !instantPlay &&
+      !inRoom &&
+      Date.now() - Math.max(urlAtRef.current, p2pReopenedAtRef.current) >=
+        ENGINE_LOAD_ERROR_GRACE_MS &&
+      ((engineStatsRef.current?.downloadSpeed ?? 0) > 0 ||
+        Date.now() - dlRef.current.at < GENUINE_FAILURE_WINDOW_MS)
+    ) {
+      console.warn(
+        `[player] error "${snap.errorCode}" while the swarm is still loading — reopening`,
+      );
+      p2pReopenedAtRef.current = Date.now();
+      void recoveryBridge.load({
+        ...reloadTarget(),
+        subtitles: src.subtitles,
+        notWebReady: src.notWebReady,
+      });
+      return;
+    }
     if (!sameUrlRetriedRef.current) {
       sameUrlRetriedRef.current = true;
       const b = bridgeRef.current;
@@ -523,6 +550,8 @@ export function useAutoRetry(params: {
     bridgeRef,
     isP2pEngine,
     engineFailure,
+    instantPlay,
+    inRoom,
   ]);
 
   // Distinguishes a genuine re-truncation after reload from the same EOF re-emitted:

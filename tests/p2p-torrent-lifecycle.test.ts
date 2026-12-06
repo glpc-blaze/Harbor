@@ -210,6 +210,18 @@ test("local P2P streaming supports media-player byte ranges and completed-file r
   assert.match(autoRetry, /completed P2P file produced no video frame/);
 });
 
+test("a picked torrent keeps reopening while its swarm still delivers data", () => {
+  assert.match(streamRoute, /const FIRST_BYTE_WAIT: Duration = Duration::from_secs\(12\)/);
+  const reopen = autoRetry.indexOf("while the swarm is still loading — reopening");
+  const giveUp = autoRetry.lastIndexOf('triggerAutoRetry(`playback error "${snap.errorCode}"`)');
+  assert.ok(reopen > 0 && giveUp > reopen, "the reopen must come before the give-up path");
+  const guard = autoRetry.slice(autoRetry.lastIndexOf("if (", reopen), reopen);
+  assert.match(guard, /isP2pEngine/);
+  assert.match(guard, /!engineFailure/);
+  assert.match(guard, /!instantPlay/);
+  assert.match(guard, /Date\.now\(\) - dlRef\.current\.at < GENUINE_FAILURE_WINDOW_MS/);
+});
+
 test("unused torrent cleanup retries after the player releases its local stream", () => {
   assert.match(usage, /UNUSED_REMOVE_RETRY_MS = \[0, 750, 2_000\]/);
   assert.match(usage, /async function removeUnusedTorrentWithRetry/);
