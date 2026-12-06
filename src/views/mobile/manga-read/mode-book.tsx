@@ -114,7 +114,7 @@ export function ModeBook({
         pages={proxiedPages}
         pageOverrides={enhancedUrls}
         rtl={false}
-        instantTurns={rtl}
+        paperPhysics
         bg={READER_BG_HEX}
         resumePage={resumePage}
         soundEnabled={true}

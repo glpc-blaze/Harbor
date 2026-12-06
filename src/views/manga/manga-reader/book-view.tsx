@@ -14,6 +14,7 @@ import {
 } from "./flipbook";
 import { IMAGE_FALLBACK_HEADERS, measureAspect } from "./reader-utils";
 import { chapterImageBlob } from "./chapter-image-cache";
+import { mangaPaperOptions, paperReturnProgress } from "@/lib/manga/book-physics";
 import { createBookLiveImages } from "./book-live-images";
 
 const BASE = "/flipbook";
@@ -152,6 +153,7 @@ export function BookFlip({
   zoom = 1,
   pageHeaders,
   instantTurns = false,
+  paperPhysics = false,
   pageAspectRatio,
   pageOverrides,
   mappedLeaves = false,
@@ -170,6 +172,7 @@ export function BookFlip({
   zoom?: number;
   pageHeaders?: Record<string, Record<string, string>>;
   instantTurns?: boolean;
+  paperPhysics?: boolean;
   /** Known height / width avoids probing synthetic on-demand PDF texture URLs. */
   pageAspectRatio?: number;
   /** Remote-only, same-origin replacement images; does not rebuild the book. */
@@ -380,7 +383,8 @@ export function BookFlip({
         backgroundTransparent: true,
         assets: { flipMp3: `${BASE}/assets/mp3/turnPage.mp3` },
         mobile: { currentPage: { enabled: true } },
-        instantFlip: instantTurns,
+        instantFlip: instantTurns || (paperPhysics && prefersReducedMotion()),
+        ...(paperPhysics ? mangaPaperOptions(pages.length, !isTauri && window.matchMedia("(pointer: coarse)").matches, prefersReducedMotion()) : {}),
         autoEnableOutline: false,
         autoEnableThumbnail: false,
         lightboxCloseOnBack: false,
@@ -415,8 +419,8 @@ export function BookFlip({
         const t0 = performance.now();
         const stepBack = () => {
           if (instRef.current !== local) return;
-          const k = Math.min(1, (performance.now() - t0) / SNAP_BACK_MS);
-          const eased = 1 - Math.pow(1 - k, 3);
+          const k = Math.min(1, (performance.now() - t0) / (paperPhysics ? 280 : SNAP_BACK_MS));
+          const eased = paperPhysics ? paperReturnProgress(k) : 1 - Math.pow(1 - k, 3);
           try {
             page._setAngle?.(from + (rest - from) * eased);
           } catch {
@@ -532,7 +536,7 @@ export function BookFlip({
       }
       ref.current?.replaceChildren();
     };
-  }, [pages, rtl, bg, resumePage, instanceName, pageAspectRatio, mappedLeaves]);
+  }, [pages, rtl, bg, resumePage, instanceName, pageAspectRatio, mappedLeaves, paperPhysics, instantTurns]);
 
   return (
     <div

@@ -1272,6 +1272,7 @@ export function MangaReader({
           <div className="absolute inset-x-0 bottom-0 top-14">
             {smartBook && !bookLayoutReady ? <ReaderLoading /> : <BookComponent
               key={chapter.id}
+              paperPhysics
               groups={spreads}
               widePages={widePages}
               pages={pageUrls}
