@@ -154,6 +154,7 @@ const catalog: Record<string, string> = {
   "Show MDBList score on cards": "Tampilkan skor MDBList pada kartu",
   "Show Metacritic score on cards": "Tampilkan skor Metacritic pada kartu",
   "Show More info button": "Tampilkan tombol Info selengkapnya",
+  "Show addon names": "Tampilkan nama addon",
   "Show P2P status chip": "Tampilkan chip status P2P",
   "Show P2P status overlay": "Tampilkan overlay status P2P",
   "Show Playlists tab": "Tampilkan tab Daftar Putar",

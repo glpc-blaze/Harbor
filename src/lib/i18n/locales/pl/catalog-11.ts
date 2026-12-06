@@ -698,6 +698,7 @@ const catalog11: Record<string, string> = {
   "Show MDBList score on cards": "Pokazuj ocenę MDBList na kartach",
   "Show Metacritic score on cards": "Pokazuj ocenę Metacritic na kartach",
   "Show More info button": "Pokaż przycisk „Więcej informacji”",
+  "Show addon names": "Pokazuj nazwy dodatków",
   "Show P2P status chip": "Pokazuj znacznik stanu P2P",
   "Show P2P status overlay": "Pokaż nakładkę stanu P2P",
   "Show Playlists tab": "Pokaż kartę Playlisty",

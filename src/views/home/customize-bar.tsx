@@ -18,6 +18,7 @@ export function CustomizeBar({
   onTogglePlaySquare,
   onToggleMoreInfo,
   onToggleCwTop,
+  onToggleAddonNames,
 }: {
   editMode: boolean;
   customization: HomeRowCustomization;
@@ -29,6 +30,7 @@ export function CustomizeBar({
   onTogglePlaySquare?: () => void;
   onToggleMoreInfo?: () => void;
   onToggleCwTop?: () => void;
+  onToggleAddonNames?: () => void;
 }) {
   const t = useT();
   const [listMenuOpen, setListMenuOpen] = useState(false);
@@ -115,6 +117,13 @@ export function CustomizeBar({
                   label={t("Continue Watching at top")}
                   on={!!customization.cwTop}
                   onClick={onToggleCwTop}
+                />
+              )}
+              {onToggleAddonNames && (
+                <OptionToggle
+                  label={t("Show addon names")}
+                  on={!!customization.addonNames}
+                  onClick={onToggleAddonNames}
                 />
               )}
             </div>

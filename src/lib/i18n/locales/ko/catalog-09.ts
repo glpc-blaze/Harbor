@@ -268,6 +268,7 @@ const catalog09: Record<string, string> = {
   "Show MDBList score on cards": "카드에 MDBList 점수 표시",
   "Show Metacritic score on cards": "카드에 Metacritic 점수 표시",
   "Show More info button": "추가 정보 버튼 표시",
+  "Show addon names": "애드온 이름 표시",
   "Show P2P status chip": "P2P 상태 칩 표시",
   "Show P2P status overlay": "P2P 상태 오버레이 표시",
   "Show Playlists tab": "재생목록 탭 표시",

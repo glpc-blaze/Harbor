@@ -21,9 +21,11 @@ import {
   addListRow,
   applyHomeRowCustomization,
   effectiveOrder,
+  homeRowAddonLabel,
   moveRow,
   renameRow,
   resetHomeRows,
+  toggleAddonNames,
   toggleCwTop,
   toggleHeroSource,
   togglePlayButtonSquare,
@@ -146,7 +148,7 @@ import { buildLetterboxdHomeRows } from "@/lib/stremboxd/home-rails";
 import { useMediaFavorites, type MediaEntry } from "@/lib/media-favorites";
 import { useLocalWatchlist } from "@/lib/local-watchlist";
 import { useScrollMemory, useHomeResetTick } from "@/lib/view";
-import { CustomizableRows } from "./home/customizable-rows";
+import { CustomizableRows, RowAddonTag } from "./home/customizable-rows";
 import { CustomizeBar } from "./home/customize-bar";
 import { CWSection } from "./home/cw-section";
 import { NewEpisodesSection } from "./home/new-episodes-section";
@@ -1392,6 +1394,10 @@ export function Home({
     setTop10Metas(top10);
   }, [top10]);
   const restRows = displayed.rest;
+  const top10Source = shownRows[0]?.name ?? "";
+  const top10Title = top10Source.toLowerCase().includes("top")
+    ? t(top10Source)
+    : t("Top 10 {name}", { name: t(top10Source) });
 
   const homeRowsCustom = settings.homeRows;
   const newEpisodesHidden = homeRowsCustom.hidden.includes("new-episodes");
@@ -1574,6 +1580,10 @@ export function Home({
     () => mutateHomeRows(toggleCwTop(homeRowsCustom)),
     [homeRowsCustom, mutateHomeRows],
   );
+  const handleToggleAddonNames = useCallback(
+    () => mutateHomeRows(toggleAddonNames(homeRowsCustom)),
+    [homeRowsCustom, mutateHomeRows],
+  );
 
   const handleSaveCustomSources = useCallback(
     (newSources: SourceRow[]) => {
@@ -1745,6 +1755,7 @@ export function Home({
                   onTogglePlaySquare={handleTogglePlaySquare}
                   onToggleMoreInfo={handleToggleMoreInfo}
                   onToggleCwTop={handleToggleCwTop}
+                  onToggleAddonNames={handleToggleAddonNames}
                 />
               </div>
             </div>
@@ -1840,10 +1851,15 @@ export function Home({
                   />
                 )}
                 <Row
-                  title={
-                    (shownRows[0]?.name ?? "").toLowerCase().includes("top")
-                      ? t(shownRows[0]?.name ?? "")
-                      : t("Top 10 {name}", { name: t(shownRows[0]?.name ?? "") })
+                  title={top10Title}
+                  titleExtra={
+                    <RowAddonTag
+                      label={homeRowAddonLabel(
+                        shownRows[0] ?? {},
+                        top10Title,
+                        editMode || !!homeRowsCustom.addonNames,
+                      )}
+                    />
                   }
                   min={180}
                   shape="rank"

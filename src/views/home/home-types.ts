@@ -4,6 +4,8 @@ export type HomeRow = {
   key: string;
   type: "movie" | "series";
   name: string;
+  /** Name of the addon whose catalog this row is. Rows Harbor builds itself have none. */
+  addonName?: string;
   metas: Meta[];
   page: number;
   hasMore: boolean;

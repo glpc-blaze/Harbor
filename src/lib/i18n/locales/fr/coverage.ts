@@ -634,6 +634,7 @@ const coverage: Record<string, string> = {
     "Afficher une fiche Minecraft avec votre nom d’utilisateur",
   "Show in windowed mode": "Afficher en mode fenêtré",
   "Show More info button": "Afficher le bouton Plus d’infos",
+  "Show addon names": "Afficher les noms des extensions",
   "Show rank numbers on the cards. Drag the titles below to set the order.":
     "Afficher les numéros de classement sur les cartes. Faites glisser les titres ci-dessous pour définir l’ordre.",
   "Show subtitle sync indicator": "Afficher l’indicateur de synchronisation des sous-titres",

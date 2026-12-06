@@ -614,6 +614,7 @@ const discovery: Record<string, string> = {
     "Harbor 中的共享合集很快会显示在这里。",
   "Show 1 reply": "显示 1 条回复",
   "Show More info button": "显示“更多信息”按钮",
+  "Show addon names": "显示插件名称",
   "Show {count} replies": "显示 {count} 条回复",
   "We'll show a one-time recovery key right after you sign up. Save it: it's the only way back in if you forget your password.":
     "注册后，我们会立即显示一次恢复密钥。请妥善保存：如果忘记密码，这是重新登录的唯一方式。",

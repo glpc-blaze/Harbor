@@ -602,6 +602,7 @@ export const DEFAULT: Settings = {
     playButtonSquare: false,
     secondaryMoreInfo: false,
     cwTop: false,
+    addonNames: false,
   },
   navCustomization: { order: [], hidden: [], renamed: {} },
   animeRows: { order: [], hidden: [], renamed: {} },

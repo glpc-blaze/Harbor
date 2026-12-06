@@ -6,6 +6,7 @@ import { JSDOM } from "jsdom";
 import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import { createRoot } from "react-dom/client";
+import * as homeCustomization from "../src/lib/home-customization.ts";
 
 test("Home builds cards only for activated rows and preserves unchanged row subtrees", async () => {
   const dom = new JSDOM("<div id='app'></div>", { url: "http://localhost/" });
@@ -50,6 +51,7 @@ test("Home builds cards only for activated rows and preserves unchanged row subt
     "@/components/letterboxd/letterboxd-row-menu": {},
     "@/lib/stremboxd/provider": { useLetterboxd: () => ({}) },
     "@/lib/i18n": { useT: () => (key) => key },
+    "@/lib/home-customization": homeCustomization,
     "@/lib/view": { useViewActions: () => ({ openGrid: empty }) },
     "./row-controls": {},
     "@/lib/watched-title": { collapseWatchedKeys: (keys) => keys },
