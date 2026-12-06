@@ -1670,7 +1670,7 @@ export function MangaReader({
           </div>
         ) : paged ? (
           <div
-            className="flex min-h-full items-center justify-center px-4 py-3"
+            className={`${double && !complete && orderedSpread.length === 2 ? "grid grid-cols-2" : "flex justify-center"} min-h-full items-center px-4 py-3`}
             style={double ? { gap: `${prefs.doubleGap}px` } : undefined}
             onClick={(e) => {
               const t = e.target as HTMLElement;
@@ -1686,11 +1686,14 @@ export function MangaReader({
             {complete ? (
               <div className="flex min-h-[80vh] items-center justify-center">{completeCard}</div>
             ) : double ? (
-              orderedSpread.map((i) => (
+              orderedSpread.map((i, slot) => (
                 <PageImage
                   key={i}
                   cropBorders={prefs.cropBorders}
                   inline
+                  spreadSide={
+                    orderedSpread.length === 2 ? (slot === 0 ? "left" : "right") : undefined
+                  }
                   url={pages[i]?.url ?? ""}
                   headers={pages[i]?.headers}
                   cacheKey={pageCacheKey(i)}

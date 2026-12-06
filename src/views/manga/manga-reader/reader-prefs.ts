@@ -12,7 +12,7 @@ export const DEFAULT_PREFS: ReaderPrefs = {
   rtl: true,
   autoNextChapter: true,
   navPos: "stack-br",
-  doubleGap: 8,
+  doubleGap: 0,
   smartSpreads: true,
   singleCover: false,
   flipSound: true,
@@ -50,7 +50,11 @@ export function pageStyle(fit: ReaderFit, zoom: number): CSSProperties {
   return { width: "100%", maxWidth: `${Math.round(880 * zoom)}px` };
 }
 
-export function doublePageStyle(fit: ReaderFit, zoom: number, gap = 8): CSSProperties {
+export function doublePageStyle(
+  fit: ReaderFit,
+  zoom: number,
+  gap = DEFAULT_PREFS.doubleGap,
+): CSSProperties {
   // Each page gets its own width budget. Do not halve the single-page cap:
   // wide displays have room for two full-size pages. Reserve the reader's
   // horizontal padding, spread gap and a scrollbar allowance.

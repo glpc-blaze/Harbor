@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { doublePageStyle, pageStyle } from "../src/views/manga/manga-reader/reader-prefs.ts";
+import {
+  DEFAULT_PREFS,
+  doublePageStyle,
+  pageStyle,
+} from "../src/views/manga/manga-reader/reader-prefs.ts";
+
+test("double page defaults to a seamless spread", () => {
+  assert.equal(DEFAULT_PREFS.doubleGap, 0);
+  assert.equal(doublePageStyle("width", 1).width, "min(880px, max(1px, calc((100vw - 40px) / 2)))");
+});
 
 test("double page width fit uses the same per-page cap as a single page", () => {
   assert.equal(pageStyle("width", 1).maxWidth, "880px");

@@ -44,6 +44,7 @@ export function PageImage({
   className,
   style,
   inline,
+  spreadSide,
   fillHeight,
   deferNativeFetch = false,
   cropBorders = false,
@@ -56,6 +57,8 @@ export function PageImage({
   className?: string;
   style?: React.CSSProperties;
   inline?: boolean;
+  /** The physical side of a two-page spread, independent of reading direction. */
+  spreadSide?: "left" | "right";
   fillHeight?: boolean;
   /** Scrolling readers only recover images near the viewport. */
   deferNativeFetch?: boolean;
@@ -505,7 +508,7 @@ export function PageImage({
       ref={holderRef}
       className={
         inline
-          ? "relative my-auto flex justify-center"
+          ? `relative my-auto flex max-w-full ${spreadSide === "left" ? "justify-self-end justify-end" : spreadSide === "right" ? "justify-self-start justify-start" : "justify-center"}`
           : fillHeight
             ? "relative flex h-full items-center justify-center"
             : "relative flex w-full justify-center"
@@ -515,7 +518,10 @@ export function PageImage({
           ? undefined
           : fillHeight
             ? { minWidth: "36vw" }
-            : { minHeight: "60vh", ...(inline ? { minWidth: "28vw" } : {}) }
+            : {
+                minHeight: "60vh",
+                ...(inline ? { minWidth: spreadSide ? "min(28vw, 100%)" : "28vw" } : {}),
+              }
       }
     >
       {src && (
@@ -549,8 +555,12 @@ export function PageImage({
           width={enhancedRect?.width ?? enhanced.width}
           height={enhancedRect?.height ?? enhanced.height}
           aria-hidden
-          className={`${className ?? ""} pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`}
-          style={style}
+          className={`${className ?? ""} pointer-events-none absolute ${spreadSide ? "inset-0" : "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"}`}
+          style={
+            spreadSide
+              ? { width: "100%", height: "100%", visibility: loaded ? undefined : "hidden" }
+              : style
+          }
         />
       )}
       {status === "loading" && (
