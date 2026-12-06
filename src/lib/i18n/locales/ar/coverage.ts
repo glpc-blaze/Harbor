@@ -311,6 +311,7 @@ const coverage: Record<string, string> = {
     "ستظهر هنا قريبًا المجموعات المشتركة من كل أنحاء Harbor.",
   "Show 1 reply": "عرض رد واحد",
   "Show More info button": 'عرض زر "مزيد من المعلومات"',
+  "Show addon names": "إظهار أسماء الإضافات",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "عرض بطاقة Minecraft في ملفك الشخصي. اترك اسم المستخدم فارغًا لإخفائها.",
   "Show a Minecraft card with your username": "عرض بطاقة Minecraft باسم المستخدم الخاص بك",

@@ -340,6 +340,7 @@ export function mergeRows(
       key: a.key,
       type: a.type as "movie" | "series",
       name,
+      ...(origin?.name ? { addonName: origin.name } : null),
       metas: a.metas,
       page: 1,
       hasMore: canPage,

@@ -317,6 +317,7 @@ const coverage: Record<string, string> = {
     "Các bộ sưu tập được chia sẻ trên Harbor sẽ sớm xuất hiện tại đây.",
   "Show 1 reply": "Hiện 1 câu trả lời",
   "Show More info button": "Hiện nút Thông tin thêm",
+  "Show addon names": "Hiển thị tên tiện ích bổ sung",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "Hiện thẻ Minecraft trên hồ sơ của bạn. Để trống tên người dùng để ẩn thẻ.",
   "Show a Minecraft card with your username": "Hiện thẻ Minecraft kèm tên người dùng của bạn",

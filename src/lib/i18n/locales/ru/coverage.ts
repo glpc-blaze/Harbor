@@ -316,6 +316,7 @@ const coverage: Record<string, string> = {
     "Общие коллекции со всего Harbor скоро появятся здесь.",
   "Show 1 reply": "Показать 1 ответ",
   "Show More info button": 'Показывать кнопку "Подробнее"',
+  "Show addon names": "Показывать названия дополнений",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "Показывать карточку Minecraft в профиле. Оставьте имя пользователя пустым, чтобы скрыть её.",
   "Show a Minecraft card with your username":

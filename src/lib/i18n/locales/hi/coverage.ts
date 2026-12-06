@@ -784,6 +784,7 @@ const coverage: Record<string, string> = {
   "Show 1 reply": "1 जवाब दिखाएँ",
   "Show AniList comments": "AniList की टिप्पणियाँ दिखाएँ",
   "Show More info button": "अधिक जानकारी वाला बटन दिखाएँ",
+  "Show addon names": "ऐडऑन के नाम दिखाएँ",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "अपनी प्रोफ़ाइल पर Minecraft कार्ड दिखाएँ। इसे छिपाने के लिए यूज़रनेम खाली छोड़ें।",
   "Show a Minecraft card with your username": "अपने यूज़रनेम वाला Minecraft कार्ड दिखाएँ",

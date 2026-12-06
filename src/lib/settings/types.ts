@@ -762,6 +762,7 @@ export type Settings = {
     playButtonSquare?: boolean;
     secondaryMoreInfo?: boolean;
     cwTop?: boolean;
+    addonNames?: boolean;
   };
   navCustomization: {
     order: string[];

@@ -11,7 +11,7 @@ import { TopRankCard } from "@/components/top-rank-card";
 import { LetterboxdRowMenu } from "@/components/letterboxd/letterboxd-row-menu";
 import { useLetterboxd } from "@/lib/stremboxd/provider";
 import { useT } from "@/lib/i18n";
-import type { HomeRowCustomization } from "@/lib/home-customization";
+import { homeRowAddonLabel, type HomeRowCustomization } from "@/lib/home-customization";
 import { useViewActions } from "@/lib/view";
 import type { HomeRow } from "./home-types";
 import { RowControls } from "./row-controls";
@@ -83,7 +83,28 @@ function isUnreleased(m: { releaseDate?: string; releaseInfo?: string }): boolea
   return false;
 }
 
-function RowTitle({ row, title }: { row: HomeRow; title: string }) {
+/** The faint addon name beside a Home row's title. `spaced` is for a title with no gap of its own. */
+export function RowAddonTag({ label, spaced }: { label: string | null; spaced?: boolean }) {
+  if (!label) return null;
+  return (
+    <span
+      data-row-addon=""
+      className={`inline-block max-w-[16rem] truncate rounded-full bg-elevated px-2 py-[2px] align-middle text-[11px] font-medium tracking-normal text-ink-subtle ${spaced ? "ms-1.5" : ""}`}
+    >
+      {label}
+    </span>
+  );
+}
+
+function RowTitle({
+  row,
+  title,
+  addonLabel,
+}: {
+  row: HomeRow;
+  title: string;
+  addonLabel: string | null;
+}) {
   const t = useT();
   const { openGrid } = useViewActions();
   const lb = useLetterboxd();
@@ -115,6 +136,7 @@ function RowTitle({ row, title }: { row: HomeRow; title: string }) {
       <>
         {title}
         {badge}
+        <RowAddonTag label={addonLabel} spaced />
         {menu}
       </>
     );
@@ -125,6 +147,7 @@ function RowTitle({ row, title }: { row: HomeRow; title: string }) {
     >
       {title}
       {badge}
+      <RowAddonTag label={addonLabel} />
       <span className="inline-flex items-center gap-0.5 text-[12px] font-medium text-ink-subtle opacity-0 transition-opacity duration-200 group-hover/see:opacity-100">
         {t("See all")}
         <ChevronRight size={14} strokeWidth={2.4} className="dir-icon" />
@@ -245,6 +268,7 @@ const CustomizableRow = memo(function CustomizableRow({
     return null;
   const idx = orderKeys.indexOf(row.key);
   const title = displayRowTitle(row, row.key in customization.renamed, t);
+  const addonLabel = homeRowAddonLabel(row, title, editMode || !!customization.addonNames);
   const viewAll = row.fetcher
     ? () => openGrid({ title, fetcher: row.fetcher!, initial: row.metas, initialPage: 0 })
     : undefined;
@@ -264,7 +288,7 @@ const CustomizableRow = memo(function CustomizableRow({
     } else if (ranked) {
       rowEl = (
         <Row
-          title={<RowTitle row={row} title={title} />}
+          title={<RowTitle row={row} title={title} addonLabel={addonLabel} />}
           titleExtra={<RowTitleExtra row={row} />}
           min={180}
           shape="rank"
@@ -280,7 +304,7 @@ const CustomizableRow = memo(function CustomizableRow({
       rowEl = (
         <Row
           {...posterRow}
-          title={<RowTitle row={row} title={title} />}
+          title={<RowTitle row={row} title={title} addonLabel={addonLabel} />}
           titleExtra={<RowTitleExtra row={row} />}
           scrollKey={`home:${row.key}`}
           onEndReached={row.hasMore ? () => onLoadMore(row.key) : undefined}

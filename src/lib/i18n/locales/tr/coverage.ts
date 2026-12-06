@@ -438,6 +438,7 @@ const coverage: Record<string, string> = {
   "Short {word} {n} seconds": "{word} {n} saniye kısa",
   "Show 1 reply": "1 yanıtı göster",
   "Show More info button": "Daha fazla bilgi düğmesini göster",
+  "Show addon names": "Eklenti adlarını göster",
   "Show a Minecraft card on your profile. Leave the username blank to hide it.":
     "Profilinizde bir Minecraft kartı gösterin. Kartı gizlemek için kullanıcı adını boş bırakın.",
   "Show a Minecraft card with your username": "Kullanıcı adınızla bir Minecraft kartı gösterin",
