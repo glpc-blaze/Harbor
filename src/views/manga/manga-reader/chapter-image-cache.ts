@@ -59,6 +59,8 @@ export function chapterImageBlob(
   return cache.fetch(url, resolveReaderImageHeaders(url, suppliedHeaders), options);
 }
 
+export const chapterImageStatistics = cache.statistics;
+
 export function cachedChapterImage(
   url: string,
   suppliedHeaders?: Record<string, string>,

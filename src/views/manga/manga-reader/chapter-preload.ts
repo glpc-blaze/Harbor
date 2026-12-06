@@ -21,13 +21,29 @@ export function takePreparedReaderChapter(profile: string, manga: string, chapte
   return first && cachedChapterImage(first.url, first.headers) ? prepared : undefined;
 }
 
-export const NEXT_CHAPTER_PRELOAD_PAGES = 3;
+/** Warm compressed original bytes sequentially, always leaving slots for
+ * foreground requests. Do not start another image after the byte budget. */
+export async function warmReaderPages(pages: readonly MangaPage[], maxBytes: number, valid: () => boolean): Promise<string[]> {
+  let bytes = 0;
+  const warmed: string[] = [];
+  for (const page of pages) {
+    if (!valid() || bytes >= maxBytes) break;
+    try {
+      const blob = await chapterImageBlob(page.url, page.headers, { priority: "near", timeoutMs: 15_000 });
+      bytes += blob.size;
+      warmed.push(page.url);
+    } catch { /* a speculative failure must not interrupt the reader */ }
+  }
+  return warmed;
+}
 export async function loadReaderChapterUrls(chapterId: string): Promise<string[]> {
   return (await downloadedPages(chapterId)) ?? (await chapterPages(chapterId));
 }
 
 type PreloadOptions = {
   profileId: string;
+  pageBudget: number;
+  maxBytes: number;
   prepareSpreads: boolean;
   mangaId: string;
   chapterId: string;
@@ -39,18 +55,17 @@ type PreloadOptions = {
   valid: () => boolean;
 };
 
-/** Warm three compressed pages, sample their color and dimensions, then enhance
+/** Warm a bounded adaptive window, sample up to three pages, then enhance
  * one eligible page. Best model jobs share one serialized worker with foreground
  * requests. Downloads obey the reader's existing auto-download preference. */
 export async function preloadReaderChapter(options: PreloadOptions) {
   const { mangaId, chapterId, valid } = options;
   if (!valid()) return;
   const urls = await loadReaderChapterUrls(chapterId);
-  const first = urls.slice(0, NEXT_CHAPTER_PRELOAD_PAGES);
-  for (const url of first) {
-    if (!valid()) return;
-    await chapterImageBlob(url, pageHeadersFor(url), { priority: "near", timeoutMs: 15_000 }).catch(() => {});
-  }
+  const first = urls.slice(0, Math.min(12, Math.max(1, options.pageBudget)));
+  await warmReaderPages(first.map(url => ({ url, headers: pageHeadersFor(url) })), options.maxBytes, valid);
+  // Keep the first image hot if the later images have approached the budget.
+  if (first[0]) cachedChapterImage(first[0], pageHeadersFor(first[0]));
   if (!valid() || !first[0]) return;
   // Resolve chapter metadata and reading layout before navigation. Keep this
   // independent of inference so slow model preparation cannot block opening.
@@ -85,7 +100,7 @@ export async function preloadReaderChapter(options: PreloadOptions) {
     if (options.quality === "best") {
       color = isColorBitmap(bitmap);
       const samples: ChapterSample[] = [{ height: bitmap.height, color }];
-      for (const url of first.slice(1)) {
+      for (const url of first.slice(1, 3)) {
         if (!valid()) return;
         const blob = cachedChapterImage(url, pageHeadersFor(url));
         if (!blob) continue;

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } fr
 import { createPortal } from "react-dom";
 import { BookOpen, Bookmark, Download, EyeOff } from "lucide-react";
 import type { MangaChapter } from "@/lib/manga/api";
-import { loadReaderChapterUrls, preloadReaderChapter, takePreparedReaderChapter } from "./manga-reader/chapter-preload";
+import { loadReaderChapterUrls, preloadReaderChapter, takePreparedReaderChapter, warmReaderPages } from "./manga-reader/chapter-preload";
+import { adaptivePreloadPlan, ReadingPace } from "@/lib/manga/adaptive-preload";
+import { chapterImageStatistics } from "./manga-reader/chapter-image-cache";
 import { pageHeadersFor } from "@/lib/manga/plugins/adapter";
 import { t, useT } from "@/lib/i18n";
 import { downloadMangaPage } from "@/lib/manga-downloads";
@@ -631,23 +633,55 @@ export function MangaReader({
   // Start near the end of a chapter, not during startup. One background image
   // request at a time, after a quiet interval, with foreground work prioritized.
   const lastVisiblePage = double ? Math.max(...spreadAt(spreads, rawPage)) : book ? Math.max(rawPage, bookSpreadLast - 1) : displayPage;
-  const nearChapterEnd = total > 0 && lastVisiblePage >= Math.max(0, total - 5, Math.floor(total * 0.7));
+  const pace = useRef(new ReadingPace());
+  const [secondsPerPage, setSecondsPerPage] = useState<number | null>(null);
+  const [visibleDocument, setVisibleDocument] = useState(() => !document.hidden);
   useEffect(() => {
-    if (!nearChapterEnd || loading || failed || !upcomingChapter || pagesOverride) return;
+    const change = () => { pace.current.resetPosition(); setVisibleDocument(!document.hidden); };
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, []);
+  useLayoutEffect(() => { pace.current.resetPosition(); }, [chapterKey]);
+  useEffect(() => {
+    if (loading || failed || total === 0) return;
+    setSecondsPerPage(pace.current.sample(displayPage, performance.now(), visibleDocument));
+  }, [displayPage, chapterKey, loading, failed, total, visibleDocument]);
+  const network = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+  const plan = adaptivePreloadPlan({
+    secondsPerPage, ...chapterImageStatistics(),
+    deviceMemoryGiB: network.deviceMemory,
+    saveData: network.connection?.saveData, effectiveType: network.connection?.effectiveType,
+  });
+  const planRef = useRef(plan);
+  planRef.current = plan;
+  const nearChapterEnd = total > 0 && lastVisiblePage >= Math.max(0, total - Math.max(5, plan.leadPages), Math.floor(total * 0.45));
+  useEffect(() => {
+    if (loading || failed || !visibleDocument || !pages.length || pagesOverride) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const budget = planRef.current;
+      const next = pages.slice(lastVisiblePage + 1, lastVisiblePage + 1 + budget.pages);
+      void warmReaderPages(next, budget.maxBytes / 2, () => !cancelled);
+    }, 150);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [lastVisiblePage, pages, chapterKey, loading, failed, visibleDocument, pagesOverride]);
+  useEffect(() => {
+    if (!nearChapterEnd || loading || failed || !visibleDocument || !upcomingChapter || pagesOverride) return;
     let cancelled = false;
     const valid = () => !cancelled;
     const timer = window.setTimeout(() => {
       void preloadReaderChapter({
         profileId: pid, mangaId: manga.id, chapterId: upcomingChapter,
+        pageBudget: planRef.current.pages, maxBytes: planRef.current.maxBytes,
         prepareSpreads: (double || book) && prefs.smartSpreads,
         upscale: settings.mangaUpscaleEnabled, quality: settings.mangaUpscaleQuality,
         autoDownload: settings.mangaUpscaleAutoDownload,
         renderedWidth: (scrollRef.current?.clientWidth ?? window.innerWidth) * prefs.zoom / (double ? 2 : 1),
         dpr: window.devicePixelRatio || 1, valid,
       }).catch(() => {});
-    }, 2000);
+    }, 350);
     return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [chapter.id, manga.id, pid, upcomingChapter, nearChapterEnd, loading, failed, pagesOverride,
+  }, [chapter.id, manga.id, pid, upcomingChapter, nearChapterEnd, loading, failed, visibleDocument, pagesOverride,
     prefs.zoom, double, book, prefs.smartSpreads, settings.mangaUpscaleEnabled, settings.mangaUpscaleQuality, settings.mangaUpscaleAutoDownload]);
 
   useLayoutEffect(() => {
