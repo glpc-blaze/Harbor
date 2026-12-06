@@ -16,6 +16,7 @@ function makeHarness({ responseStatuses = [200] } = {}) {
   const calls = [];
   const bitmapCalls = [];
   const pdfCalls = [];
+  const leafCalls = [];
   let fetchIndex = 0;
   let originals = 0;
   class VendorMain {
@@ -39,6 +40,16 @@ function makeHarness({ responseStatuses = [200] } = {}) {
       return { from: "native-image", size: blob.size };
     },
     require(name) {
+      if (name === "./book-leaf-images") {
+        return {
+          bookLeafLoader: (url) => url.startsWith("http://localhost:1420/__harbor_book_leaf/")
+            ? async () => {
+                leafCalls.push(url);
+                return { from: "book-leaf", url };
+              }
+            : undefined,
+        };
+      }
       if (name === "./chapter-image-cache") {
         return {
           chapterImageBlob: async (...args) => {
@@ -83,6 +94,7 @@ function makeHarness({ responseStatuses = [200] } = {}) {
     calls,
     bitmapCalls,
     pdfCalls,
+    leafCalls,
     get originals() {
       return originals;
     },
@@ -142,4 +154,22 @@ test("PDF flipbook resolves synthetic pages on demand and caches each texture", 
   assert.equal(h.originals, 0);
   assert.equal(h.calls.length, 0);
   assert.equal(h.bitmapCalls.length, 0);
+});
+
+test("mapped book leaves resolve lazily, coalesce requests and do not alter PDF or native image routing", async () => {
+  const h = makeHarness();
+  h.guard();
+  const vendor = new h.VendorMain();
+  const url = "http://localhost:1420/__harbor_book_leaf/1/2";
+  const [a, b] = await Promise.all([
+    vendor.fetchAndCacheImage(url),
+    vendor.fetchAndCacheImage(url),
+  ]);
+  assert.equal(a.from, "book-leaf");
+  assert.equal(a, b);
+  assert.deepEqual(h.leafCalls, [url]);
+  assert.equal(h.originals, 0);
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.bitmapCalls.length, 0);
+  assert.equal(h.pdfCalls.length, 0);
 });
