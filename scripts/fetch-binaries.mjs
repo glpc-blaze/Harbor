@@ -30,19 +30,16 @@
  *   linux  aarch64: github.com/BtbN/FFmpeg-Builds latest ffmpeg-master-latest-linuxarm64-gpl.tar.xz
  *                   (was johnvansickle.com, which 415-blocks CI/automated GETs. BtbN is a
  *                    static standalone build hosted on GitHub releases, same as yt-dlp above.)
- *   macOS  (both) : evermeet.cx/ffmpeg/info/ffmpeg/release  and  .../ffprobe/release
- *                   (the old /getrelease endpoint is gone (410); the info API returns
- *                    JSON with versioned zip URLs. evermeet ships x86_64; on Apple
- *                    Silicon it runs under Rosetta.)
+ *   macOS  (both) : Homebrew's ffmpeg (native arch); macos-bundle-libmpv.py prepare relinks it for the bundle.
  *   windows x86_64: gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
  *                   (alt: github.com/BtbN/FFmpeg-Builds latest win64-gpl zip)
  *
  * Extraction tools (documented external dependency):
  *   .tar.xz -> `tar -xJf`  (linux; GNU tar + xz-utils)
- *   .zip    -> macOS: `unzip`   windows: System32 `tar.exe` (bsdtar)   (both built in)
+ *   .zip    -> windows: System32 `tar.exe` (bsdtar, built in)
  *
  * Env overrides (mirrors / air-gapped): HARBOR_YTDLP_URL, HARBOR_FFMPEG_URL,
- * HARBOR_FFPROBE_URL replace the resolved URL for the current platform. Or just
+ * HARBOR_FFPROBE_URL replace the resolved URL for the current platform (macOS uses Homebrew). Or just
  * drop the finished binary into src-tauri/binaries/<name>-<triple>[.exe] by hand.
  */
 
@@ -78,26 +75,9 @@ const mb = (p) => (statSync(p).size / 1048576).toFixed(0);
 
 const YTDLP = "https://github.com/yt-dlp/yt-dlp/releases/latest/download";
 const BTBN = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest";
-const EVERMEET_INFO = "https://evermeet.cx/ffmpeg/info";
 const GYAN = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
-
-/**
- * Resolve the actual download URL from the evermeet.cx info API.
- * The old `/getrelease/<name>/zip` endpoint is gone (410).
- * The info API (`/info/<name>/release`) returns JSON with versioned URLs.
- */
-async function resolveEvermeetUrl(name) {
-  const infoUrl = `${EVERMEET_INFO}/${name}/release`;
-  console.log(`[binaries] resolving evermeet URL via ${infoUrl}`);
-  const res = await fetch(infoUrl, { headers: { "user-agent": UA, accept: "application/json" } });
-  if (!res.ok) throw new Error(`evermeet info API failed (${res.status} ${res.statusText})`);
-  const info = await res.json();
-  const zipUrl = info?.download?.zip?.url;
-  if (!zipUrl) throw new Error(`evermeet info API returned no zip URL for ${name}`);
-  return zipUrl;
-}
 
 const SOURCES = {
   "yt-dlp": {
@@ -118,8 +98,8 @@ const SOURCES = {
       url: `${BTBN}/ffmpeg-master-latest-linuxarm64-gpl.tar.xz`,
       member: "ffmpeg",
     },
-    "x86_64-apple-darwin": { kind: "evermeet", infoName: "ffmpeg", member: "ffmpeg" },
-    "aarch64-apple-darwin": { kind: "evermeet", infoName: "ffmpeg", member: "ffmpeg" },
+    "x86_64-apple-darwin": { kind: "brew", formula: "ffmpeg" },
+    "aarch64-apple-darwin": { kind: "brew", formula: "ffmpeg" },
     "x86_64-pc-windows-msvc": { kind: "zip", url: GYAN, member: "ffmpeg.exe" },
   },
   ffprobe: {
@@ -133,8 +113,8 @@ const SOURCES = {
       url: `${BTBN}/ffmpeg-master-latest-linuxarm64-gpl.tar.xz`,
       member: "ffprobe",
     },
-    "x86_64-apple-darwin": { kind: "evermeet", infoName: "ffprobe", member: "ffprobe" },
-    "aarch64-apple-darwin": { kind: "evermeet", infoName: "ffprobe", member: "ffprobe" },
+    "x86_64-apple-darwin": { kind: "brew", formula: "ffmpeg" },
+    "aarch64-apple-darwin": { kind: "brew", formula: "ffmpeg" },
     "x86_64-pc-windows-msvc": { kind: "zip", url: GYAN, member: "ffprobe.exe" },
   },
 };
@@ -202,11 +182,9 @@ function extractMember(buf, kind, member, dest) {
     mkdirSync(outDir, { recursive: true });
     if (kind === "tar.xz") {
       execFileSync("tar", ["-xJf", archive, "-C", outDir], { stdio: "inherit" });
-    } else if (process.platform === "win32") {
+    } else {
       // Windows' own tar (bsdtar) reads zip; Expand-Archive breaks under PowerShell 7 on runners.
       execFileSync(windowsTar(), ["-xf", archive, "-C", outDir], { stdio: "inherit" });
-    } else {
-      execFileSync("unzip", ["-oq", archive, "-d", outDir], { stdio: "inherit" });
     }
     const found = findMember(outDir, member);
     if (!found) throw new Error(`could not find ${member} inside archive`);
@@ -214,6 +192,18 @@ function extractMember(buf, kind, member, dest) {
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+function copyFromBrew(formula, name, dest) {
+  let prefix;
+  try {
+    prefix = execFileSync("brew", ["--prefix", formula], { encoding: "utf8" }).trim();
+  } catch {
+    throw new Error(`Homebrew ${formula} is not available; run \`brew install ${formula}\``);
+  }
+  const binary = join(prefix, "bin", name);
+  if (!existsSync(binary)) throw new Error(`${binary} not found; run \`brew install ${formula}\``);
+  copyFileSync(binary, dest);
 }
 
 function hint(name) {
@@ -225,7 +215,7 @@ function hint(name) {
     lines.push("[binaries]      source: github.com/yt-dlp/yt-dlp/releases/latest");
   else
     lines.push(
-      "[binaries]      static builds: johnvansickle.com (linux), evermeet.cx / osxexperts.net (macOS), gyan.dev or BtbN (windows)",
+      "[binaries]      sources: BtbN (linux), Homebrew ffmpeg (macOS: brew install ffmpeg), gyan.dev or BtbN (windows)",
     );
   return lines.join("\n");
 }
@@ -246,20 +236,14 @@ for (const name of ["yt-dlp", "ffmpeg", "ffprobe"]) {
     ok = false;
     continue;
   }
-  let url = OVERRIDE[name];
-  let effectiveKind = spec.kind;
-  if (!url) {
-    if (spec.kind === "evermeet") {
-      url = await resolveEvermeetUrl(spec.infoName);
-      effectiveKind = "zip";
-    } else {
-      url = spec.url;
-    }
-  }
   try {
-    const buf = await download(url);
-    if (effectiveKind === "raw") writeFileSync(dest, buf);
-    else extractMember(buf, effectiveKind, spec.member, dest);
+    if (spec.kind === "brew") {
+      copyFromBrew(spec.formula, name, dest);
+    } else {
+      const buf = await download(OVERRIDE[name] || spec.url);
+      if (spec.kind === "raw") writeFileSync(dest, buf);
+      else extractMember(buf, spec.kind, spec.member, dest);
+    }
     if (process.platform !== "win32") chmodSync(dest, 0o755);
     console.log(`[binaries] wrote ${name}-${triple}${EXE} (${mb(dest)} MB)`);
   } catch (err) {
