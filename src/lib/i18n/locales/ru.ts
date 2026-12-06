@@ -305,6 +305,7 @@ const ru: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -496,3 +497,4 @@ const ru: Record<string, string> = {
 export default ru;
 import videoCast from "./ru/video-cast";
 import castStudio from "./ru/cast-studio";
+import externalAudio from "./ru/external-audio";

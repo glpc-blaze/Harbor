@@ -276,6 +276,7 @@ const ko: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -441,3 +442,4 @@ const ko: Record<string, string> = {
 export default ko;
 import videoCast from "./ko/video-cast";
 import castStudio from "./ko/cast-studio";
+import externalAudio from "./ko/external-audio";

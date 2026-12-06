@@ -265,6 +265,17 @@ impl MpvState {
             .map_err(|error| format!("restore vid after render retarget: {error}"))
     }
 
+    /// The live player, for work that reads the film on screen outside mpv (syncing added audio,
+    /// saving an audio track) so it never depends on a source the page names.
+    pub(crate) async fn player(&self) -> Result<Arc<Mpv>, String> {
+        self.inner
+            .lock()
+            .await
+            .as_ref()
+            .map(|session| session.mpv.clone())
+            .ok_or_else(|| "mpv not started".to_string())
+    }
+
     pub(crate) async fn active_file_path(&self) -> Result<Option<String>, String> {
         let session = self.inner.lock().await;
         let Some(session) = session.as_ref() else {
@@ -3071,7 +3082,7 @@ fn event_to_payload(event: Event) -> Option<Value> {
     }
 }
 
-fn mpv_node_to_json(node: MpvNode) -> Value {
+pub(crate) fn mpv_node_to_json(node: MpvNode) -> Value {
     match node {
         MpvNode::None => Value::Null,
         MpvNode::String(s) => Value::String(s),
@@ -3265,7 +3276,7 @@ pub async fn mpv_set_property(
     Ok(())
 }
 
-fn resync_audio_after_switch(mpv: &Mpv) {
+pub(crate) fn resync_audio_after_switch(mpv: &Mpv) {
     let Ok(pos) = mpv.get_property::<f64>("time-pos") else {
         return;
     };

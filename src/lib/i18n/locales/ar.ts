@@ -305,6 +305,7 @@ const ar: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -499,3 +500,4 @@ const ar: Record<string, string> = {
 export default ar;
 import videoCast from "./ar/video-cast";
 import castStudio from "./ar/cast-studio";
+import externalAudio from "./ar/external-audio";

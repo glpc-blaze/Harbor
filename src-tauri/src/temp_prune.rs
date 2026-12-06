@@ -120,7 +120,11 @@ fn harbor_temp_dirs() -> Vec<PathBuf> {
         if !entry.metadata().map(|m| m.is_dir()).unwrap_or(false) {
             continue;
         }
-        if is_updater_dir(&name) || is_orphan_dir(&name) || name == "harbor-trailers" {
+        if is_updater_dir(&name)
+            || is_orphan_dir(&name)
+            || name == "harbor-trailers"
+            || name == "harbor-synced-audio"
+        {
             out.push(entry.path());
         }
     }

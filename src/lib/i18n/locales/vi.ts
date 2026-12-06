@@ -297,6 +297,7 @@ const vi: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -482,3 +483,4 @@ const vi: Record<string, string> = {
 export default vi;
 import videoCast from "./vi/video-cast";
 import castStudio from "./vi/cast-studio";
+import externalAudio from "./vi/external-audio";

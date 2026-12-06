@@ -303,6 +303,7 @@ const pt: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -490,3 +491,4 @@ const pt: Record<string, string> = {
 export default pt;
 import videoCast from "./pt/video-cast";
 import castStudio from "./pt/cast-studio";
+import externalAudio from "./pt/external-audio";
