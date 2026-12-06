@@ -21,8 +21,8 @@ export function emaVel(previous: number, sample: number, alpha = 0.3): number {
   return alpha * sample + (1 - alpha) * previous;
 }
 
-export function readingDir(dx: number, _rtl: boolean): TurnDir {
-  return dx < 0 ? "next" : "prev";
+export function readingDir(dx: number, rtl: boolean): TurnDir {
+  return (rtl ? dx > 0 : dx < 0) ? "next" : "prev";
 }
 
 export function clampZoom(z: number): number {

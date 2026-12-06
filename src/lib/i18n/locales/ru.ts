@@ -1,3 +1,4 @@
+import readerTools from "./ru/reader-tools";
 import seekSteps from "./ru/seek-steps";
 import reviews from "./ru/reviews";
 import playOrders from "./ru/play-orders";
@@ -491,6 +492,7 @@ const ru: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract не удалось подтвердить изменение списка просмотра. Повторите попытку.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default ru;

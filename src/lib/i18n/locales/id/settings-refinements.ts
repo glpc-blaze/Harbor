@@ -822,6 +822,8 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Posisi pop-up kecepatan",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Tampilkan kecepatan putar saat Anda mengubahnya dengan pintasan atau menu kecepatan.",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "Muat ulang halaman remote Harbor untuk memperbarui kontrol pembaca.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Remote ini belum dipasangkan. Pindai lagi kode QR di pengaturan Harbor pada komputer Anda.",
   "Pair {name} with this Harbor?": "Pasangkan {name} dengan Harbor ini?",

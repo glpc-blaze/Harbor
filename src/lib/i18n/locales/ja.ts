@@ -1,3 +1,4 @@
+import readerTools from "./ja/reader-tools";
 import seekSteps from "./ja/seek-steps";
 import reviews from "./ja/reviews";
 import playOrders from "./ja/play-orders";
@@ -477,6 +478,7 @@ const ja: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract はウォッチリストの変更を確認できませんでした。再試行してください。",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default ja;

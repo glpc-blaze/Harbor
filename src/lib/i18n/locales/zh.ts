@@ -1,3 +1,4 @@
+import readerTools from "./zh/reader-tools";
 import seekSteps from "./zh/seek-steps";
 import reviews from "./zh/reviews";
 import playOrders from "./zh/play-orders";
@@ -425,6 +426,7 @@ const zh: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract 无法确认观看列表的更改，请重试。",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default zh;

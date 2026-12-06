@@ -376,6 +376,7 @@ function mangaApiFixture(hasSource) {
           (await run(provider)).map((row) => ({ ...row, id: "reader::" + row.id })),
       },
       "./sources/suwayomi/source-events": { suwayomiSourcesRevision: () => 0 },
+      "./sources/suwayomi/source-order": { suwayomiSourceOrderRevision: () => 0 },
       "./library-events": {},
       "./lang-filter": {},
       "./model": {},

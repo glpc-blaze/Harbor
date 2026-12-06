@@ -10,7 +10,12 @@ type Props = {
   spreadLabel?: string;
   layout: "swipe" | "strip" | "strip-h" | "tap";
   pageUrls: string[];
+  enhancedUrls?: (string | null)[];
+  cropBorders?: boolean;
   initialPage: number;
+  initialFraction?: number;
+  onNextChapter?: () => void;
+  nextChapterLabel?: string;
   rtl?: boolean;
   showPreview: boolean;
   onPageVisible: (page: number, scroll?: number, vel?: number) => void;
@@ -24,7 +29,12 @@ export function MangaPageSurface({
   spreadLabel,
   layout,
   pageUrls,
+  enhancedUrls,
+  cropBorders,
   initialPage,
+  initialFraction,
+  onNextChapter,
+  nextChapterLabel,
   rtl,
   showPreview,
   onPageVisible,
@@ -42,7 +52,14 @@ export function MangaPageSurface({
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <ModeStrip
           pages={pageUrls}
+          enhancedUrls={enhancedUrls}
+          cropBorders={cropBorders}
           initialPage={initialPage}
+          initialFraction={initialFraction}
+          followPage={initialPage}
+          followFraction={initialFraction}
+          onNextChapter={onNextChapter}
+          nextChapterLabel={nextChapterLabel}
           direction={layout === "strip-h" ? "horizontal" : "vertical"}
           rtl={rtl}
           showImages={showPreview}

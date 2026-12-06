@@ -1,3 +1,4 @@
+import readerTools from "./hi/reader-tools";
 import seekSteps from "./hi/seek-steps";
 import reviews from "./hi/reviews";
 import playOrders from "./hi/play-orders";
@@ -420,6 +421,7 @@ const hi: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract वॉचलिस्ट में बदलाव की पुष्टि नहीं कर सका। फिर कोशिश करें।",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default hi;

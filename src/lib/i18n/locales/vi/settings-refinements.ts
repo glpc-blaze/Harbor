@@ -816,6 +816,8 @@ const settingsRefinements: Record<string, string> = {
   "Speed pop-up position": "Vị trí bảng tốc độ",
   "Show the playback speed when you change it with a shortcut or the speed menu.":
     "Hiển thị tốc độ phát khi bạn thay đổi bằng phím tắt hoặc menu tốc độ.",
+  "Refresh the Harbor remote page to update the reader controls.":
+    "Tải lại trang điều khiển từ xa của Harbor để cập nhật các nút điều khiển trình đọc.",
   "This remote isn't paired. Scan the QR code in Harbor's settings on your computer again.":
     "Điều khiển này chưa được ghép nối. Hãy quét lại mã QR trong phần cài đặt Harbor trên máy tính.",
   "Pair {name} with this Harbor?": "Ghép nối {name} với Harbor này?",

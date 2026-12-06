@@ -11,6 +11,7 @@ import {
   Repeat2,
   RotateCcw,
   Send,
+  ShieldCheck,
   Sparkles,
   Star,
 } from "lucide-react";
@@ -26,6 +27,7 @@ import { requestShareToDm } from "@/lib/social/share-dm";
 import { hasAnyMangaSource } from "@/lib/manga/sources";
 import { isPortableMangaId } from "@/lib/manga/portable-title";
 import { useT } from "@/lib/i18n";
+import { setPrivateReading, usePrivateReading } from "@/lib/manga/private-reading";
 import { Poster } from "@/components/poster";
 import { mangaBackdrop } from "@/lib/manga/backdrop";
 import { collectionsForTitle } from "@/lib/manga/collections";
@@ -203,6 +205,7 @@ export function MangaDetail({
     chapters: MangaChapter[],
     index: number,
     manga?: { id: string; title: string; cover?: string },
+    startPage?: number,
   ) => void;
   onResume?: (entry: MangaProgressEntry) => void;
   onBack: () => void;
@@ -213,6 +216,7 @@ export function MangaDetail({
   downloadRequest?: number;
 }) {
   const t = useT();
+  const privateReading = usePrivateReading();
   const [detail, setDetail] = useState<MangaSummary | null>(null);
   const [chapters, setChapters] = useState<MangaChapter[]>([]);
   const [detailPending, setDetailPending] = useState(true);
@@ -352,7 +356,7 @@ export function MangaDetail({
   }, [detail?.title]);
 
   useEffect(() => {
-    if (!detail?.title) return;
+    if (privateReading || !detail?.title) return;
     return pushActivityHint({
       details: `Browsing ${detail.title}`,
       state: "Manga",
@@ -361,7 +365,7 @@ export function MangaDetail({
       largeImage: detail.cover,
       largeText: detail.title,
     });
-  }, [detail?.title, detail?.cover]);
+  }, [detail?.title, detail?.cover, privateReading]);
 
   useEffect(() => {
     if (!detail?.title) return;
@@ -592,12 +596,33 @@ export function MangaDetail({
                   <button
                     type="button"
                     disabled={!canRead}
-                    onClick={() => canRead && onRead(langFiltered, 0, mangaMeta)}
+                    onClick={() => canRead && onRead(langFiltered, 0, mangaMeta, 0)}
                     className="inline-flex h-12 items-center rounded-full bg-white/[0.06] px-6 text-[15px] font-semibold text-ink ring-1 ring-inset ring-edge-soft transition-colors duration-150 hover:bg-white/[0.10] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
                   >
                     {t("Start from beginning")}
                   </button>
                 )}
+                <button
+                  type="button"
+                  disabled={!privateReading && !canRead && !(progress && onResume)}
+                  aria-pressed={privateReading}
+                  title={t(
+                    "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+                  )}
+                  onClick={() => {
+                    if (privateReading) {
+                      setPrivateReading(false);
+                      return;
+                    }
+                    setPrivateReading(true);
+                    if (progress && onResume) handleResume(progress);
+                    else if (canRead) onRead(langFiltered, 0, mangaMeta);
+                  }}
+                  className={`inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold ring-1 ring-inset transition-colors active:scale-[0.98] disabled:opacity-50 ${privateReading ? "bg-accent/15 text-accent ring-accent/40" : "bg-white/[0.06] text-ink ring-edge-soft hover:bg-white/[0.10]"}`}
+                >
+                  <ShieldCheck size={18} />
+                  {privateReading ? t("Private reading") : t("Read privately")}
+                </button>
                 <button
                   type="button"
                   aria-pressed={isFavorite}

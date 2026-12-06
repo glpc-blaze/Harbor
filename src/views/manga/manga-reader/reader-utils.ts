@@ -20,8 +20,15 @@ export async function fetchImageObjectUrl(
 function aspectOf(src: string): Promise<number | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => resolve(img.naturalHeight / (img.naturalWidth || 1));
-    img.onerror = () => resolve(null);
+    const finish = (aspect: number | null) => {
+      window.clearTimeout(timer);
+      img.onload = null;
+      img.onerror = null;
+      resolve(aspect);
+    };
+    const timer = window.setTimeout(() => finish(null), MEASURE_TIMEOUT_MS);
+    img.onload = () => finish(img.naturalHeight / (img.naturalWidth || 1));
+    img.onerror = () => finish(null);
     img.src = src;
   });
 }
@@ -54,6 +61,21 @@ export async function measureAspect(src?: string): Promise<number> {
   } finally {
     if (objectUrl) URL.revokeObjectURL(objectUrl);
   }
+}
+
+/** Measure the layout with bounded concurrency; preloaded results can be
+ * adopted by the next chapter without probing the images a second time. */
+export async function measureSpreadAspects(urls: string[], valid = () => true): Promise<number[]> {
+  let next = 0;
+  const aspects = Array<number>(urls.length).fill(0);
+  const worker = async () => {
+    while (valid() && next < urls.length) {
+      const i = next++;
+      aspects[i] = await measureAspect(urls[i]).catch(() => 0);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(3, urls.length) }, worker));
+  return aspects;
 }
 
 export async function detectWebtoon(urls: string[]): Promise<boolean> {

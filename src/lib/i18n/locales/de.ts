@@ -1,3 +1,4 @@
+import readerTools from "./de/reader-tools";
 import seekSteps from "./de/seek-steps";
 import reviews from "./de/reviews";
 import playOrders from "./de/play-orders";
@@ -483,6 +484,7 @@ const de: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract konnte die Änderung der Merkliste nicht bestätigen. Versuche es erneut.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default de;

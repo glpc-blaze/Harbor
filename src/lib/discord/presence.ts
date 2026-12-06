@@ -80,7 +80,11 @@ let config: DiscordConfig = {
 let playback: PlaybackPresence | null = null;
 let listenInvite: string | null = null;
 let music: MusicPresence | null = null;
+// Capture the playback clock when music publishes, not when unrelated activity changes.
+let musicStartTs: number | undefined;
+let musicEndTs: number | undefined;
 let reading: MangaReadingState = null;
+let privateReaderActive = false;
 let browse: BrowsePresence | null = null;
 let party: PartyPresence | null = null;
 let lastEnabledSent: boolean | null = null;
@@ -105,6 +109,19 @@ type Base = { payload: Record<string, unknown>; key: string } | null;
 
 // Artwork is optional: the native side falls back to the Harbor Discord asset when no
 // poster is supplied, so a presence without an image still carries the logo.
+function clipPresence(value: string, limit: number): string {
+  const chars = Array.from(value);
+  return chars.length <= limit ? value : chars.slice(0, limit - 1).join("") + "\u2026";
+}
+
+function combinedDetails(manga: string, song: string): string {
+  const separator = " | ";
+  const room = 128 - separator.length;
+  const mangaRoom = Math.max(Math.floor(room / 2), room - Array.from(song).length);
+  const first = clipPresence(manga, mangaRoom);
+  return first + separator + clipPresence(song, room - Array.from(first).length);
+}
+
 function computeBase(): Base {
   if (playback && !(playback.paused && !config.showWhenPaused)) {
     if (config.hideTitle) {
@@ -138,6 +155,72 @@ function computeBase(): Base {
       key: `play:${playback.title}|${state ?? ""}|${playback.paused}|${playback.posterUrl ?? ""}|${live ? "ts" : "nots"}`,
     };
   }
+  // Keep the manga title first in Discord's collapsed Details display.
+  if (reading && music && config.showMusic && !party && !pausedMusicHidden()) {
+    const progress = `${reading.chapterLabel}, page ${reading.page}/${reading.totalPages}`;
+    if (config.hideTitle) {
+      return {
+        payload: {
+          details: "Reading | Listening",
+          state: reading.page > 0 ? `Page ${reading.page}/${reading.totalPages}` : undefined,
+          activityType: "listening",
+          paused: music.paused,
+        },
+        key: `read-music:hide:${reading.page}/${reading.totalPages}:${music.paused}`,
+      };
+    }
+    const title = stripColorTag(reading.title);
+    const poster = config.showPoster
+      ? mangaDiscordCover(reading.cover, title, reading.mangaId)
+      : undefined;
+    const artwork = config.showPoster ? music.artwork : undefined;
+    const joinUrl = config.showPartyJoin && listenInvite;
+    const buttons = joinUrl
+      ? [{ label: "Listen Along", url: joinUrl }, ...STATIC_BUTTONS]
+      : music.trackUrl
+        ? [{ label: "Listen in Harbor", url: music.trackUrl }, ...STATIC_BUTTONS]
+        : STATIC_BUTTONS;
+    const details = combinedDetails(title, music.title);
+    const state = clipPresence(
+      `${progress} | ${music.paused ? "Paused | " : ""}${music.artist}`,
+      128,
+    );
+    const live =
+      !music.paused &&
+      musicStartTs != null &&
+      musicEndTs != null &&
+      musicEndTs > Math.floor(Date.now() / 1000);
+    return {
+      payload: {
+        details,
+        state,
+        posterUrl: poster,
+        largeText: clipPresence(title, 128),
+        smallImageUrl: artwork,
+        smallText: artwork ? clipPresence(`${music.title} | ${music.artist}`, 128) : undefined,
+        smallUrl:
+          artwork && music.trackUrl && music.trackUrl.length <= 256 ? music.trackUrl : undefined,
+        startTs: live && config.showTimestamp ? musicStartTs : undefined,
+        endTs: live && config.showTimestamp ? musicEndTs : undefined,
+        activityType: "listening",
+        paused: music.paused,
+        buttons,
+      },
+      key: JSON.stringify([
+        "read-music",
+        details,
+        state,
+        poster,
+        artwork,
+        music.title,
+        music.artist,
+        music.trackUrl,
+        joinUrl,
+        music.paused,
+        live,
+      ]),
+    };
+  }
   if (music && config.showMusic && !party && !pausedMusicHidden()) {
     if (config.hideTitle) {
       return {
@@ -150,9 +233,11 @@ function computeBase(): Base {
         key: `music:hide:${music.paused}`,
       };
     }
-    const nowSec = Math.floor(Date.now() / 1000);
-    const remaining = music.durationSec - music.positionSec;
-    const live = !music.paused && music.durationSec > 0 && remaining > 0;
+    const live =
+      !music.paused &&
+      musicStartTs != null &&
+      musicEndTs != null &&
+      musicEndTs > Math.floor(Date.now() / 1000);
     // Discord renders details, state and the large-image text as three lines, so each line
     // carries one credit: the song, the artist, then the album. Repeating the album and
     // artist in two of them reads as a duplicate.
@@ -175,8 +260,8 @@ function computeBase(): Base {
         // Asset URLs have a stricter 256-character limit than activity buttons.
         largeUrl: [music.albumUrl, music.trackUrl].find((url) => url && url.length <= 256),
         smallUrl: STATIC_BUTTONS[0].url,
-        startTs: live && config.showTimestamp ? nowSec - Math.floor(music.positionSec) : undefined,
-        endTs: live && config.showTimestamp ? nowSec + Math.floor(remaining) : undefined,
+        startTs: live && config.showTimestamp ? musicStartTs : undefined,
+        endTs: live && config.showTimestamp ? musicEndTs : undefined,
         activityType: "listening",
         paused: music.paused,
         buttons,
@@ -244,6 +329,8 @@ function computeBase(): Base {
 }
 
 function compute(): Computed {
+  // Privacy takes precedence over every activity, including browsing fallback.
+  if (privateReaderActive) return { payload: null, key: "clear" };
   const base = computeBase();
   if (party) {
     const headcount = Math.max(1, party.size);
@@ -393,6 +480,15 @@ export function setMusicPresence(m: MusicPresence | null): void {
   const changedTrack =
     m != null && (music == null || music.title !== m.title || music.artist !== m.artist);
   music = m;
+  // A new track, seek, or resume supplies a fresh position. Page turns reuse
+  // these absolute timestamps, so Discord's progress never restarts on a turn.
+  if (m && !m.paused && m.durationSec > 0 && m.positionSec < m.durationSec) {
+    musicStartTs = Math.floor(Date.now() / 1000 - m.positionSec);
+    musicEndTs = musicStartTs + Math.floor(m.durationSec);
+  } else {
+    musicStartTs = undefined;
+    musicEndTs = undefined;
+  }
   // The grace period starts when the song becomes paused (or a different paused song
   // arrives); a repeated publish of the same paused state must not restart the clock.
   if (!isPaused) musicPausedAt = null;
@@ -404,8 +500,20 @@ export function setMusicPresence(m: MusicPresence | null): void {
 }
 
 export function setReadingPresence(r: MangaReadingState): void {
-  reading = r;
+  reading = privateReaderActive ? null : r;
   schedule();
+}
+
+export function setPrivateReaderPresence(active: boolean): void {
+  if (privateReaderActive === active) return;
+  privateReaderActive = active;
+  if (active) {
+    reading = null;
+    flushNow();
+  } else {
+    // Let the reader or browsing view publish its current state before restoring RPC.
+    schedule();
+  }
 }
 
 export function setBrowsePresence(b: BrowsePresence | null): void {

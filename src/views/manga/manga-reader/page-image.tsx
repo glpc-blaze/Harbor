@@ -22,7 +22,14 @@ import { MANGA_PAGE_CACHED_EVENT } from "@/lib/manga/upscale/events";
 import { fetchImageObjectUrl, IMAGE_FALLBACK_HEADERS } from "./reader-utils";
 import { cachedChapterImage } from "./chapter-image-cache";
 import { isBatcaveImageUrl } from "./image-request-headers";
-import { isColorPage, noteRenderedPageWidth, readableBlob } from "./manga-upscale";
+import { gpuJobs } from "@/lib/manga/upscale/gpu-scheduler";
+import {
+  cropPixels,
+  croppedPageBlob,
+  pageBorderCrop,
+  type PageBorderCrop,
+} from "@/lib/manga/border-crop";
+import { isColorPage, noteRenderedPageWidth, readBlob, readableBlob } from "./manga-upscale";
 
 type Status = "loading" | "loaded" | "error";
 
@@ -37,8 +44,11 @@ export function PageImage({
   className,
   style,
   inline,
+  spreadSide,
   fillHeight,
   deferNativeFetch = false,
+  cropBorders = false,
+  preserveVerticalGaps = false,
 }: {
   url: string;
   headers?: Record<string, string>;
@@ -47,9 +57,13 @@ export function PageImage({
   className?: string;
   style?: React.CSSProperties;
   inline?: boolean;
+  /** The physical side of a two-page spread, independent of reading direction. */
+  spreadSide?: "left" | "right";
   fillHeight?: boolean;
   /** Scrolling readers only recover images near the viewport. */
   deferNativeFetch?: boolean;
+  cropBorders?: boolean;
+  preserveVerticalGaps?: boolean;
 }) {
   const t = useT();
   const { settings } = useSettings();
@@ -60,6 +74,24 @@ export function PageImage({
   const [headerFailed, setHeaderFailed] = useState(false);
   const [nativeFallback, setNativeFallback] = useState(() => needsRecoveredImage(url, headers));
   const [enhanced, setEnhanced] = useState<ImageBitmap | null>(null);
+  const [cropState, setCropState] = useState<{
+    url: string;
+    bust: number;
+    preserve: boolean;
+    objectUrl: string;
+    info: PageBorderCrop;
+  } | null>(null);
+  const activeCrop =
+    cropBorders &&
+    cropState?.url === url &&
+    cropState.bust === bust &&
+    cropState.preserve === preserveVerticalGaps
+      ? cropState
+      : null;
+  const enhancedRect =
+    enhanced && activeCrop
+      ? cropPixels(enhanced.width, enhanced.height, activeCrop.info.crop)
+      : null;
   const holderRef = useRef<HTMLDivElement | null>(null);
   const [nearViewport, setNearViewport] = useState(!deferNativeFetch);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -141,9 +173,22 @@ export function PageImage({
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !enhanced) return;
-    canvas.getContext("2d")?.drawImage(enhanced, 0, 0);
-  }, [enhanced]);
+    // React may replay layout effects after the bitmap-owning effect has
+    // disposed its previous image. A closed bitmap cannot be drawn.
+    if (
+      !canvas ||
+      !enhanced ||
+      enhancedRef.current !== enhanced ||
+      !enhanced.width ||
+      !enhanced.height
+    )
+      return;
+    const ctx = canvas.getContext("2d");
+    if (enhancedRect) {
+      const r = enhancedRect;
+      ctx?.drawImage(enhanced, r.x, r.y, r.width, r.height, 0, 0, r.width, r.height);
+    } else ctx?.drawImage(enhanced, 0, 0);
+  }, [enhanced, activeCrop]);
 
   useEffect(() => {
     if (status !== "error" || autoRetried.current) return;
@@ -155,17 +200,19 @@ export function PageImage({
     return () => window.clearTimeout(id);
   }, [status]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!nativeFetch || (deferNativeFetch && !nearViewport)) return;
     let alive = true;
     let created: string | null = null;
     setStatus("loading");
-    fetchImageObjectUrl(
-      url,
-      wantHeaderFetch && headers ? headers : IMAGE_FALLBACK_HEADERS,
-      30_000,
-      { refresh: bust > 0 },
-    )
+    const requestHeaders = wantHeaderFetch && headers ? headers : IMAGE_FALLBACK_HEADERS;
+    const warmed = bust === 0 ? cachedChapterImage(url, requestHeaders) : undefined;
+    if (warmed) {
+      const obj = URL.createObjectURL(warmed);
+      setBlobUrl(obj);
+      return () => URL.revokeObjectURL(obj);
+    }
+    fetchImageObjectUrl(url, requestHeaders, 30_000, { refresh: bust > 0 })
       .then((obj) => {
         if (!alive) {
           URL.revokeObjectURL(obj);
@@ -184,6 +231,32 @@ export function PageImage({
       if (created) URL.revokeObjectURL(created);
     };
   }, [url, headers, nativeFetch, wantHeaderFetch, bust, deferNativeFetch, nearViewport]);
+
+  useEffect(() => {
+    setCropState(null);
+    if (!cropBorders || status !== "loaded") return;
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    void (async () => {
+      // The original source is retained for upscaling, downloads and context actions.
+      const blob = await readBlob(url, headersRef.current);
+      if (!blob || cancelled) return;
+      const info = await pageBorderCrop(
+        JSON.stringify([url, headersRef.current, bust]),
+        async () => blob,
+        preserveVerticalGaps,
+      );
+      if (!info || cancelled) return;
+      const cropped = await croppedPageBlob(blob, info.crop);
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(cropped);
+      setCropState({ url, bust, preserve: preserveVerticalGaps, objectUrl, info });
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [url, bust, cropBorders, preserveVerticalGaps, status]);
 
   const rawSrc = bust ? `${url}${url.includes("?") ? "&" : "?"}h=${bust}` : url;
   const src = nativeFetch ? blobUrl : rawSrc;
@@ -207,7 +280,10 @@ export function PageImage({
     const img = event.currentTarget;
     imgRef.current = img;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    noteRenderedPageWidth(img.getBoundingClientRect().width * dpr);
+    noteRenderedPageWidth(
+      (img.getBoundingClientRect().width * dpr) /
+        (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1),
+    );
     setLoadedTick((n) => n + 1);
   };
 
@@ -219,15 +295,25 @@ export function PageImage({
 
     let timer = 0;
     let near = false;
+    let disposed = false;
+    const background = () => {
+      const r = img.getBoundingClientRect();
+      return (
+        r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth
+      );
+    };
+    const valid = () => !disposed && near;
 
     const eligible = () => {
-      const rendered = img.getBoundingClientRect().width;
+      const rendered =
+        img.getBoundingClientRect().width /
+        (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1);
       const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
       // WebGPU handles a double-page spread in about a second; the CPU fallback does not.
       const maxPixels = mangaUpscaleProvider() === "webgpu" ? MAX_GPU_PAGE_PIXELS : undefined;
       const decision = shouldUpscale({
-        naturalWidth: img.naturalWidth,
-        naturalHeight: img.naturalHeight,
+        naturalWidth: activeCrop?.info.sourceWidth ?? img.naturalWidth,
+        naturalHeight: activeCrop?.info.sourceHeight ?? img.naturalHeight,
         renderedWidth: rendered,
         dpr,
         maxPixels,
@@ -250,7 +336,7 @@ export function PageImage({
       const token = ++enhanceToken.current;
       const show = async (blob: Blob, quality: "fast" | "best") => {
         const result = await createImageBitmap(blob);
-        if (token !== enhanceToken.current) {
+        if (disposed || token !== enhanceToken.current) {
           result.close();
           return;
         }
@@ -269,7 +355,7 @@ export function PageImage({
           if (wantsBest) {
             const best = await cachedBestPage(cacheId);
             if (best) {
-              noteMangaPageHeight(img.naturalHeight);
+              noteMangaPageHeight(activeCrop?.info.sourceHeight ?? img.naturalHeight);
               await show(best, "best");
               return;
             }
@@ -279,7 +365,7 @@ export function PageImage({
             if (cacheOnly) return;
             if (!eligible()) return;
 
-            const source = await readableBlob(img, url, headersRef.current);
+            const source = await readableBlob(activeCrop ? null : img, url, headersRef.current);
             if (!source || !near) return;
             if (await isColorPage(source)) {
               if (import.meta.env.DEV)
@@ -289,7 +375,7 @@ export function PageImage({
                 return;
               }
               bitmap = await createImageBitmap(source);
-              const blob = await upscaleMangaPage(cacheId, bitmap);
+              const blob = await upscaleMangaPage(cacheId, bitmap, background, valid);
               bitmap = null;
               await show(blob, "fast");
               return;
@@ -297,8 +383,11 @@ export function PageImage({
 
             // Only a B&W page can use MangaJaNai; color pages must not skew the
             // height suggestion in Settings.
-            noteMangaPageHeight(img.naturalHeight);
-            const height = chapterBestHeight(img.naturalHeight);
+            noteMangaPageHeight(activeCrop?.info.sourceHeight ?? img.naturalHeight);
+            const height = chapterBestHeight(
+              activeCrop?.info.sourceHeight ?? img.naturalHeight,
+              cacheId,
+            );
             if (!(await bestModelInstalled(height))) {
               if (settings.mangaUpscaleAutoDownload) {
                 if (import.meta.env.DEV)
@@ -306,7 +395,7 @@ export function PageImage({
                 // Keep the fast page on screen while the taller model fetches.
                 if (!fast) {
                   bitmap = await createImageBitmap(source);
-                  const blob = await upscaleMangaPage(cacheId, bitmap);
+                  const blob = await upscaleMangaPage(cacheId, bitmap, background, valid);
                   bitmap = null;
                   await show(blob, "fast");
                 }
@@ -318,7 +407,7 @@ export function PageImage({
                   return;
                 }
                 if (token !== enhanceToken.current) return;
-                const bestBlob = await upscaleBestPage(cacheId, source, height);
+                const bestBlob = await upscaleBestPage(cacheId, source, height, background, valid);
                 await show(bestBlob, "best");
                 return;
               }
@@ -330,14 +419,14 @@ export function PageImage({
                 );
               if (!fast) {
                 bitmap = await createImageBitmap(source);
-                const blob = await upscaleMangaPage(cacheId, bitmap);
+                const blob = await upscaleMangaPage(cacheId, bitmap, background, valid);
                 bitmap = null;
                 await show(blob, "fast");
               }
               return;
             }
             if (token !== enhanceToken.current) return;
-            const bestBlob = await upscaleBestPage(cacheId, source, height);
+            const bestBlob = await upscaleBestPage(cacheId, source, height, background, valid);
             await show(bestBlob, "best");
             return;
           }
@@ -350,10 +439,10 @@ export function PageImage({
           if (cacheOnly) return;
           if (!eligible()) return;
 
-          const source = await readableBlob(img, url, headersRef.current);
+          const source = await readableBlob(activeCrop ? null : img, url, headersRef.current);
           if (!source || !near) return;
           bitmap = await createImageBitmap(source);
-          const blob = await upscaleMangaPage(cacheId, bitmap);
+          const blob = await upscaleMangaPage(cacheId, bitmap, background, valid);
           bitmap = null;
           await show(blob, "fast");
         } catch (error) {
@@ -395,6 +484,9 @@ export function PageImage({
     window.addEventListener(MANGA_PAGE_CACHED_EVENT, onCached);
 
     return () => {
+      disposed = true;
+      enhanceToken.current += 1;
+      gpuJobs.wake();
       observer.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener(MANGA_PAGE_CACHED_EVENT, onCached);
@@ -406,6 +498,7 @@ export function PageImage({
     wantUpscaleBytes,
     status,
     loadedTick,
+    activeCrop,
     settings.mangaUpscaleQuality,
     settings.mangaUpscaleAutoDownload,
   ]);
@@ -415,7 +508,7 @@ export function PageImage({
       ref={holderRef}
       className={
         inline
-          ? "relative my-auto flex justify-center"
+          ? `relative my-auto flex max-w-full ${spreadSide === "left" ? "justify-self-end justify-end" : spreadSide === "right" ? "justify-self-start justify-start" : "justify-center"}`
           : fillHeight
             ? "relative flex h-full items-center justify-center"
             : "relative flex w-full justify-center"
@@ -425,14 +518,18 @@ export function PageImage({
           ? undefined
           : fillHeight
             ? { minWidth: "36vw" }
-            : { minHeight: "60vh", ...(inline ? { minWidth: "28vw" } : {}) }
+            : {
+                minHeight: "60vh",
+                ...(inline ? { minWidth: spreadSide ? "min(28vw, 100%)" : "28vw" } : {}),
+              }
       }
     >
       {src && (
         <img
           ref={imageTarget}
           key={src}
-          src={src}
+          src={activeCrop?.objectUrl ?? src}
+          data-manga-cropped={activeCrop ? "1" : undefined}
           alt=""
           loading="lazy"
           decoding="async"
@@ -440,22 +537,30 @@ export function PageImage({
           referrerPolicy="no-referrer"
           onLoad={handleLoad}
           onError={() => {
+            if (activeCrop) {
+              setCropState(null);
+              return;
+            }
             if (wantHeaderFetch) failHeaders();
             else if (isTauri && !nativeFallback) setNativeFallback(true);
             else setStatus("error");
           }}
-          className={`${className ?? ""} transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
+          className={`${className ?? ""} ${nativeFetch && bust === 0 && cachedChapterImage(url, headers) ? "" : "transition-opacity duration-500"} ${loaded ? "opacity-100" : "opacity-0"}`}
           style={style}
         />
       )}
       {enhanced && (
         <canvas
           ref={canvasRef}
-          width={enhanced.width}
-          height={enhanced.height}
+          width={enhancedRect?.width ?? enhanced.width}
+          height={enhancedRect?.height ?? enhanced.height}
           aria-hidden
-          className={`${className ?? ""} pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`}
-          style={style}
+          className={`${className ?? ""} pointer-events-none absolute ${spreadSide ? "inset-0" : "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"}`}
+          style={
+            spreadSide
+              ? { width: "100%", height: "100%", visibility: loaded ? undefined : "hidden" }
+              : style
+          }
         />
       )}
       {status === "loading" && (

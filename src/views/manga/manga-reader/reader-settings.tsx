@@ -110,8 +110,22 @@ export function ReaderSettings({
               />
             ))}
           </CardRow>
-          {prefs.mode === "double" && (
-            <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />
+          {(prefs.mode === "double" || prefs.mode === "book") && (
+            <>
+              {prefs.mode === "double" && (
+                <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />
+              )}
+              <ToggleRow
+                label={t("Intelligent double-page detection")}
+                on={prefs.smartSpreads}
+                onToggle={() => onChange({ smartSpreads: !prefs.smartSpreads })}
+              />
+              <ToggleRow
+                label={t("Show first page alone")}
+                on={prefs.singleCover}
+                onToggle={() => onChange({ singleCover: !prefs.singleCover })}
+              />
+            </>
           )}
         </div>
       )}
@@ -138,29 +152,48 @@ export function ReaderSettings({
             on={!prefs.hideChapterEndHint}
             onToggle={() => onChange({ hideChapterEndHint: !prefs.hideChapterEndHint })}
           />
+          <div className="flex flex-col gap-1 border-t border-edge-soft/60 pt-3">
+            <ToggleRow
+              label={t("Private reading")}
+              on={prefs.privateReading}
+              onToggle={() => onChange({ privateReading: !prefs.privateReading })}
+            />
+            <p className="max-w-[452px] text-[11.5px] leading-snug text-ink-subtle">
+              {t(
+                "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+              )}
+            </p>
+          </div>
         </div>
       )}
       {cat === "fit" && (
-        <CardRow>
-          <IconCard
-            icon="fit-width"
-            label={t("Fit width")}
-            selected={prefs.fit === "width"}
-            onClick={() => onChange({ fit: "width" })}
+        <div className="flex flex-col gap-4">
+          <CardRow>
+            <IconCard
+              icon="fit-width"
+              label={t("Fit width")}
+              selected={prefs.fit === "width"}
+              onClick={() => onChange({ fit: "width" })}
+            />
+            <IconCard
+              icon="fit-height"
+              label={t("Fit height")}
+              selected={prefs.fit === "height"}
+              onClick={() => onChange({ fit: "height" })}
+            />
+            <IconCard
+              glyph={<Maximize size={30} strokeWidth={1.6} />}
+              label={t("Original")}
+              selected={prefs.fit === "original"}
+              onClick={() => onChange({ fit: "original" })}
+            />
+          </CardRow>
+          <ToggleRow
+            label={t("Crop blank borders")}
+            on={prefs.cropBorders}
+            onToggle={() => onChange({ cropBorders: !prefs.cropBorders })}
           />
-          <IconCard
-            icon="fit-height"
-            label={t("Fit height")}
-            selected={prefs.fit === "height"}
-            onClick={() => onChange({ fit: "height" })}
-          />
-          <IconCard
-            glyph={<Maximize size={30} strokeWidth={1.6} />}
-            label={t("Original")}
-            selected={prefs.fit === "original"}
-            onClick={() => onChange({ fit: "original" })}
-          />
-        </CardRow>
+        </div>
       )}
       {cat === "nav" && (
         <div className="flex flex-col gap-4">

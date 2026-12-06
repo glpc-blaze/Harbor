@@ -1,10 +1,24 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Bookmark, Download, EyeOff } from "lucide-react";
-import { chapterPages, type MangaChapter } from "@/lib/manga/api";
+import type { MangaChapter } from "@/lib/manga/api";
+import {
+  loadReaderChapterUrls,
+  preloadReaderChapter,
+  takePreparedReaderChapter,
+  warmReaderPages,
+} from "./manga-reader/chapter-preload";
+import {
+  centeredScrollOffset,
+  resolveReaderResume,
+  viewportReadingPosition,
+  type ReadingPosition,
+} from "@/lib/manga/reading-position";
+import { adaptivePreloadPlan, ReadingPace } from "@/lib/manga/adaptive-preload";
+import { chapterImageStatistics } from "./manga-reader/chapter-image-cache";
 import { pageHeadersFor } from "@/lib/manga/plugins/adapter";
 import { t, useT } from "@/lib/i18n";
-import { downloadedPages, downloadMangaPage } from "@/lib/manga-downloads";
+import { downloadMangaPage } from "@/lib/manga-downloads";
 import {
   listMangaProgress,
   recordMangaChapterRead,
@@ -12,6 +26,12 @@ import {
   resumePageForChapter,
 } from "@/lib/manga-progress";
 import { clearMangaReading } from "@/lib/manga-reading-state";
+import { setPrivateReaderPresence } from "@/lib/discord/presence";
+import {
+  getPrivateReading,
+  setPrivateReading,
+  usePrivateReading,
+} from "@/lib/manga/private-reading";
 import {
   subscribeMangaMatchRequest,
   normalizeTitle as normalizeMatchTitle,
@@ -25,9 +45,19 @@ import { activeMangaSourceId, listMangaSources } from "@/lib/manga/sources";
 import { useProfiles } from "@/lib/profiles";
 import { effectiveBinding, findHotkeyMatch, formatBindingForDisplay } from "@/lib/hotkeys";
 import { useSettings } from "@/lib/settings";
-import { toggleWindowFullscreen } from "@/lib/fullscreen-state";
+import {
+  toggleWindowFullscreen,
+  enterWindowFullscreen,
+  exitWindowFullscreen,
+} from "@/lib/fullscreen-state";
 import { useWindowFullscreen } from "@/lib/use-window-fullscreen";
 import { ReaderBar } from "./manga-reader/reader-bar";
+import { AutoScrollControl } from "./manga-reader/auto-scroll-control";
+import {
+  useAutoScrollState,
+  useAutoScrollMotion,
+  useAutoPageTurn,
+} from "@/lib/manga/use-auto-scroll";
 import { ReaderFooter } from "./manga-reader/reader-footer";
 import { ReaderProgressMeter } from "./manga-reader/reader-progress-meter";
 import { ReaderPageJump } from "./manga-reader/reader-page-jump";
@@ -36,12 +66,16 @@ import { PageImage } from "./manga-reader/page-image";
 import { useMangaReaderBackground } from "./manga-reader/reader-background";
 import { readerBackgroundStyle } from "@/components/reader-background/use-reader-background";
 import { prefetchBestMangaPage, prefetchMangaPage } from "./manga-reader/manga-upscale";
+import { useRemoteMangaUpscale } from "./manga-reader/use-remote-manga-upscale";
+import { useBookUpscale } from "./manga-reader/use-book-upscale";
 import {
-  resetBestChapterHeight,
+  activateBestChapter,
   keepBestUpscalerLoaded,
   scheduleBestUpscalerUnload,
 } from "@/lib/manga/upscale/best";
+import { observeUpscalePressure, gpuJobs } from "@/lib/manga/upscale/gpu-scheduler";
 import { keepMangaUpscalerLoaded, scheduleMangaUpscalerUnload } from "@/lib/manga/upscale";
+import { SmartBookFlip } from "./manga-reader/smart-book-flip";
 import { BookFlip, type BookApi } from "./manga-reader/book-view";
 import { ReaderNav } from "./manga-reader/reader-nav";
 import { BookmarksPanel, BookmarkPagePicker } from "./manga-reader/reader-bookmarks";
@@ -49,6 +83,8 @@ import { ReaderMatchPicker } from "./manga-reader/reader-match-picker";
 import { useReaderProgress } from "./manga-reader/hooks/use-reader-progress";
 import { useReaderPaging } from "./manga-reader/hooks/use-reader-paging";
 import { detectWebtoon } from "./manga-reader/reader-utils";
+import { buildSpreads, spreadAt, visibleSpreadNumbers } from "@/lib/manga/spread-layout";
+import { useSpreadAspects } from "./manga-reader/hooks/use-spread-aspects";
 import { addMangaBookmark, type MangaBookmark } from "@/lib/manga-bookmarks";
 import { chapterSourceOf } from "./manga-reader/reader-source-menu";
 import { chapterGroupKey, resolveReaderChapters } from "@/lib/manga/chapter-identity";
@@ -77,6 +113,7 @@ export function MangaReader({
   manga,
   startPage,
   startScroll,
+  startFraction,
   pagesOverride,
   prefsKey = PREFS_KEY,
   disableMangaPersistence = false,
@@ -89,12 +126,13 @@ export function MangaReader({
   manga: { id: string; title: string; cover?: string };
   startPage?: number;
   startScroll?: number;
+  startFraction?: number;
   pagesOverride?: MangaPage[];
   prefsKey?: string;
   disableMangaPersistence?: boolean;
   onPageChange?: (page: number) => void;
   onExit: () => void;
-  onChangeIndex: (i: number) => void;
+  onChangeIndex: (i: number, startPage?: number) => void;
 }) {
   const chapter = chapters[index];
   const readerBackground = useMangaReaderBackground();
@@ -105,13 +143,28 @@ export function MangaReader({
     readerBackground.actions,
   );
   const t = useT();
-  const [pages, setPages] = useState<MangaPage[]>([]);
+  const [loadedPages, setPages] = useState<MangaPage[]>([]);
+  const [loadedChapterKey, setLoadedChapterKey] = useState<string | null>(null);
+  const [preparedAspects, setPreparedAspects] = useState<number[] | undefined>(undefined);
+  const chapterKey = `${manga.id}:${chapter.id}`;
+  // Never expose the outgoing chapter's URLs with the incoming cache identity.
+  const pages = useMemo(
+    () => (loadedChapterKey === chapterKey ? loadedPages : []),
+    [loadedChapterKey, chapterKey, loadedPages],
+  );
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [prefs, setPrefs] = useState<ReaderPrefs>(() => loadPrefs(prefsKey));
+  const privateReading = usePrivateReading(prefsKey);
+  const persistenceDisabled = disableMangaPersistence || privateReading;
+  const privateRef = useRef(privateReading);
+  privateRef.current = privateReading;
   const [currentPage, setCurrentPage] = useState(0);
+  const [readingPosition, setReadingPosition] = useState<ReadingPosition | undefined>(undefined);
   const [pagesHidden, setPagesHidden] = useState(false);
+  const autoScroll = useAutoScrollState(prefsKey + ".autoScroll");
+  const [autoScrollExpanded, setAutoScrollExpanded] = useState(false);
   const [exitLocalSeq, setExitLocalSeq] = useState(0);
   const [bookSpread, setBookSpread] = useState("");
   const [chromeOpen, setChromeOpen] = useState(true);
@@ -128,13 +181,14 @@ export function MangaReader({
   const scrollRef = useRef<HTMLDivElement>(null);
   const pageEls = useRef<Array<HTMLDivElement | null>>([]);
   const hideTimer = useRef<number | undefined>(undefined);
-  const didSeek = useRef(false);
   const settled = useRef(false);
+  const [resumeReady, setResumeReady] = useState(false);
+  const [bookStart, setBookStart] = useState(startPage ?? 0);
   const bookApi = useRef<BookApi | null>(null);
   const pendingBookPage = useRef<number | null>(null);
   const { activeId } = useProfiles();
   const pid = activeId ?? "default";
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const matchBinding = effectiveBinding("mangaMatch", settings.hotkeys);
 
   const titleKey = manga.title ? normalizeMatchTitle(manga.title) : "";
@@ -220,8 +274,26 @@ export function MangaReader({
   const paged = effMode === "paged" || double || book;
   const rtl = prefs.rtl;
   const autoNext = prefs.autoNextChapter;
-  const step = double ? 2 : 1;
-  const lastStart = double ? total - (total % 2 === 0 ? 2 : 1) : total - 1;
+  const aspects = useSpreadAspects(
+    pageUrls,
+    (double || book) && prefs.smartSpreads,
+    loadedChapterKey === chapterKey ? preparedAspects : undefined,
+  );
+  const spreads = useMemo(
+    () => buildSpreads(total, aspects, prefs.smartSpreads, prefs.singleCover),
+    [total, aspects, prefs.smartSpreads, prefs.singleCover],
+  );
+  const smartBook = book && (prefs.smartSpreads || prefs.singleCover || prefs.cropBorders);
+  const bookLayoutReady = !prefs.smartSpreads || aspects.length === total;
+  const widePages = useMemo(
+    () => (prefs.smartSpreads ? aspects.flatMap((a, i) => (a > 0 && a <= 0.95 ? [i] : [])) : []),
+    [aspects, prefs.smartSpreads],
+  );
+  const BookComponent = smartBook ? SmartBookFlip : BookFlip;
+  const lastStart = double ? (spreads.at(-1)?.[0] ?? 0) : total - 1;
+  useEffect(() => {
+    if (double && total > 0) setCurrentPage((p) => (p >= total ? p : spreadAt(spreads, p)[0]));
+  }, [double, total, spreads]);
   const complete = paged && currentPage >= total && total > 0;
   const bookSpreadLast =
     book && bookSpread
@@ -235,9 +307,17 @@ export function MangaReader({
       : 0;
   const bookAtEnd = book && total > 0 && bookSpreadLast >= total;
 
-  const patchPrefs = (patch: Partial<ReaderPrefs>) =>
+  const patchPrefs = (patch: Partial<ReaderPrefs>) => {
+    if (patch.privateReading !== undefined) setPrivateReading(patch.privateReading, prefsKey);
+    if (patch.privateReading === true) {
+      privateRef.current = true;
+      clearMangaReading();
+      setMatchQueue([]);
+      setBookmarksOpen(false);
+      setPickBookmark(false);
+    }
     setPrefs((p) => {
-      const next = { ...p, ...patch };
+      const next = { ...p, ...patch, privateReading: getPrivateReading(prefsKey) };
       try {
         localStorage.setItem(prefsKey, JSON.stringify(next));
       } catch {
@@ -245,12 +325,13 @@ export function MangaReader({
       }
       return next;
     });
+  };
 
   const zoomBy = (delta: number) =>
     setPrefs((p) => {
       const lo = effModeRef.current === "book" ? 1 : 0.5;
       const z = Math.max(lo, Math.min(3, Math.round((p.zoom + delta) * 100) / 100));
-      const next = { ...p, zoom: z };
+      const next = { ...p, zoom: z, privateReading: getPrivateReading(prefsKey) };
       try {
         localStorage.setItem(prefsKey, JSON.stringify(next));
       } catch {
@@ -259,12 +340,19 @@ export function MangaReader({
       return next;
     });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let cancelled = false;
+    let seekTimer: number | undefined;
+    setResumeReady(false);
+    pendingBookPage.current = null;
     setLoading(true);
     setFailed(false);
+    setLoadedChapterKey(chapterKey);
+    setPreparedAspects(undefined);
+    bookApi.current = null;
     setPages([]);
     setCurrentPage(0);
+    setReadingPosition(undefined);
     setBookSpread("");
     setAutoLong(false);
     settled.current = false;
@@ -275,82 +363,147 @@ export function MangaReader({
       setFailed(!pagesOverride.length);
       setLoading(false);
       setCurrentPage(Math.max(0, Math.min(pagesOverride.length - 1, startPage ?? 0)));
-      didSeek.current = true;
+      setBookStart(Math.max(0, Math.min(pagesOverride.length - 1, startPage ?? 0)));
       settled.current = true;
+      setResumeReady(true);
       return;
     }
-    downloadedPages(chapter.id)
-      .then((local) => local ?? chapterPages(chapter.id))
-      .then((urls) => {
-        if (cancelled) return;
-        if (!urls.length) {
-          setFailed(true);
-          setLoading(false);
-          return;
-        }
-        setPages(
+    const applyChapter = (
+      urls: string[],
+      prepared?: ReturnType<typeof takePreparedReaderChapter>,
+    ) => {
+      if (cancelled) return;
+      if (!urls.length) {
+        setFailed(true);
+        setLoading(false);
+        return;
+      }
+      setPages(
+        prepared?.pages ??
           urls.map((u) => {
             const h = pageHeadersFor(u);
             return h ? { url: u, headers: h } : { url: u };
           }),
-        );
-        setLoading(false);
+      );
+      setLoading(false);
+      if (prepared) {
+        setAutoLong(prepared.autoLong);
+        setPreparedAspects(prepared.aspects);
+      } else
         void detectWebtoon(urls).then((w) => {
           if (!cancelled) setAutoLong(w);
         });
-        const localResume = resumePageForChapter(
-          pid,
-          manga.id,
-          manga.title,
-          chapter.id,
-          chapter.chapter,
-        );
-        const serverResume =
-          typeof chapter.serverPage === "number" && chapter.serverPage > 0 && !chapter.serverRead
-            ? chapter.serverPage
-            : null;
-        const synced =
-          serverResume != null && (localResume == null || serverResume > localResume)
-            ? serverResume
-            : localResume;
-        const resumeTo =
-          startPage != null && synced != null ? Math.max(startPage, synced) : (startPage ?? synced);
-        const firstLoad = !didSeek.current;
-        didSeek.current = true;
-        if (firstLoad && (resumeTo != null || startScroll)) {
-          const sp = Math.max(0, Math.min(urls.length - 1, resumeTo ?? 0));
-          window.setTimeout(() => {
-            const m = effModeRef.current;
-            if (m === "paged" || m === "double") {
-              setCurrentPage(m === "double" ? sp - (sp % 2) : sp);
-            } else {
+      const localEntry = disableMangaPersistence
+        ? undefined
+        : listMangaProgress(pid).find((e) => e.id === manga.id && e.chapterId === chapter.id);
+      const localResume = localEntry ? Math.max(0, localEntry.page - 1) : undefined;
+      const serverResume =
+        typeof chapter.serverPage === "number" && chapter.serverPage > 0 && !chapter.serverRead
+          ? chapter.serverPage
+          : null;
+      const {
+        page: sp,
+        fraction,
+        scroll: legacyScroll,
+      } = resolveReaderResume(
+        urls.length,
+        startPage !== undefined
+          ? { page: startPage, fraction: startFraction, scroll: startScroll }
+          : undefined,
+        localResume !== undefined
+          ? { page: localResume, fraction: localEntry?.fraction, scroll: localEntry?.scroll }
+          : undefined,
+        disableMangaPersistence ? undefined : (serverResume ?? undefined),
+      );
+      setBookStart(sp);
+      setCurrentPage(sp);
+      if (effModeRef.current !== "book" && (sp > 0 || fraction !== undefined || legacyScroll)) {
+        seekTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          const m = effModeRef.current;
+          if (m === "long" || m === "long-h") {
+            if (fraction !== undefined && Number.isFinite(fraction)) {
+              const root = scrollRef.current;
               const el = pageEls.current[sp];
-              if (el) {
-                el.scrollIntoView(
-                  m === "long-h" ? { inline: "center", block: "nearest" } : { block: "start" },
+              if (root && el) {
+                const a = root.getBoundingClientRect(),
+                  b = el.getBoundingClientRect();
+                const h = m === "long-h";
+                const extent = Math.max(
+                  0,
+                  h ? root.scrollWidth - root.clientWidth : root.scrollHeight - root.clientHeight,
                 );
-                setCurrentPage(sp);
-              } else if (startScroll && scrollRef.current) {
-                const root = scrollRef.current;
-                root.scrollTo({ top: startScroll * root.scrollHeight });
+                const atStart = sp === 0 && fraction === (h && rtl ? 1 : 0);
+                const atEnd = sp === urls.length - 1 && fraction === (h && rtl ? 0 : 1);
+                const offset = atStart
+                  ? 0
+                  : atEnd
+                    ? h && rtl
+                      ? -extent
+                      : extent
+                    : centeredScrollOffset(
+                        h ? root.scrollLeft : root.scrollTop,
+                        h ? a.left : a.top,
+                        h ? a.width : a.height,
+                        h ? b.left : b.top,
+                        h ? b.width : b.height,
+                        fraction,
+                        h && rtl ? -extent : 0,
+                        h && rtl ? 0 : extent,
+                      );
+                root.scrollTo(h ? { left: offset } : { top: offset });
+                followAnchor.current = { page: sp, fraction, expires: performance.now() + 8000 };
               }
+            } else if (legacyScroll !== undefined && m === "long" && scrollRef.current) {
+              const root = scrollRef.current;
+              root.scrollTo({ top: legacyScroll * root.scrollHeight });
+            } else {
+              pageEls.current[sp]?.scrollIntoView(
+                m === "long-h" ? { inline: "center", block: "nearest" } : { block: "start" },
+              );
             }
-            settled.current = true;
-          }, 280);
-        } else {
+          }
+          setCurrentPage(sp);
           settled.current = true;
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setFailed(true);
-          setLoading(false);
-        }
-      });
+          setResumeReady(true);
+        }, 280);
+      } else {
+        settled.current = true;
+        setResumeReady(true);
+      }
+    };
+    const prepared = takePreparedReaderChapter(pid, manga.id, chapter.id);
+    if (prepared) {
+      // Synchronous state update in the layout effect avoids painting the
+      // chapter-loading screen when metadata and original pixels are ready.
+      applyChapter(
+        prepared.pages.map((page) => page.url),
+        prepared,
+      );
+    } else {
+      void loadReaderChapterUrls(chapter.id)
+        .then((urls) => applyChapter(urls))
+        .catch(() => {
+          if (!cancelled) {
+            setFailed(true);
+            setLoading(false);
+          }
+        });
+    }
     return () => {
       cancelled = true;
+      if (seekTimer !== undefined) window.clearTimeout(seekTimer);
     };
-  }, [chapter.id, pagesOverride, reloadTick, startPage]);
+  }, [
+    chapterKey,
+    pid,
+    pagesOverride,
+    reloadTick,
+    startPage,
+    startScroll,
+    startFraction,
+    disableMangaPersistence,
+  ]);
 
   useEffect(() => {
     const bump = () => {
@@ -429,8 +582,23 @@ export function MangaReader({
   );
 
   const label = chapterLabel(chapter);
+  useLayoutEffect(() => {
+    if (!privateReading) return;
+    setPrivateReaderPresence(true);
+    return () => setPrivateReaderPresence(false);
+  }, [privateReading]);
+
+  useLayoutEffect(() => {
+    if (privateReading) {
+      clearMangaReading();
+      setMatchQueue([]);
+      setBookmarksOpen(false);
+      setPickBookmark(false);
+    }
+  }, [privateReading]);
+
   const markChapterComplete = () => {
-    if (disableMangaPersistence) return;
+    if (disableMangaPersistence || privateRef.current) return;
     recordMangaProgress(pid, {
       id: manga.id,
       title: manga.title,
@@ -476,9 +644,13 @@ export function MangaReader({
     failed,
     paged,
     book,
+    horizontal,
+    readingPosition,
+    resumeReady,
     settled,
     scrollRef,
-    disabled: disableMangaPersistence,
+    disabled: persistenceDisabled,
+    isDisabled: () => disableMangaPersistence || privateRef.current || getPrivateReading(prefsKey),
     onCompleted: markChapterComplete,
   });
 
@@ -493,7 +665,7 @@ export function MangaReader({
     rtl: prefs.rtl,
     total,
     currentPage,
-    step,
+    spreads,
     lastStart,
     nextIndex,
     prevIndex,
@@ -505,6 +677,37 @@ export function MangaReader({
     scrollRef,
   });
 
+  const canAutoScroll =
+    !loading && !failed && !complete && !pagesHidden && !settingsOpen && total > 0;
+  const stopAutoScroll = () => autoScroll.update({ running: false });
+  useEffect(() => {
+    if (!canAutoScroll) stopAutoScroll();
+  }, [canAutoScroll]);
+  useEffect(() => {
+    stopAutoScroll();
+  }, [chapter.id, effMode]);
+  useAutoScrollMotion({
+    running: autoScroll.state.running && canAutoScroll && !paged,
+    speed: autoScroll.state.speed,
+    horizontal,
+    rtl,
+    root: scrollRef,
+    onStop: stopAutoScroll,
+  });
+  useAutoPageTurn(
+    autoScroll.state.running && canAutoScroll && paged,
+    autoScroll.state.interval,
+    chapter.id + effMode,
+    () => {
+      if (book ? bookAtEnd : currentPage >= lastStart) {
+        stopAutoScroll();
+        return;
+      }
+      if (book) bookApi.current?.next();
+      else nextPage();
+    },
+    stopAutoScroll,
+  );
   const atChapterEnd = !loading && !failed && !complete && bookAtEnd;
   const advanceFromBookEnd = () => {
     markChapterComplete();
@@ -555,7 +758,7 @@ export function MangaReader({
           toggleFullscreen();
         } else if (action === "mangaMatch") {
           e.preventDefault();
-          if (manga.title) enqueueMatchWith(connectedTrackers());
+          if (manga.title && !privateRef.current) enqueueMatchWith(connectedTrackers());
         }
       }
     };
@@ -565,15 +768,19 @@ export function MangaReader({
 
   useEffect(() => {
     return subscribeMangaMatchRequest((req) => {
-      if (!manga.title || normalizeMatchTitle(req.title) !== normalizeMatchTitle(manga.title))
+      if (
+        privateRef.current ||
+        !manga.title ||
+        normalizeMatchTitle(req.title) !== normalizeMatchTitle(manga.title)
+      )
         return;
       enqueueMatchWith([req.tracker]);
     });
   }, [manga.title]);
 
   useEffect(() => {
-    enqueueMatch(connectedTrackers());
-  }, [manga.id, enqueueMatch]);
+    if (!privateReading) enqueueMatch(connectedTrackers());
+  }, [manga.id, enqueueMatch, privateReading]);
 
   const pStyle = pageStyle(prefs.fit, prefs.zoom);
   const longStyle = { width: "100%", maxWidth: `${Math.round(880 * prefs.zoom)}px` };
@@ -582,13 +789,120 @@ export function MangaReader({
     width: "auto",
     maxWidth: "none",
   } as const;
-  const dStyle = doublePageStyle(prefs.fit, prefs.zoom);
-  const displayPage = Math.min(currentPage, Math.max(0, total - 1));
+  const dStyle = doublePageStyle(prefs.fit, prefs.zoom, prefs.doubleGap);
+  const rawPage = Math.min(currentPage, Math.max(0, total - 1));
+  const displayPage = double ? spreadAt(spreads, rawPage)[0] : rawPage;
   const pageCacheKey = (index: number) => `${manga.id}:${chapter.id}:${index}`;
-
+  const upcomingChapter = nextIndex == null ? undefined : chapters[nextIndex]?.id;
+  // Start near the end of a chapter, not during startup. One background image
+  // request at a time, after a quiet interval, with foreground work prioritized.
+  const lastVisiblePage = double
+    ? Math.max(...spreadAt(spreads, rawPage))
+    : book
+      ? Math.max(rawPage, bookSpreadLast - 1)
+      : displayPage;
+  const pace = useRef(new ReadingPace());
+  const [secondsPerPage, setSecondsPerPage] = useState<number | null>(null);
+  const [visibleDocument, setVisibleDocument] = useState(() => !document.hidden);
   useEffect(() => {
-    resetBestChapterHeight();
-  }, [chapter.id]);
+    const change = () => {
+      pace.current.resetPosition();
+      setVisibleDocument(!document.hidden);
+    };
+    document.addEventListener("visibilitychange", change);
+    return () => document.removeEventListener("visibilitychange", change);
+  }, []);
+  useLayoutEffect(() => {
+    pace.current.resetPosition();
+  }, [chapterKey]);
+  useEffect(() => {
+    if (loading || failed || total === 0) return;
+    setSecondsPerPage(pace.current.sample(displayPage, performance.now(), visibleDocument));
+  }, [displayPage, chapterKey, loading, failed, total, visibleDocument]);
+  const network = navigator as Navigator & {
+    deviceMemory?: number;
+    connection?: { saveData?: boolean; effectiveType?: string };
+  };
+  const plan = adaptivePreloadPlan({
+    secondsPerPage,
+    ...chapterImageStatistics(),
+    deviceMemoryGiB: network.deviceMemory,
+    saveData: network.connection?.saveData,
+    effectiveType: network.connection?.effectiveType,
+  });
+  const planRef = useRef(plan);
+  planRef.current = plan;
+  const nearChapterEnd =
+    total > 0 &&
+    lastVisiblePage >= Math.max(0, total - Math.max(5, plan.leadPages), Math.floor(total * 0.45));
+  useEffect(() => {
+    if (loading || failed || !visibleDocument || !pages.length || pagesOverride) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const budget = planRef.current;
+      const next = pages.slice(lastVisiblePage + 1, lastVisiblePage + 1 + budget.pages);
+      void warmReaderPages(next, budget.maxBytes / 2, () => !cancelled);
+    }, 150);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [lastVisiblePage, pages, chapterKey, loading, failed, visibleDocument, pagesOverride]);
+  useEffect(() => {
+    if (
+      !nearChapterEnd ||
+      loading ||
+      failed ||
+      !visibleDocument ||
+      !upcomingChapter ||
+      pagesOverride
+    )
+      return;
+    let cancelled = false;
+    const valid = () => !cancelled;
+    const timer = window.setTimeout(() => {
+      void preloadReaderChapter({
+        profileId: pid,
+        mangaId: manga.id,
+        chapterId: upcomingChapter,
+        pageBudget: planRef.current.pages,
+        maxBytes: planRef.current.maxBytes,
+        prepareSpreads: (double || book) && prefs.smartSpreads,
+        upscale: settings.mangaUpscaleEnabled,
+        quality: settings.mangaUpscaleQuality,
+        autoDownload: settings.mangaUpscaleAutoDownload,
+        renderedWidth:
+          ((scrollRef.current?.clientWidth ?? window.innerWidth) * prefs.zoom) / (double ? 2 : 1),
+        dpr: window.devicePixelRatio || 1,
+        valid,
+      }).catch(() => {});
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [
+    chapter.id,
+    manga.id,
+    pid,
+    upcomingChapter,
+    nearChapterEnd,
+    loading,
+    failed,
+    visibleDocument,
+    pagesOverride,
+    prefs.zoom,
+    double,
+    book,
+    prefs.smartSpreads,
+    settings.mangaUpscaleEnabled,
+    settings.mangaUpscaleQuality,
+    settings.mangaUpscaleAutoDownload,
+  ]);
+
+  useLayoutEffect(() => {
+    activateBestChapter(`${manga.id}:${chapter.id}`);
+  }, [manga.id, chapter.id]);
 
   useEffect(() => {
     keepMangaUpscalerLoaded();
@@ -599,6 +913,11 @@ export function MangaReader({
     };
   }, []);
 
+  useEffect(() => {
+    if (!settings.mangaUpscaleEnabled) return;
+    return observeUpscalePressure();
+  }, [settings.mangaUpscaleEnabled]);
+
   // Warm the next page or two once the current page has had time to finish.
   // The delay resets on every page change, so fast scrolling does not queue work.
   useEffect(() => {
@@ -607,6 +926,8 @@ export function MangaReader({
     if (next.length === 0) return;
     const bestMode = settings.mangaUpscaleQuality === "best";
     const keyFor = (index: number) => `${manga.id}:${chapter.id}:${index}`;
+    let cancelled = false;
+    const valid = () => !cancelled;
     const id = window.setTimeout(() => {
       void (async () => {
         if (bestMode) {
@@ -618,6 +939,9 @@ export function MangaReader({
                 page.headers,
                 keyFor(displayPage + offset),
                 settings.mangaUpscaleAutoDownload,
+                false,
+                true,
+                valid,
               );
           }
           return;
@@ -625,11 +949,21 @@ export function MangaReader({
         for (let offset = 0; offset < next.length; offset++) {
           const page = next[offset];
           if (page?.url)
-            await prefetchMangaPage(page.url, page.headers, keyFor(displayPage + 1 + offset));
+            await prefetchMangaPage(
+              page.url,
+              page.headers,
+              keyFor(displayPage + 1 + offset),
+              true,
+              valid,
+            );
         }
       })();
     }, 800);
-    return () => window.clearTimeout(id);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(id);
+      gpuJobs.wake();
+    };
   }, [
     displayPage,
     pages,
@@ -661,7 +995,8 @@ export function MangaReader({
       startPage ??
       (disableMangaPersistence
         ? 0
-        : (resumePageForChapter(pid, manga.id, manga.title, chapter.id, chapter.chapter) ?? 0)),
+        : (resumePageForChapter(pid, manga.id, manga.title, chapter.id, chapter.chapter) ??
+          (chapter.serverRead ? 0 : (chapter.serverPage ?? 0)))),
     [chapter.id, startPage, pid, manga.id, manga.title, disableMangaPersistence],
   );
   // Start the page the reader opens on before its image is ready, so the model
@@ -678,9 +1013,16 @@ export function MangaReader({
     warmedChapter.current = chapterKey;
     const key = pageCacheKey(index);
     if (settings.mangaUpscaleQuality === "best") {
-      void prefetchBestMangaPage(page.url, page.headers, key, settings.mangaUpscaleAutoDownload);
+      void prefetchBestMangaPage(
+        page.url,
+        page.headers,
+        key,
+        settings.mangaUpscaleAutoDownload,
+        false,
+        false,
+      );
     } else {
-      void prefetchMangaPage(page.url, page.headers, key);
+      void prefetchMangaPage(page.url, page.headers, key, false);
     }
   }, [
     pages,
@@ -693,19 +1035,17 @@ export function MangaReader({
   ]);
   const pageRef = useRef(currentPage);
   pageRef.current = currentPage;
-  const [bookStart, setBookStart] = useState(bookResume);
   const wasBookRef = useRef(book);
   useEffect(() => {
-    if (book && !wasBookRef.current)
+    if (book && !wasBookRef.current) {
+      setBookSpread("");
       setBookStart((prev) => (prev === pageRef.current ? prev : pageRef.current));
+    }
     wasBookRef.current = book;
   }, [book]);
   useEffect(() => {
-    const next = didSeek.current ? 0 : bookResume;
-    setBookStart((prev) => (prev === next ? prev : next));
-  }, [bookResume]);
-  useEffect(() => {
-    if ((effMode !== "long" && effMode !== "long-h") || loading || failed) return;
+    if ((effMode !== "long" && effMode !== "long-h") || loading || failed || !settled.current)
+      return;
     const target = pageRef.current;
     if (target <= 0) return;
     const t = window.setTimeout(() => {
@@ -741,7 +1081,7 @@ export function MangaReader({
     root.addEventListener("wheel", onWheel, { passive: false });
     return () => root.removeEventListener("wheel", onWheel);
   }, [horizontal, loading, failed, prefs.rtl]);
-  const spread = double && !complete ? [displayPage, displayPage + 1].filter((i) => i < total) : [];
+  const spread = double && !complete && total > 0 ? spreadAt(spreads, displayPage) : [];
   const orderedSpread = rtl ? spread.slice().reverse() : spread;
 
   const bookmarkCurrent = {
@@ -770,7 +1110,7 @@ export function MangaReader({
       }
       return;
     }
-    if (!disableMangaPersistence)
+    if (!disableMangaPersistence && !privateRef.current)
       recordMangaProgress(pid, {
         id: manga.id,
         title: manga.title,
@@ -783,8 +1123,7 @@ export function MangaReader({
         totalPages: bm.totalPages,
         updatedAt: Date.now(),
       });
-    didSeek.current = false;
-    onChangeIndex(targetIdx);
+    onChangeIndex(targetIdx, targetPage);
   };
 
   const spreadPages = book
@@ -793,13 +1132,29 @@ export function MangaReader({
           .split("-")
           .map(Number)
           .filter((n) => Number.isFinite(n) && n > 0);
-        return rtl ? nums.slice().reverse() : nums;
+        const indices = nums.length
+          ? nums.map((n) => n - 1)
+          : smartBook && bookLayoutReady
+            ? spreadAt(spreads, displayPage)
+            : [displayPage];
+        return visibleSpreadNumbers(indices, rtl, total);
       })()
     : double
-      ? orderedSpread.map((i) => i + 1)
+      ? visibleSpreadNumbers(spread, rtl, total)
       : [displayPage + 1];
 
+  const bookUpscaledPages = useBookUpscale({
+    enabled: book && !complete && settings.mangaUpscaleEnabled,
+    quality: settings.mangaUpscaleQuality,
+    mangaId: manga.id,
+    chapterId: chapter.id,
+    pages,
+    visiblePages: (spreadPages.length ? spreadPages : [displayPage + 1]).map((n) => n - 1),
+    autoDownload: settings.mangaUpscaleAutoDownload,
+  });
+
   const bookmarkAtPage = (page: number) => {
+    if (privateRef.current) return;
     addMangaBookmark(pid, { ...bookmarkCurrent, page });
     setPickBookmark(false);
     setBookmarksOpen(true);
@@ -833,14 +1188,20 @@ export function MangaReader({
     });
   }, [collapsed, readingOrder]);
 
-  const bookTurn = useBookTurnQueue(bookApi);
+  const bookTurn = useBookTurnQueue(bookApi, JSON.stringify([chapterKey, book, rtl]));
 
+  const followAnchor = useRef<{ page: number; fraction: number; expires: number } | null>(null);
   const followRaf = useRef(0);
+  const remoteSeekRaf = useRef(0);
+  const pendingRemoteSeek = useRef<{ page: number; scroll?: number; vel?: number } | null>(null);
   const followTarget = useRef<{ top: number; left: number } | null>(null);
   const followVel = useRef({ x: 0, y: 0, page: -1, t: 0 });
   useEffect(
     () => () => {
       if (followRaf.current) cancelAnimationFrame(followRaf.current);
+      if (remoteSeekRaf.current) cancelAnimationFrame(remoteSeekRaf.current);
+      remoteSeekRaf.current = 0;
+      pendingRemoteSeek.current = null;
       followRaf.current = 0;
       followTarget.current = null;
     },
@@ -851,6 +1212,104 @@ export function MangaReader({
     if (!book || complete) bookApi.current = null;
   }, [book, complete]);
 
+  useLayoutEffect(() => {
+    if (followRaf.current) cancelAnimationFrame(followRaf.current);
+    followRaf.current = 0;
+    followTarget.current = null;
+    followVel.current = { x: 0, y: 0, page: -1, t: 0 };
+    followAnchor.current = null;
+    if (remoteSeekRaf.current) cancelAnimationFrame(remoteSeekRaf.current);
+    remoteSeekRaf.current = 0;
+    pendingRemoteSeek.current = null;
+  }, [chapterKey, effMode, rtl]);
+
+  useEffect(() => {
+    if (paged || loading || failed) {
+      setReadingPosition(undefined);
+      return;
+    }
+    const root = scrollRef.current;
+    if (!root) return;
+    let timer: number | undefined;
+    const measure = () => {
+      timer = undefined;
+      const pos = viewportReadingPosition(root, pageEls.current, horizontal, rtl);
+      setReadingPosition((old) =>
+        old?.page === pos?.page && old?.fraction === pos?.fraction ? old : pos,
+      );
+    };
+    const schedule = () => {
+      if (timer === undefined) timer = window.setTimeout(measure, 100);
+    };
+    const clearFollow = () => {
+      followAnchor.current = null;
+      if (remoteSeekRaf.current) cancelAnimationFrame(remoteSeekRaf.current);
+      if (followRaf.current) cancelAnimationFrame(followRaf.current);
+      remoteSeekRaf.current = 0;
+      pendingRemoteSeek.current = null;
+      followRaf.current = 0;
+      followTarget.current = null;
+    };
+    const observer = new ResizeObserver(() => {
+      const anchor = followAnchor.current;
+      const el = anchor && pageEls.current[anchor.page];
+      if (anchor && el && performance.now() <= anchor.expires) {
+        const a = root.getBoundingClientRect(),
+          b = el.getBoundingClientRect();
+        const extent = Math.max(
+          0,
+          horizontal ? root.scrollWidth - root.clientWidth : root.scrollHeight - root.clientHeight,
+        );
+        const start = anchor.page === 0 && anchor.fraction === (horizontal && rtl ? 1 : 0);
+        const end = anchor.page === total - 1 && anchor.fraction === (horizontal && rtl ? 0 : 1);
+        const offset = start
+          ? 0
+          : end
+            ? horizontal && rtl
+              ? -extent
+              : extent
+            : centeredScrollOffset(
+                horizontal ? root.scrollLeft : root.scrollTop,
+                horizontal ? a.left : a.top,
+                horizontal ? root.clientWidth : root.clientHeight,
+                horizontal ? b.left : b.top,
+                horizontal ? b.width : b.height,
+                anchor.fraction,
+                horizontal && rtl ? -extent : 0,
+                horizontal && rtl ? 0 : extent,
+              );
+        // A resize while the phone is actively scrolling should update the
+        // target, not snap the viewport and cancel the current animation.
+        if (followRaf.current && followTarget.current) {
+          if (horizontal) followTarget.current.left = offset;
+          else followTarget.current.top = offset;
+          schedule();
+          return;
+        }
+        root.scrollTo(
+          horizontal ? { left: offset, behavior: "auto" } : { top: offset, behavior: "auto" },
+        );
+      }
+      schedule();
+    });
+    observer.observe(root);
+    const content = root.firstElementChild;
+    if (content) observer.observe(content);
+    root.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("pointerdown", clearFollow, true);
+    window.addEventListener("wheel", clearFollow, true);
+    window.addEventListener("keydown", clearFollow, true);
+    measure();
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      root.removeEventListener("scroll", schedule);
+      window.removeEventListener("pointerdown", clearFollow, true);
+      window.removeEventListener("wheel", clearFollow, true);
+      window.removeEventListener("keydown", clearFollow, true);
+      observer.disconnect();
+    };
+  }, [chapterKey, paged, horizontal, rtl, total, loading, failed, pages]);
+
   const remoteSetPage = (page: number, scroll?: number, vel?: number) => {
     const clamped = Math.max(0, Math.min(Math.max(0, total - 1), page));
     if (book) {
@@ -858,6 +1317,12 @@ export function MangaReader({
       if (!api) {
         pendingBookPage.current = clamped;
         setCurrentPage(clamped);
+        return;
+      }
+      if (smartBook) {
+        const target = spreadAt(spreads, clamped)[0];
+        if (target !== spreadAt(spreads, currentPage)[0]) api.goToPage(target + 1);
+        setCurrentPage(target);
         return;
       }
       if (api && api.view() !== 1) {
@@ -889,6 +1354,7 @@ export function MangaReader({
     }
     const s = scroll != null && Number.isFinite(scroll) ? Math.max(0, Math.min(1, scroll)) : 0;
     const now = performance.now();
+    followAnchor.current = { page: clamped, fraction: s, expires: now + 8000 };
     const rRoot = root.getBoundingClientRect();
     const rEl = el.getBoundingClientRect();
     const geom = {
@@ -897,18 +1363,47 @@ export function MangaReader({
       h: Math.max(1, rEl.height),
       w: Math.max(1, rEl.width),
     };
-    const top = horizontal
+    let top = horizontal
       ? root.scrollTop
-      : Math.max(0, geom.top + s * geom.h - root.clientHeight / 2);
+      : centeredScrollOffset(
+          root.scrollTop,
+          rRoot.top,
+          root.clientHeight,
+          rEl.top,
+          geom.h,
+          s,
+          0,
+          Math.max(0, root.scrollHeight - root.clientHeight),
+        );
     // Geom is already in scroll space in both models, so only the clamp
     // differs: Chromium RTL scrolls negative, LTR never goes below zero.
     const maxLeft = Math.max(0, root.scrollWidth - root.clientWidth);
-    const centeredLeft = geom.left + s * geom.w - root.clientWidth / 2;
-    const left = !horizontal
+    let left = !horizontal
       ? root.scrollLeft
-      : rtl
-        ? Math.max(-maxLeft, Math.min(0, centeredLeft))
-        : Math.max(0, centeredLeft);
+      : centeredScrollOffset(
+          root.scrollLeft,
+          rRoot.left,
+          root.clientWidth,
+          rEl.left,
+          geom.w,
+          s,
+          rtl ? -maxLeft : 0,
+          rtl ? 0 : maxLeft,
+        );
+    // Boundary anchors represent the actual scroll extent, not a point
+    // centered inside the first/last image (which excludes the footer).
+    const atStart = clamped === 0 && s === (horizontal && rtl ? 1 : 0);
+    const atEnd = clamped === total - 1 && s === (horizontal && rtl ? 0 : 1);
+    if (atStart || atEnd) {
+      if (horizontal) left = atStart ? 0 : rtl ? -maxLeft : maxLeft;
+      else top = atStart ? 0 : Math.max(0, root.scrollHeight - root.clientHeight);
+      if (followRaf.current) cancelAnimationFrame(followRaf.current);
+      followRaf.current = 0;
+      followTarget.current = null;
+      root.scrollTo({ top, left, behavior: "auto" });
+      setCurrentPage(clamped);
+      return;
+    }
     const prev = followVel.current;
     if (prev.page === clamped && now > prev.t && vel != null && Number.isFinite(vel)) {
       const cap = 0.05;
@@ -947,6 +1442,7 @@ export function MangaReader({
       const dy = target.top - node.scrollTop;
       const dx = target.left - node.scrollLeft;
       if (Math.abs(dy) < 1 && Math.abs(dx) < 1) {
+        node.scrollTo({ top: target.top, left: target.left, behavior: "auto" });
         followTarget.current = null;
         return;
       }
@@ -960,6 +1456,16 @@ export function MangaReader({
     followRaf.current = requestAnimationFrame(step);
   };
 
+  const remoteUpscaledPageUrls = useRemoteMangaUpscale({
+    mangaId: manga.id,
+    chapterId: chapter.id,
+    pages,
+    page: displayPage,
+    enabled: settings.mangaUpscaleEnabled,
+    quality: settings.mangaUpscaleQuality,
+    autoDownload: settings.mangaUpscaleAutoDownload,
+  });
+
   useMangaRemoteBinding({
     mangaId: manga.id,
     title: manga.title,
@@ -970,9 +1476,38 @@ export function MangaReader({
     chapterLabel: label,
     chapters: remoteChapters,
     pageIndex: displayPage,
+    readingPosition: !paged && !loading ? readingPosition : undefined,
+    display: {
+      fullscreen,
+      focusMode: prefs.focusMode,
+      smartSpreads: prefs.smartSpreads,
+      singleCover: prefs.singleCover,
+      doubleGap: prefs.doubleGap,
+      cropBorders: prefs.cropBorders,
+      privateReading,
+    },
+    setDisplay: ({ fullscreen: requested, ...patch }) => {
+      if (requested !== undefined && requested !== fullscreen) {
+        void (requested ? enterWindowFullscreen() : exitWindowFullscreen());
+      }
+      if (Object.keys(patch).length) patchPrefs(patch);
+    },
     pageCount: total,
     spread: spreadPages,
+    doubleSpreads: double || (smartBook && bookLayoutReady) ? spreads : undefined,
+    bookWidePages: smartBook && bookLayoutReady ? widePages : undefined,
     pageUrls,
+    upscaledPageUrls: remoteUpscaledPageUrls,
+    upscaleMode: settings.mangaUpscaleEnabled ? settings.mangaUpscaleQuality : "off",
+    autoScroll: { ...autoScroll.state, available: canAutoScroll },
+    setAutoScroll: (patch) =>
+      autoScroll.update({ ...patch, running: canAutoScroll ? patch.running : false }),
+    setUpscaleMode: (mode) =>
+      update(
+        mode === "off"
+          ? { mangaUpscaleEnabled: false }
+          : { mangaUpscaleEnabled: true, mangaUpscaleQuality: mode },
+      ),
     zoom: prefs.zoom,
     canZoom: true,
     rtl,
@@ -981,16 +1516,41 @@ export function MangaReader({
     mode: effMode,
     hasPrev: !atFirstChapter,
     hasNext: !atLastChapter,
+    nextChapterIndex: nextIndex ?? undefined,
+    prevChapterIndex: prevIndex ?? undefined,
     turnPage: (dir) => {
+      stopAutoScroll();
+      followAnchor.current = null;
       if (book) bookTurn(dir);
       else if (dir === "next") nextPage();
       else prevPage();
     },
-    setPage: remoteSetPage,
+    setPage: (p, scroll, vel) => {
+      stopAutoScroll();
+      if (paged || book || scroll == null) {
+        if (remoteSeekRaf.current) cancelAnimationFrame(remoteSeekRaf.current);
+        remoteSeekRaf.current = 0;
+        pendingRemoteSeek.current = null;
+        remoteSetPage(p, scroll, vel);
+        return;
+      }
+      // Absolute phone scroll samples supersede one another. Coalesce bursts
+      // before touching layout, but never delay discrete page turns.
+      pendingRemoteSeek.current = { page: p, scroll, vel };
+      if (remoteSeekRaf.current) return;
+      remoteSeekRaf.current = requestAnimationFrame(() => {
+        remoteSeekRaf.current = 0;
+        const target = pendingRemoteSeek.current;
+        pendingRemoteSeek.current = null;
+        if (target) remoteSetPage(target.page, target.scroll, target.vel);
+      });
+    },
     jumpChapter: onChangeIndex,
     zoomBy,
     setZoom: (z) => patchPrefs({ zoom: book ? Math.max(1, z) : z }),
     pan: (dx, dy) => {
+      stopAutoScroll();
+      followAnchor.current = null;
       if (book) bookApi.current?.pan?.(dx, dy);
       else scrollRef.current?.scrollBy({ left: dx, top: dy });
     },
@@ -998,16 +1558,21 @@ export function MangaReader({
       if (book) bookApi.current?.drag?.(p);
     },
     flipEnd: (commit, dir) => {
+      stopAutoScroll();
       if (book) bookApi.current?.dragEnd?.(commit, dir);
     },
     setRtl: (r) => patchPrefs({ rtl: r }),
-    setPagesHidden: (h) => setPagesHidden(h),
+    setPagesHidden: (h) => {
+      if (h) stopAutoScroll();
+      setPagesHidden(h);
+    },
     setMode: (m) => {
       setAutoLong(false);
       patchPrefs({ mode: m });
     },
     setFit: (f) => patchPrefs({ fit: f }),
     setBg: (b) => patchPrefs({ bg: b }),
+    isPrivate: () => disableMangaPersistence || privateRef.current || getPrivateReading(prefsKey),
     bookmarkCurrent: () => bookmarkCurrent,
     jumpBookmark,
     close: onExit,
@@ -1026,7 +1591,15 @@ export function MangaReader({
   return createPortal(
     <div
       data-harbor-manga-reader
-      ref={disableMangaPersistence ? undefined : chapterContext}
+      data-private-reading={privateReading ? "true" : undefined}
+      ref={persistenceDisabled ? undefined : chapterContext}
+      onPointerDownCapture={(e) => {
+        if (
+          autoScroll.state.running &&
+          !(e.target as Element).closest("[data-auto-scroll-control]")
+        )
+          stopAutoScroll();
+      }}
       className={`fixed inset-0 z-[80] ${BG[prefs.bg]} text-ink`}
     >
       {readerBackground.image && (
@@ -1044,6 +1617,7 @@ export function MangaReader({
       )}
       <div
         ref={scrollRef}
+        data-reader-scroll
         dir={horizontal ? (rtl ? "rtl" : "ltr") : undefined}
         className={`absolute inset-0 overscroll-contain ${
           book ? "overflow-hidden" : horizontal ? "overflow-auto" : "overflow-y-auto"
@@ -1061,33 +1635,43 @@ export function MangaReader({
           <ReaderFailed onRetry={() => setReloadTick((t) => t + 1)} onExit={onExit} />
         ) : book && !complete ? (
           <div className="absolute inset-x-0 bottom-0 top-14">
-            <BookFlip
-              pages={pageUrls}
-              rtl={rtl}
-              bg={readerBackground.image ? "transparent" : BG_HEX[prefs.bg]}
-              contextActions={readerBackground.actions}
-              resumePage={bookStart}
-              soundEnabled={prefs.flipSound}
-              zoom={prefs.zoom}
-              pageHeaders={pageHeaders}
-              onProgress={(p, sp) => {
-                setCurrentPage(p);
-                setBookSpread(sp);
-                recordBookPage(p);
-              }}
-              onReady={(api) => {
-                bookApi.current = api;
-                const pending = pendingBookPage.current;
-                if (pending != null) {
-                  pendingBookPage.current = null;
-                  remoteSetPage(pending);
-                }
-              }}
-            />
+            {smartBook && !bookLayoutReady ? (
+              <ReaderLoading />
+            ) : (
+              <BookComponent
+                key={chapter.id}
+                paperPhysics
+                cropBorders={prefs.cropBorders}
+                groups={spreads}
+                widePages={widePages}
+                pages={pageUrls}
+                pageOverrides={bookUpscaledPages}
+                rtl={rtl}
+                bg={readerBackground.image ? "transparent" : BG_HEX[prefs.bg]}
+                contextActions={readerBackground.actions}
+                resumePage={bookStart}
+                soundEnabled={prefs.flipSound}
+                zoom={prefs.zoom}
+                pageHeaders={pageHeaders}
+                onProgress={(p, sp) => {
+                  setCurrentPage(p);
+                  setBookSpread(sp);
+                  recordBookPage(p, Math.max(...sp.split("-").map(Number).filter(Number.isFinite)));
+                }}
+                onReady={(api) => {
+                  bookApi.current = api;
+                  const pending = pendingBookPage.current;
+                  if (pending != null) {
+                    pendingBookPage.current = null;
+                    remoteSetPage(pending);
+                  }
+                }}
+              />
+            )}
           </div>
         ) : paged ? (
           <div
-            className="flex min-h-full items-start justify-center px-4 py-3"
+            className={`${double && !complete && orderedSpread.length === 2 ? "grid grid-cols-2" : "flex justify-center"} min-h-full items-center px-4 py-3`}
             style={double ? { gap: `${prefs.doubleGap}px` } : undefined}
             onClick={(e) => {
               const t = e.target as HTMLElement;
@@ -1103,19 +1687,24 @@ export function MangaReader({
             {complete ? (
               <div className="flex min-h-[80vh] items-center justify-center">{completeCard}</div>
             ) : double ? (
-              orderedSpread.map((i) => (
+              orderedSpread.map((i, slot) => (
                 <PageImage
                   key={i}
+                  cropBorders={prefs.cropBorders}
                   inline
+                  spreadSide={
+                    orderedSpread.length === 2 ? (slot === 0 ? "left" : "right") : undefined
+                  }
                   url={pages[i]?.url ?? ""}
                   headers={pages[i]?.headers}
                   cacheKey={pageCacheKey(i)}
                   className="block"
-                  style={dStyle}
+                  style={spread.length === 1 ? pStyle : dStyle}
                 />
               ))
             ) : (
               <PageImage
+                cropBorders={prefs.cropBorders}
                 url={pages[displayPage]?.url ?? ""}
                 headers={pages[displayPage]?.headers}
                 cacheKey={pageCacheKey(displayPage)}
@@ -1139,6 +1728,7 @@ export function MangaReader({
                   url={page.url}
                   headers={page.headers}
                   cacheKey={pageCacheKey(i)}
+                  cropBorders={prefs.cropBorders}
                   deferNativeFetch
                   fillHeight
                   className="block"
@@ -1166,6 +1756,8 @@ export function MangaReader({
                     url={page.url}
                     headers={page.headers}
                     cacheKey={pageCacheKey(i)}
+                    cropBorders={prefs.cropBorders}
+                    preserveVerticalGaps
                     deferNativeFetch
                     className="block"
                     style={longStyle}
@@ -1251,12 +1843,14 @@ export function MangaReader({
           onOpenDetail={onExit}
           flipSound={book ? prefs.flipSound : null}
           onToggleFlipSound={() => patchPrefs({ flipSound: !prefs.flipSound })}
+          privateReading={privateReading}
+          onTogglePrivateReading={() => patchPrefs({ privateReading: !privateReading })}
         />
       </div>
 
       {settingsOpen && (
         <ReaderSettings
-          prefs={prefs}
+          prefs={{ ...prefs, privateReading }}
           onChange={(patch) => {
             if (patch.mode) setAutoLong(false);
             patchPrefs(patch);
@@ -1267,7 +1861,7 @@ export function MangaReader({
         />
       )}
 
-      {!disableMangaPersistence && controlsVisible && !loading && !failed && (
+      {!persistenceDisabled && controlsVisible && !loading && !failed && (
         <button
           type="button"
           onClick={() => setBookmarksOpen((v) => !v)}
@@ -1292,7 +1886,7 @@ export function MangaReader({
         </button>
       )}
 
-      {bookmarksOpen && (
+      {!privateReading && bookmarksOpen && (
         <BookmarksPanel
           mangaId={manga.id}
           current={bookmarkCurrent}
@@ -1303,7 +1897,7 @@ export function MangaReader({
         />
       )}
 
-      {pickBookmark && (
+      {!privateReading && pickBookmark && (
         <BookmarkPagePicker
           pages={spreadPages}
           onPick={bookmarkAtPage}
@@ -1311,7 +1905,7 @@ export function MangaReader({
         />
       )}
 
-      {matchQueue.length > 0 && (
+      {!privateReading && matchQueue.length > 0 && (
         <ReaderMatchPicker
           title={matchQueue[0].title}
           pid={pid}
@@ -1330,6 +1924,22 @@ export function MangaReader({
         />
       )}
 
+      {!loading &&
+        !failed &&
+        !complete &&
+        !pagesHidden &&
+        (controlsVisible || autoScroll.state.running || autoScrollExpanded) && (
+          <div className="absolute start-4 z-[45]" style={{ bottom: book ? 24 : 84 }}>
+            <AutoScrollControl
+              state={autoScroll.state}
+              update={autoScroll.update}
+              paged={paged}
+              disabled={!canAutoScroll}
+              expanded={autoScrollExpanded}
+              onExpandedChange={setAutoScrollExpanded}
+            />
+          </div>
+        )}
       {!book && (
         <div className="absolute inset-x-0 bottom-0 z-40">
           <ReaderFooter
@@ -1337,6 +1947,7 @@ export function MangaReader({
             mode={effMode}
             currentPage={displayPage}
             totalPages={total}
+            pageLabel={double && spreadPages.length ? spreadPages.join("-") : undefined}
             onScrubTo={goToPage}
             onPrevPage={prevPage}
             onNextPage={nextPage}
@@ -1354,7 +1965,7 @@ export function MangaReader({
         <ReaderPageJump
           currentPage={displayPage}
           totalPages={total}
-          label={book && bookSpread ? bookSpread : undefined}
+          label={(book || double) && spreadPages.length ? spreadPages.join("-") : undefined}
           onJump={(n) => {
             if (book) {
               bookApi.current?.goToPage(n + 1);

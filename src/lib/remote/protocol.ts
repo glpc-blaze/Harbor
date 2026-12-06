@@ -113,9 +113,23 @@ export type RemoteMangaBookmark = {
   createdAt: number;
 };
 
+export type RemoteMangaUpscaleMode = "off" | "fast" | "best";
+
+export type RemoteMangaDisplay = {
+  fullscreen: boolean;
+  focusMode: boolean;
+  smartSpreads: boolean;
+  singleCover: boolean;
+  doubleGap: number;
+  cropBorders?: boolean;
+  privateReading?: boolean;
+};
+
 export type RemoteMangaState = {
   open: boolean;
   seq: number;
+  /** Host-issued generation, invalidated on every chapter/reader transition. */
+  scope?: string;
   mangaId: string;
   title: string;
   cover: string | null;
@@ -123,9 +137,20 @@ export type RemoteMangaState = {
   chapterIndex: number;
   chapterLabel: string;
   pageIndex: number;
+  /** Source-page position for device handoff, independent of screen dimensions. */
+  readingPosition?: { page: number; fraction: number };
+  display?: RemoteMangaDisplay;
   pageCount: number;
+  /** One-based source page numbers in physical left-to-right order. */
   spread?: number[];
+  /** Zero-based groups in double-page mode, independent of reading direction. */
+  doubleSpreads?: number[][];
+  bookWidePages?: number[];
   pageUrls?: string[];
+  /** Versioned, same-origin URLs of desktop-produced pages; null means original. */
+  upscaledPageUrls?: (string | null)[];
+  upscaleMode?: RemoteMangaUpscaleMode;
+  autoScroll?: { running: boolean; speed: number; interval: number; available: boolean };
   zoom: number;
   canZoom: boolean;
   rtl: boolean;
@@ -134,9 +159,25 @@ export type RemoteMangaState = {
   mode: "long" | "long-h" | "paged" | "double" | "book";
   hasPrev: boolean;
   hasNext: boolean;
+  nextChapterIndex?: number;
+  prevChapterIndex?: number;
   chapters: RemoteMangaChapter[];
   bookmarks: RemoteMangaBookmark[];
   exitLocalReader: number;
+};
+
+export type RemoteMusicState = {
+  id: string;
+  title: string;
+  artist: string;
+  artwork: string;
+  phase: "idle" | "resolving" | "playing" | "paused" | "error";
+  positionSec: number;
+  durationSec: number;
+  volume: number;
+  maxVolume: number;
+  queueIndex: number;
+  queue: { id: string; index: number; title: string; artist: string; artwork: string }[];
 };
 
 export type RemoteSnapshot = {
@@ -181,6 +222,7 @@ export type RemoteSnapshot = {
   library?: RemoteLibrary;
   trackers?: RemoteTrackers;
   manga?: RemoteMangaState | null;
+  music?: RemoteMusicState | null;
   updatedAt: number;
 };
 
@@ -243,24 +285,33 @@ export type RemoteCommand =
       imdbId?: string | null;
       op: RemoteLibraryAction;
     }
-  | { action: "mangaTurnPage"; dir: "next" | "prev" }
-  | { action: "mangaSetPage"; page: number; scroll?: number; vel?: number }
-  | { action: "mangaJumpChapter"; index: number }
+  | { action: "mangaTurnPage"; dir: "next" | "prev"; scope?: string }
+  | { action: "mangaSetPage"; page: number; scroll?: number; vel?: number; scope?: string }
+  | { action: "mangaJumpChapter"; index: number; scope?: string }
   | { action: "mangaZoomIn" }
   | { action: "mangaZoomOut" }
   | { action: "mangaSetZoom"; zoom: number }
-  | { action: "mangaPan"; dx: number; dy: number }
-  | { action: "mangaFlipProgress"; p: number }
-  | { action: "mangaFlipEnd"; commit: boolean; dir: "next" | "prev" }
+  | { action: "mangaPan"; dx: number; dy: number; scope?: string }
+  | { action: "mangaFlipProgress"; p: number; scope?: string }
+  | { action: "mangaFlipEnd"; commit: boolean; dir: "next" | "prev"; scope?: string }
   | { action: "mangaSetRtl"; rtl: boolean }
   | { action: "mangaSetMode"; mode: RemoteMangaState["mode"] }
+  | { action: "mangaSetDisplay"; display: Partial<RemoteMangaDisplay> }
+  | { action: "mangaSetUpscale"; mode: RemoteMangaUpscaleMode }
+  | { action: "mangaSetAutoScroll"; running?: boolean; speed?: number; interval?: number }
   | { action: "mangaSetFit"; fit: "width" | "height" | "original" }
   | { action: "mangaSetBg"; bg: "dark" | "gray" | "light" }
   | { action: "mangaSetPagesHidden"; hidden: boolean }
-  | { action: "mangaBookmark"; page?: number }
-  | { action: "mangaJumpBookmark"; id: string }
-  | { action: "mangaBookmarkRemove"; id: string }
-  | { action: "mangaCloseReader" }
+  | { action: "mangaBookmark"; page?: number; scope?: string }
+  | { action: "mangaJumpBookmark"; id: string; scope?: string }
+  | { action: "mangaBookmarkRemove"; id: string; scope?: string }
+  | { action: "mangaCloseReader"; scope?: string }
+  | { action: "musicToggle" }
+  | { action: "musicNext" }
+  | { action: "musicPrevious" }
+  | { action: "musicSeek"; positionSec: number }
+  | { action: "musicVolume"; volume: number }
+  | { action: "musicQueuePlay"; index: number; id: string }
   | { action: "ping" };
 
 export type RemoteServerMessage =
@@ -268,11 +319,11 @@ export type RemoteServerMessage =
   | { t: "hello"; proto: number; server: "harbor-remote"; trust?: string }
   | { t: "ack"; id: string; ok: boolean; code?: string }
   | { t: "pong"; at: number }
-  | { t: "error"; message: string; code?: "unauthorized" };
+  | { t: "error"; message: string; code?: "unauthorized" | "remote-update-required" };
 
 export type RemoteClientMessage =
   | { t: "cmd"; command: RemoteCommand }
-  | { t: "hello"; client: "harbor-remote"; proto: number };
+  | { t: "hello"; client: "harbor-remote"; proto: number; mangaScope?: 1 };
 
 export function idleSnapshot(partial?: Partial<RemoteSnapshot>): RemoteSnapshot {
   return {

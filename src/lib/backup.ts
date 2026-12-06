@@ -305,6 +305,7 @@ export async function buildBackup(selected?: BackupSectionKey[]): Promise<Backup
     await localLibraryReady();
     data["harbor.library.local.v1"] = JSON.stringify(readLocalLibrary());
   }
+  normalizeMangaHistory(data);
   // Without the credentials section, playlists that need a login (Xtream or a redacted typed URL) are left out entirely.
   if (sectionSet?.has("iptv") && !sectionSet.has("iptvCredentials")) {
     const raw = data["harbor.iptv.playlists.v1"];
@@ -455,6 +456,44 @@ export function backupSections(backup: Backup): BackupSectionKey[] {
 const PROFILE_ID_RE = /^(?:default|p_[a-z0-9]+_[a-z0-9]+)$/;
 const PROFILES_STATE_KEY = "harbor.profiles.v1";
 
+// Backups use the original portable history format, not internal bucket keys.
+// Flatten before retargeting, including backups produced by earlier builds.
+const MANGA_HISTORY_BASE =
+  /^harbor\.mangaread\.(?:chapters\.)?v1\.(?:default|p_[a-z0-9]+_[a-z0-9]+)$/;
+const MANGA_HISTORY_BUCKET =
+  /^(harbor\.mangaread\.(?:chapters\.)?v1\.(?:default|p_[a-z0-9]+_[a-z0-9]+))\.bucket\.([0-9]+)$/;
+function normalizeMangaHistory(data: Record<string, string>): void {
+  for (const [base, value] of Object.entries(data)) {
+    if (!MANGA_HISTORY_BASE.test(base) || value !== '{"sharded":1}') continue;
+    const read = base.startsWith("harbor.mangaread.chapters.");
+    const progress: unknown[] = [];
+    const chapters: Record<string, unknown> = Object.create(null);
+    for (let i = 0; i < 32; i++) {
+      const raw = data[`${base}.bucket.${i}`];
+      // Do not replace a destination history with an incomplete backup.
+      if (raw == null) throw new Error(`Incomplete manga history backup: ${base}`);
+      const shard: unknown = JSON.parse(raw);
+      if (read) {
+        if (!shard || typeof shard !== "object" || Array.isArray(shard))
+          throw new Error(`Invalid manga history bucket: ${base}`);
+        Object.assign(chapters, shard);
+      } else {
+        if (!Array.isArray(shard)) throw new Error(`Invalid manga progress bucket: ${base}`);
+        for (const entry of shard) progress.push(entry);
+      }
+    }
+    // The legacy array is ordered by most recent reading activity.
+    progress.sort((a, b) => {
+      const updatedAt = (entry: unknown) =>
+        Number((entry as { updatedAt?: number } | null)?.updatedAt) || 0;
+      return updatedAt(b) - updatedAt(a);
+    });
+    data[base] = JSON.stringify(read ? chapters : progress);
+  }
+  // Ignore obsolete or interrupted migration shards when the base is legacy.
+  for (const key of Object.keys(data)) if (MANGA_HISTORY_BUCKET.test(key)) delete data[key];
+}
+
 function profileSuffixOf(key: string): string | null {
   const dot = key.lastIndexOf(".");
   if (dot < 0) return null;
@@ -503,9 +542,11 @@ function retargetProfileKeys(data: Record<string, string>): Record<string, strin
 }
 
 export async function applyBackup(backup: Backup): Promise<void> {
-  const data = retargetProfileKeys(
-    Object.fromEntries(Object.entries(backup.data).filter(([key]) => !isSettingsBackupBlob(key))),
+  const portable = Object.fromEntries(
+    Object.entries(backup.data).filter(([key]) => !isSettingsBackupBlob(key)),
   );
+  normalizeMangaHistory(portable);
+  const data = retargetProfileKeys(portable);
   const localLibrary = data["harbor.library.local.v1"];
   if (localLibrary != null) {
     restoreLocalLibrary(localLibrary);
@@ -531,6 +572,9 @@ export async function applyBackup(backup: Backup): Promise<void> {
       const key = localStorage.key(i);
       if (!key || !isPortable(key)) continue;
       if (!wipeSections.has(sectionOf(key))) continue;
+      // Keep the prior history until the replacement base has been written.
+      const historyBase = MANGA_HISTORY_BUCKET.exec(key)?.[1] ?? key;
+      if (MANGA_HISTORY_BASE.test(historyBase) && data[historyBase] != null) continue;
       stale.push(key);
     }
     for (const key of stale) localStorage.removeItem(key);
@@ -551,10 +595,14 @@ export async function applyBackup(backup: Backup): Promise<void> {
     try {
       if (!setItemWithRecovery(k, v)) {
         if (k === PROFILES_STATE_KEY) throw new Error("Could not restore profile roster");
+        if (MANGA_HISTORY_BASE.test(k)) throw new Error(`Could not restore manga history: ${k}`);
         console.warn(`[backup] storage refused "${k}" during restore`);
+      } else if (MANGA_HISTORY_BASE.test(k)) {
+        // The complete portable value is now authoritative. Remove obsolete shards.
+        for (let i = 0; i < 32; i++) localStorage.removeItem(`${k}.bucket.${i}`);
       }
     } catch (e) {
-      if (k === PROFILES_STATE_KEY) throw e;
+      if (k === PROFILES_STATE_KEY || MANGA_HISTORY_BASE.test(k)) throw e;
       console.warn(`[backup] failed to restore "${k}"`, e);
     }
   }

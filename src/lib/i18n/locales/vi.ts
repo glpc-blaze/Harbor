@@ -1,3 +1,4 @@
+import readerTools from "./vi/reader-tools";
 import seekSteps from "./vi/seek-steps";
 import reviews from "./vi/reviews";
 import playOrders from "./vi/play-orders";
@@ -477,6 +478,7 @@ const vi: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract không thể xác nhận thay đổi danh sách muốn xem. Hãy thử lại.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default vi;

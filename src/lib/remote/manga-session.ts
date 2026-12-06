@@ -4,6 +4,7 @@ import {
   removeMangaBookmark,
   type MangaBookmark,
 } from "@/lib/manga-bookmarks";
+import { RemoteReadingDevices, readingScope, isChapterScopedCommand } from "./manga-devices";
 import type { RemoteCommand, RemoteMangaChapter, RemoteMangaState } from "./protocol";
 
 export { subscribeMangaBookmarks } from "@/lib/manga-bookmarks";
@@ -18,9 +19,20 @@ export type RemoteMangaBinding = {
   chapterLabel: string;
   chapters: RemoteMangaChapter[];
   pageIndex: number;
+  readingPosition?: RemoteMangaState["readingPosition"];
+  display?: RemoteMangaState["display"];
+  setDisplay?: (patch: Partial<NonNullable<RemoteMangaState["display"]>>) => void;
+  isPrivate?: () => boolean;
   pageCount: number;
   spread: number[];
+  doubleSpreads?: number[][];
+  bookWidePages?: number[];
   pageUrls: string[];
+  upscaledPageUrls?: (string | null)[];
+  upscaleMode?: RemoteMangaState["upscaleMode"];
+  autoScroll?: RemoteMangaState["autoScroll"];
+  setAutoScroll?: (patch: { running?: boolean; speed?: number; interval?: number }) => void;
+  setUpscaleMode?: (mode: NonNullable<RemoteMangaState["upscaleMode"]>) => void;
   zoom: number;
   canZoom: boolean;
   rtl: boolean;
@@ -29,6 +41,8 @@ export type RemoteMangaBinding = {
   mode: RemoteMangaState["mode"];
   hasPrev: boolean;
   hasNext: boolean;
+  nextChapterIndex?: number;
+  prevChapterIndex?: number;
   turnPage: (dir: "next" | "prev") => void;
   setPage: (page: number, scroll?: number, vel?: number) => void;
   jumpChapter: (index: number) => void;
@@ -57,6 +71,8 @@ const clampZoom = (z: number) => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, Math.roun
 
 let binding: RemoteMangaBinding | null = null;
 let stateSeq = 0;
+let activeScope: string | undefined;
+const devices = new RemoteReadingDevices();
 const listeners = new Set<Listener>();
 
 function notify(): void {
@@ -71,6 +87,23 @@ export function subscribeRemoteManga(cb: Listener): () => void {
 }
 
 export function registerRemoteManga(next: RemoteMangaBinding | null): void {
+  if (!next) activeScope = undefined;
+  else if (
+    !binding ||
+    next.mangaId !== binding.mangaId ||
+    next.chapterId !== binding.chapterId ||
+    next.pid !== binding.pid
+  )
+    activeScope = readingScope(next.mangaId, next.chapterId, crypto.randomUUID());
+  if (
+    !next ||
+    next.mangaId !== binding?.mangaId ||
+    next.exitLocalReader !== binding?.exitLocalReader
+  ) {
+    devices.clear();
+    if (next && binding && next.exitLocalReader === binding.exitLocalReader)
+      next.setPagesHidden(false);
+  }
   binding = next;
   if (next) stateSeq += 1;
   notify();
@@ -83,7 +116,7 @@ export function isMangaCommand(action: string): boolean {
 export function buildRemoteMangaState(): RemoteMangaState | null {
   const b = binding;
   if (!b) return null;
-  const bookmarks = listMangaBookmarks(b.pid)
+  const bookmarks = (b.isPrivate?.() || b.display?.privateReading ? [] : listMangaBookmarks(b.pid))
     .filter((x) => x.mangaId === b.mangaId)
     .map((bm) => ({
       id: bm.id,
@@ -97,6 +130,7 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
   return {
     open: true,
     seq: stateSeq,
+    scope: activeScope,
     mangaId: b.mangaId,
     title: b.title,
     cover: b.cover,
@@ -105,9 +139,16 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
     chapterLabel: b.chapterLabel,
     chapters: b.chapters,
     pageIndex: b.pageIndex,
+    readingPosition: b.readingPosition,
+    display: b.display,
     pageCount: b.pageCount,
     spread: b.spread,
+    doubleSpreads: b.doubleSpreads,
+    bookWidePages: b.bookWidePages,
     pageUrls: b.pageUrls,
+    upscaledPageUrls: b.upscaledPageUrls,
+    upscaleMode: b.upscaleMode,
+    autoScroll: b.autoScroll,
     zoom: b.zoom,
     canZoom: b.canZoom,
     rtl: b.rtl,
@@ -116,23 +157,37 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
     mode: b.mode,
     hasPrev: b.hasPrev,
     hasNext: b.hasNext,
+    nextChapterIndex: b.nextChapterIndex,
+    prevChapterIndex: b.prevChapterIndex,
     bookmarks,
     exitLocalReader: b.exitLocalReader,
   };
 }
 
-export async function dispatchMangaCommand(command: RemoteCommand): Promise<void> {
+export function releaseMangaDevice(clientId: number) {
+  if (devices.release(clientId)) binding?.setPagesHidden(devices.hidden);
+}
+
+export function resetMangaDevices() {
+  devices.clear();
+  binding?.setPagesHidden(false);
+}
+
+export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0): Promise<void> {
   const b = binding;
   if (!b) return;
+  if (isChapterScopedCommand(command) && (!activeScope || command.scope !== activeScope)) return;
   switch (command.action) {
     case "mangaTurnPage":
       b.turnPage(command.dir);
       return;
     case "mangaSetPage":
+      if (!Number.isInteger(command.page) || command.page < 0 || command.page >= b.pageCount)
+        return;
       b.setPage(command.page, command.scroll, command.vel);
       return;
     case "mangaJumpChapter":
-      if (command.index >= 0 && command.index < b.chapters.length) b.jumpChapter(command.index);
+      if (b.chapters.some((c) => c.index === command.index)) b.jumpChapter(command.index);
       return;
     case "mangaZoomIn":
       b.zoomBy(ZOOM_STEP);
@@ -158,8 +213,39 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
     case "mangaSetMode":
       b.setMode(command.mode);
       return;
+    case "mangaSetDisplay": {
+      const v = command.display;
+      if (!v || typeof v !== "object") return;
+      const patch: Partial<NonNullable<RemoteMangaState["display"]>> = {};
+      for (const key of [
+        "fullscreen",
+        "focusMode",
+        "smartSpreads",
+        "singleCover",
+        "cropBorders",
+        "privateReading",
+      ] as const) {
+        if (typeof v[key] === "boolean") patch[key] = v[key];
+      }
+      if (typeof v.doubleGap === "number" && Number.isFinite(v.doubleGap)) {
+        patch.doubleGap = Math.min(48, Math.max(0, Math.round(v.doubleGap / 2) * 2));
+      }
+      if (Object.keys(patch).length) b.setDisplay?.(patch);
+      return;
+    }
     case "mangaSetPagesHidden":
-      b.setPagesHidden(command.hidden);
+      if (devices.setHidden(clientId, command.hidden)) b.setPagesHidden(devices.hidden);
+      return;
+    case "mangaSetAutoScroll":
+      b.setAutoScroll?.({
+        running: command.running,
+        speed: command.speed,
+        interval: command.interval,
+      });
+      return;
+    case "mangaSetUpscale":
+      if (command.mode === "off" || command.mode === "fast" || command.mode === "best")
+        b.setUpscaleMode?.(command.mode);
       return;
     case "mangaSetFit":
       b.setFit(command.fit);
@@ -168,16 +254,24 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       b.setBg(command.bg);
       return;
     case "mangaBookmark": {
+      if (b.isPrivate?.() || b.display?.privateReading) return;
+      if (
+        command.page !== undefined &&
+        (!Number.isInteger(command.page) || command.page < 1 || command.page > b.pageCount)
+      )
+        return;
       const base = b.bookmarkCurrent();
       addMangaBookmark(b.pid, command.page != null ? { ...base, page: command.page } : base);
       return;
     }
     case "mangaJumpBookmark": {
+      if (b.isPrivate?.() || b.display?.privateReading) return;
       const bm = listMangaBookmarks(b.pid).find((x) => x.id === command.id);
       if (bm) b.jumpBookmark(bm);
       return;
     }
     case "mangaBookmarkRemove":
+      if (b.isPrivate?.() || b.display?.privateReading) return;
       removeMangaBookmark(b.pid, command.id);
       return;
     case "mangaCloseReader":

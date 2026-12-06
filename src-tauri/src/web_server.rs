@@ -1,4 +1,4 @@
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
 use axum::extract::{RawQuery, State};
 use axum::http::{header, HeaderMap, HeaderName, HeaderValue, Response, StatusCode};
@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
 use tokio::net::TcpListener;
-use tokio::sync::{broadcast, mpsc, oneshot};
+use tokio::sync::{broadcast, mpsc, oneshot, watch};
 
 pub const WEB_PORT: u16 = 11471;
 const DEV_FRONTEND: &str = "http://127.0.0.1:1420";
@@ -23,17 +23,22 @@ fn is_tauri_dev() -> bool {
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static NEXT_CLIENT_ID: AtomicU64 = AtomicU64::new(1);
+static NEXT_SERVER_GENERATION: AtomicU64 = AtomicU64::new(1);
 
 #[derive(Clone)]
 struct ServeState {
     app: AppHandle,
     outbound: broadcast::Sender<String>,
     clients: Arc<ClientRegistry>,
+    manga_pages: Arc<Mutex<RemoteMangaPages>>,
+    generation: u64,
+    stopped: watch::Sender<bool>,
 }
 
 struct ClientSlot {
     tx: mpsc::UnboundedSender<String>,
     authed: bool,
+    update_required: bool,
 }
 
 /// Connected /api/remote sockets by client id, each with a direct channel into its send task.
@@ -48,7 +53,7 @@ impl ClientRegistry {
         self.slots
             .lock()
             .unwrap()
-            .insert(client_id, ClientSlot { tx, authed });
+            .insert(client_id, ClientSlot { tx, authed, update_required: false });
         rx
     }
 
@@ -62,7 +67,7 @@ impl ClientRegistry {
         let Some(slot) = slots.get(&client_id) else {
             return false;
         };
-        if !slot.authed && !direct_allowed_unauthed(&payload) {
+        if slot.update_required || (!slot.authed && !direct_allowed_unauthed(&payload)) {
             return false;
         }
         slot.tx.send(payload).is_ok()
@@ -70,6 +75,24 @@ impl ClientRegistry {
 
     fn len(&self) -> usize {
         self.slots.lock().unwrap().len()
+    }
+
+    fn authenticated_count(&self) -> usize {
+        self.slots.lock().unwrap().values().filter(|slot| slot.authed && !slot.update_required).count()
+    }
+
+    fn require_update(&self, client_id: u64) -> bool {
+        let mut slots = self.slots.lock().unwrap();
+        let Some(slot) = slots.get_mut(&client_id) else { return false; };
+        if !slot.authed { return false; }
+        slot.update_required = true;
+        // Pre-scope clients only render the existing pairing alert. Re-scanning
+        // the QR opens the current bundle; the pairing token itself is unchanged.
+        slot.tx.send(r#"{"t":"error","code":"unauthorized","message":"Reopen the Harbor remote using the QR code to update the reader controls."}"#.to_string()).is_ok()
+    }
+
+    fn update_required(&self, client_id: u64) -> bool {
+        self.slots.lock().unwrap().get(&client_id).is_some_and(|slot| slot.update_required)
     }
 }
 
@@ -301,6 +324,90 @@ fn manga_img_response(status: StatusCode, ctype: &str, bytes: Vec<u8>) -> Respon
         .unwrap()
 }
 
+// Only desktop-produced PNG bytes may enter this store. The unguessable token
+// is a capability distributed through the existing LAN remote session; no
+// path, URL, or arbitrary filesystem access is accepted by the endpoint.
+const MANGA_PAGE_LIMIT: usize = 32 * 1024 * 1024;
+const MANGA_CACHE_LIMIT: usize = 192 * 1024 * 1024;
+const MANGA_CACHE_ENTRIES: usize = 32;
+const MANGA_PNG_MAGIC: &[u8] = b"\x89PNG\r\n\x1a\n";
+
+#[derive(Default)]
+struct RemoteMangaPages {
+    bytes: usize,
+    pages: HashMap<String, Bytes>,
+}
+
+impl RemoteMangaPages {
+    fn insert(&mut self, png: &[u8]) -> Result<String, String> {
+        if png.len() > MANGA_PAGE_LIMIT || !png.starts_with(MANGA_PNG_MAGIC) {
+            return Err("Invalid or oversized upscaled manga PNG".into());
+        }
+        if self.bytes + png.len() > MANGA_CACHE_LIMIT || self.pages.len() >= MANGA_CACHE_ENTRIES {
+            return Err("Remote manga image cache is full".into());
+        }
+        let token = uuid::Uuid::new_v4().simple().to_string();
+        self.pages.insert(token.clone(), Bytes::copy_from_slice(png));
+        self.bytes += png.len();
+        Ok(format!("/manga-upscaled/{token}"))
+    }
+
+    fn release(&mut self, urls: &[String]) {
+        for url in urls {
+            if let Some(token) = url.strip_prefix("/manga-upscaled/") {
+                if let Some(bytes) = self.pages.remove(token) {
+                    self.bytes -= bytes.len();
+                }
+            }
+        }
+    }
+}
+
+async fn remote_manga_page(
+    State(state): State<ServeState>,
+    axum::extract::Path(token): axum::extract::Path<String>,
+) -> Response<Body> {
+    let png = state.manga_pages.lock().unwrap().pages.get(&token).cloned();
+    match png {
+        Some(bytes) => Response::builder()
+            .status(StatusCode::OK)
+            .header(header::CONTENT_TYPE, "image/png")
+            .header(header::CACHE_CONTROL, "private, max-age=300")
+            .header("X-Content-Type-Options", "nosniff")
+            .body(Body::from(bytes))
+            .unwrap(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+#[tauri::command]
+pub fn remote_manga_publish_page(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let guard = serve_state_slot().lock().unwrap();
+    let state = guard.as_ref().ok_or("Remote server is not running")?;
+    let mut store = state.manga_pages.lock().unwrap();
+    match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => store.insert(bytes),
+        // Some WebViews transport typed arrays as JSON instead of raw IPC.
+        tauri::ipc::InvokeBody::Json(value) => {
+            let values = value.as_array().ok_or("Expected PNG bytes")?;
+            if values.len() > MANGA_PAGE_LIMIT {
+                return Err("Oversized manga PNG".into());
+            }
+            let bytes: Result<Vec<u8>, _> = values.iter()
+                .map(|v| v.as_u64().and_then(|n| u8::try_from(n).ok()).ok_or("Invalid PNG byte"))
+                .collect();
+            store.insert(&bytes?)
+        }
+    }
+}
+
+#[tauri::command]
+pub fn remote_manga_release_pages(urls: Vec<String>) {
+    if let Some(state) = serve_state_slot().lock().unwrap().as_ref() {
+        state.manga_pages.lock().unwrap().release(&urls);
+    }
+}
+
 async fn serve_http(State(state): State<ServeState>, uri: axum::http::Uri) -> Response<Body> {
     let path_and_query = uri
         .path_and_query()
@@ -439,6 +546,8 @@ async fn remote_ws_handler(
 
 async fn handle_remote_socket(socket: WebSocket, state: ServeState, authed: bool) {
     let client_id = NEXT_CLIENT_ID.fetch_add(1, Ordering::SeqCst);
+    let mut stopped = state.stopped.subscribe();
+    if *stopped.borrow() { return; }
     let mut direct_rx = state.clients.register(client_id, authed);
 
     let (mut sender, mut receiver) = socket.split();
@@ -448,6 +557,7 @@ async fn handle_remote_socket(socket: WebSocket, state: ServeState, authed: bool
             .await;
     }
     let mut outbound_rx = state.outbound.subscribe();
+    let clients = state.clients.clone();
     let _ = state.app.emit(
         "remote://client",
         serde_json::json!({ "action": "join", "clientId": client_id, "authed": authed }),
@@ -461,7 +571,7 @@ async fn handle_remote_socket(socket: WebSocket, state: ServeState, authed: bool
                     None => break,
                 },
                 shared = outbound_rx.recv() => match shared {
-                    Ok(msg) if authed || outbound_allowed_unauthed(&msg) => msg,
+                    Ok(msg) if !clients.update_required(client_id) && (authed || outbound_allowed_unauthed(&msg)) => msg,
                     Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => continue,
                     Err(broadcast::error::RecvError::Closed) => break,
                 },
@@ -472,9 +582,17 @@ async fn handle_remote_socket(socket: WebSocket, state: ServeState, authed: bool
         }
     });
 
-    while let Some(Ok(msg)) = receiver.next().await {
+    loop {
+        let msg = tokio::select! {
+            _ = stopped.changed() => break,
+            msg = receiver.next() => match msg {
+                Some(Ok(msg)) => msg,
+                _ => break,
+            },
+        };
         match msg {
             Message::Text(text) => {
+                if state.clients.update_required(client_id) { continue; }
                 let _ = state.app.emit(
                     "remote://cmd",
                     serde_json::json!({
@@ -509,10 +627,14 @@ pub async fn web_serve_start(app: AppHandle) -> Result<u16, String> {
     *shutdown_slot().lock().unwrap() = Some(tx);
 
     let (outbound, _) = broadcast::channel::<String>(256);
+    let generation = NEXT_SERVER_GENERATION.fetch_add(1, Ordering::SeqCst);
     let state = ServeState {
+        generation,
+        stopped: watch::channel(false).0,
         app: app.clone(),
         outbound,
         clients: Arc::new(ClientRegistry::default()),
+        manga_pages: Arc::new(Mutex::new(RemoteMangaPages::default())),
     };
     *serve_state_slot().lock().unwrap() = Some(state.clone());
     RUNNING.store(true, Ordering::SeqCst);
@@ -520,6 +642,7 @@ pub async fn web_serve_start(app: AppHandle) -> Result<u16, String> {
     let router = axum::Router::new()
         .route("/api/remote", get(remote_ws_handler))
         .route("/manga-img", get(manga_img_proxy))
+        .route("/manga-upscaled/{token}", get(remote_manga_page))
         .fallback(serve_http)
         .with_state(state);
 
@@ -529,8 +652,13 @@ pub async fn web_serve_start(app: AppHandle) -> Result<u16, String> {
                 let _ = rx.await;
             })
             .await;
-        RUNNING.store(false, Ordering::SeqCst);
-        *serve_state_slot().lock().unwrap() = None;
+        // A stopped older server may finish draining after a new one starts.
+        // Its completion must not clear the replacement server's state.
+        let mut slot = serve_state_slot().lock().unwrap();
+        if slot.as_ref().is_some_and(|state| state.generation == generation) {
+            *slot = None;
+            RUNNING.store(false, Ordering::SeqCst);
+        }
     });
     if is_tauri_dev() {
         eprintln!(
@@ -551,7 +679,9 @@ pub fn web_serve_stop() {
     if let Some(tx) = shutdown_slot().lock().unwrap().take() {
         let _ = tx.send(());
     }
-    *serve_state_slot().lock().unwrap() = None;
+    if let Some(state) = serve_state_slot().lock().unwrap().take() {
+        state.stopped.send_replace(true);
+    }
     RUNNING.store(false, Ordering::SeqCst);
 }
 
@@ -585,6 +715,18 @@ pub fn remote_ws_send(client_id: u64, payload: String) -> Result<bool, String> {
 pub async fn remote_ws_client_count() -> Result<usize, String> {
     let guard = serve_state_slot().lock().unwrap();
     Ok(guard.as_ref().map_or(0, |state| state.clients.len()))
+}
+
+#[tauri::command]
+pub fn remote_manga_server_state() -> (u64, usize) {
+    let guard = serve_state_slot().lock().unwrap();
+    guard.as_ref().map_or((0, 0), |state| (state.generation, state.clients.authenticated_count()))
+}
+
+#[tauri::command]
+pub fn remote_ws_require_update(client_id: u64) -> bool {
+    let guard = serve_state_slot().lock().unwrap();
+    guard.as_ref().is_some_and(|state| state.clients.require_update(client_id))
 }
 
 #[cfg(test)]
@@ -719,6 +861,23 @@ mod tests {
     }
 
     #[test]
+    fn manga_client_count_excludes_probes_and_outdated_clients() {
+        let registry = ClientRegistry::default();
+        let _probe = registry.register(1, false);
+        let mut legacy = registry.register(2, true);
+        let _current = registry.register(3, true);
+        assert_eq!(registry.authenticated_count(), 2);
+        assert!(!registry.require_update(1));
+        assert!(registry.require_update(2));
+        assert!(legacy.try_recv().unwrap().contains("unauthorized"));
+        assert!(registry.update_required(2));
+        assert!(!registry.send(2, r#"{"t":"snapshot"}"#.to_string()));
+        assert_eq!(registry.authenticated_count(), 1);
+        registry.remove(3);
+        assert_eq!(registry.authenticated_count(), 0);
+    }
+
+    #[test]
     fn unauthed_sockets_get_no_snapshots() {
         assert!(!outbound_allowed_unauthed(r#"{"t":"snapshot","snapshot":{"tmdbKey":"x"}}"#));
         assert!(outbound_allowed_unauthed(r#"{"t":"hello","proto":1,"server":"harbor-remote"}"#));
@@ -775,5 +934,30 @@ mod tests {
         let registry = ClientRegistry::default();
         drop(registry.register(5, true));
         assert!(!registry.send(5, r#"{"t":"ack","id":"x","ok":true}"#.to_string()));
+    }
+}
+
+#[cfg(test)]
+mod remote_manga_tests {
+    use super::*;
+
+    #[test]
+    fn remote_manga_capabilities_are_unique_bounded_and_revocable() {
+        let mut cache = RemoteMangaPages::default();
+        assert!(cache.insert(b"not a PNG").is_err());
+        let a = cache.insert(MANGA_PNG_MAGIC).unwrap();
+        let b = cache.insert(MANGA_PNG_MAGIC).unwrap();
+        assert_ne!(a, b);
+        assert_eq!(cache.bytes, MANGA_PNG_MAGIC.len() * 2);
+        assert_eq!(cache.pages.len(), 2);
+        cache.release(&[a.clone(), a.clone(), "/unrelated/path".into()]);
+        assert!(!cache.pages.contains_key(a.strip_prefix("/manga-upscaled/").unwrap()));
+        assert_eq!(cache.bytes, MANGA_PNG_MAGIC.len());
+        for _ in 1..MANGA_CACHE_ENTRIES {
+            cache.insert(MANGA_PNG_MAGIC).unwrap();
+        }
+        assert!(cache.insert(MANGA_PNG_MAGIC).is_err());
+        cache.release(&[b]);
+        assert!(cache.insert(MANGA_PNG_MAGIC).is_ok());
     }
 }

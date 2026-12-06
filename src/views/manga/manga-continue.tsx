@@ -6,6 +6,7 @@ import { Poster } from "@/components/poster";
 import { RailChevron } from "@/components/nav-arrow";
 import { useProfiles } from "@/lib/profiles";
 import {
+  CONTINUE_READING_LIMIT,
   removeMangaProgressEntry,
   useMangaProgressList,
   type MangaProgressEntry,
@@ -16,7 +17,7 @@ export function MangaContinue({
 }: {
   onResume: (entry: MangaProgressEntry) => void | Promise<void>;
 }) {
-  const items = useMangaProgressList();
+  const items = useMangaProgressList().slice(0, CONTINUE_READING_LIMIT);
   const t = useT();
   const { activeId } = useProfiles();
   const pid = activeId ?? "default";

@@ -16,9 +16,18 @@ function makeHarness({ responseStatuses = [200] } = {}) {
   const calls = [];
   const bitmapCalls = [];
   const pdfCalls = [];
+  const leafCalls = [];
   let fetchIndex = 0;
   let originals = 0;
   class VendorMain {
+    loadPage(index, size, callback) {
+      this.fetchAndCacheImage(this.options.pages[index].src).then((bitmap) =>
+        this.pageLoaded({ index, size, imageBitmap: bitmap }, callback),
+      );
+    }
+    pageLoaded(page, callback) {
+      callback.call(this, page);
+    }
     async fetchAndCacheImage() {
       originals++;
       return { from: "original" };
@@ -36,14 +45,26 @@ function makeHarness({ responseStatuses = [200] } = {}) {
     Blob,
     createImageBitmap: async (blob, options) => {
       bitmapCalls.push({ blob, options });
-      return { from: "native-image", size: blob.size };
+      return { from: "native-image", size: blob.size, width: 800, height: 1200 };
     },
     require(name) {
+      if (name === "./book-leaf-images") {
+        return {
+          bookLeafLoader: (url) =>
+            url.startsWith("http://localhost:1420/__harbor_book_leaf/")
+              ? async () => {
+                  leafCalls.push(url);
+                  return { from: "book-leaf", url };
+                }
+              : undefined,
+        };
+      }
       if (name === "./chapter-image-cache") {
         return {
           chapterImageBlob: async (...args) => {
             calls.push(args);
             const status = responseStatuses[Math.min(fetchIndex++, responseStatuses.length - 1)];
+            if (status === "decode") throw "read: error decoding response body";
             if (status !== 200) throw new Error(`Image request failed: HTTP ${status}`);
             return new Blob(["bitmap-data"], { type: "image/png" });
           },
@@ -83,6 +104,7 @@ function makeHarness({ responseStatuses = [200] } = {}) {
     calls,
     bitmapCalls,
     pdfCalls,
+    leafCalls,
     get originals() {
       return originals;
     },
@@ -142,4 +164,38 @@ test("PDF flipbook resolves synthetic pages on demand and caches each texture", 
   assert.equal(h.originals, 0);
   assert.equal(h.calls.length, 0);
   assert.equal(h.bitmapCalls.length, 0);
+});
+
+test("mapped book leaves resolve lazily, coalesce requests and do not alter PDF or native image routing", async () => {
+  const h = makeHarness();
+  h.guard();
+  const vendor = new h.VendorMain();
+  const url = "http://localhost:1420/__harbor_book_leaf/1/2";
+  const [a, b] = await Promise.all([
+    vendor.fetchAndCacheImage(url),
+    vendor.fetchAndCacheImage(url),
+  ]);
+  assert.equal(a.from, "book-leaf");
+  assert.equal(a, b);
+  assert.deepEqual(h.leafCalls, [url]);
+  assert.equal(h.originals, 0);
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.bitmapCalls.length, 0);
+  assert.equal(h.pdfCalls.length, 0);
+});
+
+test("WebGL page load settles a rejected native response and can retry the same page", async () => {
+  const h = makeHarness({ responseStatuses: ["decode", 200] });
+  h.guard();
+  const vendor = new h.VendorMain();
+  const page = { src: "https://img.batcave.biz/img/38567/273703/5678.jpg?s=signed" };
+  vendor.options = { viewMode: "webgl", matchProtocol: false, pages: [page] };
+  const load = () => new Promise((resolve) => vendor.loadPage(0, 2048, resolve));
+  assert.equal(await load(), undefined);
+  assert.equal(page.imgLoaded, undefined);
+  assert.equal(vendor.imageCache.has(page.src), false);
+  const loaded = await load();
+  assert.equal(loaded.imageBitmap.from, "native-image");
+  assert.equal(page.imgLoaded, true);
+  assert.equal(h.calls.length, 2);
 });

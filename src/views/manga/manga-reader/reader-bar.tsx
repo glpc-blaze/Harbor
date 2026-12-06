@@ -8,6 +8,7 @@ import {
   Maximize2,
   Minimize2,
   Settings2,
+  ShieldCheck,
   Volume2,
   VolumeX,
   X,
@@ -59,6 +60,8 @@ export function ReaderBar({
   onOpenDetail,
   flipSound,
   onToggleFlipSound,
+  privateReading,
+  onTogglePrivateReading,
 }: {
   visible: boolean;
   chapters: MangaChapter[];
@@ -71,6 +74,8 @@ export function ReaderBar({
   onOpenDetail: () => void;
   flipSound?: boolean | null;
   onToggleFlipSound?: () => void;
+  privateReading?: boolean;
+  onTogglePrivateReading?: () => void;
 }) {
   const t = useT();
   return (
@@ -96,6 +101,20 @@ export function ReaderBar({
 
       <div className="flex flex-1" data-tauri-drag-region />
 
+      {onTogglePrivateReading && (
+        <Tooltip label={t("Private reading")} side="bottom">
+          <button
+            type="button"
+            aria-label={t("Private reading")}
+            aria-pressed={!!privateReading}
+            onClick={onTogglePrivateReading}
+            onMouseDown={(e) => e.preventDefault()}
+            className={ICON_BTN + (privateReading ? " bg-accent/15 !text-accent" : "")}
+          >
+            <ShieldCheck size={19} />
+          </button>
+        </Tooltip>
+      )}
       <Tooltip label={t("View details")} side="bottom">
         <button
           type="button"

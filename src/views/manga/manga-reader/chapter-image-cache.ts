@@ -20,6 +20,22 @@ function decodeBase64(body: string): Uint8Array {
 }
 
 const cache = createChapterImageCache(async (url, headers, timeoutMs) => {
+  const browserLocation = typeof location !== "undefined" ? location : undefined;
+  const parsed = new URL(url, browserLocation?.href);
+  if (
+    parsed.protocol === "blob:" ||
+    parsed.protocol === "asset:" ||
+    parsed.hostname === "asset.localhost" ||
+    parsed.origin === browserLocation?.origin
+  ) {
+    const abort = new AbortController();
+    const timer = window.setTimeout(() => abort.abort(), timeoutMs);
+    try {
+      return (await readImageResponse(await fetch(url, { signal: abort.signal }))).blob;
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
   const response = await invoke<NativeImage>("harbor_fetch", {
     args: {
       url,
@@ -34,10 +50,12 @@ const cache = createChapterImageCache(async (url, headers, timeoutMs) => {
   });
   if (!response.ok) throw new Error(`Image request failed: HTTP ${response.status}`);
   const type = response.headers?.["content-type"] || response.contentType || "";
-  const image = await readImageResponse(new Response(decodeBase64(response.body), {
-    status: response.status,
-    headers: type ? { "content-type": type } : {},
-  }));
+  const image = await readImageResponse(
+    new Response(decodeBase64(response.body), {
+      status: response.status,
+      headers: type ? { "content-type": type } : {},
+    }),
+  );
   return image.blob;
 });
 
@@ -48,6 +66,8 @@ export function chapterImageBlob(
 ): Promise<Blob> {
   return cache.fetch(url, resolveReaderImageHeaders(url, suppliedHeaders), options);
 }
+
+export const chapterImageStatistics = cache.statistics;
 
 export function cachedChapterImage(
   url: string,

@@ -73,6 +73,7 @@ test("manga detail recommendations use the title source and retain routed result
       routeById: (id) => (id === "opened::book" ? { provider: titleSource, orig: "book" } : null),
     },
     "./sources/suwayomi/source-events": {},
+    "./sources/suwayomi/source-order": { suwayomiSourceOrderRevision: () => 0 },
     "./library-events": {},
     "./lang-filter": {},
     "./model": {},

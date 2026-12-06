@@ -12,6 +12,7 @@ import { Check, QrCode, WifiOff } from "lucide-react";
 import type { Meta } from "@/lib/cinemeta";
 import type { RemoteCommand, RemoteSnapshot } from "@/lib/remote/protocol";
 import { useRemoteClient } from "@/lib/remote/use-remote-client";
+import { isChapterScopedCommand, readingScope } from "@/lib/remote/manga-devices";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
 
@@ -29,7 +30,26 @@ const Ctx = createContext<MobileRemoteValue | null>(null);
 
 export function MobileRemoteProvider({ children }: { children: ReactNode }) {
   const t = useT();
-  const { status, snapshot, sendCommand, unauthorized } = useRemoteClient();
+  const {
+    status,
+    snapshot,
+    sendCommand: sendRawCommand,
+    unauthorized,
+    updateRequired,
+  } = useRemoteClient();
+  const scope = snapshot.manga
+    ? (snapshot.manga.scope ?? readingScope(snapshot.manga.mangaId, snapshot.manga.chapterId))
+    : undefined;
+  const sendCommand = useCallback(
+    (command: RemoteCommand) => {
+      if (isChapterScopedCommand(command)) {
+        if (!scope) return false;
+        return sendRawCommand({ ...command, scope: command.scope ?? scope });
+      }
+      return sendRawCommand(command);
+    },
+    [scope, sendRawCommand],
+  );
   const { settings, update } = useSettings();
   const [flash, setFlash] = useState<{ ok: boolean; text: string } | null>(null);
   const timer = useRef<number>(0);
@@ -125,6 +145,17 @@ export function MobileRemoteProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
+      {updateRequired && (
+        <div
+          role="alert"
+          className="fixed inset-x-4 top-4 z-[100] flex items-center justify-between gap-3 rounded-xl bg-danger px-4 py-3 text-sm text-white"
+        >
+          <span>{t("Refresh the Harbor remote page to update the reader controls.")}</span>
+          <button type="button" className="underline" onClick={() => location.reload()}>
+            {t("Refresh")}
+          </button>
+        </div>
+      )}
       {unauthorized && (
         <div
           role="alert"

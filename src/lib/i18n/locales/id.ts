@@ -1,3 +1,4 @@
+import readerTools from "./id/reader-tools";
 import seekSteps from "./id/seek-steps";
 import reviews from "./id/reviews";
 import playOrders from "./id/play-orders";
@@ -439,6 +440,7 @@ const id: Record<string, string> = {
   "Refract could not confirm the watchlist change. Try again.":
     "Refract tidak dapat mengonfirmasi perubahan daftar tontonan. Coba lagi.",
   "Refract HTTP {status}": "Refract HTTP {status}",
+  ...readerTools,
 };
 
 export default id;

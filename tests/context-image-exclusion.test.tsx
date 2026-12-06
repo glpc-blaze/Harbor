@@ -6,6 +6,8 @@ import { JSDOM } from "jsdom";
 import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import { createRoot } from "react-dom/client";
+import * as bookPhysics from "../src/lib/manga/book-physics.ts";
+import * as bookLiveImages from "../src/views/manga/manga-reader/book-live-images.ts";
 
 // Exercise the production builders/components while isolating music providers,
 // native saving, and the third-party WebGL reader from these menu contracts.
@@ -163,6 +165,8 @@ test("book-view reader pages remain a trusted reader target without image action
       nativePan: nothing,
     },
     "./reader-utils": { measureAspect: async () => 1.4 },
+    "@/lib/manga/book-physics": bookPhysics,
+    "./book-live-images": bookLiveImages,
     "./chapter-image-cache": {
       chapterImageBlob: async () => new Blob(["fixture"], { type: "image/png" }),
     },
@@ -203,6 +207,111 @@ test("book-view reader pages remain a trusted reader target without image action
     assert.equal(viewerMounts, 0);
   } finally {
     await React.act(() => root.unmount());
+    dom.window.close();
+  }
+});
+
+test("rebuilt manga books ignore retired instances and restore the last settled spread", async () => {
+  const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost/" });
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    Node: dom.window.Node,
+    Element: dom.window.Element,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  (window as any).matchMedia = () => ({ matches: false });
+  const created: any[] = [];
+  const dispatch = (name: string, page: string) =>
+    window.dispatchEvent(new dom.window.CustomEvent("r3d-pagechange", { detail: { name, page } }));
+  (window as any).FlipBook = class {
+    Book = {
+      onSwipe: (_target: any, phase: string, dx: number) => {
+        if (phase === "end") this.turns.push(dx);
+      },
+    };
+    turns: number[] = [];
+    constructor(
+      _el: any,
+      public options: any,
+    ) {
+      created.push(this);
+    }
+    toggleSound() {}
+    dispose() {}
+    destroy() {}
+  };
+  const { BookFlip } = load("../src/views/manga/manga-reader/book-view.tsx", {
+    react: React,
+    "react/jsx-runtime": jsx,
+    "@/lib/context-menu": {
+      useContextMenu: () => ({ open: nothing }),
+      useContextTarget: () => nothing,
+    },
+    "@/lib/i18n": { useT: () => translate },
+    "./flipbook": {
+      disposeFlipbook: nothing,
+      fitLevel: () => 0,
+      guardPageLoaded: nothing,
+      hasNativeZoom: () => false,
+      nativePan: nothing,
+    },
+    "./reader-utils": { measureAspect: async () => 1.4 },
+    "@/lib/manga/book-physics": bookPhysics,
+    "./book-live-images": bookLiveImages,
+    "./chapter-image-cache": { chapterImageBlob: async () => new Blob(["fixture"]) },
+  });
+  const root = createRoot(document.querySelector("#root")!);
+  const pages = Array.from({ length: 12 }, (_, i) => `https://images.example.org/${i}.jpg`);
+  const reports: any[] = [];
+  let api: any;
+  const render = (rtl: boolean) =>
+    React.act(async () =>
+      root.render(
+        jsx.jsx(BookFlip, {
+          pages,
+          rtl,
+          bg: "black",
+          resumePage: 0,
+          pageAspectRatio: 1.4,
+          paperPhysics: true,
+          soundEnabled: false,
+          onProgress: (p: number, sp: string) => reports.push([p, sp]),
+          onReady: (a: any) => {
+            api = a;
+          },
+        }),
+      ),
+    );
+  try {
+    await render(false);
+    const first = created.at(-1);
+    assert.ok(first);
+    await React.act(async () => {
+      dispatch(first.options.name, "1-2");
+      dispatch(first.options.name, "5-6");
+    });
+    assert.deepEqual(reports.at(-1), [4, "5-6"]);
+    await render(true);
+    const second = created.at(-1);
+    assert.notEqual(second.options.name, first.options.name);
+    assert.equal(second.options.startPage, 6);
+    const n = reports.length;
+    await React.act(async () => {
+      dispatch(first.options.name, "1-2");
+      dispatch(second.options.name, "11-12");
+    });
+    assert.equal(reports.length, n);
+    await React.act(async () => dispatch(second.options.name, "5-6"));
+    assert.deepEqual(reports.at(-1), [4, "5-6"]);
+    api.dragEnd(true, "next");
+    api.dragEnd(true, "prev");
+    assert.deepEqual(second.turns, [1, -1]);
+    await render(false);
+    api.dragEnd(true, "next");
+    assert.deepEqual(created.at(-1).turns, [-1]);
+  } finally {
+    await React.act(async () => root.unmount());
     dom.window.close();
   }
 });

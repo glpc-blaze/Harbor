@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { Poster } from "@/components/poster";
+import { Tooltip } from "@/views/detail/tooltip";
 import type { MangaSummary } from "@/lib/manga/api";
 import {
   mangaFavoriteFailureMessage,
@@ -76,9 +77,11 @@ export function MangaCard({
         </div>
       </div>
       <div className="flex flex-col gap-0.5">
-        <p className="line-clamp-2 min-h-9 text-[13px] font-medium leading-snug text-ink">
-          {manga.title}
-        </p>
+        <Tooltip label={manga.title}>
+          <span className="line-clamp-2 min-h-9 w-full min-w-0 text-[13px] font-medium leading-snug text-ink">
+            {manga.title}
+          </span>
+        </Tooltip>
         {manga.year != null && <p className="text-[12px] text-ink-subtle">{manga.year}</p>}
         {missing && (
           <p className="text-[11.5px] leading-snug text-ink-subtle">

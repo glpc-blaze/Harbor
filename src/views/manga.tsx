@@ -1,11 +1,10 @@
 import { MediaStartPage } from "@/components/media-start-page";
 import { isPortableMangaId } from "@/lib/manga/portable-title";
-import { ArrowDownToLine, ChevronLeft, ChevronRight, Layers } from "lucide-react";
+import { ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { CoverImg } from "@/components/cover-img";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BackToTop } from "@/components/back-to-top";
 import { LazyMount } from "@/components/lazy-mount";
-import { useMangaDownloadsCount } from "@/lib/manga-downloads";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import { useScrollMemory, useView } from "@/lib/view";
@@ -45,6 +44,7 @@ import { MangaDetail } from "./manga/manga-detail";
 import { MangaDownloadsView } from "./manga/manga-downloads";
 import { MangaRail } from "./manga/manga-rail";
 import { MangaReader } from "./manga/manga-reader";
+import { PrivateReadingToggle, PrivateReadingIndicator } from "./manga/private-reading-toggle";
 import { MangaSourcesView } from "./manga/manga-sources-panel";
 import { MangaUniverses, UniversesCta } from "./manga/manga-universes";
 import { AnilistMangaRows } from "./manga/anilist-manga-rows";
@@ -71,6 +71,7 @@ type Mode =
       index: number;
       startPage?: number;
       startScroll?: number;
+      startFraction?: number;
     };
 
 export function MangaView() {
@@ -83,7 +84,6 @@ export function MangaView() {
   );
   const [featured, setFeatured] = useState<MangaSummary[]>([]);
   const [sourceTick, setSourceTick] = useState(0);
-  const downloadsCount = useMangaDownloadsCount();
 
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -192,6 +192,7 @@ export function MangaView() {
   if (mode.screen === "sources") {
     return (
       <main className="flex-1 overflow-y-auto overflow-x-hidden px-12 pb-16 pt-24">
+        <PrivateReadingIndicator />
         <MangaSourcesView
           onBack={() => setMode({ screen: "browse" })}
           onOpenManga={(id) => setMode({ screen: "detail", mangaId: id })}
@@ -204,6 +205,7 @@ export function MangaView() {
     const from = mode.from;
     return (
       <main className="flex-1 overflow-y-auto overflow-x-hidden px-12 pb-16 pt-24">
+        <PrivateReadingIndicator />
         <MangaDownloadsView
           onBack={() => setMode(from ? { screen: "detail", mangaId: from } : { screen: "browse" })}
           onOpenManga={(id) => setMode({ screen: "detail", mangaId: id })}
@@ -228,6 +230,9 @@ export function MangaView() {
     }
     return (
       <main className="media-start-scroll pt-24">
+        <div className="flex justify-end px-12 pb-4">
+          <PrivateReadingToggle />
+        </div>
         <MediaStartPage kind="manga" onSetup={() => setMode({ screen: "sources" })} />
       </main>
     );
@@ -265,6 +270,7 @@ export function MangaView() {
           index: i,
           startPage: Math.max(0, entry.page - 1),
           startScroll: entry.scroll,
+          startFraction: entry.fraction,
         });
         return;
       }
@@ -355,23 +361,11 @@ export function MangaView() {
         </div>
         <div className="mb-6 mt-3 flex items-center justify-between gap-4">
           <h2 className="text-[22px] font-medium tracking-tight text-ink">{t("Browse manga")}</h2>
-          <button
-            type="button"
-            onClick={() => setMode({ screen: "downloads" })}
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-edge-soft bg-surface/60 px-4 text-[13.5px] font-medium text-ink-muted transition-colors hover:border-edge hover:bg-elevated/60 hover:text-ink"
-          >
-            <ArrowDownToLine size={16} strokeWidth={2} />
-            {t("Downloads")}
-            {downloadsCount > 0 && (
-              <span className="rounded-full bg-elevated px-2 py-0.5 text-[11.5px] font-semibold tabular-nums text-ink ring-1 ring-edge-soft">
-                {downloadsCount}
-              </span>
-            )}
-          </button>
         </div>
         <MangaBrowse
           onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
           onManageSources={() => setMode({ screen: "sources" })}
+          onOpenDownloads={() => setMode({ screen: "downloads" })}
           onBrowseExtension={(source) => setMode({ screen: "browse-extension", source })}
           onOpenLibrary={() => setMode({ screen: "library" })}
         />
@@ -385,8 +379,23 @@ export function MangaView() {
           manga={mode.manga}
           startPage={mode.startPage}
           startScroll={mode.startScroll}
+          startFraction={mode.startFraction}
           onExit={() => setMode({ screen: "detail", mangaId: mode.mangaId })}
-          onChangeIndex={(i) => setMode({ ...mode, index: i })}
+          onChangeIndex={(i, page = 0) =>
+            setMode((current) =>
+              current.screen === "reader" &&
+              current.mangaId === mode.mangaId &&
+              current.index === mode.index
+                ? {
+                    ...current,
+                    index: i,
+                    startPage: page,
+                    startScroll: undefined,
+                    startFraction: undefined,
+                  }
+                : current,
+            )
+          }
         />
       )}
 
@@ -406,13 +415,14 @@ export function MangaView() {
             }
             onOpenManga={(id) => setMode({ screen: "detail", mangaId: id })}
             scrollRoot={detailScrollRef}
-            onRead={(chapters, index, manga) =>
+            onRead={(chapters, index, manga, startPage) =>
               setMode({
                 screen: "reader",
                 mangaId: mode.mangaId,
                 manga: manga ?? { id: mode.mangaId, title: "" },
                 chapters,
                 index,
+                startPage,
               })
             }
           />
@@ -433,6 +443,7 @@ export function MangaView() {
           <h1 className="mb-8 font-display text-[32px] font-medium tracking-tight text-ink">
             {t("Collections")}
           </h1>
+          <PrivateReadingIndicator />
           <MangaCollections onOpen={(id) => setMode({ screen: "detail", mangaId: id })} />
         </main>
       )}
@@ -453,12 +464,14 @@ export function MangaView() {
           <h1 className="mb-8 font-display text-[32px] font-medium tracking-tight text-ink">
             {t("Library")}
           </h1>
+          <PrivateReadingIndicator />
           <MangaLibrary scrollRef={libraryScrollRef} />
         </main>
       )}
 
       {mode.screen === "universes" && (
         <main className="flex-1 overflow-y-auto overflow-x-hidden px-12 pb-16 pt-24">
+          <PrivateReadingIndicator />
           <MangaUniverses
             onOpen={(id) => setMode({ screen: "detail", mangaId: id })}
             onBack={() => setMode({ screen: "browse" })}
@@ -471,6 +484,7 @@ export function MangaView() {
           ref={browseExtensionScrollRef}
           className="flex-1 overflow-y-auto overflow-x-hidden px-12 pb-16 pt-24"
         >
+          <PrivateReadingIndicator />
           <BrowseResults
             config={{ baseUrl: mode.baseUrl ?? activeMangaSource()?.baseUrl ?? "" }}
             source={mode.source}

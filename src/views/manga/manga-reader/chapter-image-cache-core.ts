@@ -17,11 +17,17 @@ export function createChapterImageCache(
   const queue: Job[] = [];
   let occupiedBytes = 0;
   let running = 0;
+  let averageImageBytes: number | undefined;
+  let secondsPerFetch: number | null = null;
 
   // Include headers to avoid treating different source sessions as the same image.
   const keyFor = (url: string, headers: Record<string, string>): string =>
-    JSON.stringify([url, Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value])
-      .sort(([a], [b]) => a.localeCompare(b))]);
+    JSON.stringify([
+      url,
+      Object.entries(headers)
+        .map(([name, value]) => [name.toLowerCase(), value])
+        .sort(([a], [b]) => a.localeCompare(b)),
+    ]);
 
   function getCached(key: string): Blob | undefined {
     const entry = entries.get(key);
@@ -97,9 +103,17 @@ export function createChapterImageCache(
       priority: options.priority ?? "visible",
       start: () => {
         running++;
+        const started = Date.now();
         void Promise.resolve()
           .then(() => load(url, headers, options.timeoutMs ?? 30_000))
           .then((blob) => {
+            const seconds = Math.max(0.001, (Date.now() - started) / 1000);
+            secondsPerFetch =
+              secondsPerFetch === null ? seconds : secondsPerFetch * 0.8 + seconds * 0.2;
+            averageImageBytes =
+              averageImageBytes === undefined
+                ? blob.size
+                : averageImageBytes * 0.8 + blob.size * 0.2;
             remember(key, blob);
             resolve(blob);
           }, reject)
@@ -117,7 +131,9 @@ export function createChapterImageCache(
 
   return {
     fetch,
-    peek: (url: string, headers: Record<string, string>): Blob | undefined => getCached(keyFor(url, headers)),
+    peek: (url: string, headers: Record<string, string>): Blob | undefined =>
+      getCached(keyFor(url, headers)),
+    statistics: () => ({ secondsPerFetch, averageImageBytes, occupiedBytes, running }),
     clear: () => {
       entries.clear();
       occupiedBytes = 0;
