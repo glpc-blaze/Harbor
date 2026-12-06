@@ -4,8 +4,6 @@ import { useRegisterSheet } from "../mobile-sheet-lock";
 import { SHEET_EXIT_CSS, useSheetDrag, useSheetPresence } from "../remote-extras";
 import { useT } from "@/lib/i18n";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
-import { ModeSwitcher } from "../manga-read/mode-switcher";
-import { mapDesktopMode, mapLocalToDesktopMode } from "../manga-read/local-reader-types";
 import { RemoteUpscaleControl } from "../manga-read/remote-upscale-control";
 import type { RemoteMangaState } from "@/lib/remote/protocol";
 
@@ -67,7 +65,7 @@ export function MangaSettingsSheet({
         <div className="flex flex-col gap-5 px-4 pb-2">
           <RemoteUpscaleControl />
           {manga.display && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-edge-soft/60 bg-surface/50 p-3">
+            <section className="flex shrink-0 flex-col gap-3 rounded-2xl border border-edge-soft/60 bg-surface/50 p-4">
               <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
                 <Monitor size={17} className="text-accent" />
                 {t("Desktop display")}
@@ -94,7 +92,7 @@ export function MangaSettingsSheet({
                   }
                 />
               </div>
-              <OptionButton
+              <SettingSwitch
                 active={!!manga.display.cropBorders}
                 label={t("Crop blank borders")}
                 onPick={() =>
@@ -104,9 +102,12 @@ export function MangaSettingsSheet({
                   })
                 }
               />
-              <OptionButton
+              <SettingSwitch
                 active={!!manga.display.privateReading}
                 label={t("Private reading")}
+                description={t(
+                  "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
+                )}
                 onPick={() =>
                   sendCommand({
                     action: "mangaSetDisplay",
@@ -114,24 +115,9 @@ export function MangaSettingsSheet({
                   })
                 }
               />
-              <p className="text-[11.5px] text-ink-subtle">
-                {t(
-                  "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",
-                )}
-              </p>
-              <span className="text-[12px] font-medium text-ink-subtle">{t("Reading mode")}</span>
-              <div className="flex justify-center">
-                <ModeSwitcher
-                  mode={mapDesktopMode(manga.mode)}
-                  reduce={reduce}
-                  onPick={(mode) =>
-                    sendCommand({ action: "mangaSetMode", mode: mapLocalToDesktopMode(mode) })
-                  }
-                />
-              </div>
               {(manga.mode === "double" || manga.mode === "book") && (
                 <>
-                  <OptionButton
+                  <SettingSwitch
                     active={manga.display.smartSpreads}
                     label={t("Intelligent double-page detection")}
                     onPick={() =>
@@ -141,7 +127,7 @@ export function MangaSettingsSheet({
                       })
                     }
                   />
-                  <OptionButton
+                  <SettingSwitch
                     active={manga.display.singleCover}
                     label={t("Show first page alone")}
                     onPick={() =>
@@ -271,6 +257,46 @@ export function MangaSettingsSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+function SettingSwitch({
+  active,
+  label,
+  description,
+  onPick,
+}: {
+  active: boolean;
+  label: string;
+  description?: string;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={active}
+      onClick={onPick}
+      className="flex min-h-14 w-full shrink-0 items-center gap-4 rounded-xl bg-surface px-4 py-3 text-start ring-1 ring-edge-soft/60 transition-colors active:bg-elevated"
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-[14px] font-semibold leading-snug text-ink">{label}</span>
+        {description && (
+          <span className="text-[12px] font-normal leading-relaxed text-ink-subtle">
+            {description}
+          </span>
+        )}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${active ? "justify-end bg-accent" : "justify-start bg-ink/15"}`}
+      >
+        <span
+          className={`h-5 w-5 rounded-full shadow-sm ${active ? "bg-canvas" : "bg-ink-muted"}`}
+        />
+      </span>
+    </button>
   );
 }
 
