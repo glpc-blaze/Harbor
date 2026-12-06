@@ -20,6 +20,14 @@ function makeHarness({ responseStatuses = [200] } = {}) {
   let fetchIndex = 0;
   let originals = 0;
   class VendorMain {
+    loadPage(index, size, callback) {
+      this.fetchAndCacheImage(this.options.pages[index].src).then((bitmap) =>
+        this.pageLoaded({ index, size, imageBitmap: bitmap }, callback),
+      );
+    }
+    pageLoaded(page, callback) {
+      callback.call(this, page);
+    }
     async fetchAndCacheImage() {
       originals++;
       return { from: "original" };
@@ -37,7 +45,7 @@ function makeHarness({ responseStatuses = [200] } = {}) {
     Blob,
     createImageBitmap: async (blob, options) => {
       bitmapCalls.push({ blob, options });
-      return { from: "native-image", size: blob.size };
+      return { from: "native-image", size: blob.size, width: 800, height: 1200 };
     },
     require(name) {
       if (name === "./book-leaf-images") {
@@ -56,6 +64,7 @@ function makeHarness({ responseStatuses = [200] } = {}) {
           chapterImageBlob: async (...args) => {
             calls.push(args);
             const status = responseStatuses[Math.min(fetchIndex++, responseStatuses.length - 1)];
+            if (status === "decode") throw "read: error decoding response body";
             if (status !== 200) throw new Error(`Image request failed: HTTP ${status}`);
             return new Blob(["bitmap-data"], { type: "image/png" });
           },
@@ -173,4 +182,20 @@ test("mapped book leaves resolve lazily, coalesce requests and do not alter PDF 
   assert.equal(h.calls.length, 0);
   assert.equal(h.bitmapCalls.length, 0);
   assert.equal(h.pdfCalls.length, 0);
+});
+
+test("WebGL page load settles a rejected native response and can retry the same page", async () => {
+  const h = makeHarness({ responseStatuses: ["decode", 200] });
+  h.guard();
+  const vendor = new h.VendorMain();
+  const page = { src: "https://img.batcave.biz/img/38567/273703/5678.jpg?s=signed" };
+  vendor.options = { viewMode: "webgl", matchProtocol: false, pages: [page] };
+  const load = () => new Promise((resolve) => vendor.loadPage(0, 2048, resolve));
+  assert.equal(await load(), undefined);
+  assert.equal(page.imgLoaded, undefined);
+  assert.equal(vendor.imageCache.has(page.src), false);
+  const loaded = await load();
+  assert.equal(loaded.imageBitmap.from, "native-image");
+  assert.equal(page.imgLoaded, true);
+  assert.equal(h.calls.length, 2);
 });

@@ -47,10 +47,31 @@ export type FlipMainInstance = {
   options?: {
     bitmapResizeHeight?: number;
     bitmapResizeQuality?: string;
+    viewMode?: string;
+    matchProtocol?: boolean;
+    thumbTextureSize?: number;
+    pages?: Array<{
+      src?: string;
+      thumb?: string;
+      img?: unknown;
+      imgLoaded?: boolean;
+      width?: number;
+      height?: number;
+    }>;
   };
+  fetchAndCacheImage?: (url: string) => Promise<ImageBitmap>;
+  pageLoaded?: (page: unknown, callback: FlipPageCallback) => unknown;
   imageCache?: Map<string, Promise<ImageBitmap>>;
 };
+type FlipPageCallback = (this: FlipMainInstance, page?: unknown) => unknown;
 type FlipMainProto = {
+  loadPage?: (
+    this: FlipMainInstance,
+    index: number,
+    size: number,
+    callback: FlipPageCallback,
+  ) => unknown;
+  __harborPageImageLoadGuard?: boolean;
   fetchAndCacheImage?: (this: FlipMainInstance, url: string) => Promise<ImageBitmap>;
   __harborChapterImageGuard?: boolean;
   pageLoaded?: (this: FlipMainInstance, ...args: Array<unknown>) => unknown;
@@ -180,6 +201,60 @@ export function guardPageLoaded(): void {
       return pending;
     };
     mainProto.__harborChapterImageGuard = true;
+  }
+  // Vendor WebGL loadPage only handles success from fetchAndCacheImage. On a
+  // dropped/invalid HTTP body it leaks a rejection and never settles its page
+  // callback. Keep the normal successful path but release failed texture loads
+  // without marking the page loaded; revisiting the page can request it again.
+  if (
+    mainProto &&
+    typeof mainProto.loadPage === "function" &&
+    !mainProto.__harborPageImageLoadGuard
+  ) {
+    const original = mainProto.loadPage;
+    mainProto.loadPage = function (this: FlipMainInstance, index, size, callback) {
+      const options = this.options;
+      const page = options?.pages?.[index];
+      if (isDisposed(this)) return;
+      if (
+        options?.viewMode !== "webgl" ||
+        !page?.src ||
+        page.img ||
+        (size === options.thumbTextureSize && page.thumb) ||
+        !this.fetchAndCacheImage ||
+        !this.pageLoaded
+      ) {
+        return original.call(this, index, size, callback);
+      }
+      if (options.matchProtocol !== false && !page.src.startsWith(location.protocol)) {
+        page.src = page.src.replace(/^https?:/, location.protocol);
+      }
+      const url = page.src;
+      const fail = (error: unknown) => {
+        if (isDisposed(this)) return;
+        this.imageCache?.delete(url);
+        console.warn("[flipbook] Page image unavailable", index, error);
+        try {
+          callback.call(this);
+        } catch (callbackError) {
+          console.warn("[flipbook] Page failure callback", callbackError);
+        }
+      };
+      void Promise.resolve()
+        .then(() => this.fetchAndCacheImage!(url))
+        .then((bitmap) => {
+          if (isDisposed(this)) return;
+          page.imgLoaded = true;
+          page.width = bitmap.width;
+          page.height = bitmap.height;
+          this.pageLoaded!({ index, size, imageBitmap: bitmap }, callback);
+        }, fail)
+        .catch((error) => {
+          // A texture callback may also throw after a chapter is closed.
+          if (!isDisposed(this)) console.warn("[flipbook] Page texture callback", error);
+        });
+    };
+    mainProto.__harborPageImageLoadGuard = true;
   }
   if (
     mainProto &&
