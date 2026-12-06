@@ -13,7 +13,8 @@ const readerTools: Record<string, string> = {
   "Music mini-player": "Music mini-player",
   "Music position": "Music position",
   "Music queue": "Music queue",
-  "Oldest unused enhanced pages are removed when the storage limit is reached.": "Oldest unused enhanced pages are removed when the storage limit is reached.",
+  "Oldest unused enhanced pages are removed when the storage limit is reached.":
+    "Oldest unused enhanced pages are removed when the storage limit is reached.",
   "Page thumbnails": "Page thumbnails",
   "Page {n}": "Page {n}",
   "Pause auto-scroll": "Pause auto-scroll",
@@ -29,7 +30,7 @@ const readerTools: Record<string, string> = {
   "Show first page alone": "Show first page alone",
   "Start auto-scroll": "Start auto-scroll",
   "Time per page": "Time per page",
-  "Upscaling": "Upscaling",
+  Upscaling: "Upscaling",
   "Upscaling cache limit": "Upscaling cache limit",
   "Zoom in": "Zoom in",
   "Zoom out": "Zoom out",

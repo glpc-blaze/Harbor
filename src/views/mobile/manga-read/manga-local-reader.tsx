@@ -41,7 +41,10 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     m ? mapDesktopMode(m.mode) : loadLocalMode("strip"),
   );
   const [chromeHidden, setChromeHidden] = useState(false);
-  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open), setChromeHidden);
+  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(
+    Boolean(m?.open),
+    setChromeHidden,
+  );
   const wake = useReaderWakeLock(Boolean(m?.open));
   const autoScroll = useAutoScrollState("harbor.localreader.autoScroll.v1");
   const [showPreview, setShowPreview] = useState(loadStripPreview);
@@ -76,20 +79,34 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const pageSignature = JSON.stringify(rawPages ?? []);
   const pages = useMemo<string[]>(() => JSON.parse(pageSignature), [pageSignature]);
   const upscaleSignature = JSON.stringify(m?.upscaledPageUrls ?? []);
-  const enhancedUrls = useMemo<(string | null)[]>(() => JSON.parse(upscaleSignature), [upscaleSignature]);
+  const enhancedUrls = useMemo<(string | null)[]>(
+    () => JSON.parse(upscaleSignature),
+    [upscaleSignature],
+  );
   const total = pages.length || (m?.pageCount ?? 0);
 
   const scope = JSON.stringify([m?.mangaId, chapterId]);
   const rootRef = useRef<HTMLDivElement>(null);
   const handoff = useRef({ scope, position: m?.readingPosition });
   if (handoff.current.scope !== scope) handoff.current = { scope, position: m?.readingPosition };
-  const snapshotPage = (mode === "strip" || mode === "strip-h") ? m?.readingPosition?.page ?? m?.pageIndex ?? 0 : m?.pageIndex ?? 0;
+  const snapshotPage =
+    mode === "strip" || mode === "strip-h"
+      ? (m?.readingPosition?.page ?? m?.pageIndex ?? 0)
+      : (m?.pageIndex ?? 0);
   const pendingProgress = useRef<{ scope: string; page: number; scroll?: number } | null>(null);
   if (pendingProgress.current?.scope !== scope) pendingProgress.current = null;
-  const { page, setPage } = useLocalPager(scope, total, snapshotPage, connected && !pendingProgress.current);
+  const { page, setPage } = useLocalPager(
+    scope,
+    total,
+    snapshotPage,
+    connected && !pendingProgress.current,
+  );
 
   const double = mode === "double";
-  const groups = useMemo(() => m?.doubleSpreads ?? buildSpreads(total, [], false), [m?.doubleSpreads, total]);
+  const groups = useMemo(
+    () => m?.doubleSpreads ?? buildSpreads(total, [], false),
+    [m?.doubleSpreads, total],
+  );
   const pair = double ? spreadAt(groups, page) : [page];
   const anchor = pair[0];
 
@@ -147,7 +164,9 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   useEffect(() => {
     const pending = pendingProgress.current;
     if (!connected || !pending || pending.scope !== scope) return;
-    if (sendCommand({ action: "mangaSetPage", page: pending.page, scroll: pending.scroll, vel: 0 })) {
+    if (
+      sendCommand({ action: "mangaSetPage", page: pending.page, scroll: pending.scroll, vel: 0 })
+    ) {
       setPage(pending.page);
       pendingProgress.current = null;
     }
@@ -169,7 +188,9 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         ? { action: "mangaSetPage", page }
         : { action: "mangaSetPage", page, scroll: frac, vel: v },
     );
-    pendingProgress.current = sent ? null : { scope, page, scroll: scroll == null ? undefined : frac };
+    pendingProgress.current = sent
+      ? null
+      : { scope, page, scroll: scroll == null ? undefined : frac };
   };
 
   const pageLabel = useMemo(() => {
@@ -185,15 +206,27 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
 
   const strip = mode === "strip" || mode === "strip-h";
   const stopAutoScroll = () => autoScroll.update({ running: false });
-  useEffect(() => { stopAutoScroll(); }, [scope, mode]);
-  useAutoPageTurn(autoScroll.state.running && !strip && total > 0 && !!m?.open, autoScroll.state.interval, scope + mode, () => {
-    const lastBookPage = Math.max(0, ...bookSpread.split("-").map(Number).filter(Number.isFinite));
-    if (mode === "book") {
-      if (lastBookPage >= total || page >= total - 1) stopAutoScroll();
-      else bookApiLocal.current?.next();
-    } else if (double ? adjacentSpread(groups, anchor, "next") >= total : page >= total - 1) stopAutoScroll();
-    else turn("next");
-  }, stopAutoScroll);
+  useEffect(() => {
+    stopAutoScroll();
+  }, [scope, mode]);
+  useAutoPageTurn(
+    autoScroll.state.running && !strip && total > 0 && !!m?.open,
+    autoScroll.state.interval,
+    scope + mode,
+    () => {
+      const lastBookPage = Math.max(
+        0,
+        ...bookSpread.split("-").map(Number).filter(Number.isFinite),
+      );
+      if (mode === "book") {
+        if (lastBookPage >= total || page >= total - 1) stopAutoScroll();
+        else bookApiLocal.current?.next();
+      } else if (double ? adjacentSpread(groups, anchor, "next") >= total : page >= total - 1)
+        stopAutoScroll();
+      else turn("next");
+    },
+    stopAutoScroll,
+  );
   if (!m || !m.open) return null;
 
   const jumpChapter = (index: number) => sendCommand({ action: "mangaJumpChapter", index });
@@ -202,11 +235,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     if (dir === "next") {
       const target = double ? adjacentSpread(groups, anchor, "next") : anchor + 1;
       if (target < total) reportStripPage(target);
-      else if (hasNext) jumpChapter((m.nextChapterIndex ?? chapterIndex + 1));
+      else if (hasNext) jumpChapter(m.nextChapterIndex ?? chapterIndex + 1);
     } else {
       const target = double ? adjacentSpread(groups, anchor, "prev") : anchor - 1;
       if (target >= 0) reportStripPage(target);
-      else if (hasPrev) jumpChapter((m.prevChapterIndex ?? chapterIndex - 1));
+      else if (hasPrev) jumpChapter(m.prevChapterIndex ?? chapterIndex - 1);
     }
   };
 
@@ -237,7 +270,12 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
     if (strip) {
       const root = rootRef.current?.querySelector<HTMLElement>("[data-reader-scroll]");
       if (root) {
-        const pos = viewportReadingPosition(root, Array.from(root.querySelectorAll<HTMLElement>("[data-page]")), mode === "strip-h", rtl);
+        const pos = viewportReadingPosition(
+          root,
+          Array.from(root.querySelectorAll<HTMLElement>("[data-page]")),
+          mode === "strip-h",
+          rtl,
+        );
         if (pos) reportStripPage(pos.page, pos.fraction, 0);
       }
     }
@@ -263,7 +301,18 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
   const waiting = pages.length === 0;
 
   return (
-    <div ref={rootRef} onPointerDownCapture={(e) => { if (autoScroll.state.running && !(e.target as Element).closest("[data-auto-scroll-control]")) stopAutoScroll(); }} data-manga-fullscreen={fullscreen ? "" : undefined} className="fixed inset-0 z-[70] select-none overflow-hidden bg-[#0b0b0d] text-ink">
+    <div
+      ref={rootRef}
+      onPointerDownCapture={(e) => {
+        if (
+          autoScroll.state.running &&
+          !(e.target as Element).closest("[data-auto-scroll-control]")
+        )
+          stopAutoScroll();
+      }}
+      data-manga-fullscreen={fullscreen ? "" : undefined}
+      className="fixed inset-0 z-[70] select-none overflow-hidden bg-[#0b0b0d] text-ink"
+    >
       <div className="absolute inset-0">
         {waiting ? (
           <div className="grid h-full w-full place-items-center">
@@ -279,7 +328,11 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             enhancedUrls={enhancedUrls}
             cropBorders={m.display?.cropBorders}
             initialPage={page}
-            initialFraction={handoff.current.position?.page === page ? handoff.current.position.fraction : undefined}
+            initialFraction={
+              handoff.current.position?.page === page
+                ? handoff.current.position.fraction
+                : undefined
+            }
             onPageChange={(p, f) => reportStripPage(p, f)}
             onScrollState={(p, f, v) => reportStripPage(p, f, v)}
             onToggleChrome={toggleChrome}
@@ -289,8 +342,12 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             applyZoom
             autoScroll={autoScroll.state}
             onStopAutoScroll={stopAutoScroll}
-            onNextChapter={hasNext ? () => jumpChapter((m.nextChapterIndex ?? chapterIndex + 1)) : undefined}
-            nextChapterLabel={m.chapters.find(c => c.index === (m.nextChapterIndex ?? chapterIndex + 1))?.label}
+            onNextChapter={
+              hasNext ? () => jumpChapter(m.nextChapterIndex ?? chapterIndex + 1) : undefined
+            }
+            nextChapterLabel={
+              m.chapters.find((c) => c.index === (m.nextChapterIndex ?? chapterIndex + 1))?.label
+            }
             onZoom={setLocalZoom}
           />
         ) : mode === "book" ? (
@@ -337,8 +394,14 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
       </div>
 
       {!connected && (
-        <div role="status" className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center" style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}>
-          <span className="rounded-full bg-elevated/95 px-4 py-2 text-xs font-medium text-ink-muted">{t("Reconnecting to your computer")}</span>
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center"
+          style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 8px)" }}
+        >
+          <span className="rounded-full bg-elevated/95 px-4 py-2 text-xs font-medium text-ink-muted">
+            {t("Reconnecting to your computer")}
+          </span>
         </div>
       )}
       <div inert={chromeHidden} className={`absolute inset-x-0 top-0 z-20 ${chromeCls}`}>
@@ -362,15 +425,18 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
         <ReaderDock
           hasPrev={hasPrev}
           hasNext={hasNext}
-          onPrev={() => jumpChapter((m.prevChapterIndex ?? chapterIndex - 1))}
-          onNext={() => jumpChapter((m.nextChapterIndex ?? chapterIndex + 1))}
+          onPrev={() => jumpChapter(m.prevChapterIndex ?? chapterIndex - 1)}
+          onNext={() => jumpChapter(m.nextChapterIndex ?? chapterIndex + 1)}
           extra={<ReaderWakeButton wake={wake} />}
           options={<RemoteUpscaleControl compact />}
         />
       </div>
 
       {(!chromeHidden || autoScroll.state.running) && !waiting && (
-        <div className="absolute start-4 z-30" style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 144px)" }}>
+        <div
+          className="absolute start-4 z-30"
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 144px)" }}
+        >
           <AutoScrollControl state={autoScroll.state} update={autoScroll.update} paged={!strip} />
         </div>
       )}

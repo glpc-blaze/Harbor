@@ -9,9 +9,19 @@ test("render pressure pauses speculative work, not visible work; promotion retai
   q.setBackgroundPaused(true);
   let preloadValid = true;
   const demand = new UpscaleDemand(true, () => preloadValid);
-  const preload = q.run(async () => { trace.push("promoted"); }, demand.background, demand.valid);
-  const next = q.run(async () => { trace.push("next"); }, true);
-  await q.run(async () => { trace.push("visible"); });
+  const preload = q.run(
+    async () => {
+      trace.push("promoted");
+    },
+    demand.background,
+    demand.valid,
+  );
+  const next = q.run(async () => {
+    trace.push("next");
+  }, true);
+  await q.run(async () => {
+    trace.push("visible");
+  });
   assert.deepEqual(trace, ["visible"]);
   assert.equal(q.snapshot.background, 2);
   demand.add(false, () => true);
@@ -28,7 +38,15 @@ test("speculative queue bounds memory and cancels obsolete work", async () => {
   const q = new ModelJobQueue();
   q.setBackgroundPaused(true);
   let valid = true;
-  const queued = Array.from({ length: 9 }, () => q.run(async () => 1, true, () => valid).catch(() => -1));
+  const queued = Array.from({ length: 9 }, () =>
+    q
+      .run(
+        async () => 1,
+        true,
+        () => valid,
+      )
+      .catch(() => -1),
+  );
   assert.equal(q.snapshot.background, 6);
   valid = false;
   q.wake();

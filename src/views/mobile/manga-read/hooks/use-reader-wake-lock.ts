@@ -7,7 +7,11 @@ type WakeSentinel = EventTarget & { released: boolean; release(): Promise<void> 
 type WakeNavigator = Navigator & { wakeLock?: { request(type: "screen"): Promise<WakeSentinel> } };
 
 function loadPreference() {
-  try { return localStorage.getItem(KEY) === "true"; } catch { return false; }
+  try {
+    return localStorage.getItem(KEY) === "true";
+  } catch {
+    return false;
+  }
 }
 
 /** Own exactly one screen lock or muted inline video, only while reading in the foreground. */
@@ -37,8 +41,15 @@ export function useReaderWakeLock(readerActive: boolean) {
   }, []);
 
   const acquire = useCallback(async () => {
-    if (!readerActive || !desired.current || document.visibilityState !== "visible" ||
-        acquiring.current || lock.current || video.current) return;
+    if (
+      !readerActive ||
+      !desired.current ||
+      document.visibilityState !== "visible" ||
+      acquiring.current ||
+      lock.current ||
+      video.current
+    )
+      return;
     const ticket = ++generation.current;
     acquiring.current = true;
     setStatus("pending");
@@ -53,13 +64,19 @@ export function useReaderWakeLock(readerActive: boolean) {
           }
           lock.current = sentinel;
           setStatus("active");
-          sentinel.addEventListener("release", () => {
-            if (lock.current !== sentinel) return;
-            lock.current = null;
-            setStatus("pending");
-          }, { once: true });
+          sentinel.addEventListener(
+            "release",
+            () => {
+              if (lock.current !== sentinel) return;
+              lock.current = null;
+              setStatus("pending");
+            },
+            { once: true },
+          );
           return;
-        } catch { /* Insecure origins or browser policy may require the fallback. */ }
+        } catch {
+          /* Insecure origins or browser policy may require the fallback. */
+        }
       }
       if (generation.current !== ticket) return;
       const v = document.createElement("video");
@@ -71,8 +88,15 @@ export function useReaderWakeLock(readerActive: boolean) {
       v.setAttribute("aria-hidden", "true");
       v.setAttribute("data-reader-wake-fallback", "");
       // A muted looping inline video is a best-effort fallback for HTTP remotes.
-      Object.assign(v.style, { position: "fixed", width: "1px", height: "1px",
-        left: "0", bottom: "0", opacity: "0.01", pointerEvents: "none" });
+      Object.assign(v.style, {
+        position: "fixed",
+        width: "1px",
+        height: "1px",
+        left: "0",
+        bottom: "0",
+        opacity: "0.01",
+        pointerEvents: "none",
+      });
       document.body.appendChild(v);
       video.current = v;
       try {
@@ -94,7 +118,11 @@ export function useReaderWakeLock(readerActive: boolean) {
     const next = !desired.current;
     desired.current = next;
     setEnabled(next);
-    try { localStorage.setItem(KEY, String(next)); } catch { /* optional persistence */ }
+    try {
+      localStorage.setItem(KEY, String(next));
+    } catch {
+      /* optional persistence */
+    }
     if (next) void acquire();
     else {
       release();
@@ -116,7 +144,9 @@ export function useReaderWakeLock(readerActive: boolean) {
     };
     const hide = () => release();
     // Retry after a user gesture if autoplay/native policy previously denied the request.
-    const retry = () => { if (desired.current) void acquire(); };
+    const retry = () => {
+      if (desired.current) void acquire();
+    };
     document.addEventListener("visibilitychange", sync);
     window.addEventListener("pagehide", hide);
     window.addEventListener("pageshow", sync);

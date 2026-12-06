@@ -2,7 +2,12 @@ import { MANGA_UPSCALE_MODEL, MODEL_CACHE, PAGE_CACHE } from "./model";
 import { gpuJobs, UpscaleDemand, type WorkPriority } from "./gpu-scheduler";
 import { MangaWorkerClient } from "./worker-client";
 import { notifyMangaPageCached } from "./events";
-import { clearUpscaledPages, readUpscaledPage, storeUpscaledPage, upscaleCacheUsage } from "./page-cache";
+import {
+  clearUpscaledPages,
+  readUpscaledPage,
+  storeUpscaledPage,
+  upscaleCacheUsage,
+} from "./page-cache";
 
 const worker = new MangaWorkerClient("fast");
 const inFlight = new Map<string, { promise: Promise<Blob>; demand: UpscaleDemand }>();
@@ -85,7 +90,14 @@ function sessionReady(): Promise<void> {
 /** Boots the worker while a page downloads so the first page does not pay for it. */
 export function warmMangaUpscaler(): void {
   if (!storage()) return;
-  if (!ready) void gpuJobs.run(() => sessionReady(), true, () => active).catch(() => {});
+  if (!ready)
+    void gpuJobs
+      .run(
+        () => sessionReady(),
+        true,
+        () => active,
+      )
+      .catch(() => {});
 }
 
 export type MangaUpscaleStatus = {
@@ -117,7 +129,13 @@ export async function mangaUpscaleStatus(): Promise<MangaUpscaleStatus> {
   try {
     const model = await (await cache.open(MODEL_CACHE)).match(MANGA_UPSCALE_MODEL.url);
     const usage = await upscaleCacheUsage();
-    return { installed: !!model, pages: usage.fast, bestPages: usage.best, cacheBytes: usage.bytes, provider };
+    return {
+      installed: !!model,
+      pages: usage.fast,
+      bestPages: usage.best,
+      cacheBytes: usage.bytes,
+      provider,
+    };
   } catch {
     return { installed: false, pages: 0, bestPages: 0, cacheBytes: 0, provider };
   }
@@ -160,7 +178,12 @@ export async function clearMangaPages(): Promise<void> {
  * are keyed by a stable page identity, so revisiting a URL with a fresh token
  * still hits the cache.
  */
-export async function upscaleMangaPage(key: string, bitmap: ImageBitmap, background: WorkPriority = false, valid = () => true): Promise<Blob> {
+export async function upscaleMangaPage(
+  key: string,
+  bitmap: ImageBitmap,
+  background: WorkPriority = false,
+  valid = () => true,
+): Promise<Blob> {
   const cacheKey = pageKey(key);
   const running = inFlight.get(cacheKey);
   if (running) {
@@ -176,13 +199,17 @@ export async function upscaleMangaPage(key: string, bitmap: ImageBitmap, backgro
     if (hit) {
       return hit;
     }
-    const blob = await gpuJobs.run(async () => {
-      if (!demand.valid()) throw new Error("Manga preload cancelled");
-      await sessionReady();
-      if (!demand.valid()) throw new Error("Manga preload cancelled");
-      transferred = true;
-      return worker.upscale(bitmap);
-    }, demand.background, demand.valid);
+    const blob = await gpuJobs.run(
+      async () => {
+        if (!demand.valid()) throw new Error("Manga preload cancelled");
+        await sessionReady();
+        if (!demand.valid()) throw new Error("Manga preload cancelled");
+        transferred = true;
+        return worker.upscale(bitmap);
+      },
+      demand.background,
+      demand.valid,
+    );
     await storeUpscaledPage(PAGE_CACHE, cacheKey, blob);
     notifyMangaPageCached(key);
     return blob;

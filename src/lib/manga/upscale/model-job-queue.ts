@@ -13,8 +13,12 @@ export class ModelJobQueue {
   private paused = false;
 
   get snapshot() {
-    return { running: this.running, foreground: this.pending.filter(j => !j.background()).length,
-      background: this.pending.filter(j => j.background()).length, paused: this.paused };
+    return {
+      running: this.running,
+      foreground: this.pending.filter((j) => !j.background()).length,
+      background: this.pending.filter((j) => j.background()).length,
+      paused: this.paused,
+    };
   }
 
   setBackgroundPaused(paused: boolean) {
@@ -22,13 +26,21 @@ export class ModelJobQueue {
     this.wake();
   }
 
-  run<T>(job: () => Promise<T>, background: boolean | (() => boolean) = false, valid = () => true): Promise<T> {
+  run<T>(
+    job: () => Promise<T>,
+    background: boolean | (() => boolean) = false,
+    valid = () => true,
+  ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       this.pending.push({
         background: typeof background === "function" ? background : () => background,
         valid,
         start: async () => {
-          try { resolve(await job()); } catch (error) { reject(error); }
+          try {
+            resolve(await job());
+          } catch (error) {
+            reject(error);
+          }
         },
         cancel: () => reject(new Error("Manga preload cancelled")),
       });
@@ -37,7 +49,7 @@ export class ModelJobQueue {
   }
 
   wake() {
-    this.pending = this.pending.filter(job => {
+    this.pending = this.pending.filter((job) => {
       if (job.valid()) return true;
       job.cancel();
       return false;
@@ -45,13 +57,13 @@ export class ModelJobQueue {
     // Keep only a bounded number of speculative bitmaps/requests. Visible work
     // can always enter, and duplicate requests can upgrade their priority.
     let background = 0;
-    this.pending = this.pending.filter(job => {
+    this.pending = this.pending.filter((job) => {
       if (!job.background() || ++background <= 6) return true;
       job.cancel();
       return false;
     });
     if (this.running) return;
-    let index = this.pending.findIndex(job => !job.background());
+    let index = this.pending.findIndex((job) => !job.background());
     if (index < 0 && !this.paused) index = 0;
     if (index < 0 || index >= this.pending.length) return;
     const [job] = this.pending.splice(index, 1);

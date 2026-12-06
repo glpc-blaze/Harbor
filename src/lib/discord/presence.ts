@@ -180,8 +180,14 @@ function computeBase(): Base {
         ? [{ label: "Listen in Harbor", url: music.trackUrl }, ...STATIC_BUTTONS]
         : STATIC_BUTTONS;
     const details = combinedDetails(title, music.title);
-    const state = clipPresence(`${progress} | ${music.paused ? "Paused | " : ""}${music.artist}`, 128);
-    const live = !music.paused && musicStartTs != null && musicEndTs != null &&
+    const state = clipPresence(
+      `${progress} | ${music.paused ? "Paused | " : ""}${music.artist}`,
+      128,
+    );
+    const live =
+      !music.paused &&
+      musicStartTs != null &&
+      musicEndTs != null &&
       musicEndTs > Math.floor(Date.now() / 1000);
     return {
       payload: {
@@ -191,15 +197,27 @@ function computeBase(): Base {
         largeText: clipPresence(title, 128),
         smallImageUrl: artwork,
         smallText: artwork ? clipPresence(`${music.title} | ${music.artist}`, 128) : undefined,
-        smallUrl: artwork && music.trackUrl && music.trackUrl.length <= 256 ? music.trackUrl : undefined,
+        smallUrl:
+          artwork && music.trackUrl && music.trackUrl.length <= 256 ? music.trackUrl : undefined,
         startTs: live && config.showTimestamp ? musicStartTs : undefined,
         endTs: live && config.showTimestamp ? musicEndTs : undefined,
         activityType: "listening",
         paused: music.paused,
         buttons,
       },
-      key: JSON.stringify(["read-music", details, state, poster, artwork, music.title,
-        music.artist, music.trackUrl, joinUrl, music.paused, live]),
+      key: JSON.stringify([
+        "read-music",
+        details,
+        state,
+        poster,
+        artwork,
+        music.title,
+        music.artist,
+        music.trackUrl,
+        joinUrl,
+        music.paused,
+        live,
+      ]),
     };
   }
   if (music && config.showMusic && !party && !pausedMusicHidden()) {
@@ -214,7 +232,10 @@ function computeBase(): Base {
         key: `music:hide:${music.paused}`,
       };
     }
-    const live = !music.paused && musicStartTs != null && musicEndTs != null &&
+    const live =
+      !music.paused &&
+      musicStartTs != null &&
+      musicEndTs != null &&
       musicEndTs > Math.floor(Date.now() / 1000);
     // Discord renders details, state and the large-image text as three lines, so each line
     // carries one credit: the song, the artist, then the album. Repeating the album and

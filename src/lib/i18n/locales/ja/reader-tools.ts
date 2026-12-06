@@ -13,7 +13,8 @@ const readerTools: Record<string, string> = {
   "Music mini-player": "音楽ミニプレーヤー",
   "Music position": "再生位置",
   "Music queue": "再生キュー",
-  "Oldest unused enhanced pages are removed when the storage limit is reached.": "保存容量の上限に達すると、使用されていない古い高画質化済みページから削除されます。",
+  "Oldest unused enhanced pages are removed when the storage limit is reached.":
+    "保存容量の上限に達すると、使用されていない古い高画質化済みページから削除されます。",
   "Page thumbnails": "ページのサムネイル",
   "Pause auto-scroll": "自動スクロールを一時停止",
   "Pause music": "音楽を一時停止",

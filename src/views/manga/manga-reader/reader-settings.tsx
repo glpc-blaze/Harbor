@@ -112,9 +112,19 @@ export function ReaderSettings({
           </CardRow>
           {(prefs.mode === "double" || prefs.mode === "book") && (
             <>
-              {prefs.mode === "double" && <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />}
-              <ToggleRow label={t("Intelligent double-page detection")} on={prefs.smartSpreads} onToggle={() => onChange({ smartSpreads: !prefs.smartSpreads })} />
-              <ToggleRow label={t("Show first page alone")} on={prefs.singleCover} onToggle={() => onChange({ singleCover: !prefs.singleCover })} />
+              {prefs.mode === "double" && (
+                <GapRow value={prefs.doubleGap} onChange={(g) => onChange({ doubleGap: g })} />
+              )}
+              <ToggleRow
+                label={t("Intelligent double-page detection")}
+                on={prefs.smartSpreads}
+                onToggle={() => onChange({ smartSpreads: !prefs.smartSpreads })}
+              />
+              <ToggleRow
+                label={t("Show first page alone")}
+                on={prefs.singleCover}
+                onToggle={() => onChange({ singleCover: !prefs.singleCover })}
+              />
             </>
           )}
         </div>
@@ -146,27 +156,31 @@ export function ReaderSettings({
       )}
       {cat === "fit" && (
         <div className="flex flex-col gap-4">
-        <CardRow>
-          <IconCard
-            icon="fit-width"
-            label={t("Fit width")}
-            selected={prefs.fit === "width"}
-            onClick={() => onChange({ fit: "width" })}
+          <CardRow>
+            <IconCard
+              icon="fit-width"
+              label={t("Fit width")}
+              selected={prefs.fit === "width"}
+              onClick={() => onChange({ fit: "width" })}
+            />
+            <IconCard
+              icon="fit-height"
+              label={t("Fit height")}
+              selected={prefs.fit === "height"}
+              onClick={() => onChange({ fit: "height" })}
+            />
+            <IconCard
+              glyph={<Maximize size={30} strokeWidth={1.6} />}
+              label={t("Original")}
+              selected={prefs.fit === "original"}
+              onClick={() => onChange({ fit: "original" })}
+            />
+          </CardRow>
+          <ToggleRow
+            label={t("Crop blank borders")}
+            on={prefs.cropBorders}
+            onToggle={() => onChange({ cropBorders: !prefs.cropBorders })}
           />
-          <IconCard
-            icon="fit-height"
-            label={t("Fit height")}
-            selected={prefs.fit === "height"}
-            onClick={() => onChange({ fit: "height" })}
-          />
-          <IconCard
-            glyph={<Maximize size={30} strokeWidth={1.6} />}
-            label={t("Original")}
-            selected={prefs.fit === "original"}
-            onClick={() => onChange({ fit: "original" })}
-          />
-        </CardRow>
-        <ToggleRow label={t("Crop blank borders")} on={prefs.cropBorders} onToggle={() => onChange({ cropBorders: !prefs.cropBorders })} />
         </div>
       )}
       {cat === "nav" && (

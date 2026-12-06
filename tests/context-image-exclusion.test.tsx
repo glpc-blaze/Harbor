@@ -6,6 +6,8 @@ import { JSDOM } from "jsdom";
 import * as React from "react";
 import * as jsx from "react/jsx-runtime";
 import { createRoot } from "react-dom/client";
+import * as bookPhysics from "../src/lib/manga/book-physics.ts";
+import * as bookLiveImages from "../src/views/manga/manga-reader/book-live-images.ts";
 
 // Exercise the production builders/components while isolating music providers,
 // native saving, and the third-party WebGL reader from these menu contracts.
@@ -163,6 +165,8 @@ test("book-view reader pages remain a trusted reader target without image action
       nativePan: nothing,
     },
     "./reader-utils": { measureAspect: async () => 1.4 },
+    "@/lib/manga/book-physics": bookPhysics,
+    "./book-live-images": bookLiveImages,
     "./chapter-image-cache": {
       chapterImageBlob: async () => new Blob(["fixture"], { type: "image/png" }),
     },

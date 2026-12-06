@@ -70,7 +70,11 @@ export function ReaderTopbar({
           onClick={onToggleFullscreen}
           className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90 motion-reduce:transition-none"
         >
-          {fullscreen ? <Minimize size={20} strokeWidth={2.2} /> : <Maximize size={20} strokeWidth={2.2} />}
+          {fullscreen ? (
+            <Minimize size={20} strokeWidth={2.2} />
+          ) : (
+            <Maximize size={20} strokeWidth={2.2} />
+          )}
         </button>
         <button
           type="button"

@@ -60,10 +60,18 @@ export function useRemoteClient(initialHost?: string) {
   const send = useCallback((msg: RemoteClientMessage) => {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return false;
-    try { ws.send(JSON.stringify(msg)); return true; } catch { return false; }
+    try {
+      ws.send(JSON.stringify(msg));
+      return true;
+    } catch {
+      return false;
+    }
   }, []);
 
-  const sendCommand = useCallback((command: RemoteCommand) => readyRef.current && send({ t: "cmd", command }), [send]);
+  const sendCommand = useCallback(
+    (command: RemoteCommand) => readyRef.current && send({ t: "cmd", command }),
+    [send],
+  );
 
   const disconnect = useCallback(() => {
     manualClose.current = true;
@@ -254,7 +262,13 @@ export function useRemoteClient(initialHost?: string) {
   // Detect zombie sockets even when the OS never emits a close or offline event.
   useEffect(() => {
     const tick = () => {
-      if (manualClose.current || parkedRef.current || document.visibilityState !== "visible" || navigator.onLine === false) return;
+      if (
+        manualClose.current ||
+        parkedRef.current ||
+        document.visibilityState !== "visible" ||
+        navigator.onLine === false
+      )
+        return;
       const ws = wsRef.current;
       if (!ws) return;
       if (Date.now() - lastMessageRef.current > STALE_MS) {

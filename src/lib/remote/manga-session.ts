@@ -153,7 +153,7 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       b.setPage(command.page, command.scroll, command.vel);
       return;
     case "mangaJumpChapter":
-      if (b.chapters.some(c => c.index === command.index)) b.jumpChapter(command.index);
+      if (b.chapters.some((c) => c.index === command.index)) b.jumpChapter(command.index);
       return;
     case "mangaZoomIn":
       b.zoomBy(ZOOM_STEP);
@@ -183,7 +183,13 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       const v = command.display;
       if (!v || typeof v !== "object") return;
       const patch: Partial<NonNullable<RemoteMangaState["display"]>> = {};
-      for (const key of ["fullscreen", "focusMode", "smartSpreads", "singleCover", "cropBorders"] as const) {
+      for (const key of [
+        "fullscreen",
+        "focusMode",
+        "smartSpreads",
+        "singleCover",
+        "cropBorders",
+      ] as const) {
         if (typeof v[key] === "boolean") patch[key] = v[key];
       }
       if (typeof v.doubleGap === "number" && Number.isFinite(v.doubleGap)) {
@@ -196,10 +202,15 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       b.setPagesHidden(command.hidden);
       return;
     case "mangaSetAutoScroll":
-      b.setAutoScroll?.({ running: command.running, speed: command.speed, interval: command.interval });
+      b.setAutoScroll?.({
+        running: command.running,
+        speed: command.speed,
+        interval: command.interval,
+      });
       return;
     case "mangaSetUpscale":
-      if (command.mode === "off" || command.mode === "fast" || command.mode === "best") b.setUpscaleMode?.(command.mode);
+      if (command.mode === "off" || command.mode === "fast" || command.mode === "best")
+        b.setUpscaleMode?.(command.mode);
       return;
     case "mangaSetFit":
       b.setFit(command.fit);

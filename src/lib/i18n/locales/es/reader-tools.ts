@@ -13,7 +13,8 @@ const readerTools: Record<string, string> = {
   "Music mini-player": "Minirreproductor de música",
   "Music position": "Posición de reproducción",
   "Music queue": "Cola de música",
-  "Oldest unused enhanced pages are removed when the storage limit is reached.": "Al alcanzar el límite de almacenamiento, se eliminan las páginas mejoradas sin usar más antiguas.",
+  "Oldest unused enhanced pages are removed when the storage limit is reached.":
+    "Al alcanzar el límite de almacenamiento, se eliminan las páginas mejoradas sin usar más antiguas.",
   "Page thumbnails": "Miniaturas de páginas",
   "Pause auto-scroll": "Pausar desplazamiento automático",
   "Pause music": "Pausar música",

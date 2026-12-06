@@ -149,28 +149,30 @@ export function guardPageLoaded(): void {
       const cache = (this.imageCache ??= new Map<string, Promise<ImageBitmap>>());
       const existing = cache.get(url);
       if (existing) return existing;
-      const pending = leaf ? leaf() : pdfPage
-        ? loadPdfFlipbookPageBitmap(url)
-        : (async () => {
-            const blob = await chapterImageBlob(url, pageHeadersFor(url));
-            const options = this.options;
-            const bitmapOptions: ImageBitmapOptions = {};
-            if (options?.bitmapResizeHeight)
-              bitmapOptions.resizeHeight = options.bitmapResizeHeight;
-            const quality = options?.bitmapResizeQuality;
-            if (
-              quality === "pixelated" ||
-              quality === "low" ||
-              quality === "medium" ||
-              quality === "high"
-            ) {
-              bitmapOptions.resizeQuality = quality;
-            }
-            return createImageBitmap(
-              blob,
-              Object.keys(bitmapOptions).length ? bitmapOptions : undefined,
-            );
-          })();
+      const pending = leaf
+        ? leaf()
+        : pdfPage
+          ? loadPdfFlipbookPageBitmap(url)
+          : (async () => {
+              const blob = await chapterImageBlob(url, pageHeadersFor(url));
+              const options = this.options;
+              const bitmapOptions: ImageBitmapOptions = {};
+              if (options?.bitmapResizeHeight)
+                bitmapOptions.resizeHeight = options.bitmapResizeHeight;
+              const quality = options?.bitmapResizeQuality;
+              if (
+                quality === "pixelated" ||
+                quality === "low" ||
+                quality === "medium" ||
+                quality === "high"
+              ) {
+                bitmapOptions.resizeQuality = quality;
+              }
+              return createImageBitmap(
+                blob,
+                Object.keys(bitmapOptions).length ? bitmapOptions : undefined,
+              );
+            })();
       cache.set(url, pending);
       void pending.catch(() => {
         if (cache.get(url) === pending) cache.delete(url);

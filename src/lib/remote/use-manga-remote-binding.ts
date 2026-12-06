@@ -72,7 +72,7 @@ export function useMangaRemoteBinding(params: Params) {
       pageIndex: params.pageIndex,
       readingPosition: params.readingPosition,
       display: params.display,
-      setDisplay: patch => ref.current.setDisplay?.(patch),
+      setDisplay: (patch) => ref.current.setDisplay?.(patch),
       pageCount: params.pageCount,
       spread: params.spread,
       doubleSpreads: params.doubleSpreads,

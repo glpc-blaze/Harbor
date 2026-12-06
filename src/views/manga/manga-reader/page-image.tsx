@@ -23,7 +23,12 @@ import { fetchImageObjectUrl, IMAGE_FALLBACK_HEADERS } from "./reader-utils";
 import { cachedChapterImage } from "./chapter-image-cache";
 import { isBatcaveImageUrl } from "./image-request-headers";
 import { gpuJobs } from "@/lib/manga/upscale/gpu-scheduler";
-import { cropPixels, croppedPageBlob, pageBorderCrop, type PageBorderCrop } from "@/lib/manga/border-crop";
+import {
+  cropPixels,
+  croppedPageBlob,
+  pageBorderCrop,
+  type PageBorderCrop,
+} from "@/lib/manga/border-crop";
 import { isColorPage, noteRenderedPageWidth, readBlob, readableBlob } from "./manga-upscale";
 
 type Status = "loading" | "loaded" | "error";
@@ -66,9 +71,24 @@ export function PageImage({
   const [headerFailed, setHeaderFailed] = useState(false);
   const [nativeFallback, setNativeFallback] = useState(() => needsRecoveredImage(url, headers));
   const [enhanced, setEnhanced] = useState<ImageBitmap | null>(null);
-  const [cropState, setCropState] = useState<{ url: string; bust: number; preserve: boolean; objectUrl: string; info: PageBorderCrop } | null>(null);
-  const activeCrop = cropBorders && cropState?.url === url && cropState.bust === bust && cropState.preserve === preserveVerticalGaps ? cropState : null;
-  const enhancedRect = enhanced && activeCrop ? cropPixels(enhanced.width, enhanced.height, activeCrop.info.crop) : null;
+  const [cropState, setCropState] = useState<{
+    url: string;
+    bust: number;
+    preserve: boolean;
+    objectUrl: string;
+    info: PageBorderCrop;
+  } | null>(null);
+  const activeCrop =
+    cropBorders &&
+    cropState?.url === url &&
+    cropState.bust === bust &&
+    cropState.preserve === preserveVerticalGaps
+      ? cropState
+      : null;
+  const enhancedRect =
+    enhanced && activeCrop
+      ? cropPixels(enhanced.width, enhanced.height, activeCrop.info.crop)
+      : null;
   const holderRef = useRef<HTMLDivElement | null>(null);
   const [nearViewport, setNearViewport] = useState(!deferNativeFetch);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -180,12 +200,7 @@ export function PageImage({
       setBlobUrl(obj);
       return () => URL.revokeObjectURL(obj);
     }
-    fetchImageObjectUrl(
-      url,
-      requestHeaders,
-      30_000,
-      { refresh: bust > 0 },
-    )
+    fetchImageObjectUrl(url, requestHeaders, 30_000, { refresh: bust > 0 })
       .then((obj) => {
         if (!alive) {
           URL.revokeObjectURL(obj);
@@ -214,14 +229,21 @@ export function PageImage({
       // The original source is retained for upscaling, downloads and context actions.
       const blob = await readBlob(url, headersRef.current);
       if (!blob || cancelled) return;
-      const info = await pageBorderCrop(JSON.stringify([url, headersRef.current, bust]), async () => blob, preserveVerticalGaps);
+      const info = await pageBorderCrop(
+        JSON.stringify([url, headersRef.current, bust]),
+        async () => blob,
+        preserveVerticalGaps,
+      );
       if (!info || cancelled) return;
       const cropped = await croppedPageBlob(blob, info.crop);
       if (cancelled) return;
       objectUrl = URL.createObjectURL(cropped);
       setCropState({ url, bust, preserve: preserveVerticalGaps, objectUrl, info });
     })().catch(() => {});
-    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [url, bust, cropBorders, preserveVerticalGaps, status]);
 
   const rawSrc = bust ? `${url}${url.includes("?") ? "&" : "?"}h=${bust}` : url;
@@ -246,7 +268,10 @@ export function PageImage({
     const img = event.currentTarget;
     imgRef.current = img;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    noteRenderedPageWidth(img.getBoundingClientRect().width * dpr / (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1));
+    noteRenderedPageWidth(
+      (img.getBoundingClientRect().width * dpr) /
+        (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1),
+    );
     setLoadedTick((n) => n + 1);
   };
 
@@ -261,12 +286,16 @@ export function PageImage({
     let disposed = false;
     const background = () => {
       const r = img.getBoundingClientRect();
-      return r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth;
+      return (
+        r.bottom <= 0 || r.top >= window.innerHeight || r.right <= 0 || r.left >= window.innerWidth
+      );
     };
     const valid = () => !disposed && near;
 
     const eligible = () => {
-      const rendered = img.getBoundingClientRect().width / (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1);
+      const rendered =
+        img.getBoundingClientRect().width /
+        (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1);
       const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
       // WebGPU handles a double-page spread in about a second; the CPU fallback does not.
       const maxPixels = mangaUpscaleProvider() === "webgpu" ? MAX_GPU_PAGE_PIXELS : undefined;
@@ -343,7 +372,10 @@ export function PageImage({
             // Only a B&W page can use MangaJaNai; color pages must not skew the
             // height suggestion in Settings.
             noteMangaPageHeight(activeCrop?.info.sourceHeight ?? img.naturalHeight);
-            const height = chapterBestHeight(activeCrop?.info.sourceHeight ?? img.naturalHeight, cacheId);
+            const height = chapterBestHeight(
+              activeCrop?.info.sourceHeight ?? img.naturalHeight,
+              cacheId,
+            );
             if (!(await bestModelInstalled(height))) {
               if (settings.mangaUpscaleAutoDownload) {
                 if (import.meta.env.DEV)
@@ -489,7 +521,10 @@ export function PageImage({
           referrerPolicy="no-referrer"
           onLoad={handleLoad}
           onError={() => {
-            if (activeCrop) { setCropState(null); return; }
+            if (activeCrop) {
+              setCropState(null);
+              return;
+            }
             if (wantHeaderFetch) failHeaders();
             else if (isTauri && !nativeFallback) setNativeFallback(true);
             else setStatus("error");

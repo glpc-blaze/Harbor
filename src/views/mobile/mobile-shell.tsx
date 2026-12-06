@@ -116,7 +116,9 @@ function ShellBody() {
             </BrowseScroll>
           )}
         </TabLayer>
-        <TabLayer active={tab === "remote"}>{seen.has("remote") && <RemoteSurface active={tab === "remote"} />}</TabLayer>
+        <TabLayer active={tab === "remote"}>
+          {seen.has("remote") && <RemoteSurface active={tab === "remote"} />}
+        </TabLayer>
       </div>
       {showNowPlaying && <NowPlayingBar onExpand={() => selectTab("remote")} />}
       <BottomTabBar active={tab} onSelect={selectTab} />

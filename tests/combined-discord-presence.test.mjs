@@ -19,13 +19,20 @@ function harness() {
     Date: { now: () => now },
     window: {
       __TAURI_INTERNALS__: {},
-      setTimeout(fn, ms) { timers.set(++seq, { fn, due: now + ms }); return seq; },
-      clearTimeout(id) { timers.delete(id); },
+      setTimeout(fn, ms) {
+        timers.set(++seq, { fn, due: now + ms });
+        return seq;
+      },
+      clearTimeout(id) {
+        timers.delete(id);
+      },
     },
     require(name) {
-      if (name === "@tauri-apps/api/core") return { invoke: (cmd, args) => sent.push({ cmd, args }) };
-      if (name === "@/lib/manga/title") return { stripColorTag: x => x };
-      if (name === "./manga-cover") return { mangaDiscordCover: x => x, onMangaCoverResolved() {} };
+      if (name === "@tauri-apps/api/core")
+        return { invoke: (cmd, args) => sent.push({ cmd, args }) };
+      if (name === "@/lib/manga/title") return { stripColorTag: (x) => x };
+      if (name === "./manga-cover")
+        return { mangaDiscordCover: (x) => x, onMangaCoverResolved() {} };
       throw Error(name);
     },
   });
@@ -39,19 +46,45 @@ function harness() {
       next[1].fn();
     }
     now = end;
-    await new Promise(resolve => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
   }
   const config = {
-    enabled: true, hideTitle: false, showWhenPaused: true, showWhenBrowsing: true,
-    showPoster: true, showTimestamp: true, showPartyJoin: true, showMusic: true,
+    enabled: true,
+    hideTitle: false,
+    showWhenPaused: true,
+    showWhenBrowsing: true,
+    showPoster: true,
+    showTimestamp: true,
+    showPartyJoin: true,
+    showMusic: true,
     hideMusicWhenPaused: true,
   };
-  const song = { title: "Blinding Lights", artist: "The Weeknd", paused: false,
-    positionSec: 16, durationSec: 200, artwork: "https://example.org/album.png" };
-  const manga = { mangaId: "berserk", title: "Berserk", chapter: "42",
-    chapterLabel: "Chapter 42", page: 12, totalPages: 24, cover: "https://example.org/manga.png" };
-  return { api: exports, config, song, manga, advance, now: () => now / 1000,
-    last: () => sent.filter(x => x.cmd === "discord_set_presence").at(-1)?.args.p };
+  const song = {
+    title: "Blinding Lights",
+    artist: "The Weeknd",
+    paused: false,
+    positionSec: 16,
+    durationSec: 200,
+    artwork: "https://example.org/album.png",
+  };
+  const manga = {
+    mangaId: "berserk",
+    title: "Berserk",
+    chapter: "42",
+    chapterLabel: "Chapter 42",
+    page: 12,
+    totalPages: 24,
+    cover: "https://example.org/manga.png",
+  };
+  return {
+    api: exports,
+    config,
+    song,
+    manga,
+    advance,
+    now: () => now / 1000,
+    last: () => sent.filter((x) => x.cmd === "discord_set_presence").at(-1)?.args.p,
+  };
 }
 
 test("page and chapter changes preserve music timestamps, even after 60 seconds", async () => {

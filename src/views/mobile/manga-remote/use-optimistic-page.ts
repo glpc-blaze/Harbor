@@ -37,7 +37,11 @@ export function useOptimisticPage(
     setPending((prev) => {
       const base = prev ? prev.target : pageIndex;
       const max = Math.max(0, pageCount - 1);
-      const target = groups?.length ? Math.max(0, Math.min(groups.at(-1)![0], adjacentSpread(groups, base, dir))) : dir === "next" ? Math.min(base + 1, max) : Math.max(base - 1, 0);
+      const target = groups?.length
+        ? Math.max(0, Math.min(groups.at(-1)![0], adjacentSpread(groups, base, dir)))
+        : dir === "next"
+          ? Math.min(base + 1, max)
+          : Math.max(base - 1, 0);
       return { target, seq, dir };
     });
   };

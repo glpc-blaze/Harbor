@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BEST_PAGE_CACHE, PAGE_CACHE, MODEL_CACHE, BEST_MODEL_CACHE } from "../src/lib/manga/upscale/model.ts";
-import { getUpscaleCacheLimit, readUpscaledPage, storeUpscaledPage, setUpscaleCacheLimit, upscaleCacheUsage, clearUpscaledPages } from "../src/lib/manga/upscale/page-cache.ts";
+import {
+  BEST_PAGE_CACHE,
+  PAGE_CACHE,
+  MODEL_CACHE,
+  BEST_MODEL_CACHE,
+} from "../src/lib/manga/upscale/model.ts";
+import {
+  getUpscaleCacheLimit,
+  readUpscaledPage,
+  storeUpscaledPage,
+  setUpscaleCacheLimit,
+  upscaleCacheUsage,
+  clearUpscaledPages,
+} from "../src/lib/manga/upscale/page-cache.ts";
 
 test("persistent page cache applies a shared LRU budget without evicting models", async () => {
   const buckets = new Map<string, Map<string, Response>>();
@@ -12,25 +24,41 @@ test("persistent page cache applies a shared LRU budget without evicting models"
     if (!buckets.has(name)) buckets.set(name, new Map());
     return buckets.get(name)!;
   };
-  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
-    getItem: (key: string) => prefs.get(key) ?? null,
-    setItem: (key: string, value: string) => prefs.set(key, value),
-  } });
-  Object.defineProperty(globalThis, "caches", { configurable: true, value: {
-    open: async (name: string) => ({
-      keys: async () => [...bucket(name).keys()].map(url => new Request(url)),
-      match: async (key: string | Request) => bucket(name).get(typeof key === "string" ? key : key.url)?.clone(),
-      put: async (key: string, response: Response) => { bucket(name).set(key, response.clone()); },
-      delete: async (key: string) => bucket(name).delete(key),
-    }),
-    delete: async (name: string) => buckets.delete(name),
-  } });
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: {
+      getItem: (key: string) => prefs.get(key) ?? null,
+      setItem: (key: string, value: string) => prefs.set(key, value),
+    },
+  });
+  Object.defineProperty(globalThis, "caches", {
+    configurable: true,
+    value: {
+      open: async (name: string) => ({
+        keys: async () => [...bucket(name).keys()].map((url) => new Request(url)),
+        match: async (key: string | Request) =>
+          bucket(name)
+            .get(typeof key === "string" ? key : key.url)
+            ?.clone(),
+        put: async (key: string, response: Response) => {
+          bucket(name).set(key, response.clone());
+        },
+        delete: async (key: string) => bucket(name).delete(key),
+      }),
+      delete: async (name: string) => buckets.delete(name),
+    },
+  });
   const mb = 1048576;
   const oldest = "https://harbor.local/old-fast";
   const newer = "https://harbor.local/newer-best";
   const latest = "https://harbor.local/latest-fast";
   const seed = (name: string, url: string, bytes: number, at: number) =>
-    bucket(name).set(url, new Response("fixture", { headers: { "x-harbor-page-bytes": String(bytes), "x-harbor-page-at": String(at) } }));
+    bucket(name).set(
+      url,
+      new Response("fixture", {
+        headers: { "x-harbor-page-bytes": String(bytes), "x-harbor-page-at": String(at) },
+      }),
+    );
   try {
     seed(PAGE_CACHE, oldest, 300 * mb, 1);
     seed(BEST_PAGE_CACHE, newer, 200 * mb, 2);
@@ -56,7 +84,7 @@ test("persistent page cache applies a shared LRU budget without evicting models"
     assert.equal(bucket(BEST_MODEL_CACHE).size, 1);
   } finally {
     // Allow the debounced access index to flush before removing the test storage.
-    await new Promise(resolve => setTimeout(resolve, 550));
+    await new Promise((resolve) => setTimeout(resolve, 550));
     if (oldCaches) Object.defineProperty(globalThis, "caches", oldCaches);
     else Reflect.deleteProperty(globalThis, "caches");
     if (oldStorage) Object.defineProperty(globalThis, "localStorage", oldStorage);

@@ -47,15 +47,26 @@ export function createBookLiveImages(
     entry = {};
     decoded.set(url, entry);
     const local = entry;
-    local.pending = Promise.resolve().then(() => decode(url)).then((bitmap) => {
-      if (decoded.get(url) !== local) bitmap.close();
-      else local.bitmap = bitmap;
-    }).catch(() => { local.failedAt = Date.now(); }).finally(() => { local.pending = undefined; });
+    local.pending = Promise.resolve()
+      .then(() => decode(url))
+      .then((bitmap) => {
+        if (decoded.get(url) !== local) bitmap.close();
+        else local.bitmap = bitmap;
+      })
+      .catch(() => {
+        local.failedAt = Date.now();
+      })
+      .finally(() => {
+        local.pending = undefined;
+      });
   };
 
   function tick(book: unknown, pages: string[], overrides: (string | null)[]) {
     const next = book as LiveBook | null;
-    if (next !== instance) { clear(); instance = next; }
+    if (next !== instance) {
+      clear();
+      instance = next;
+    }
     const view = instance?.Book;
     const descriptors = instance?.options?.pages;
     if (!view?.pages || !descriptors) return;
@@ -78,7 +89,10 @@ export function createBookLiveImages(
         candidates.set(materials[5].map, backUrl);
     }
     for (const [texture, entry] of applied) {
-      if (!candidates.has(texture)) { restore(texture, entry); applied.delete(texture); }
+      if (!candidates.has(texture)) {
+        restore(texture, entry);
+        applied.delete(texture);
+      }
     }
     for (const [texture, url] of candidates) {
       ensure(url);
@@ -93,7 +107,10 @@ export function createBookLiveImages(
     }
     const keep = new Set([...candidates.values(), ...[...applied.values()].map((e) => e.url)]);
     for (const [url, entry] of decoded) {
-      if (!keep.has(url)) { decoded.delete(url); entry.bitmap?.close(); }
+      if (!keep.has(url)) {
+        decoded.delete(url);
+        entry.bitmap?.close();
+      }
     }
   }
   return { tick, dispose: clear };

@@ -12,7 +12,11 @@ import {
   type MangaUpscaleStatus,
 } from "@/lib/manga/upscale";
 import { MANGA_UPSCALE_MODEL } from "@/lib/manga/upscale/model";
-import { getUpscaleCacheLimit, setUpscaleCacheLimit, UPSCALE_CACHE_LIMITS } from "@/lib/manga/upscale/page-cache";
+import {
+  getUpscaleCacheLimit,
+  setUpscaleCacheLimit,
+  UPSCALE_CACHE_LIMITS,
+} from "@/lib/manga/upscale/page-cache";
 import {
   bestModelStatus,
   downloadBestModel,
@@ -306,30 +310,56 @@ export function MangaUpscaleCard() {
         )}
 
         {installed && (
-          <SettingRow label={t("Upscaling cache limit")} desc={t("Oldest unused enhanced pages are removed when the storage limit is reached.")} wide>
+          <SettingRow
+            label={t("Upscaling cache limit")}
+            desc={t("Oldest unused enhanced pages are removed when the storage limit is reached.")}
+            wide
+          >
             <Dropdown
               ariaLabel={t("Upscaling cache limit")}
               value={String(cacheLimit)}
               disabled={busy}
               className="w-[280px] max-w-full"
-              options={UPSCALE_CACHE_LIMITS.map(mb => ({ value: String(mb), label: mb < 1024 ? t("{n} MB", { n: mb }) : t("{n} GB", { n: mb / 1024 }) }))}
-              onChange={async (value) => { const mb = Number(value); setCacheLimit(mb); setBusy(true); try { await setUpscaleCacheLimit(mb); await refresh(); } finally { setBusy(false); } }}
+              options={UPSCALE_CACHE_LIMITS.map((mb) => ({
+                value: String(mb),
+                label: mb < 1024 ? t("{n} MB", { n: mb }) : t("{n} GB", { n: mb / 1024 }),
+              }))}
+              onChange={async (value) => {
+                const mb = Number(value);
+                setCacheLimit(mb);
+                setBusy(true);
+                try {
+                  await setUpscaleCacheLimit(mb);
+                  await refresh();
+                } finally {
+                  setBusy(false);
+                }
+              }}
             />
           </SettingRow>
         )}
         {installed && (
           <SettingRow
             label={t("Cached pages")}
-            desc={<div className="flex flex-col gap-1"><span>{t("{size} MB stored", { size: ((status?.cacheBytes ?? 0) / 1048576).toFixed(1) })}</span><span>{
-              status?.bestPages
-                ? t("{count} pages, {best} at high quality.", {
-                    count: status?.pages ?? 0,
-                    best: status.bestPages,
-                  })
-                : t("{count} upscaled pages stored on this device.", {
-                    count: status?.pages ?? 0,
-                  })
-            }</span></div>}
+            desc={
+              <div className="flex flex-col gap-1">
+                <span>
+                  {t("{size} MB stored", {
+                    size: ((status?.cacheBytes ?? 0) / 1048576).toFixed(1),
+                  })}
+                </span>
+                <span>
+                  {status?.bestPages
+                    ? t("{count} pages, {best} at high quality.", {
+                        count: status?.pages ?? 0,
+                        best: status.bestPages,
+                      })
+                    : t("{count} upscaled pages stored on this device.", {
+                        count: status?.pages ?? 0,
+                      })}
+                </span>
+              </div>
+            }
           >
             <button
               type="button"

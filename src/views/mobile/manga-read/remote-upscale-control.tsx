@@ -16,8 +16,20 @@ export function RemoteUpscaleControl({ compact = false }: { compact?: boolean })
   const mode = snapshot.manga?.upscaleMode;
   if (!mode) return null;
   return (
-    <section className={compact ? "flex items-center gap-2 rounded-2xl bg-elevated/85 px-3 py-2" : "flex flex-col gap-2"}>
-      <span className={compact ? "flex items-center gap-1.5 text-xs font-semibold text-ink-muted" : "flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle"}>
+    <section
+      className={
+        compact
+          ? "flex items-center gap-2 rounded-2xl bg-elevated/85 px-3 py-2"
+          : "flex flex-col gap-2"
+      }
+    >
+      <span
+        className={
+          compact
+            ? "flex items-center gap-1.5 text-xs font-semibold text-ink-muted"
+            : "flex items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-[0.1em] text-ink-subtle"
+        }
+      >
         <Sparkles size={14} /> {t("Upscaling")}
       </span>
       <div role="group" aria-label={t("Upscaling")} className="flex min-w-0 gap-1">

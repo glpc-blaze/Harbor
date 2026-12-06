@@ -34,8 +34,16 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
   const pageDisp = isPair ? `${start}-${pairEnd}` : String(page);
 
   const commit = (p: number) => {
-    const target = paged2 && manga.doubleSpreads ? spreadAt(manga.doubleSpreads, p - 1)[0] + 1 : paged2 ? (p % 2 === 1 ? p : p - 1) : p;
-    if (sendCommand({ action: "mangaSetPage", page: clampPage(Math.round(target), total) - 1 })) onClose();
+    const target =
+      paged2 && manga.doubleSpreads
+        ? spreadAt(manga.doubleSpreads, p - 1)[0] + 1
+        : paged2
+          ? p % 2 === 1
+            ? p
+            : p - 1
+          : p;
+    if (sendCommand({ action: "mangaSetPage", page: clampPage(Math.round(target), total) - 1 }))
+      onClose();
   };
 
   return (
@@ -61,7 +69,13 @@ export function PageJumpSheet({ open, onClose }: { open: boolean; onClose: () =>
             <span className="text-[20px] font-semibold text-ink-subtle"> / {total}</span>
           </span>
         </div>
-        <PageThumbnails urls={manga.pageUrls ?? []} selected={page - 1} current={manga.pageIndex} disabled={!connected} onPick={commit} />
+        <PageThumbnails
+          urls={manga.pageUrls ?? []}
+          selected={page - 1}
+          current={manga.pageIndex}
+          disabled={!connected}
+          onPick={commit}
+        />
         <PageScrubber page={page} total={total} onChange={setPage} reduce={reduce} />
         <div className="flex items-center gap-3">
           <Stepper

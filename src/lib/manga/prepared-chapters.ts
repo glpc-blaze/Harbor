@@ -27,5 +27,7 @@ export class PreparedChapters<T> {
     return entry && entry.expiresAt > this.now() ? entry.value : undefined;
   }
 
-  discard(key: string) { this.entries.delete(key); }
+  discard(key: string) {
+    this.entries.delete(key);
+  }
 }

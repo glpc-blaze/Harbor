@@ -32,13 +32,18 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
   const { mangaId, chapterId, pages, page, enabled, quality, autoDownload } = options;
   const scope = JSON.stringify([mangaId, chapterId, quality, enabled]);
   const [connected, setConnected] = useState(false);
-  const [published, setPublished] = useState<{ scope: string; urls: (string | null)[] } | null>(null);
+  const [published, setPublished] = useState<{ scope: string; urls: (string | null)[] } | null>(
+    null,
+  );
   const position = useRef(page);
   position.current = page;
   const wake = useRef<() => void>(() => {});
 
   useEffect(() => {
-    if (!enabled || !isTauri) { setConnected(false); return; }
+    if (!enabled || !isTauri) {
+      setConnected(false);
+      return;
+    }
     let cancelled = false;
     let unlisten: (() => void) | undefined;
     const check = async () => {
@@ -46,15 +51,27 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
       if (!cancelled) setConnected(count > 0);
     };
     void check();
-    void listen("remote://client", () => { void check(); }).then((stop) => {
-      if (cancelled) stop(); else unlisten = stop;
-    }).catch(() => {});
+    void listen("remote://client", () => {
+      void check();
+    })
+      .then((stop) => {
+        if (cancelled) stop();
+        else unlisten = stop;
+      })
+      .catch(() => {});
     const timer = window.setInterval(check, 2000);
-    return () => { cancelled = true; window.clearInterval(timer); unlisten?.(); };
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      unlisten?.();
+    };
   }, [enabled]);
 
   useEffect(() => {
-    if (!enabled || !connected || !pages.length) { setPublished(null); return; }
+    if (!enabled || !connected || !pages.length) {
+      setPublished(null);
+      return;
+    }
     let cancelled = false;
     let running = false;
     let dirty = false;
@@ -64,17 +81,23 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
     const entries = new Map<number, Entry>();
     const keyFor = (index: number) => `${mangaId}:${chapterId}:${index}`;
     const emit = () => {
-      if (!cancelled) setPublished({ scope, urls: pages.map((_, i) => entries.get(i)?.url ?? null) });
+      if (!cancelled)
+        setPublished({ scope, urls: pages.map((_, i) => entries.get(i)?.url ?? null) });
     };
     const range = () => {
       const center = Math.min(pages.length - 1, Math.max(0, position.current));
-      return [center, center + 1, center + 2, center - 1, center + 3, center - 2]
-        .filter((i) => i >= 0 && i < pages.length);
+      return [center, center + 1, center + 2, center - 1, center + 3, center - 2].filter(
+        (i) => i >= 0 && i < pages.length,
+      );
     };
     const schedule = () => {
       if (cancelled) return;
       dirty = true;
-      if (!running && !timer) timer = window.setTimeout(() => { timer = 0; void pump(); }, 25);
+      if (!running && !timer)
+        timer = window.setTimeout(() => {
+          timer = 0;
+          void pump();
+        }, 25);
     };
     const warm = (index: number) => {
       if (warming || attempted.has(index)) return;
@@ -84,10 +107,22 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
       warming = true;
       const valid = () => !cancelled && range().includes(index);
       const background = () => index !== position.current;
-      const job = quality === "best"
-        ? prefetchBestMangaPage(p.url, p.headers, keyFor(index), autoDownload, true, background, valid)
-        : prefetchMangaPage(p.url, p.headers, keyFor(index), background, valid);
-      void job.finally(() => { warming = false; schedule(); });
+      const job =
+        quality === "best"
+          ? prefetchBestMangaPage(
+              p.url,
+              p.headers,
+              keyFor(index),
+              autoDownload,
+              true,
+              background,
+              valid,
+            )
+          : prefetchMangaPage(p.url, p.headers, keyFor(index), background, valid);
+      void job.finally(() => {
+        warming = false;
+        schedule();
+      });
     };
     async function pump() {
       if (running || cancelled) return;
@@ -98,7 +133,10 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
         const keep = new Set(nearby);
         const expired: string[] = [];
         for (const [i, entry] of entries) {
-          if (!keep.has(i)) { entries.delete(i); expired.push(entry.url); }
+          if (!keep.has(i)) {
+            entries.delete(i);
+            expired.push(entry.url);
+          }
         }
         if (expired.length) {
           emit();
@@ -115,10 +153,15 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
           const blob = best ?? (previous ? null : await cachedMangaPage(key));
           if (cancelled || !range().includes(index)) continue;
           if (blob && (!previous || previous.quality !== actual)) {
-            const url = await invoke<string>("remote_manga_publish_page", await blob.arrayBuffer())
-              .catch(() => null);
+            const url = await invoke<string>(
+              "remote_manga_publish_page",
+              await blob.arrayBuffer(),
+            ).catch(() => null);
             if (url) {
-              if (cancelled || !range().includes(index)) { release([url]); continue; }
+              if (cancelled || !range().includes(index)) {
+                release([url]);
+                continue;
+              }
               entries.set(index, { url, quality: actual });
               emit();
               if (previous) release([previous.url]);
@@ -152,6 +195,9 @@ export function useRemoteMangaUpscale(options: Options): (string | null)[] {
     };
   }, [scope, mangaId, chapterId, pages, enabled, quality, autoDownload, connected]);
 
-  useEffect(() => { gpuJobs.wake(); wake.current(); }, [page]);
+  useEffect(() => {
+    gpuJobs.wake();
+    wake.current();
+  }, [page]);
   return enabled && connected && published?.scope === scope ? published.urls : EMPTY;
 }

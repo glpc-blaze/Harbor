@@ -64,7 +64,7 @@ export function useReaderPaging(a: Args) {
         if (autoNext && nextIndex != null) onChangeIndex(nextIndex);
         else setCurrentPage(total);
       } else {
-        setCurrentPage((p) => double ? adjacentSpread(spreads, p, "next") : p + 1);
+        setCurrentPage((p) => (double ? adjacentSpread(spreads, p, "next") : p + 1));
       }
     } else if (currentPage < total - 1) {
       goToPage(currentPage + 1);

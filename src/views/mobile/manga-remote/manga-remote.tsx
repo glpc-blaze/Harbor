@@ -105,7 +105,10 @@ export function MangaRemote({
     setToolsOpen(false);
     setOpenTool(null);
   }, [chromeHidden]);
-  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(Boolean(m?.open) && active, setChromeHidden);
+  const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(
+    Boolean(m?.open) && active,
+    setChromeHidden,
+  );
   const wake = useReaderWakeLock(Boolean(m?.open) && active);
   const [hint, setHint] = useState<string | null>(null);
   const hintTimer = useRef(0);
@@ -273,16 +276,27 @@ export function MangaRemote({
         data-manga-fullscreen={fullscreen ? "" : undefined}
         className={`${fullscreen ? "fixed inset-0 z-[70] bg-canvas" : "relative"} flex h-full select-none flex-col ${layout === "strip" ? "[touch-action:pan-y]" : layout === "strip-h" ? "[touch-action:pan-x]" : "touch-none"}`}
         style={{
-          paddingBottom: fullscreen ? 0 : standalone
-            ? "calc(env(safe-area-inset-bottom, 0px) + 16px)"
-            : "calc(env(safe-area-inset-bottom, 0px) + 92px)",
+          paddingBottom: fullscreen
+            ? 0
+            : standalone
+              ? "calc(env(safe-area-inset-bottom, 0px) + 16px)"
+              : "calc(env(safe-area-inset-bottom, 0px) + 92px)",
         }}
       >
-        <div inert={chromeHidden} className={`${fullscreen ? "absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-canvas to-transparent pb-6" : ""} flex items-center gap-2 px-3 pt-3 ${chromeCls}`} style={fullscreen ? { paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" } : undefined}>
+        <div
+          inert={chromeHidden}
+          className={`${fullscreen ? "absolute inset-x-0 top-0 z-20 bg-gradient-to-b from-canvas to-transparent pb-6" : ""} flex items-center gap-2 px-3 pt-3 ${chromeCls}`}
+          style={
+            fullscreen ? { paddingTop: "calc(env(safe-area-inset-top, 0px) + 12px)" } : undefined
+          }
+        >
           <button
             type="button"
             aria-label={t("Close reader")}
-            onClick={() => { exitFullscreen(); sendCommand({ action: "mangaCloseReader" }); }}
+            onClick={() => {
+              exitFullscreen();
+              sendCommand({ action: "mangaCloseReader" });
+            }}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90"
           >
             <X size={22} strokeWidth={2.2} />
@@ -305,7 +319,10 @@ export function MangaRemote({
           {onReadHere && (
             <button
               type="button"
-              onClick={() => { exitFullscreen(); onReadHere(); }}
+              onClick={() => {
+                exitFullscreen();
+                onReadHere();
+              }}
               aria-label={t("Read on this device")}
               className="ms-auto flex h-11 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[12.5px] font-semibold text-canvas transition-transform active:scale-95"
             >
@@ -329,7 +346,11 @@ export function MangaRemote({
             onClick={toggleFullscreen}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-muted transition-transform active:scale-90"
           >
-            {fullscreen ? <Minimize size={20} strokeWidth={2.2} /> : <Maximize size={20} strokeWidth={2.2} />}
+            {fullscreen ? (
+              <Minimize size={20} strokeWidth={2.2} />
+            ) : (
+              <Maximize size={20} strokeWidth={2.2} />
+            )}
           </button>
           <button
             type="button"
@@ -364,8 +385,18 @@ export function MangaRemote({
           cropBorders={m.display?.cropBorders}
           initialPage={feedPage ?? m.readingPosition?.page ?? displayPage}
           initialFraction={m.readingPosition?.fraction}
-          onNextChapter={m.hasNext ? () => sendCommand({ action: "mangaJumpChapter", index: (m.nextChapterIndex ?? m.chapterIndex + 1) }) : undefined}
-          nextChapterLabel={m.chapters.find(c => c.index === (m.nextChapterIndex ?? m.chapterIndex + 1))?.label}
+          onNextChapter={
+            m.hasNext
+              ? () =>
+                  sendCommand({
+                    action: "mangaJumpChapter",
+                    index: m.nextChapterIndex ?? m.chapterIndex + 1,
+                  })
+              : undefined
+          }
+          nextChapterLabel={
+            m.chapters.find((c) => c.index === (m.nextChapterIndex ?? m.chapterIndex + 1))?.label
+          }
           rtl={m.rtl}
           showPreview={showPreview}
           onPageVisible={reportFeedPage}
@@ -388,11 +419,24 @@ export function MangaRemote({
           }}
         />
 
-        <div inert={chromeHidden} className={`${fullscreen ? "absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas to-transparent pt-6" : ""} flex items-center justify-center gap-2 px-4 ${chromeCls}`} style={fullscreen ? { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" } : undefined}>
+        <div
+          inert={chromeHidden}
+          className={`${fullscreen ? "absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-canvas to-transparent pt-6" : ""} flex items-center justify-center gap-2 px-4 ${chromeCls}`}
+          style={
+            fullscreen
+              ? { paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }
+              : undefined
+          }
+        >
           <DockButton
             label={t("Previous chapter")}
             disabled={!m.hasPrev}
-            onPress={() => sendCommand({ action: "mangaJumpChapter", index: (m.prevChapterIndex ?? m.chapterIndex - 1) })}
+            onPress={() =>
+              sendCommand({
+                action: "mangaJumpChapter",
+                index: m.prevChapterIndex ?? m.chapterIndex - 1,
+              })
+            }
           >
             <ChevronsLeft size={24} strokeWidth={2.2} />
           </DockButton>
@@ -443,33 +487,111 @@ export function MangaRemote({
           <DockButton
             label={t("Next chapter")}
             disabled={!m.hasNext}
-            onPress={() => sendCommand({ action: "mangaJumpChapter", index: (m.nextChapterIndex ?? m.chapterIndex + 1) })}
+            onPress={() =>
+              sendCommand({
+                action: "mangaJumpChapter",
+                index: m.nextChapterIndex ?? m.chapterIndex + 1,
+              })
+            }
           >
             <ChevronsRight size={24} strokeWidth={2.2} />
           </DockButton>
         </div>
 
-        <div inert={chromeHidden} className={`absolute start-4 z-30 ${chromeCls}`} style={{bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)"}}>
-          <button type="button" aria-label={t("Reader tools")} title={t("Reader tools")} aria-expanded={toolsOpen}
-            onClick={() => { setToolsOpen(v => !v); setOpenTool(null); }}
-            className={`relative grid h-11 w-11 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${toolsOpen ? "text-accent" : "text-ink-muted"}`}>
-            {toolsOpen ? <ChevronDown size={20} strokeWidth={2.4}/> : <ChevronUp size={20} strokeWidth={2.4}/>}
-            {(wake.enabled || m.autoScroll?.running || snapshot.music?.phase === "playing") && <span aria-hidden="true" className="absolute end-1 top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-elevated"/>}
+        <div
+          inert={chromeHidden}
+          className={`absolute start-4 z-30 ${chromeCls}`}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}
+        >
+          <button
+            type="button"
+            aria-label={t("Reader tools")}
+            title={t("Reader tools")}
+            aria-expanded={toolsOpen}
+            onClick={() => {
+              setToolsOpen((v) => !v);
+              setOpenTool(null);
+            }}
+            className={`relative grid h-11 w-11 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${toolsOpen ? "text-accent" : "text-ink-muted"}`}
+          >
+            {toolsOpen ? (
+              <ChevronDown size={20} strokeWidth={2.4} />
+            ) : (
+              <ChevronUp size={20} strokeWidth={2.4} />
+            )}
+            {(wake.enabled || m.autoScroll?.running || snapshot.music?.phase === "playing") && (
+              <span
+                aria-hidden="true"
+                className="absolute end-1 top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-elevated"
+              />
+            )}
           </button>
-          {toolsOpen && !openTool && <div role="group" aria-label={t("Reader tools")} className="absolute bottom-full start-0 mb-2 flex flex-col items-start gap-2 rounded-full bg-canvas/80 p-1 ring-1 ring-edge-soft/50">
-            <ReaderWakeButton wake={wake} />
-            {m.canZoom && <button type="button" aria-label={t("Precision touchpad")} onClick={() => { setOpenTool(null); setToolsOpen(false); setTouchpadOpen(true); }} className="grid h-11 w-11 place-items-center rounded-full bg-elevated/80 text-ink-muted ring-1 ring-edge-soft/50"><Hand size={20}/></button>}
-            {m.autoScroll && <button type="button" aria-label={t("Auto-scroll")} onClick={() => setOpenTool("auto")}
-              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${m.autoScroll.running ? "text-accent" : "text-ink-muted"}`}><ArrowDownUp size={20}/></button>}
-            {snapshot.music && <button type="button" aria-label={t("Music mini-player")} onClick={() => setOpenTool("music")}
-              className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${snapshot.music.phase === "playing" ? "text-accent" : "text-ink-muted"}`}><Music2 size={20}/></button>}
-          </div>}
-          {toolsOpen && openTool === "auto" && m.autoScroll && <AutoScrollControl state={m.autoScroll} paged={m.mode !== "long" && m.mode !== "long-h"} disabled={!connected || !m.autoScroll.available}
-            expanded hideTrigger onExpandedChange={(open) => { if (!open) setOpenTool(null); }}
-            update={(patch) => sendCommand({ action: "mangaSetAutoScroll", ...patch })} />}
-          {toolsOpen && openTool === "music" && snapshot.music && <div className="absolute bottom-full start-0 z-50 mb-2 max-h-[min(22rem,65dvh)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl">
-            <MusicMiniPlayer music={snapshot.music} connected={connected} send={sendCommand} onClose={() => setOpenTool(null)} />
-          </div>}
+          {toolsOpen && !openTool && (
+            <div
+              role="group"
+              aria-label={t("Reader tools")}
+              className="absolute bottom-full start-0 mb-2 flex flex-col items-start gap-2 rounded-full bg-canvas/80 p-1 ring-1 ring-edge-soft/50"
+            >
+              <ReaderWakeButton wake={wake} />
+              {m.canZoom && (
+                <button
+                  type="button"
+                  aria-label={t("Precision touchpad")}
+                  onClick={() => {
+                    setOpenTool(null);
+                    setToolsOpen(false);
+                    setTouchpadOpen(true);
+                  }}
+                  className="grid h-11 w-11 place-items-center rounded-full bg-elevated/80 text-ink-muted ring-1 ring-edge-soft/50"
+                >
+                  <Hand size={20} />
+                </button>
+              )}
+              {m.autoScroll && (
+                <button
+                  type="button"
+                  aria-label={t("Auto-scroll")}
+                  onClick={() => setOpenTool("auto")}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${m.autoScroll.running ? "text-accent" : "text-ink-muted"}`}
+                >
+                  <ArrowDownUp size={20} />
+                </button>
+              )}
+              {snapshot.music && (
+                <button
+                  type="button"
+                  aria-label={t("Music mini-player")}
+                  onClick={() => setOpenTool("music")}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 ${snapshot.music.phase === "playing" ? "text-accent" : "text-ink-muted"}`}
+                >
+                  <Music2 size={20} />
+                </button>
+              )}
+            </div>
+          )}
+          {toolsOpen && openTool === "auto" && m.autoScroll && (
+            <AutoScrollControl
+              state={m.autoScroll}
+              paged={m.mode !== "long" && m.mode !== "long-h"}
+              disabled={!connected || !m.autoScroll.available}
+              expanded
+              hideTrigger
+              onExpandedChange={(open) => {
+                if (!open) setOpenTool(null);
+              }}
+              update={(patch) => sendCommand({ action: "mangaSetAutoScroll", ...patch })}
+            />
+          )}
+          {toolsOpen && openTool === "music" && snapshot.music && (
+            <div className="absolute bottom-full start-0 z-50 mb-2 max-h-[min(22rem,65dvh)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl">
+              <MusicMiniPlayer
+                music={snapshot.music}
+                connected={connected}
+                send={sendCommand}
+                onClose={() => setOpenTool(null)}
+              />
+            </div>
+          )}
         </div>
 
         {m.canZoom && (
@@ -508,7 +630,16 @@ export function MangaRemote({
         </div>
       )}
 
-      {touchpadOpen && <PrecisionTouchpad zoom={m.zoom} minZoom={m.mode === "book" ? 1 : 0.5} connected={connected} onZoom={zoomAbs} onPan={(dx,dy) => sendPan(m.mode === "book" ? dx : -dx, m.mode === "book" ? dy : -dy)} onClose={() => setTouchpadOpen(false)} />}
+      {touchpadOpen && (
+        <PrecisionTouchpad
+          zoom={m.zoom}
+          minZoom={m.mode === "book" ? 1 : 0.5}
+          connected={connected}
+          onZoom={zoomAbs}
+          onPan={(dx, dy) => sendPan(m.mode === "book" ? dx : -dx, m.mode === "book" ? dy : -dy)}
+          onClose={() => setTouchpadOpen(false)}
+        />
+      )}
       <RendererSheet open={deviceOpen} onClose={() => setDeviceOpen(false)} title={t("Read on")} />
       <Suspense fallback={null}>
         {chaptersOpen && (

@@ -21,13 +21,18 @@ function serial<T>(fn: () => Promise<T>): Promise<T> {
 export function getUpscaleCacheLimit(): number {
   try {
     const value = Number(localStorage.getItem(LIMIT_KEY));
-    return UPSCALE_CACHE_LIMITS.some(n => n === value) ? value : DEFAULT_LIMIT;
-  } catch { return DEFAULT_LIMIT; }
+    return UPSCALE_CACHE_LIMITS.some((n) => n === value) ? value : DEFAULT_LIMIT;
+  } catch {
+    return DEFAULT_LIMIT;
+  }
 }
 
 function readAccess(): Record<string, number> {
-  try { return JSON.parse(localStorage.getItem(ACCESS_KEY) || "{}") || {}; }
-  catch { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem(ACCESS_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
 }
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -38,7 +43,9 @@ function saveAccess() {
     try {
       const access = Object.fromEntries([...entries].map(([key, e]) => [key, e.at]));
       localStorage.setItem(ACCESS_KEY, JSON.stringify(access));
-    } catch { /* cache remains usable if metadata storage is full */ }
+    } catch {
+      /* cache remains usable if metadata storage is full */
+    }
   }, 500);
 }
 
@@ -55,7 +62,12 @@ async function scan() {
       const declared = Number(response.headers.get("x-harbor-page-bytes"));
       const bytes = declared > 0 ? declared : (await response.blob()).size;
       const key = id(tier, req.url);
-      entries.set(key, { tier, url: req.url, bytes, at: access[key] || Number(response.headers.get("x-harbor-page-at")) || 0 });
+      entries.set(key, {
+        tier,
+        url: req.url,
+        bytes,
+        at: access[key] || Number(response.headers.get("x-harbor-page-at")) || 0,
+      });
     }
   }
   scanned = true;
@@ -83,8 +95,10 @@ async function evictTo(limit: number, protect?: string) {
 }
 
 export async function setUpscaleCacheLimit(mb: number): Promise<void> {
-  if (!UPSCALE_CACHE_LIMITS.some(n => n === mb)) return;
-  try { localStorage.setItem(LIMIT_KEY, String(mb)); } catch {}
+  if (!UPSCALE_CACHE_LIMITS.some((n) => n === mb)) return;
+  try {
+    localStorage.setItem(LIMIT_KEY, String(mb));
+  } catch {}
   await serial(async () => {
     await scan();
     await evictTo(mb * 1048576);
@@ -94,7 +108,8 @@ export async function setUpscaleCacheLimit(mb: number): Promise<void> {
 export async function upscaleCacheUsage(): Promise<{ bytes: number; fast: number; best: number }> {
   return serial(async () => {
     await scan();
-    let fast = 0, best = 0;
+    let fast = 0,
+      best = 0;
     for (const e of entries.values()) e.tier === PAGE_CACHE ? fast++ : best++;
     return { bytes: bytesUsed(), fast, best };
   }).catch(() => ({ bytes: 0, fast: 0, best: 0 }));
@@ -128,9 +143,18 @@ export async function storeUpscaledPage(tier: Tier, url: string, blob: Blob): Pr
     const existing = entries.get(key);
     await evictTo(limit - blob.size + (existing?.bytes ?? 0), key);
     const now = Date.now();
-    await (await caches.open(tier)).put(url, new Response(blob, { headers: {
-      "content-type": "image/png", "x-harbor-page-bytes": String(blob.size), "x-harbor-page-at": String(now),
-    } }));
+    await (
+      await caches.open(tier)
+    ).put(
+      url,
+      new Response(blob, {
+        headers: {
+          "content-type": "image/png",
+          "x-harbor-page-bytes": String(blob.size),
+          "x-harbor-page-at": String(now),
+        },
+      }),
+    );
     entries.set(key, { tier, url, bytes: blob.size, at: now });
     saveAccess();
   }).catch(() => {});

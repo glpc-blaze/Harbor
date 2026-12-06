@@ -216,7 +216,10 @@ export function BookFlip({
     const update = () => live.tick(instRef.current, pages, overridesRef.current ?? []);
     update();
     const timer = window.setInterval(update, 120);
-    return () => { window.clearInterval(timer); live.dispose(); };
+    return () => {
+      window.clearInterval(timer);
+      live.dispose();
+    };
   }, [pages, liveImagesEnabled]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const panRef = useRef({ x: 0, y: 0 });
@@ -386,7 +389,13 @@ export function BookFlip({
         assets: { flipMp3: `${BASE}/assets/mp3/turnPage.mp3` },
         mobile: { currentPage: { enabled: true } },
         instantFlip: instantTurns || (paperPhysics && prefersReducedMotion()),
-        ...(paperPhysics ? mangaPaperOptions(pages.length, !isTauri && window.matchMedia("(pointer: coarse)").matches, prefersReducedMotion()) : {}),
+        ...(paperPhysics
+          ? mangaPaperOptions(
+              pages.length,
+              !isTauri && window.matchMedia("(pointer: coarse)").matches,
+              prefersReducedMotion(),
+            )
+          : {}),
         autoEnableOutline: false,
         autoEnableThumbnail: false,
         lightboxCloseOnBack: false,
@@ -538,7 +547,17 @@ export function BookFlip({
       }
       ref.current?.replaceChildren();
     };
-  }, [pages, rtl, bg, resumePage, instanceName, pageAspectRatio, mappedLeaves, paperPhysics, instantTurns]);
+  }, [
+    pages,
+    rtl,
+    bg,
+    resumePage,
+    instanceName,
+    pageAspectRatio,
+    mappedLeaves,
+    paperPhysics,
+    instantTurns,
+  ]);
 
   return (
     <div

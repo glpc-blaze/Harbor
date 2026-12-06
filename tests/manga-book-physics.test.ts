@@ -10,7 +10,9 @@ test("manga paper has finer, more flexible geometry with a bounded mobile/long-b
   assert.ok(desktop.pageFlipDuration > 0);
   const mobile = mangaPaperOptions(32, true, false);
   const long = mangaPaperOptions(200, false, false);
-  assert.ok(mobile.pageSegmentsW * mobile.pageSegmentsH < desktop.pageSegmentsW * desktop.pageSegmentsH);
+  assert.ok(
+    mobile.pageSegmentsW * mobile.pageSegmentsH < desktop.pageSegmentsW * desktop.pageSegmentsH,
+  );
   assert.equal(mobile.antialias, false);
   assert.equal(long.pageSegmentsW, mobile.pageSegmentsW);
   assert.equal(mangaPaperOptions(32, false, true).pageFlipDuration, 0);

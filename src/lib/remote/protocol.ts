@@ -162,7 +162,19 @@ export type RemoteMangaState = {
   exitLocalReader: number;
 };
 
-export type RemoteMusicState = { id: string; title: string; artist: string; artwork: string; phase: "idle" | "resolving" | "playing" | "paused" | "error"; positionSec: number; durationSec: number; volume: number; maxVolume: number; queueIndex: number; queue: { id: string; index: number; title: string; artist: string; artwork: string }[] };
+export type RemoteMusicState = {
+  id: string;
+  title: string;
+  artist: string;
+  artwork: string;
+  phase: "idle" | "resolving" | "playing" | "paused" | "error";
+  positionSec: number;
+  durationSec: number;
+  volume: number;
+  maxVolume: number;
+  queueIndex: number;
+  queue: { id: string; index: number; title: string; artist: string; artwork: string }[];
+};
 
 export type RemoteSnapshot = {
   proto: number;

@@ -8,10 +8,16 @@ export function useSpreadAspects(urls: string[], enabled: boolean, prepared?: re
   useEffect(() => {
     if (!enabled || !urls.length || prepared?.length === urls.length) return;
     let cancelled = false;
-    void measureSpreadAspects(urls, () => !cancelled).then(aspects => {
+    void measureSpreadAspects(urls, () => !cancelled).then((aspects) => {
       if (!cancelled) setResult({ urls, aspects });
     });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [urls, enabled, prepared]);
-  return enabled && prepared?.length === urls.length ? prepared : result?.urls === urls ? result.aspects : EMPTY;
+  return enabled && prepared?.length === urls.length
+    ? prepared
+    : result?.urls === urls
+      ? result.aspects
+      : EMPTY;
 }

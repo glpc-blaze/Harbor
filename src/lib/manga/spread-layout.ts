@@ -1,5 +1,10 @@
 /** A spread is an ordered group of one or two source image indices. */
-export function buildSpreads(count: number, aspects: readonly number[] = [], smart = true, cover = false): number[][] {
+export function buildSpreads(
+  count: number,
+  aspects: readonly number[] = [],
+  smart = true,
+  cover = false,
+): number[][] {
   const groups: number[][] = [];
   const wide = (i: number) => smart && aspects[i] > 0 && aspects[i] <= 0.95;
   for (let i = 0; i < count;) {
@@ -14,12 +19,16 @@ export function buildSpreads(count: number, aspects: readonly number[] = [], sma
 }
 
 export function spreadAt(groups: readonly number[][], page: number): number[] {
-  return groups.find(g => g.includes(page)) ?? [page];
+  return groups.find((g) => g.includes(page)) ?? [page];
 }
 
-export function adjacentSpread(groups: readonly number[][], page: number, dir: "next" | "prev"): number {
-  const pos = groups.findIndex(g => g.includes(page));
-  if (pos < 0) return dir === "prev" ? groups.at(-1)?.[0] ?? -1 : page + 1;
+export function adjacentSpread(
+  groups: readonly number[][],
+  page: number,
+  dir: "next" | "prev",
+): number {
+  const pos = groups.findIndex((g) => g.includes(page));
+  if (pos < 0) return dir === "prev" ? (groups.at(-1)?.[0] ?? -1) : page + 1;
   const target = groups[pos + (dir === "next" ? 1 : -1)];
   return target?.[0] ?? (dir === "next" ? (groups.at(-1)?.at(-1) ?? -1) + 1 : -1);
 }

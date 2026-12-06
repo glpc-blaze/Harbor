@@ -3,19 +3,36 @@ import test from "node:test";
 import { adaptivePreloadPlan, ReadingPace } from "../src/lib/manga/adaptive-preload.ts";
 
 test("adaptive preload increases lookahead when reading faster or downloads are slow", () => {
-  const normal = adaptivePreloadPlan({ secondsPerPage: 8, secondsPerFetch: 1, deviceMemoryGiB: 16 });
+  const normal = adaptivePreloadPlan({
+    secondsPerPage: 8,
+    secondsPerFetch: 1,
+    deviceMemoryGiB: 16,
+  });
   const fast = adaptivePreloadPlan({ secondsPerPage: 1, secondsPerFetch: 1, deviceMemoryGiB: 16 });
   assert.ok(fast.pages > normal.pages);
   assert.ok(fast.leadPages > normal.leadPages);
-  const slowNetwork = adaptivePreloadPlan({ secondsPerPage: 4, secondsPerFetch: 12, deviceMemoryGiB: 16 });
+  const slowNetwork = adaptivePreloadPlan({
+    secondsPerPage: 4,
+    secondsPerFetch: 12,
+    deviceMemoryGiB: 16,
+  });
   assert.ok(slowNetwork.leadPages > normal.leadPages);
 });
 
 test("limited memory, data saver and large source pages cap speculative work", () => {
-  for (const flags of [{deviceMemoryGiB: 4}, {saveData: true}, {effectiveType: "2g"}]) {
-    assert.ok(adaptivePreloadPlan({ secondsPerPage: 0.4, secondsPerFetch: 10, ...flags }).pages <= 3);
+  for (const flags of [{ deviceMemoryGiB: 4 }, { saveData: true }, { effectiveType: "2g" }]) {
+    assert.ok(
+      adaptivePreloadPlan({ secondsPerPage: 0.4, secondsPerFetch: 10, ...flags }).pages <= 3,
+    );
   }
-  assert.equal(adaptivePreloadPlan({ secondsPerPage: 0.4, secondsPerFetch: 10, averageImageBytes: 16*1024*1024 }).pages, 2);
+  assert.equal(
+    adaptivePreloadPlan({
+      secondsPerPage: 0.4,
+      secondsPerFetch: 10,
+      averageImageBytes: 16 * 1024 * 1024,
+    }).pages,
+    2,
+  );
 });
 
 test("reading pace measures sequential forward turns, not seeks, backwards turns or idle time", () => {

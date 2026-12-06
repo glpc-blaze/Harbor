@@ -13,7 +13,8 @@ const readerTools: Record<string, string> = {
   "Music mini-player": "Pemutar musik mini",
   "Music position": "Posisi pemutaran",
   "Music queue": "Antrean musik",
-  "Oldest unused enhanced pages are removed when the storage limit is reached.": "Halaman yang ditingkatkan dan tidak digunakan paling lama dihapus saat batas penyimpanan tercapai.",
+  "Oldest unused enhanced pages are removed when the storage limit is reached.":
+    "Halaman yang ditingkatkan dan tidak digunakan paling lama dihapus saat batas penyimpanan tercapai.",
   "Page thumbnails": "Thumbnail halaman",
   "Pause auto-scroll": "Jeda gulir otomatis",
   "Pause music": "Jeda musik",

@@ -8,17 +8,32 @@ import { createBookLiveImages } from "../src/views/manga/manga-reader/book-live-
 
 test("a phone page retains its original until a live upgrade decodes; stale and failed results cannot replace it", async () => {
   const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost:11471/reader" });
-  const prior = { window: globalThis.window, document: globalThis.document, Image: globalThis.Image, IS_REACT_ACT_ENVIRONMENT: (globalThis as any).IS_REACT_ACT_ENVIRONMENT };
+  const prior = {
+    window: globalThis.window,
+    document: globalThis.document,
+    Image: globalThis.Image,
+    IS_REACT_ACT_ENVIRONMENT: (globalThis as any).IS_REACT_ACT_ENVIRONMENT,
+  };
   const jobs = new Map<string, { resolve: () => void; reject: () => void }>();
   class FakeImage {
     src = "";
     naturalWidth = 480;
-    decode() { return new Promise<void>((resolve, reject) => jobs.set(this.src, { resolve, reject: () => reject(new Error("unavailable")) })); }
+    decode() {
+      return new Promise<void>((resolve, reject) =>
+        jobs.set(this.src, { resolve, reject: () => reject(new Error("unavailable")) }),
+      );
+    }
   }
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, Image: FakeImage, IS_REACT_ACT_ENVIRONMENT: true });
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    Image: FakeImage,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
   const root = createRoot(dom.window.document.getElementById("root")!);
   const image = () => dom.window.document.querySelector("img")!;
-  const render = (url: string, enhancedUrl?: string | null) => act(async () => root.render(<ProxiedImg url={url} enhancedUrl={enhancedUrl} />));
+  const render = (url: string, enhancedUrl?: string | null) =>
+    act(async () => root.render(<ProxiedImg url={url} enhancedUrl={enhancedUrl} />));
   try {
     await render("/original-1.png");
     const original = image();
@@ -49,13 +64,27 @@ test("a phone page retains its original until a live upgrade decodes; stale and 
 
 test("book live images update decoded WebGL textures in place, preserve their crop, and restore originals on removal", async () => {
   const original = { width: 240, height: 360 };
-  const texture = { image: original as unknown, needsUpdate: false, repeat: { x: 0.5 }, offset: { x: 0.5 } };
+  const texture = {
+    image: original as unknown,
+    needsUpdate: false,
+    repeat: { x: 0.5 },
+    offset: { x: 0.5 },
+  };
   const material = { map: texture };
   const materials = [{}, {}, {}, {}, material, {}];
-  const book = { options: { pages: [{ src: "/original.png" }] }, Book: { pages: [{ indexF: 0, sizeFront: 2048, cube: { material: materials } }], needsUpdate: false }, page: 7, zoom: 2 };
+  const book = {
+    options: { pages: [{ src: "/original.png" }] },
+    Book: {
+      pages: [{ indexF: 0, sizeFront: 2048, cube: { material: materials } }],
+      needsUpdate: false,
+    },
+    page: 7,
+    zoom: 2,
+  };
   const jobs = new Map<string, (bitmap: ImageBitmap) => void>();
   const closed: string[] = [];
-  const make = (name: string) => ({ width: 480, height: 720, close: () => closed.push(name) } as ImageBitmap);
+  const make = (name: string) =>
+    ({ width: 480, height: 720, close: () => closed.push(name) }) as ImageBitmap;
   const live = createBookLiveImages((url) => new Promise((resolve) => jobs.set(url, resolve)));
   const tick = (url: string | null) => live.tick(book, ["/original.png"], [url]);
   const settle = () => new Promise<void>((resolve) => setImmediate(resolve));

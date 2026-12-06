@@ -9,10 +9,7 @@ type FullscreenRoot = HTMLElement & {
 };
 
 /** Reader immersion works even when the browser rejects or lacks the Fullscreen API. */
-export function useReaderFullscreen(
-  enabled: boolean,
-  setChromeHidden: (hidden: boolean) => void,
-) {
+export function useReaderFullscreen(enabled: boolean, setChromeHidden: (hidden: boolean) => void) {
   const [fullscreen, setFullscreen] = useState(false);
   const active = useRef(false);
   const owned = useRef(false);
@@ -30,7 +27,9 @@ export function useReaderFullscreen(
       try {
         const leave = doc.exitFullscreen ?? doc.webkitExitFullscreen;
         void Promise.resolve(leave?.call(doc)).catch(() => {});
-      } catch { /* Browser may already have exited. */ }
+      } catch {
+        /* Browser may already have exited. */
+      }
     }
     owned.current = false;
   }, [doc, setChromeHidden]);
@@ -52,18 +51,23 @@ export function useReaderFullscreen(
     pending.current = true;
     // Call directly in the click handler to retain transient user activation.
     try {
-      void Promise.resolve(request.call(root)).then(() => {
-        if (ticket !== generation.current || !active.current) {
-          if (doc.fullscreenElement === root || doc.webkitFullscreenElement === root) {
-            const leave = doc.exitFullscreen ?? doc.webkitExitFullscreen;
-            void Promise.resolve(leave?.call(doc)).catch(() => {});
+      void Promise.resolve(request.call(root))
+        .then(() => {
+          if (ticket !== generation.current || !active.current) {
+            if (doc.fullscreenElement === root || doc.webkitFullscreenElement === root) {
+              const leave = doc.exitFullscreen ?? doc.webkitExitFullscreen;
+              void Promise.resolve(leave?.call(doc)).catch(() => {});
+            }
+            return;
           }
-          return;
-        }
-        owned.current = doc.fullscreenElement === root || doc.webkitFullscreenElement === root;
-      }).catch(() => {
-        // Immersive app layout remains available (e.g. iPhone Safari).
-      }).finally(() => { pending.current = false; });
+          owned.current = doc.fullscreenElement === root || doc.webkitFullscreenElement === root;
+        })
+        .catch(() => {
+          // Immersive app layout remains available (e.g. iPhone Safari).
+        })
+        .finally(() => {
+          pending.current = false;
+        });
     } catch {
       pending.current = false;
     }

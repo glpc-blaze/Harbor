@@ -44,17 +44,39 @@ export function registerBookLeafImages(
         const spread = leaf.part === "left" || leaf.part === "right";
         const available = spread ? width * 2 : width;
         const original = pages[leaf.page];
-        const info = cropBorders ? await pageBorderCrop(JSON.stringify([original, headers?.[original], 0]), () => override ? originalBlob(original) : Promise.resolve(blob)) : null;
-        const region = info ? cropPixels(bitmap.width, bitmap.height, info.crop) : { x: 0, y: 0, width: bitmap.width, height: bitmap.height };
+        const info = cropBorders
+          ? await pageBorderCrop(JSON.stringify([original, headers?.[original], 0]), () =>
+              override ? originalBlob(original) : Promise.resolve(blob),
+            )
+          : null;
+        const region = info
+          ? cropPixels(bitmap.width, bitmap.height, info.crop)
+          : { x: 0, y: 0, width: bitmap.width, height: bitmap.height };
         const scale = Math.min(available / region.width, height / region.height);
-        const w = region.width * scale, h = region.height * scale;
+        const w = region.width * scale,
+          h = region.height * scale;
         const x = (available - w) / 2 - (leaf.part === "right" ? width : 0);
-        ctx.drawImage(bitmap, region.x, region.y, region.width, region.height, x, (height - h) / 2, w, h);
-      } finally { bitmap.close(); }
+        ctx.drawImage(
+          bitmap,
+          region.x,
+          region.y,
+          region.width,
+          region.height,
+          x,
+          (height - h) / 2,
+          w,
+          h,
+        );
+      } finally {
+        bitmap.close();
+      }
     }
     return canvas.transferToImageBitmap();
   };
   urls.forEach((url, i) => loaders.set(url, () => draw(leaves[i])));
-  return { urls, draw: (i: number, override: string) => draw(leaves[i], override),
-    dispose: () => urls.forEach(url => loaders.delete(url)) };
+  return {
+    urls,
+    draw: (i: number, override: string) => draw(leaves[i], override),
+    dispose: () => urls.forEach((url) => loaders.delete(url)),
+  };
 }

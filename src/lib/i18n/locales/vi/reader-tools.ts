@@ -13,7 +13,8 @@ const readerTools: Record<string, string> = {
   "Music mini-player": "Trình phát nhạc mini",
   "Music position": "Vị trí phát",
   "Music queue": "Hàng đợi nhạc",
-  "Oldest unused enhanced pages are removed when the storage limit is reached.": "Khi đạt giới hạn lưu trữ, các trang đã nâng cấp lâu nhất không còn sử dụng sẽ bị xóa.",
+  "Oldest unused enhanced pages are removed when the storage limit is reached.":
+    "Khi đạt giới hạn lưu trữ, các trang đã nâng cấp lâu nhất không còn sử dụng sẽ bị xóa.",
   "Page thumbnails": "Ảnh thu nhỏ trang",
   "Pause auto-scroll": "Tạm dừng cuộn tự động",
   "Pause music": "Tạm dừng nhạc",

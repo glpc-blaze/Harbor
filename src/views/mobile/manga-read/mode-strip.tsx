@@ -65,7 +65,14 @@ export function ModeStrip({
   };
 
   const horizontal = direction === "horizontal";
-  useAutoScrollMotion({ running: !!autoScroll?.running, speed: autoScroll?.speed ?? 35, horizontal, rtl, root: rootRef, onStop: () => onStopAutoScroll?.() });
+  useAutoScrollMotion({
+    running: !!autoScroll?.running,
+    speed: autoScroll?.speed ?? 35,
+    horizontal,
+    rtl,
+    root: rootRef,
+    onStop: () => onStopAutoScroll?.(),
+  });
 
   const quietUntil = useRef(0);
   const lastScrollSend = useRef(0);
@@ -100,8 +107,17 @@ export function ModeStrip({
         if (!userScroll.current && !autoRunning.current) return;
         if (performance.now() < quietUntil.current) return;
         if (performance.now() - lastScrollSend.current < OBSERVER_FALLBACK_MS) return;
-        const pos = viewportReadingPosition(root, els.current.slice(0, pages.length), horizontal, rtl);
-        if (pos) { currentRef.current = pos.page; currentFraction.current = pos.fraction; change.current(pos.page, pos.fraction); }
+        const pos = viewportReadingPosition(
+          root,
+          els.current.slice(0, pages.length),
+          horizontal,
+          rtl,
+        );
+        if (pos) {
+          currentRef.current = pos.page;
+          currentFraction.current = pos.fraction;
+          change.current(pos.page, pos.fraction);
+        }
       },
       { root, rootMargin: horizontal ? "0px -45% 0px -45%" : "-45% 0px -45% 0px" },
     );
@@ -115,7 +131,10 @@ export function ModeStrip({
     const target = els.current[initialPage];
     if (!root || !target) return;
     if (initialFraction === undefined) {
-      if (initialPage > 0) target.scrollIntoView(horizontal ? { inline: "center", block: "nearest" } : { block: "start" });
+      if (initialPage > 0)
+        target.scrollIntoView(
+          horizontal ? { inline: "center", block: "nearest" } : { block: "start" },
+        );
       else root.scrollTo({ top: 0, left: 0, behavior: "auto" });
       currentRef.current = initialPage;
       return;
@@ -128,18 +147,29 @@ export function ModeStrip({
     const align = () => {
       raf = 0;
       if (!active) return;
-      const a = root.getBoundingClientRect(), b = target.getBoundingClientRect();
-      const max = horizontal ? root.scrollWidth - root.clientWidth : root.scrollHeight - root.clientHeight;
-      let offset = centeredScrollOffset(horizontal ? root.scrollLeft : root.scrollTop,
-        horizontal ? a.left : a.top, horizontal ? root.clientWidth : root.clientHeight,
-        horizontal ? b.left : b.top, horizontal ? b.width : b.height, initialFraction,
-        horizontal && rtl ? -max : 0, horizontal && rtl ? 0 : max);
+      const a = root.getBoundingClientRect(),
+        b = target.getBoundingClientRect();
+      const max = horizontal
+        ? root.scrollWidth - root.clientWidth
+        : root.scrollHeight - root.clientHeight;
+      let offset = centeredScrollOffset(
+        horizontal ? root.scrollLeft : root.scrollTop,
+        horizontal ? a.left : a.top,
+        horizontal ? root.clientWidth : root.clientHeight,
+        horizontal ? b.left : b.top,
+        horizontal ? b.width : b.height,
+        initialFraction,
+        horizontal && rtl ? -max : 0,
+        horizontal && rtl ? 0 : max,
+      );
       if (initialPage === 0 && initialFraction === (horizontal && rtl ? 1 : 0)) offset = 0;
-      else if (initialPage === pages.length - 1 && initialFraction === (horizontal && rtl ? 0 : 1)) offset = horizontal && rtl ? -max : max;
-      root.scrollTo(horizontal ? { left: offset, behavior: "auto" } : { top: offset, behavior: "auto" });
+      else if (initialPage === pages.length - 1 && initialFraction === (horizontal && rtl ? 0 : 1))
+        offset = horizontal && rtl ? -max : max;
+      root.scrollTo(
+        horizontal ? { left: offset, behavior: "auto" } : { top: offset, behavior: "auto" },
+      );
       currentRef.current = initialPage;
       currentFraction.current = initialFraction;
-
     };
     const schedule = () => {
       if (!active) return;
@@ -182,13 +212,26 @@ export function ModeStrip({
       const cb = scrollState.current;
       if (!cb) return;
       const now = performance.now();
-      if ((!userScroll.current && !autoRunning.current) || now - last < 50 || now < quietUntil.current) return;
+      if (
+        (!userScroll.current && !autoRunning.current) ||
+        now - last < 50 ||
+        now < quietUntil.current
+      )
+        return;
       last = now;
       if (userScroll.current) lastInput.current = now;
-      const pos = viewportReadingPosition(root, els.current.slice(0, pages.length), horizontal, rtl);
+      const pos = viewportReadingPosition(
+        root,
+        els.current.slice(0, pages.length),
+        horizontal,
+        rtl,
+      );
       if (pos) {
         const { page, fraction } = pos;
-        const vel = lastSample.page === page && now > lastSample.t ? (fraction - lastSample.frac) / (now - lastSample.t) : 0;
+        const vel =
+          lastSample.page === page && now > lastSample.t
+            ? (fraction - lastSample.frac) / (now - lastSample.t)
+            : 0;
         lastSample = { frac: fraction, page, t: now };
         lastScrollSend.current = now;
         currentRef.current = page;
@@ -332,12 +375,39 @@ export function ModeStrip({
           </div>
         ))}
         {onNextChapter && (
-          <div data-strip-end className={horizontal ? "flex h-full w-[min(78vw,340px)] shrink-0 items-center justify-center px-5" : "flex w-full flex-col items-center justify-center px-5 py-12"}>
+          <div
+            data-strip-end
+            className={
+              horizontal
+                ? "flex h-full w-[min(78vw,340px)] shrink-0 items-center justify-center px-5"
+                : "flex w-full flex-col items-center justify-center px-5 py-12"
+            }
+          >
             <div className="flex w-full max-w-xs flex-col items-center gap-3 rounded-2xl border border-edge-soft bg-elevated/80 px-5 py-6 text-center">
-              <span className="text-xs font-semibold uppercase tracking-widest text-ink-subtle">{t("Chapter finished")}</span>
-              {nextChapterLabel && <span className="text-sm font-medium text-ink-muted">{nextChapterLabel}</span>}
-              <button type="button" onClick={e => { e.stopPropagation(); onNextChapter(); }} className="flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-canvas active:scale-95">
-                {t("Next chapter")}{horizontal ? rtl ? <ChevronLeft size={18}/> : <ChevronRight size={18}/> : <ChevronDown size={18}/>}
+              <span className="text-xs font-semibold uppercase tracking-widest text-ink-subtle">
+                {t("Chapter finished")}
+              </span>
+              {nextChapterLabel && (
+                <span className="text-sm font-medium text-ink-muted">{nextChapterLabel}</span>
+              )}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onNextChapter();
+                }}
+                className="flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-canvas active:scale-95"
+              >
+                {t("Next chapter")}
+                {horizontal ? (
+                  rtl ? (
+                    <ChevronLeft size={18} />
+                  ) : (
+                    <ChevronRight size={18} />
+                  )
+                ) : (
+                  <ChevronDown size={18} />
+                )}
               </button>
             </div>
           </div>

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { centeredScrollOffset, readingFraction, viewportReadingPosition } from "../src/lib/manga/reading-position.ts";
+import {
+  centeredScrollOffset,
+  readingFraction,
+  viewportReadingPosition,
+} from "../src/lib/manga/reading-position.ts";
 
 test("source-page anchor stays at the viewport center across different screen sizes", () => {
   const fraction = readingFraction(400, -200, 1500);
@@ -19,16 +23,38 @@ test("reading anchors clamp to valid vertical, horizontal and RTL scroll extents
 });
 
 test("scroll extents produce portable boundary anchors, including RTL and footer space", () => {
-  const rect = (left: number, top: number, width: number, height: number) => ({left, top, width, height});
-  const root = {scrollTop: 0, scrollLeft: 0, scrollWidth: 2400, clientWidth: 400, scrollHeight: 3400, clientHeight: 800, getBoundingClientRect: () => rect(0, 0, 400, 800)};
-  const pages = [{getBoundingClientRect: () => rect(0, 100, 400, 1000)}, {getBoundingClientRect: () => rect(0, 1100, 400, 1000)}];
-  const pos = (horizontal: boolean, rtl = false) => viewportReadingPosition(root as unknown as HTMLElement, pages as unknown as HTMLElement[], horizontal, rtl);
-  assert.deepEqual(pos(false), {page:0, fraction:0});
+  const rect = (left: number, top: number, width: number, height: number) => ({
+    left,
+    top,
+    width,
+    height,
+  });
+  const root = {
+    scrollTop: 0,
+    scrollLeft: 0,
+    scrollWidth: 2400,
+    clientWidth: 400,
+    scrollHeight: 3400,
+    clientHeight: 800,
+    getBoundingClientRect: () => rect(0, 0, 400, 800),
+  };
+  const pages = [
+    { getBoundingClientRect: () => rect(0, 100, 400, 1000) },
+    { getBoundingClientRect: () => rect(0, 1100, 400, 1000) },
+  ];
+  const pos = (horizontal: boolean, rtl = false) =>
+    viewportReadingPosition(
+      root as unknown as HTMLElement,
+      pages as unknown as HTMLElement[],
+      horizontal,
+      rtl,
+    );
+  assert.deepEqual(pos(false), { page: 0, fraction: 0 });
   root.scrollTop = 2600;
-  assert.deepEqual(pos(false), {page:1, fraction:1});
-  assert.deepEqual(pos(true,true), {page:0, fraction:1});
+  assert.deepEqual(pos(false), { page: 1, fraction: 1 });
+  assert.deepEqual(pos(true, true), { page: 0, fraction: 1 });
   root.scrollLeft = -2000;
-  assert.deepEqual(pos(true,true), {page:1, fraction:0});
+  assert.deepEqual(pos(true, true), { page: 1, fraction: 0 });
   root.scrollLeft = 2000;
-  assert.deepEqual(pos(true,false), {page:1, fraction:1});
+  assert.deepEqual(pos(true, false), { page: 1, fraction: 1 });
 });

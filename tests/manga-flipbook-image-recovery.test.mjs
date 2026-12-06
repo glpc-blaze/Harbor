@@ -42,12 +42,13 @@ function makeHarness({ responseStatuses = [200] } = {}) {
     require(name) {
       if (name === "./book-leaf-images") {
         return {
-          bookLeafLoader: (url) => url.startsWith("http://localhost:1420/__harbor_book_leaf/")
-            ? async () => {
-                leafCalls.push(url);
-                return { from: "book-leaf", url };
-              }
-            : undefined,
+          bookLeafLoader: (url) =>
+            url.startsWith("http://localhost:1420/__harbor_book_leaf/")
+              ? async () => {
+                  leafCalls.push(url);
+                  return { from: "book-leaf", url };
+                }
+              : undefined,
         };
       }
       if (name === "./chapter-image-cache") {

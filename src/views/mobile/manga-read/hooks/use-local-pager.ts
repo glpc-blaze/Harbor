@@ -7,7 +7,12 @@ function clamp(n: number, total: number): number {
   return Math.max(0, Math.min(total - 1, n));
 }
 
-export function useLocalPager(chapterId: string, total: number, snapshotPage: number, followRemote = true) {
+export function useLocalPager(
+  chapterId: string,
+  total: number,
+  snapshotPage: number,
+  followRemote = true,
+) {
   const [page, setPageRaw] = useState(() => clamp(snapshotPage, total));
   const seen = useRef(chapterId);
   const lastLocal = useRef(0);

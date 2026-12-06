@@ -5,7 +5,10 @@ export type PageBorderCrop = { crop: BorderCrop; sourceWidth: number; sourceHeig
 /** Conservative scan-margin detection: a border must be neutral, contiguous
  * and blank across the entire line. Never erase an isolated dark mark. */
 export function detectBlankBorders(
-  rgba: Uint8ClampedArray, width: number, height: number, preserveVerticalGaps = false,
+  rgba: Uint8ClampedArray,
+  width: number,
+  height: number,
+  preserveVerticalGaps = false,
 ): BorderCrop | null {
   if (width < 48 || height < 48 || rgba.length !== width * height * 4) return null;
   function pixel(x: number, y: number): number {
@@ -39,17 +42,23 @@ export function detectBlankBorders(
   }
   const keepRows = preserveVerticalGaps || height / width > 2.25;
   const crop = {
-    left: side(false, false), right: side(false, true),
+    left: side(false, false),
+    right: side(false, true),
     top: keepRows ? 0 : side(true, false),
     bottom: keepRows ? 0 : side(true, true),
   };
-  return Object.values(crop).some(n => n > 0) ? crop : null;
+  return Object.values(crop).some((n) => n > 0) ? crop : null;
 }
 
 export function cropPixels(width: number, height: number, crop: BorderCrop) {
-  const x = Math.round(width * crop.left), y = Math.round(height * crop.top);
-  return { x, y, width: Math.max(1, width - x - Math.round(width * crop.right)),
-    height: Math.max(1, height - y - Math.round(height * crop.bottom)) };
+  const x = Math.round(width * crop.left),
+    y = Math.round(height * crop.top);
+  return {
+    x,
+    y,
+    width: Math.max(1, width - x - Math.round(width * crop.right)),
+    height: Math.max(1, height - y - Math.round(height * crop.bottom)),
+  };
 }
 
 const cropCache = new Map<string, Promise<PageBorderCrop | null>>();
@@ -57,7 +66,9 @@ const MAX_CROP_PIXELS = 12_000_000;
 
 /** Cache only crop metadata, never a second copy of a source image. */
 export function pageBorderCrop(
-  key: string, source: () => Promise<Blob | null>, preserveVerticalGaps = false,
+  key: string,
+  source: () => Promise<Blob | null>,
+  preserveVerticalGaps = false,
 ): Promise<PageBorderCrop | null> {
   const cacheKey = JSON.stringify([key, preserveVerticalGaps]);
   const cached = cropCache.get(cacheKey);
@@ -72,11 +83,17 @@ export function pageBorderCrop(
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) return null;
       ctx.drawImage(bitmap, 0, 0);
-      const crop = detectBlankBorders(ctx.getImageData(0, 0, bitmap.width, bitmap.height).data,
-        bitmap.width, bitmap.height, preserveVerticalGaps);
+      const crop = detectBlankBorders(
+        ctx.getImageData(0, 0, bitmap.width, bitmap.height).data,
+        bitmap.width,
+        bitmap.height,
+        preserveVerticalGaps,
+      );
       canvas.width = canvas.height = 1;
       return crop ? { crop, sourceWidth: bitmap.width, sourceHeight: bitmap.height } : null;
-    } finally { bitmap.close(); }
+    } finally {
+      bitmap.close();
+    }
   })().catch(() => {
     cropCache.delete(cacheKey);
     return null;
@@ -101,5 +118,7 @@ export async function croppedPageBlob(blob: Blob, crop: BorderCrop): Promise<Blo
     if (!ctx) throw new Error("Crop canvas unavailable");
     ctx.drawImage(bitmap, p.x, p.y, p.width, p.height, 0, 0, p.width, p.height);
     return await canvas.convertToBlob({ type: "image/png" });
-  } finally { bitmap.close(); }
+  } finally {
+    bitmap.close();
+  }
 }

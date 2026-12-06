@@ -13,7 +13,8 @@ const readerTools: Record<string, string> = {
   "Music mini-player": "音乐迷你播放器",
   "Music position": "播放进度",
   "Music queue": "音乐播放队列",
-  "Oldest unused enhanced pages are removed when the storage limit is reached.": "达到存储上限时，将删除最旧的未使用增强页面。",
+  "Oldest unused enhanced pages are removed when the storage limit is reached.":
+    "达到存储上限时，将删除最旧的未使用增强页面。",
   "Page thumbnails": "页面缩略图",
   "Pause auto-scroll": "暂停自动滚动",
   "Pause music": "暂停音乐",

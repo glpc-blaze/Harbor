@@ -9,17 +9,28 @@ export type PreloadSignals = {
 
 /** Conservative starting point, then cover the expected fetch/reading gap.
  * Never let speculative requests fill the entire 64 MiB reader image cache. */
-export function adaptivePreloadPlan(s: PreloadSignals): { pages: number; leadPages: number; maxBytes: number } {
+export function adaptivePreloadPlan(s: PreloadSignals): {
+  pages: number;
+  leadPages: number;
+  maxBytes: number;
+} {
   const speed = Math.max(0.4, Math.min(60, s.secondsPerPage ?? 8));
   const fetch = Math.max(0.1, Math.min(30, s.secondsPerFetch ?? 1.5));
-  const constrained = s.saveData || s.effectiveType === "slow-2g" || s.effectiveType === "2g" ||
+  const constrained =
+    s.saveData ||
+    s.effectiveType === "slow-2g" ||
+    s.effectiveType === "2g" ||
     (s.deviceMemoryGiB !== undefined && s.deviceMemoryGiB <= 4);
   const max = constrained ? 3 : s.deviceMemoryGiB !== undefined && s.deviceMemoryGiB <= 8 ? 6 : 12;
   const maxBytes = (constrained ? 12 : 32) * 1024 * 1024;
-  const byteCap = Math.max(1, Math.floor(maxBytes /
-    Math.max(1, s.averageImageBytes ?? 1024 * 1024)));
-  const pages = Math.max(1, Math.min(max, byteCap, Math.max(3,
-    Math.ceil(24 / speed), Math.ceil(fetch * 3 / speed))));
+  const byteCap = Math.max(
+    1,
+    Math.floor(maxBytes / Math.max(1, s.averageImageBytes ?? 1024 * 1024)),
+  );
+  const pages = Math.max(
+    1,
+    Math.min(max, byteCap, Math.max(3, Math.ceil(24 / speed), Math.ceil((fetch * 3) / speed))),
+  );
   const leadPages = Math.max(3, Math.min(20, Math.ceil((fetch * pages + 4) / speed) + 2));
   return { pages, leadPages, maxBytes };
 }
@@ -42,5 +53,7 @@ export class ReadingPace {
     return this.average;
   }
 
-  resetPosition() { this.last = null; }
+  resetPosition() {
+    this.last = null;
+  }
 }

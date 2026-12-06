@@ -10,13 +10,17 @@ export type WorkPriority = boolean | (() => boolean);
  * Cancellation belongs to the consumers, not just the first caller. */
 export class UpscaleDemand {
   private consumers: { background: WorkPriority; valid: () => boolean }[] = [];
-  constructor(background: WorkPriority, valid: () => boolean) { this.add(background, valid); }
+  constructor(background: WorkPriority, valid: () => boolean) {
+    this.add(background, valid);
+  }
   add(background: WorkPriority, valid: () => boolean) {
     this.consumers.push({ background, valid });
   }
-  valid = () => this.consumers.some(c => c.valid());
-  background = () => !this.consumers.some(c => c.valid() &&
-    !(typeof c.background === "function" ? c.background() : c.background));
+  valid = () => this.consumers.some((c) => c.valid());
+  background = () =>
+    !this.consumers.some(
+      (c) => c.valid() && !(typeof c.background === "function" ? c.background() : c.background),
+    );
 }
 
 /** Use frame delivery as a rendering-pressure proxy. WebGPU does not expose
@@ -42,16 +46,26 @@ export class FramePressure {
 
 export function observeUpscalePressure(): () => void {
   const pressure = new FramePressure();
-  let raf = 0, previous = 0, busy = false, scrollUntil = 0;
-  const update = () => gpuJobs.setBackgroundPaused(document.hidden || busy || performance.now() < scrollUntil);
+  let raf = 0,
+    previous = 0,
+    busy = false,
+    scrollUntil = 0;
+  const update = () =>
+    gpuJobs.setBackgroundPaused(document.hidden || busy || performance.now() < scrollUntil);
   const frame = (now: number) => {
     if (previous && !document.hidden) busy = pressure.sample(now - previous);
     previous = now;
     update();
     raf = requestAnimationFrame(frame);
   };
-  const scroll = () => { scrollUntil = performance.now() + 350; update(); };
-  const visibility = () => { previous = 0; update(); };
+  const scroll = () => {
+    scrollUntil = performance.now() + 350;
+    update();
+  };
+  const visibility = () => {
+    previous = 0;
+    update();
+  };
   document.addEventListener("visibilitychange", visibility);
   window.addEventListener("scroll", scroll, true);
   raf = requestAnimationFrame(frame);

@@ -176,14 +176,26 @@ async function ensureBest(height: number): Promise<void> {
 
 export function warmBestUpscaler(height: number): void {
   if (!storage()) return;
-  void gpuJobs.run(() => ensureBest(height), true, () => active).catch(() => {});
+  void gpuJobs
+    .run(
+      () => ensureBest(height),
+      true,
+      () => active,
+    )
+    .catch(() => {});
 }
 
 /**
  * Runs the heavy MangaJaNai pass for one page. The source is the original page
  * bytes, not the fast result, so the two models never stack.
  */
-export async function upscaleBestPage(key: string, source: Blob, height: number, background: WorkPriority = false, valid = () => true): Promise<Blob> {
+export async function upscaleBestPage(
+  key: string,
+  source: Blob,
+  height: number,
+  background: WorkPriority = false,
+  valid = () => true,
+): Promise<Blob> {
   const cacheKey = bestPageKey(key);
   const running = inFlight.get(cacheKey);
   if (running) {
@@ -195,13 +207,17 @@ export async function upscaleBestPage(key: string, source: Blob, height: number,
   const task = (async () => {
     const hit = await readUpscaledPage(BEST_PAGE_CACHE, cacheKey);
     if (hit) return hit;
-    const blob = await gpuJobs.run(async () => {
-      if (!demand.valid()) throw new Error("Manga preload cancelled");
-      await ensureBest(height);
-      if (!demand.valid()) throw new Error("Manga preload cancelled");
-      const bitmap = await createImageBitmap(source);
-      return worker.upscale(bitmap);
-    }, demand.background, demand.valid);
+    const blob = await gpuJobs.run(
+      async () => {
+        if (!demand.valid()) throw new Error("Manga preload cancelled");
+        await ensureBest(height);
+        if (!demand.valid()) throw new Error("Manga preload cancelled");
+        const bitmap = await createImageBitmap(source);
+        return worker.upscale(bitmap);
+      },
+      demand.background,
+      demand.valid,
+    );
     await storeUpscaledPage(BEST_PAGE_CACHE, cacheKey, blob);
     notifyMangaPageCached(key);
     return blob;
