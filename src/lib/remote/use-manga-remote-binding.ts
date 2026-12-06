@@ -126,6 +126,7 @@ export function useMangaRemoteBinding(params: Params) {
     params.display?.smartSpreads,
     params.display?.singleCover,
     params.display?.doubleGap,
+    params.display?.cropBorders,
     params.pageCount,
     params.pageUrls,
     params.upscaledPageUrls,

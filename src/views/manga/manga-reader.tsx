@@ -240,7 +240,7 @@ export function MangaReader({
   const autoNext = prefs.autoNextChapter;
   const aspects = useSpreadAspects(pageUrls, (double || book) && prefs.smartSpreads, loadedChapterKey === chapterKey ? preparedAspects : undefined);
   const spreads = useMemo(() => buildSpreads(total, aspects, prefs.smartSpreads, prefs.singleCover), [total, aspects, prefs.smartSpreads, prefs.singleCover]);
-  const smartBook = book && (prefs.smartSpreads || prefs.singleCover);
+  const smartBook = book && (prefs.smartSpreads || prefs.singleCover || prefs.cropBorders);
   const bookLayoutReady = !prefs.smartSpreads || aspects.length === total;
   const widePages = useMemo(() => prefs.smartSpreads ? aspects.flatMap((a, i) => a > 0 && a <= 0.95 ? [i] : []) : [], [aspects, prefs.smartSpreads]);
   const BookComponent = smartBook ? SmartBookFlip : BookFlip;
@@ -1156,7 +1156,7 @@ export function MangaReader({
     chapters: remoteChapters,
     pageIndex: displayPage,
     readingPosition: !paged && !loading ? readingPosition : undefined,
-    display: { fullscreen, focusMode: prefs.focusMode, smartSpreads: prefs.smartSpreads, singleCover: prefs.singleCover, doubleGap: prefs.doubleGap },
+    display: { fullscreen, focusMode: prefs.focusMode, smartSpreads: prefs.smartSpreads, singleCover: prefs.singleCover, doubleGap: prefs.doubleGap, cropBorders: prefs.cropBorders },
     setDisplay: ({ fullscreen: requested, ...patch }) => {
       if (requested !== undefined && requested !== fullscreen) {
         void (requested ? enterWindowFullscreen() : exitWindowFullscreen());
@@ -1273,6 +1273,7 @@ export function MangaReader({
             {smartBook && !bookLayoutReady ? <ReaderLoading /> : <BookComponent
               key={chapter.id}
               paperPhysics
+              cropBorders={prefs.cropBorders}
               groups={spreads}
               widePages={widePages}
               pages={pageUrls}
@@ -1319,6 +1320,7 @@ export function MangaReader({
               orderedSpread.map((i) => (
                 <PageImage
                   key={i}
+                  cropBorders={prefs.cropBorders}
                   inline
                   url={pages[i]?.url ?? ""}
                   headers={pages[i]?.headers}
@@ -1329,6 +1331,7 @@ export function MangaReader({
               ))
             ) : (
               <PageImage
+                cropBorders={prefs.cropBorders}
                 url={pages[displayPage]?.url ?? ""}
                 headers={pages[displayPage]?.headers}
                 cacheKey={pageCacheKey(displayPage)}
@@ -1352,6 +1355,7 @@ export function MangaReader({
                   url={page.url}
                   headers={page.headers}
                   cacheKey={pageCacheKey(i)}
+                  cropBorders={prefs.cropBorders}
                   deferNativeFetch
                   fillHeight
                   className="block"
@@ -1379,6 +1383,8 @@ export function MangaReader({
                     url={page.url}
                     headers={page.headers}
                     cacheKey={pageCacheKey(i)}
+                    cropBorders={prefs.cropBorders}
+                    preserveVerticalGaps
                     deferNativeFetch
                     className="block"
                     style={longStyle}

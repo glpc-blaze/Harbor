@@ -7,6 +7,7 @@ import { usePinchZoom } from "./hooks/use-pinch-zoom";
 export function ModeBook({
   pages,
   enhancedUrls,
+  cropBorders,
   groups,
   widePages,
   rtl,
@@ -21,6 +22,7 @@ export function ModeBook({
 }: {
   pages: string[];
   enhancedUrls?: (string | null)[];
+  cropBorders?: boolean;
   groups?: number[][];
   widePages?: number[];
   rtl: boolean;
@@ -115,6 +117,7 @@ export function ModeBook({
         pageOverrides={enhancedUrls}
         rtl={false}
         paperPhysics
+        cropBorders={cropBorders}
         bg={READER_BG_HEX}
         resumePage={resumePage}
         soundEnabled={true}

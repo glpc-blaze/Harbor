@@ -145,6 +145,7 @@ export function ReaderSettings({
         </div>
       )}
       {cat === "fit" && (
+        <div className="flex flex-col gap-4">
         <CardRow>
           <IconCard
             icon="fit-width"
@@ -165,6 +166,8 @@ export function ReaderSettings({
             onClick={() => onChange({ fit: "original" })}
           />
         </CardRow>
+        <ToggleRow label={t("Crop blank borders")} on={prefs.cropBorders} onToggle={() => onChange({ cropBorders: !prefs.cropBorders })} />
+        </div>
       )}
       {cat === "nav" && (
         <div className="flex flex-col gap-4">

@@ -277,6 +277,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             key={scope + mode}
             pages={pages}
             enhancedUrls={enhancedUrls}
+            cropBorders={m.display?.cropBorders}
             initialPage={page}
             initialFraction={handoff.current.position?.page === page ? handoff.current.position.fraction : undefined}
             onPageChange={(p, f) => reportStripPage(p, f)}
@@ -297,6 +298,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
             key={scope}
             pages={pages}
             enhancedUrls={enhancedUrls}
+            cropBorders={m.display?.cropBorders}
             groups={m.doubleSpreads}
             widePages={m.bookWidePages}
             rtl={rtl}
@@ -320,6 +322,7 @@ export function MangaLocalReader({ onExit }: { onExit: () => void }) {
           <ModePaged
             pages={pages}
             enhancedUrls={enhancedUrls}
+            cropBorders={m.display?.cropBorders}
             anchor={anchor}
             total={total}
             rtl={rtl}

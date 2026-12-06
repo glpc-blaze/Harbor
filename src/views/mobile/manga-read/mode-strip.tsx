@@ -12,6 +12,7 @@ const FOLLOW_IDLE_MS = 1200;
 export function ModeStrip({
   pages,
   enhancedUrls,
+  cropBorders,
   initialPage,
   initialFraction,
   onPageChange,
@@ -31,6 +32,7 @@ export function ModeStrip({
 }: {
   pages: string[];
   enhancedUrls?: (string | null)[];
+  cropBorders?: boolean;
   initialPage: number;
   initialFraction?: number;
   onPageChange: (p: number, frac?: number) => void;
@@ -317,6 +319,8 @@ export function ModeStrip({
               <ProxiedImg
                 url={url}
                 enhancedUrl={enhancedUrls?.[i]}
+                cropBorders={cropBorders}
+                preserveVerticalGaps={!horizontal}
                 className={horizontal ? "block h-full w-auto object-contain" : "block w-full"}
                 style={imgStyle}
               />

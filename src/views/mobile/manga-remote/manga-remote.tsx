@@ -361,6 +361,7 @@ export function MangaRemote({
           layout={layout}
           pageUrls={feedUrls}
           enhancedUrls={m.upscaledPageUrls}
+          cropBorders={m.display?.cropBorders}
           initialPage={feedPage ?? m.readingPosition?.page ?? displayPage}
           initialFraction={m.readingPosition?.fraction}
           onNextChapter={m.hasNext ? () => sendCommand({ action: "mangaJumpChapter", index: (m.nextChapterIndex ?? m.chapterIndex + 1) }) : undefined}

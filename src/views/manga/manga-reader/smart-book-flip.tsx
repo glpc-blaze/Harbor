@@ -7,7 +7,7 @@ import { ReaderLoading } from "./reader-states";
 type Props = ComponentProps<typeof BookFlip> & { groups: number[][]; widePages: number[] };
 
 export function SmartBookFlip({ groups, widePages, ...props }: Props) {
-  const { pages, rtl, pageHeaders, pageOverrides, resumePage, onProgress, onReady } = props;
+  const { pages, rtl, pageHeaders, pageOverrides, resumePage, onProgress, onReady, cropBorders } = props;
   const signature = JSON.stringify([groups, widePages, rtl]);
   const leaves = useMemo(() => {
     const [g, w, r] = JSON.parse(signature) as [number[][], number[], boolean];
@@ -16,10 +16,10 @@ export function SmartBookFlip({ groups, widePages, ...props }: Props) {
   const [registered, setRegistered] = useState<{ leaves: typeof leaves; pages: string[]; textures: ReturnType<typeof registerBookLeafImages>; start: number } | null>(null);
   const lastPage = useRef(resumePage);
   useLayoutEffect(() => {
-    const textures = registerBookLeafImages(leaves, pages, pageHeaders, 1.4);
+    const textures = registerBookLeafImages(leaves, pages, pageHeaders, 1.4, cropBorders);
     setRegistered({ leaves, pages, textures, start: bookLeafForPage(leaves, lastPage.current) });
     return () => textures.dispose();
-  }, [leaves, pages, pageHeaders]);
+  }, [leaves, pages, pageHeaders, cropBorders]);
   if (!registered || registered.leaves !== leaves || registered.pages !== pages) return <ReaderLoading />;
   const { textures } = registered;
   const mappedOverrides = pageOverrides?.length ? leaves.map((leaf, i) => {

@@ -18,6 +18,7 @@ export type ReaderPrefs = {
   singleCover: boolean;
   flipSound: boolean;
   focusMode: boolean;
+  cropBorders: boolean;
   hideChapterEndHint: boolean;
   enablePageDownload: boolean;
 };

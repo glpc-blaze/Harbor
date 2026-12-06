@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Crop blank borders": "قص الهوامش الفارغة",
   "Desktop display": "عرض سطح المكتب",
   "Auto-scroll": "التمرير التلقائي",
   "Auto-scroll controls": "عناصر التحكم في التمرير التلقائي",

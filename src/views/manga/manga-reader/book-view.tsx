@@ -173,6 +173,8 @@ export function BookFlip({
   pageHeaders?: Record<string, Record<string, string>>;
   instantTurns?: boolean;
   paperPhysics?: boolean;
+  /** Smart books crop only their rendered leaf textures. */
+  cropBorders?: boolean;
   /** Known height / width avoids probing synthetic on-demand PDF texture URLs. */
   pageAspectRatio?: number;
   /** Remote-only, same-origin replacement images; does not rebuild the book. */

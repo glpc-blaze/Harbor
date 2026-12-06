@@ -183,7 +183,7 @@ export async function dispatchMangaCommand(command: RemoteCommand): Promise<void
       const v = command.display;
       if (!v || typeof v !== "object") return;
       const patch: Partial<NonNullable<RemoteMangaState["display"]>> = {};
-      for (const key of ["fullscreen", "focusMode", "smartSpreads", "singleCover"] as const) {
+      for (const key of ["fullscreen", "focusMode", "smartSpreads", "singleCover", "cropBorders"] as const) {
         if (typeof v[key] === "boolean") patch[key] = v[key];
       }
       if (typeof v.doubleGap === "number" && Number.isFinite(v.doubleGap)) {

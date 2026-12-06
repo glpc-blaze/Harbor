@@ -22,7 +22,8 @@ import { MANGA_PAGE_CACHED_EVENT } from "@/lib/manga/upscale/events";
 import { fetchImageObjectUrl, IMAGE_FALLBACK_HEADERS } from "./reader-utils";
 import { cachedChapterImage } from "./chapter-image-cache";
 import { isBatcaveImageUrl } from "./image-request-headers";
-import { isColorPage, noteRenderedPageWidth, readableBlob } from "./manga-upscale";
+import { cropPixels, croppedPageBlob, pageBorderCrop, type PageBorderCrop } from "@/lib/manga/border-crop";
+import { isColorPage, noteRenderedPageWidth, readBlob, readableBlob } from "./manga-upscale";
 
 type Status = "loading" | "loaded" | "error";
 
@@ -39,6 +40,8 @@ export function PageImage({
   inline,
   fillHeight,
   deferNativeFetch = false,
+  cropBorders = false,
+  preserveVerticalGaps = false,
 }: {
   url: string;
   headers?: Record<string, string>;
@@ -50,6 +53,8 @@ export function PageImage({
   fillHeight?: boolean;
   /** Scrolling readers only recover images near the viewport. */
   deferNativeFetch?: boolean;
+  cropBorders?: boolean;
+  preserveVerticalGaps?: boolean;
 }) {
   const t = useT();
   const { settings } = useSettings();
@@ -60,6 +65,9 @@ export function PageImage({
   const [headerFailed, setHeaderFailed] = useState(false);
   const [nativeFallback, setNativeFallback] = useState(() => needsRecoveredImage(url, headers));
   const [enhanced, setEnhanced] = useState<ImageBitmap | null>(null);
+  const [cropState, setCropState] = useState<{ url: string; bust: number; preserve: boolean; objectUrl: string; info: PageBorderCrop } | null>(null);
+  const activeCrop = cropBorders && cropState?.url === url && cropState.bust === bust && cropState.preserve === preserveVerticalGaps ? cropState : null;
+  const enhancedRect = enhanced && activeCrop ? cropPixels(enhanced.width, enhanced.height, activeCrop.info.crop) : null;
   const holderRef = useRef<HTMLDivElement | null>(null);
   const [nearViewport, setNearViewport] = useState(!deferNativeFetch);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -142,8 +150,12 @@ export function PageImage({
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !enhanced) return;
-    canvas.getContext("2d")?.drawImage(enhanced, 0, 0);
-  }, [enhanced]);
+    const ctx = canvas.getContext("2d");
+    if (enhancedRect) {
+      const r = enhancedRect;
+      ctx?.drawImage(enhanced, r.x, r.y, r.width, r.height, 0, 0, r.width, r.height);
+    } else ctx?.drawImage(enhanced, 0, 0);
+  }, [enhanced, activeCrop]);
 
   useEffect(() => {
     if (status !== "error" || autoRetried.current) return;
@@ -192,6 +204,25 @@ export function PageImage({
     };
   }, [url, headers, nativeFetch, wantHeaderFetch, bust, deferNativeFetch, nearViewport]);
 
+  useEffect(() => {
+    setCropState(null);
+    if (!cropBorders || status !== "loaded") return;
+    let cancelled = false;
+    let objectUrl: string | undefined;
+    void (async () => {
+      // The original source is retained for upscaling, downloads and context actions.
+      const blob = await readBlob(url, headersRef.current);
+      if (!blob || cancelled) return;
+      const info = await pageBorderCrop(JSON.stringify([url, headersRef.current, bust]), async () => blob, preserveVerticalGaps);
+      if (!info || cancelled) return;
+      const cropped = await croppedPageBlob(blob, info.crop);
+      if (cancelled) return;
+      objectUrl = URL.createObjectURL(cropped);
+      setCropState({ url, bust, preserve: preserveVerticalGaps, objectUrl, info });
+    })().catch(() => {});
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [url, bust, cropBorders, preserveVerticalGaps, status]);
+
   const rawSrc = bust ? `${url}${url.includes("?") ? "&" : "?"}h=${bust}` : url;
   const src = nativeFetch ? blobUrl : rawSrc;
   const imageTarget = useContextTarget<HTMLImageElement>(() => ({
@@ -214,7 +245,7 @@ export function PageImage({
     const img = event.currentTarget;
     imgRef.current = img;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    noteRenderedPageWidth(img.getBoundingClientRect().width * dpr);
+    noteRenderedPageWidth(img.getBoundingClientRect().width * dpr / (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1));
     setLoadedTick((n) => n + 1);
   };
 
@@ -228,13 +259,13 @@ export function PageImage({
     let near = false;
 
     const eligible = () => {
-      const rendered = img.getBoundingClientRect().width;
+      const rendered = img.getBoundingClientRect().width / (activeCrop ? 1 - activeCrop.info.crop.left - activeCrop.info.crop.right : 1);
       const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
       // WebGPU handles a double-page spread in about a second; the CPU fallback does not.
       const maxPixels = mangaUpscaleProvider() === "webgpu" ? MAX_GPU_PAGE_PIXELS : undefined;
       const decision = shouldUpscale({
-        naturalWidth: img.naturalWidth,
-        naturalHeight: img.naturalHeight,
+        naturalWidth: activeCrop?.info.sourceWidth ?? img.naturalWidth,
+        naturalHeight: activeCrop?.info.sourceHeight ?? img.naturalHeight,
         renderedWidth: rendered,
         dpr,
         maxPixels,
@@ -276,7 +307,7 @@ export function PageImage({
           if (wantsBest) {
             const best = await cachedBestPage(cacheId);
             if (best) {
-              noteMangaPageHeight(img.naturalHeight);
+              noteMangaPageHeight(activeCrop?.info.sourceHeight ?? img.naturalHeight);
               await show(best, "best");
               return;
             }
@@ -286,7 +317,7 @@ export function PageImage({
             if (cacheOnly) return;
             if (!eligible()) return;
 
-            const source = await readableBlob(img, url, headersRef.current);
+            const source = await readableBlob(activeCrop ? null : img, url, headersRef.current);
             if (!source || !near) return;
             if (await isColorPage(source)) {
               if (import.meta.env.DEV)
@@ -304,8 +335,8 @@ export function PageImage({
 
             // Only a B&W page can use MangaJaNai; color pages must not skew the
             // height suggestion in Settings.
-            noteMangaPageHeight(img.naturalHeight);
-            const height = chapterBestHeight(img.naturalHeight, cacheId);
+            noteMangaPageHeight(activeCrop?.info.sourceHeight ?? img.naturalHeight);
+            const height = chapterBestHeight(activeCrop?.info.sourceHeight ?? img.naturalHeight, cacheId);
             if (!(await bestModelInstalled(height))) {
               if (settings.mangaUpscaleAutoDownload) {
                 if (import.meta.env.DEV)
@@ -357,7 +388,7 @@ export function PageImage({
           if (cacheOnly) return;
           if (!eligible()) return;
 
-          const source = await readableBlob(img, url, headersRef.current);
+          const source = await readableBlob(activeCrop ? null : img, url, headersRef.current);
           if (!source || !near) return;
           bitmap = await createImageBitmap(source);
           const blob = await upscaleMangaPage(cacheId, bitmap);
@@ -413,6 +444,7 @@ export function PageImage({
     wantUpscaleBytes,
     status,
     loadedTick,
+    activeCrop,
     settings.mangaUpscaleQuality,
     settings.mangaUpscaleAutoDownload,
   ]);
@@ -439,7 +471,8 @@ export function PageImage({
         <img
           ref={imageTarget}
           key={src}
-          src={src}
+          src={activeCrop?.objectUrl ?? src}
+          data-manga-cropped={activeCrop ? "1" : undefined}
           alt=""
           loading="lazy"
           decoding="async"
@@ -447,6 +480,7 @@ export function PageImage({
           referrerPolicy="no-referrer"
           onLoad={handleLoad}
           onError={() => {
+            if (activeCrop) { setCropState(null); return; }
             if (wantHeaderFetch) failHeaders();
             else if (isTauri && !nativeFallback) setNativeFallback(true);
             else setStatus("error");
@@ -458,8 +492,8 @@ export function PageImage({
       {enhanced && (
         <canvas
           ref={canvasRef}
-          width={enhanced.width}
-          height={enhanced.height}
+          width={enhancedRect?.width ?? enhanced.width}
+          height={enhancedRect?.height ?? enhanced.height}
           aria-hidden
           className={`${className ?? ""} pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2`}
           style={style}

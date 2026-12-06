@@ -11,6 +11,7 @@ type Props = {
   layout: "swipe" | "strip" | "strip-h" | "tap";
   pageUrls: string[];
   enhancedUrls?: (string | null)[];
+  cropBorders?: boolean;
   initialPage: number;
   initialFraction?: number;
   onNextChapter?: () => void;
@@ -29,6 +30,7 @@ export function MangaPageSurface({
   layout,
   pageUrls,
   enhancedUrls,
+  cropBorders,
   initialPage,
   initialFraction,
   onNextChapter,
@@ -51,6 +53,7 @@ export function MangaPageSurface({
         <ModeStrip
           pages={pageUrls}
           enhancedUrls={enhancedUrls}
+          cropBorders={cropBorders}
           initialPage={initialPage}
           initialFraction={initialFraction}
           onNextChapter={onNextChapter}

@@ -75,6 +75,7 @@ export function MangaSettingsSheet({
                 <OptionButton active={manga.display.fullscreen} label={t("Fullscreen")} onPick={() => sendCommand({ action: "mangaSetDisplay", display: { fullscreen: !manga.display!.fullscreen } })} />
                 <OptionButton active={manga.display.focusMode} label={t("Focus mode")} onPick={() => sendCommand({ action: "mangaSetDisplay", display: { focusMode: !manga.display!.focusMode } })} />
               </div>
+              <OptionButton active={!!manga.display.cropBorders} label={t("Crop blank borders")} onPick={() => sendCommand({ action: "mangaSetDisplay", display: { cropBorders: !manga.display!.cropBorders } })} />
               <span className="text-[12px] font-medium text-ink-subtle">{t("Reading mode")}</span>
               <div className="flex justify-center">
                 <ModeSwitcher mode={mapDesktopMode(manga.mode)} reduce={reduce} onPick={mode => sendCommand({ action: "mangaSetMode", mode: mapLocalToDesktopMode(mode) })} />

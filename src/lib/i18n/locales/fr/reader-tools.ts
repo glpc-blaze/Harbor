@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Crop blank borders": "Rogner les marges vides",
   "Desktop display": "Affichage du bureau",
   "Auto-scroll": "Défilement automatique",
   "Auto-scroll controls": "Commandes de défilement automatique",
