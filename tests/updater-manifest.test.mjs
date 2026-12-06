@@ -27,6 +27,9 @@ test("latest.json follows the Tauri v2 static format with inline signatures and 
     ["Harbor_1.0.5_beta_macos-apple-silicon-aarch64.dmg", false],
     ["Harbor_1.0.5_beta_macos-intel-x64.app.tar.gz", true],
     ["Harbor_1.0.5_amd64.AppImage", true],
+    ["Harbor_1.0.5_amd64.deb", false],
+    ["Harbor_1.0.5_aarch64.AppImage", true],
+    ["Harbor_1.0.5_arm64.deb", false],
   ]);
   try {
     const manifest = buildManifest({
@@ -44,10 +47,12 @@ test("latest.json follows the Tauri v2 static format with inline signatures and 
     assert.deepEqual(Object.keys(manifest.platforms).sort(), [
       "darwin-aarch64",
       "darwin-x86_64",
+      "linux-aarch64",
       "linux-x86_64",
       "windows-x86_64",
     ]);
     assert.equal(manifest.platforms["linux-x86_64"].url, `${base}/Harbor_1.0.5_amd64.AppImage`);
+    assert.equal(manifest.platforms["linux-aarch64"].url, `${base}/Harbor_1.0.5_aarch64.AppImage`);
     assert.equal(manifest.platforms["darwin-aarch64"].signature, SIGNATURE);
     assert.deepEqual(manifest.installer["windows-x86_64"], {
       url: `${base}/harbor-shipyard-v1.0.5-beta-windows.exe`,

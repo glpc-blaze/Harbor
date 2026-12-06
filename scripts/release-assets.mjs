@@ -12,6 +12,9 @@ const ROWS = [
   ["macOS (Apple silicon)", "Disk image", /_macos-apple-silicon-aarch64\.dmg$/],
   ["macOS (Intel)", "Disk image", /_macos-intel-x64\.dmg$/],
   ["Linux (x86_64)", "AppImage", /_amd64\.AppImage$/],
+  ["Linux (x86_64)", "Debian package", /_amd64\.deb$/],
+  ["Linux (arm64)", "AppImage", /_aarch64\.AppImage$/],
+  ["Linux (arm64)", "Debian package", /_arm64\.deb$/],
 ];
 
 const lines = ["| Platform | Download |", "| --- | --- |"];

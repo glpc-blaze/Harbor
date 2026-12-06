@@ -27,6 +27,11 @@ const PLATFORMS = [
     pattern: (v) => new RegExp(`^Harbor_${v}_amd64\\.AppImage$`),
     required: false,
   },
+  {
+    key: "linux-aarch64",
+    pattern: (v) => new RegExp(`^Harbor_${v}_aarch64\\.AppImage$`),
+    required: false,
+  },
 ];
 
 export function payloadVersion(version) {

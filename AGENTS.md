@@ -21,7 +21,9 @@
 
 ## Releases
 
-- A maintainer's `v*` tag runs `.github/workflows/tauri-build.yml`: it builds the Windows Shipyard installer, both macOS dmgs and updater archives, and the Linux x86_64 AppImage, then creates the GitHub release (or fills one written by hand) and uploads `latest.json`.
+- A maintainer's `v*` tag runs `.github/workflows/tauri-build.yml`: it builds the Windows Shipyard installer, both macOS dmgs with their updater archives, a `.deb` plus AppImage for Linux x86_64 (`ubuntu-24.04`) and arm64 (`ubuntu-24.04-arm`), then creates the GitHub release (or fills one written by hand) and uploads `latest.json`. Both Linux legs and macOS Intel are `continue-on-error`, so a failed one leaves its files out of the release instead of blocking it.
+- The `.deb` links whichever libmpv soname the runner's `libmpv-dev` provides, so the Linux builds run on Ubuntu 24.04 (`libmpv.so.2`) and depend on `libmpv2` and `libc6 (>= 2.39)` (`bundle.linux.deb.depends`); a 22.04 runner links `libmpv.so.1`, which 24.04 and later lack. Raise the `libc6` floor with the runner. Check a built package with `dpkg-deb -I` and `readelf -d`.
+- Every Linux job that runs `apt-get` first rewrites `azure.archive`/`azure.ports.ubuntu.com` to the main Ubuntu archive in the runner's sources and in `/etc/apt/apt-mirrors.txt`, since the Azure mirror can stop resolving for hours; add the same `sed` line to any new job that installs packages.
 - `latest.json` (`scripts/updater-manifest.mjs`) carries every updater signature inline plus an `installer` block for managed Windows installs. The tag's version must equal `src-tauri/tauri.conf.json`.
 - Updater artifacts are signed with the `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets; their public half is `plugins.updater.pubkey`. A tag build without the key fails.
 - `scripts/release-beta.ps1` (`pnpm release:beta`/`release:stable`) only builds, verifies and signs a Shipyard installer locally for testing; nothing uploads to harborcommunity.site.
