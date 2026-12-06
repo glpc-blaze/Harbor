@@ -901,6 +901,7 @@ const settingsRefinements: Record<string, string> = {
   "Show {label}, or drag it onto the player": "显示 {label}，或将其拖到播放器上",
   "Open the layout editor over the video, without leaving playback.":
     "在视频上方打开布局编辑器，无需离开播放。",
+  Example: "示例",
 };
 
 export default settingsRefinements;

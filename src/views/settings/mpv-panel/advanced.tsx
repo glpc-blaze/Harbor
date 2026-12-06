@@ -25,7 +25,14 @@ export function AdvancedMpvSection() {
         spellCheck={false}
         rows={6}
         aria-label={t("Advanced (mpv.conf)")}
-        placeholder={"tone-mapping=hable\ninverse-tone-mapping=yes\nbrightness=5\nsub-scale=1.2"}
+        placeholder={[
+          "tone-mapping=hable",
+          "inverse-tone-mapping=yes",
+          "brightness=5",
+          "sub-scale=1.2",
+        ]
+          .map((line) => `# ${t("Example")}: ${line}`)
+          .join("\n")}
         className="block w-full resize-y rounded-[10px] border border-edge-soft bg-elevated px-4 py-3 font-mono text-[15.5px] leading-[22px] text-ink outline-none placeholder:text-ink-subtle/55 focus-visible:border-edge focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       />
       <p

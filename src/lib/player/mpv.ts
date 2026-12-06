@@ -19,6 +19,7 @@ import type { MonitorInfo } from "@/lib/monitors";
 import { makeSafeTauriUnlisten } from "@/lib/tauri-unlisten";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { autoBufferProfile, formatMpvBytes, isBlockedDiskCacheOptionLine } from "./buffer-profile";
+import { mpvExtraOptionKeys } from "./mpv-tuning";
 import type { MpvDiskCache } from "./disk-cache";
 import { getTotalPhysBytes } from "@/lib/native-memory";
 import type { SubtitleLoadMetadata } from "@/lib/subtitles/types";
@@ -158,6 +159,8 @@ export type MpvOptions = {
   renderer?: "gpu-next" | "gpu";
   forceYuv420p?: boolean;
   extraOptions?: string;
+  /** The user's Advanced (mpv.conf) text; runtime passes skip the keys it sets. */
+  advancedOptions?: string;
   diskCache?: MpvDiskCache | null;
   separateDisplay?: MonitorInfo | null;
   separateCoverTaskbar?: boolean;
@@ -1673,7 +1676,9 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
       if (isWindowsDesktop() || isMacDesktop()) {
         properties.push(["target-colorspace-hint", "yes"]);
       }
+      const advanced = mpvExtraOptionKeys(mpvOptions?.advancedOptions);
       for (const [name, value] of properties) {
+        if (advanced.has(name)) continue;
         void invoke("mpv_set_property", { name, value }).catch(() => {});
       }
     },

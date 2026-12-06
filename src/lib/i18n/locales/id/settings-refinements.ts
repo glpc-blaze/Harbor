@@ -959,6 +959,7 @@ const settingsRefinements: Record<string, string> = {
   "Show {label}, or drag it onto the player": "Tampilkan {label}, atau seret ke pemutar",
   "Open the layout editor over the video, without leaving playback.":
     "Buka editor tata letak di atas video, tanpa meninggalkan pemutaran.",
+  Example: "Contoh",
 };
 
 export default settingsRefinements;

@@ -7,6 +7,7 @@ import { hasCustomMpvSubtitleStyle, mpvExtraOptionKeys } from "../src/lib/player
 import { subStyleProperties } from "../src/lib/player/sub-style.ts";
 import { DEFAULT } from "../src/lib/settings/defaults.ts";
 import type { Settings } from "../src/lib/settings/types.ts";
+import { flushBridge, mpvBridgeHarness } from "./helpers/mpv-bridge-harness.ts";
 
 const context = { assNativeActive: false, imageNativeActive: false };
 
@@ -74,6 +75,25 @@ test("non-subtitle options do not disturb the subtitle style pass", () => {
   const props = new Map(subStyleProperties(settings, context));
   assert.equal(props.get("sub-spacing"), 0);
   assert.equal(props.get("sub-border-size"), 0);
+});
+
+test("explicit mpv.conf HDR options survive Harbor's HDR pass", async () => {
+  const h = mpvBridgeHarness(
+    undefined,
+    { anime4k: false, hdrToSdr: true, advancedOptions: "tone-mapping=hable\n# target-trc=pq" },
+    "windows",
+  );
+  h.bridge.setHdrToSdr?.(true, false);
+  await flushBridge();
+  const sent = new Map(
+    h.commands
+      .filter((c) => c.command === "mpv_set_property")
+      .map((c) => [c.args.name, c.args.value]),
+  );
+  assert.equal(sent.has("tone-mapping"), false);
+  assert.equal(sent.get("target-trc"), "bt.1886");
+  assert.equal(sent.get("gamut-mapping-mode"), "perceptual");
+  assert.equal(sent.get("target-colorspace-hint"), "yes");
 });
 
 test("requested subtitle preset keeps every supported style property", () => {
