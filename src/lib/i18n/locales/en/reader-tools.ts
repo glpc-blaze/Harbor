@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Read privately": "Read privately",
   "Private reading": "Private reading",
   "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.":
     "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.",

@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Read privately": "Czytaj prywatnie",
   "Private reading": "Prywatne czytanie",
   "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.":
     "Historia czytania, trackery i status mangi na Discordzie są wstrzymane. Dotychczasowa historia i obrazy w pamięci podręcznej nie są usuwane.",

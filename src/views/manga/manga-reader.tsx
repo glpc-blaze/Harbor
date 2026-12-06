@@ -26,6 +26,11 @@ import {
 } from "@/lib/manga-progress";
 import { clearMangaReading } from "@/lib/manga-reading-state";
 import {
+  getPrivateReading,
+  setPrivateReading,
+  usePrivateReading,
+} from "@/lib/manga/private-reading";
+import {
   subscribeMangaMatchRequest,
   normalizeTitle as normalizeMatchTitle,
   getMangaMatchEntry,
@@ -146,7 +151,7 @@ export function MangaReader({
   const [failed, setFailed] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [prefs, setPrefs] = useState<ReaderPrefs>(() => loadPrefs(prefsKey));
-  const privateReading = prefs.privateReading === true;
+  const privateReading = usePrivateReading(prefsKey);
   const persistenceDisabled = disableMangaPersistence || privateReading;
   const privateRef = useRef(privateReading);
   privateRef.current = privateReading;
@@ -297,6 +302,7 @@ export function MangaReader({
   const bookAtEnd = book && total > 0 && bookSpreadLast >= total;
 
   const patchPrefs = (patch: Partial<ReaderPrefs>) => {
+    if (patch.privateReading !== undefined) setPrivateReading(patch.privateReading, prefsKey);
     if (patch.privateReading === true) {
       privateRef.current = true;
       clearMangaReading();
@@ -305,7 +311,7 @@ export function MangaReader({
       setPickBookmark(false);
     }
     setPrefs((p) => {
-      const next = { ...p, ...patch };
+      const next = { ...p, ...patch, privateReading: getPrivateReading(prefsKey) };
       try {
         localStorage.setItem(prefsKey, JSON.stringify(next));
       } catch {
@@ -319,7 +325,7 @@ export function MangaReader({
     setPrefs((p) => {
       const lo = effModeRef.current === "book" ? 1 : 0.5;
       const z = Math.max(lo, Math.min(3, Math.round((p.zoom + delta) * 100) / 100));
-      const next = { ...p, zoom: z };
+      const next = { ...p, zoom: z, privateReading: getPrivateReading(prefsKey) };
       try {
         localStorage.setItem(prefsKey, JSON.stringify(next));
       } catch {
@@ -521,7 +527,12 @@ export function MangaReader({
 
   const label = chapterLabel(chapter);
   useLayoutEffect(() => {
-    if (privateReading) clearMangaReading();
+    if (privateReading) {
+      clearMangaReading();
+      setMatchQueue([]);
+      setBookmarksOpen(false);
+      setPickBookmark(false);
+    }
   }, [privateReading]);
 
   const markChapterComplete = () => {
@@ -574,7 +585,7 @@ export function MangaReader({
     settled,
     scrollRef,
     disabled: persistenceDisabled,
-    isDisabled: () => disableMangaPersistence || privateRef.current,
+    isDisabled: () => disableMangaPersistence || privateRef.current || getPrivateReading(prefsKey),
     onCompleted: markChapterComplete,
   });
 
@@ -1720,7 +1731,7 @@ export function MangaReader({
 
       {settingsOpen && (
         <ReaderSettings
-          prefs={prefs}
+          prefs={{ ...prefs, privateReading }}
           onChange={(patch) => {
             if (patch.mode) setAutoLong(false);
             patchPrefs(patch);

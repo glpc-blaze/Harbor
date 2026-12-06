@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Read privately": "اقرأ بخصوصية",
   "Private reading": "قراءة خاصة",
   "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.":
     "يتم إيقاف سجل القراءة والتتبع وحالة قراءة المانغا في Discord مؤقتًا. لا يتم حذف السجل أو الصور المخزنة مؤقتًا.",

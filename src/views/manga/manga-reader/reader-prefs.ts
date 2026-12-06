@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
+import { MANGA_READER_PREFS_KEY } from "@/lib/manga/private-reading";
 import type { ReaderBg, ReaderFit, ReaderPrefs } from "./reader-types";
 
-export const PREFS_KEY = "harbor.manga.reader.v1";
+export const PREFS_KEY = MANGA_READER_PREFS_KEY;
 
 export const DEFAULT_PREFS: ReaderPrefs = {
   mode: "long",

@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Read privately": "निजी रूप से पढ़ें",
   "Private reading": "निजी पठन",
   "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.":
     "पढ़ने का इतिहास, ट्रैकर और Discord पर मंगा गतिविधि रोक दी जाती है। मौजूदा इतिहास और कैश की गई छवियां नहीं हटतीं।",

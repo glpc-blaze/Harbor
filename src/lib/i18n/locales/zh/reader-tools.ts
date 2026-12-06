@@ -1,4 +1,5 @@
 const readerTools: Record<string, string> = {
+  "Read privately": "私密阅读",
   "Private reading": "私密阅读",
   "Reading history, trackers and manga Discord presence are paused. Existing history and cached images are not removed.":
     "暂停阅读记录、追踪同步和 Discord 漫画状态。不会删除现有记录或缓存图片。",
