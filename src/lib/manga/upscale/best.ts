@@ -10,11 +10,16 @@ import { MangaWorkerClient } from "./worker-client";
 import { notifyMangaPageCached } from "./events";
 import { clearUpscaledPages, readUpscaledPage, storeUpscaledPage } from "./page-cache";
 
+import { ChapterModelPlans } from "./chapter-model-plan";
+import { ModelJobQueue } from "./model-job-queue";
+
 const worker = new MangaWorkerClient("best");
+const jobs = new ModelJobQueue();
+const chapterPlans = new ChapterModelPlans();
 const inFlight = new Map<string, Promise<Blob>>();
 const downloads = new Map<number, Promise<void>>();
 let lastPageHeight = 0;
-let chapterHeight: number | null = null;
+
 let unloadTimer: number | null = null;
 let active = false;
 let backgroundJobs = 0;
@@ -38,17 +43,22 @@ export function noteMangaPageHeight(height: number) {
 
 /** A chapter keeps one model: pages, panels and scanlator crops vary, but the
  * halftone frequency should not change from page to page. */
-export function chapterBestHeight(pageHeight: number): number {
-  if (chapterHeight === null) chapterHeight = nearestBestHeight(pageHeight);
-  return chapterHeight;
+export function chapterBestHeight(pageHeight: number, pageKey?: string): number {
+  const split = pageKey?.lastIndexOf(":") ?? -1;
+  const chapterKey = split > 0 ? pageKey!.slice(0, split) : undefined;
+  return chapterPlans.height(pageHeight, chapterKey);
 }
 
-export function resetBestChapterHeight() {
-  chapterHeight = null;
+export function activateBestChapter(chapterKey: string) {
+  chapterPlans.activate(chapterKey);
+}
+
+export function prepareBestChapter(chapterKey: string, height: number): number {
+  return chapterPlans.remember(chapterKey, height);
 }
 
 export function preferredBestHeight(): number {
-  return chapterHeight ?? nearestBestHeight(lastPageHeight || 1600);
+  return chapterPlans.preferred() ?? nearestBestHeight(lastPageHeight || 1600);
 }
 
 /** Cancels a pending idle unload while the reader is open. */
@@ -166,23 +176,27 @@ async function ensureBest(height: number): Promise<void> {
 
 export function warmBestUpscaler(height: number): void {
   if (!storage()) return;
-  void ensureBest(height).catch(() => {});
+  void jobs.run(() => ensureBest(height)).catch(() => {});
 }
 
 /**
  * Runs the heavy MangaJaNai pass for one page. The source is the original page
  * bytes, not the fast result, so the two models never stack.
  */
-export async function upscaleBestPage(key: string, source: Blob, height: number): Promise<Blob> {
+export async function upscaleBestPage(key: string, source: Blob, height: number, background = false, valid = () => true): Promise<Blob> {
   const cacheKey = bestPageKey(key);
   const running = inFlight.get(cacheKey);
   if (running) return running;
   const task = (async () => {
     const hit = await readUpscaledPage(BEST_PAGE_CACHE, cacheKey);
     if (hit) return hit;
-    await ensureBest(height);
-    const bitmap = await createImageBitmap(source);
-    const blob = await worker.upscale(bitmap);
+    const blob = await jobs.run(async () => {
+      if (!valid()) throw new Error("Manga preload cancelled");
+      await ensureBest(height);
+      if (!valid()) throw new Error("Manga preload cancelled");
+      const bitmap = await createImageBitmap(source);
+      return worker.upscale(bitmap);
+    }, background);
     await storeUpscaledPage(BEST_PAGE_CACHE, cacheKey, blob);
     notifyMangaPageCached(key);
     return blob;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Bookmark, Download, EyeOff } from "lucide-react";
 import type { MangaChapter } from "@/lib/manga/api";
@@ -41,7 +41,7 @@ import { readerBackgroundStyle } from "@/components/reader-background/use-reader
 import { prefetchBestMangaPage, prefetchMangaPage } from "./manga-reader/manga-upscale";
 import { useRemoteMangaUpscale } from "./manga-reader/use-remote-manga-upscale";
 import {
-  resetBestChapterHeight,
+  activateBestChapter,
   keepBestUpscalerLoaded,
   scheduleBestUpscalerUnload,
 } from "@/lib/manga/upscale/best";
@@ -112,7 +112,11 @@ export function MangaReader({
     readerBackground.actions,
   );
   const t = useT();
-  const [pages, setPages] = useState<MangaPage[]>([]);
+  const [loadedPages, setPages] = useState<MangaPage[]>([]);
+  const [loadedChapterKey, setLoadedChapterKey] = useState<string | null>(null);
+  const chapterKey = `${manga.id}:${chapter.id}`;
+  // Never expose the outgoing chapter's URLs with the incoming cache identity.
+  const pages = useMemo(() => loadedChapterKey === chapterKey ? loadedPages : [], [loadedChapterKey, chapterKey, loadedPages]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
@@ -280,6 +284,7 @@ export function MangaReader({
     let cancelled = false;
     setLoading(true);
     setFailed(false);
+    setLoadedChapterKey(chapterKey);
     setPages([]);
     setCurrentPage(0);
     setBookSpread("");
@@ -624,17 +629,18 @@ export function MangaReader({
       void preloadReaderChapter({
         mangaId: manga.id, chapterId: upcomingChapter,
         upscale: settings.mangaUpscaleEnabled, quality: settings.mangaUpscaleQuality,
+        autoDownload: settings.mangaUpscaleAutoDownload,
         renderedWidth: (scrollRef.current?.clientWidth ?? window.innerWidth) * prefs.zoom / (double ? 2 : 1),
         dpr: window.devicePixelRatio || 1, valid,
       }).catch(() => {});
     }, 2000);
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [chapter.id, manga.id, upcomingChapter, nearChapterEnd, loading, failed, pagesOverride,
-    prefs.zoom, double, settings.mangaUpscaleEnabled, settings.mangaUpscaleQuality]);
+    prefs.zoom, double, settings.mangaUpscaleEnabled, settings.mangaUpscaleQuality, settings.mangaUpscaleAutoDownload]);
 
-  useEffect(() => {
-    resetBestChapterHeight();
-  }, [chapter.id]);
+  useLayoutEffect(() => {
+    activateBestChapter(`${manga.id}:${chapter.id}`);
+  }, [manga.id, chapter.id]);
 
   useEffect(() => {
     keepMangaUpscalerLoaded();

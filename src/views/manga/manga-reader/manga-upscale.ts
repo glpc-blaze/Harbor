@@ -8,6 +8,7 @@ import {
   isBestUpscalerActive,
   upscaleBestPage,
 } from "@/lib/manga/upscale/best";
+import { cachedChapterImage } from "./chapter-image-cache";
 import { fetchImageObjectUrl, IMAGE_FALLBACK_HEADERS } from "./reader-utils";
 
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -58,6 +59,8 @@ export async function readBlob(
   url: string,
   headers?: Record<string, string>,
 ): Promise<Blob | null> {
+  const cached = cachedChapterImage(url, headers);
+  if (cached) return cached;
   const remembered = sourceBlobs.get(url);
   if (remembered) return remembered;
   const running = blobReads.get(url);
@@ -193,7 +196,7 @@ export async function prefetchBestMangaPage(
         await prefetchMangaPage(url, headers, key);
         return;
       }
-      height = chapterBestHeight(bitmap.height);
+      height = chapterBestHeight(bitmap.height, key);
     } finally {
       bitmap.close();
     }

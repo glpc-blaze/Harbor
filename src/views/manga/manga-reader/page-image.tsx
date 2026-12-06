@@ -298,7 +298,7 @@ export function PageImage({
             // Only a B&W page can use MangaJaNai; color pages must not skew the
             // height suggestion in Settings.
             noteMangaPageHeight(img.naturalHeight);
-            const height = chapterBestHeight(img.naturalHeight);
+            const height = chapterBestHeight(img.naturalHeight, cacheId);
             if (!(await bestModelInstalled(height))) {
               if (settings.mangaUpscaleAutoDownload) {
                 if (import.meta.env.DEV)
