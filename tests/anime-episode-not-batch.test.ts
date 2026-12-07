@@ -27,6 +27,7 @@ for (const filename of [
 for (const name of [
   "[Group] Jujutsu Kaisen S3 [1080p]",
   "[Group] Jujutsu Kaisen S3 - 01 ~ 12 [1080p]",
+  "[Group] Jujutsu Kaisen S3 - 01 to 12 [1080p]",
   "[Group] Jujutsu Kaisen S3 - 1080p WEB-DL",
   "Jujutsu.Kaisen.S03.COMPLETE.1080p.WEB-DL",
 ]) {
