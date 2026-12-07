@@ -40,6 +40,16 @@ const run = (fn, releaseDir, fail = false) => {
   return output;
 };
 
+test("every sidecar core build stages the ONNX Runtime DLLs after cargo", () => {
+  for (const script of ["build-shipyard-modules.ps1", "build-shipyard-modular-music.ps1"]) {
+    const text = readFileSync(new URL(`../scripts/${script}`, import.meta.url), "utf8");
+    const cargo = text.indexOf("asr-whisper");
+    const stage = text.indexOf("Stage-OrtRuntimeDlls -ReleaseDir (Join-Path $coreDir 'release')");
+    assert.ok(cargo >= 0 && stage > cargo, script);
+    assert.match(text, /\. \(Join-Path \$PSScriptRoot 'shipyard-ort-runtime\.ps1'\)/, script);
+  }
+});
+
 test(
   "Shipyard replaces ort-sys runtime DLL symlinks with real copies",
   { skip: process.platform !== "win32" },
