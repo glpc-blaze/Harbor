@@ -92,7 +92,6 @@ import contextActionsFallback from "./context-actions-fallback";
 
 import ebookSources from "./ar/ebook-sources";
 import settingsRefinements from "./ar/settings-refinements";
-import uiFallback from "./ui-fallback";
 import experimentalUpdates from "./ar/experimental-updates";
 import coverage from "./ar/coverage";
 import subtitles from "./ar/subtitles";
@@ -310,8 +309,6 @@ const ar: Record<string, string> = {
   ...contextActionsFallback,
 
   ...ebookSources,
-  ...uiFallback,
-  // Topic translations ui-fallback also defines in English go after it, or the English wins.
   ...gamePokemon,
   ...queueSubscriptions,
   ...dmChat,

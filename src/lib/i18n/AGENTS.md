@@ -11,11 +11,11 @@ All UI text goes through `t()` / `useT()` (`translate.ts`). Sixteen languages: `
 ## Adding strings
 
 - Add each new key to a topic file in every language: create `locales/<lang>/<feature>.ts` in all 16 folders (or append to an existing topic file) and spread it into each `<lang>.ts`. A topic file that no barrel spreads is dead.
-- `locales/ui-fallback.ts` is not an English fallback for every language: only `ar.ts` and `ru.ts` import it. A key that exists only there shows in English in the other 14 languages.
+- `locales/ui-fallback.ts` holds English copy that has no topic file yet. Only `en.ts` spreads it, first, so any English topic entry for the same key wins; every other language reaches it through the `en` fallback. Never spread it into another language: its English values, including raw-key placeholders such as `"music.connections.streaming": "music.connections.streaming"`, would shadow both `en` and that language's earlier topic files.
 - Placeholders must match the English key exactly. Plural variants (`#one`, `#few`, `#many`) are valid only for the languages in `PLURAL_RULES`.
 - Write long values on the next line (`"key":\n    "value",`); `vp fmt` applies `quoteProps: "consistent"` to locale files (`.oxfmtrc.json`).
 
 ## Checks
 
-- `node scripts/check-i18n.mjs` (add `--list-missing` for gaps) reports orphan topic files, placeholder mismatches, dot keys missing from `en` and plural variants in non-plural languages. CI does not run it.
+- `node scripts/check-i18n.mjs` (add `--list-missing` for gaps) treats every `locales/*.ts` except `*-fallback.ts` as a language and reports orphan topic files, placeholder mismatches, dot keys missing from `en` and plural variants in non-plural languages. CI does not run it.
 - `tests/i18n-coverage.test.ts` (in `pnpm test`) scans every `t(` call in `src/` and requires a translation per language, but it counts `ui-fallback.ts` as present for all of them, so passing it does not prove a string is translated.
