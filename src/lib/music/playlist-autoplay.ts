@@ -59,6 +59,21 @@ export function playlistAutoplayEligible(
   );
 }
 
+/** Move within the prepared batch only; stale drag targets are ignored. */
+export function reorderPlaylistRecommendations(
+  tracks: MusicTrack[],
+  fromKey: string,
+  toKey: string,
+): MusicTrack[] {
+  const from = tracks.findIndex((track) => queueTrackKey(track) === fromKey);
+  const to = tracks.findIndex((track) => queueTrackKey(track) === toKey);
+  if (from < 0 || to < 0 || from === to) return tracks;
+  const next = [...tracks];
+  const [track] = next.splice(from, 1);
+  next.splice(to, 0, track);
+  return next;
+}
+
 export type PlaylistAutoplayPreview = {
   status: "idle" | "loading" | "ready" | "unavailable";
   tracks: MusicTrack[];

@@ -400,3 +400,64 @@
   align-items: center;
   gap: 8px;
 }
+
+.music-autoplay-track {
+  border-radius: 7px;
+  padding-inline: 4px;
+}
+.music-autoplay-track:hover,
+.music-autoplay-track[data-menu-open] {
+  background: var(--color-elevated);
+}
+.music-autoplay-grip {
+  display: grid;
+  place-items: center;
+  flex: 0 0 18px;
+  color: var(--color-ink-subtle);
+  cursor: grab;
+  touch-action: none;
+}
+.music-autoplay-grip:hover,
+.music-autoplay-grip:focus-visible {
+  color: var(--color-ink);
+}
+.music-autoplay-track[data-dragging] {
+  opacity: 0.5;
+}
+.music-autoplay-track[data-drop-target] {
+  outline: 1px solid var(--color-ink-muted);
+  outline-offset: -1px;
+}
+.music-autoplay-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0008;
+  color: #fff;
+  opacity: 0;
+  border-radius: 4px;
+}
+.music-autoplay-art:hover .music-autoplay-play,
+.music-autoplay-art:focus-visible .music-autoplay-play {
+  opacity: 1;
+}
+.music-autoplay-action {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 32px;
+  color: var(--color-ink-muted);
+  border-radius: 5px;
+}
+.music-autoplay-action:hover,
+.music-autoplay-action[aria-pressed="true"] {
+  color: var(--color-ink);
+  background: var(--color-raised);
+}
+@media (max-width: 420px) {
+  .music-autoplay-duration {
+    display: none;
+  }
+}

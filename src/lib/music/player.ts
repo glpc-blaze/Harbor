@@ -43,6 +43,8 @@ import {
   playlistAutoplayPreviewEligible,
   PLAYLIST_AUTOPLAY_BATCH_SIZE,
   publishPlaylistAutoplayPreview,
+  getPlaylistAutoplayPreview,
+  reorderPlaylistRecommendations,
 } from "./playlist-autoplay";
 import type { QueueSnapshot } from "./queue-snapshots";
 import { RecommendationContinuation } from "./recommendation-continuation";
@@ -141,6 +143,7 @@ let playRequest = 0;
 let recommendationContinuation: RecommendationContinuation | null = null;
 let playlistAutoplaySeeds: MusicTrack[] | null = null;
 let playlistRecommendations: MusicTrack[] = [];
+let reorderPreparedPlaylist: ((fromKey: string, toKey: string) => void) | null = null;
 let pendingRecommendationEnd: number | null = null;
 let nativeEventsReady: Promise<void> | null = null;
 let endHandledAt = 0;
@@ -1098,6 +1101,7 @@ function startRecommendationQueue(track: MusicTrack, playlist?: MusicTrack[]): v
     unsubscribeAutoplay();
     if (playlist) {
       playlistRecommendations = [];
+      reorderPreparedPlaylist = null;
       publishPlaylistAutoplayPreview();
     }
     if (recommendationContinuation === controller) recommendationContinuation = null;
@@ -1249,6 +1253,15 @@ function startRecommendationQueue(track: MusicTrack, playlist?: MusicTrack[]): v
           show();
         },
       );
+    };
+    reorderPreparedPlaylist = (fromKey, toKey) => {
+      if (!eligible() || !prepared?.tracks || prepared.failedAt) return;
+      const tracks = reorderPlaylistRecommendations(prepared.tracks, fromKey, toKey);
+      if (tracks === prepared.tracks) return;
+      prepared = { tracks, promise: Promise.resolve(tracks) };
+      playlistRecommendations = tracks;
+      saveMusicCheckpoint();
+      show();
     };
     unsubscribe = subscribeMusic(check);
     unsubscribeTransport = subscribeTransport(check);
@@ -1828,6 +1841,36 @@ subscribePlaylistAutoplay(() => {
   )
     startRecommendationQueue(state.current, playlistAutoplaySeeds ?? playlistSeeds(state.queue));
 });
+
+/** Explicitly playing a preview commits the prepared batch to the listening
+ * queue, not the saved playlist. Keep the original radio owner and seeds. */
+export async function playPlaylistRecommendation(track: MusicTrack): Promise<void> {
+  const preview = getPlaylistAutoplayPreview();
+  const chosen = preview.tracks.find((item) => queueTrackKey(item) === queueTrackKey(track));
+  if (
+    preview.status !== "ready" ||
+    !chosen ||
+    !state.current ||
+    !recommendationContinuation ||
+    !playlistAutoplayPreviewEligible(
+      getMusicPlaybackOrigin(),
+      getMusicTransport().repeat,
+      playlistAutoplayEnabled(),
+    ) ||
+    followingListenHost ||
+    ownsMusicVideo() ||
+    filterBlockedTracks([chosen], "play").length === 0
+  )
+    return;
+  const batch = recommendationContinuation.preview(preview.tracks);
+  if (!batch.some((item) => queueTrackKey(item) === queueTrackKey(chosen))) return;
+  editMusicQueue([...state.queue, ...batch]);
+  await playQueuedMusic(chosen, state.queue);
+}
+
+export function movePlaylistRecommendation(fromKey: string, toKey: string): void {
+  reorderPreparedPlaylist?.(fromKey, toKey);
+}
 
 export function ensurePlaylistAutoplayPreview(): void {
   if (

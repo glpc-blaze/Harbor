@@ -7,6 +7,7 @@ import {
   playlistSeeds,
   getPlaylistAutoplayPreview,
   publishPlaylistAutoplayPreview,
+  reorderPlaylistRecommendations,
 } from "../src/lib/music/playlist-autoplay";
 import { RecommendationContinuation } from "../src/lib/music/recommendation-continuation";
 import type { MusicTrack } from "../src/lib/music/types";
@@ -44,6 +45,22 @@ test("playlist autoplay respects repeat and explicit setting, and waits for Spot
     true,
   );
 });
+test("reordering prepared recommendations preserves membership and ignores stale targets", () => {
+  const tracks = [song("a"), song("b"), song("c")];
+  const moved = reorderPlaylistRecommendations(tracks, "local:a", "local:c");
+  assert.deepEqual(
+    moved.map((track) => track.id),
+    ["b", "c", "a"],
+  );
+  assert.deepEqual(
+    tracks.map((track) => track.id),
+    ["a", "b", "c"],
+  );
+  assert.deepEqual(reorderPlaylistRecommendations(moved, "local:a", "local:b"), tracks);
+  assert.equal(reorderPlaylistRecommendations(tracks, "local:a", "local:missing"), tracks);
+  assert.equal(reorderPlaylistRecommendations(tracks, "local:a", "local:a"), tracks);
+});
+
 test("playlist seeds keep multiple distinct audio tracks and exclude music videos", () => {
   const a = song("a"),
     b = song("b");
