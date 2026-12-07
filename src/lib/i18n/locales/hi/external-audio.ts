@@ -2,8 +2,6 @@ const externalAudio: Record<string, string> = {
   "Save to Downloads": "डाउनलोड में सहेजें",
   "Remove added audio": "जोड़ा गया ऑडियो हटाएँ",
   "Add audio from your files": "अपनी फ़ाइलों से ऑडियो जोड़ें",
-  "Harbor checks it's this film and syncs it automatically.":
-    "Harbor जाँचता है कि यह इसी फ़िल्म का है और इसे अपने आप सिंक करता है।",
   "Reading both audio tracks": "दोनों ऑडियो ट्रैक पढ़े जा रहे हैं",
   "Matching the audio to the film": "ऑडियो को फ़िल्म से मिलाया जा रहा है",
   "Writing the synced audio": "सिंक किया गया ऑडियो लिखा जा रहा है",
@@ -15,6 +13,7 @@ const externalAudio: Record<string, string> = {
   "Timing not verified": "टाइमिंग की जाँच नहीं हुई",
   "Speed corrected": "गति ठीक की गई",
   "Scene cuts matched": "कटे हुए दृश्य मिलाए गए",
+  "Scene cuts placed approximately": "कटे हुए दृश्य अनुमान से रखे गए",
   "Reading the file…": "फ़ाइल पढ़ी जा रही है…",
   "Which audio track from this file?": "इस फ़ाइल का कौन-सा ऑडियो ट्रैक?",
   "Matches parts of this film. Synced where it matches.":

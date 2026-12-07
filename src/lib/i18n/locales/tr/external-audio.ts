@@ -2,8 +2,6 @@ const externalAudio: Record<string, string> = {
   "Save to Downloads": "İndirilenler'e kaydet",
   "Remove added audio": "Eklenen sesi kaldır",
   "Add audio from your files": "Dosyalarınızdan ses ekleyin",
-  "Harbor checks it's this film and syncs it automatically.":
-    "Harbor sesin bu filme ait olduğunu kontrol eder ve otomatik olarak senkronize eder.",
   "Reading both audio tracks": "İki ses parçası okunuyor",
   "Matching the audio to the film": "Ses filmle eşleştiriliyor",
   "Writing the synced audio": "Senkronize ses yazılıyor",
@@ -15,6 +13,7 @@ const externalAudio: Record<string, string> = {
   "Timing not verified": "Zamanlama doğrulanmadı",
   "Speed corrected": "Hız düzeltildi",
   "Scene cuts matched": "Sahne kesimleri eşleştirildi",
+  "Scene cuts placed approximately": "Sahne kesimleri yaklaşık yerleştirildi",
   "Reading the file…": "Dosya okunuyor…",
   "Which audio track from this file?": "Bu dosyadaki hangi ses parçası?",
   "Matches parts of this film. Synced where it matches.":

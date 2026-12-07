@@ -2,8 +2,6 @@ const externalAudio: Record<string, string> = {
   "Save to Downloads": "保存到下载",
   "Remove added audio": "移除添加的音频",
   "Add audio from your files": "从你的文件添加音频",
-  "Harbor checks it's this film and syncs it automatically.":
-    "Harbor 会确认它属于这部影片，并自动同步。",
   "Reading both audio tracks": "正在读取两条音轨",
   "Matching the audio to the film": "正在将音频与影片匹配",
   "Writing the synced audio": "正在写入同步后的音频",
@@ -15,6 +13,7 @@ const externalAudio: Record<string, string> = {
   "Timing not verified": "时间未验证",
   "Speed corrected": "已校正速度",
   "Scene cuts matched": "已匹配剪辑差异",
+  "Scene cuts placed approximately": "剪辑差异位置为近似值",
   "Reading the file…": "正在读取文件…",
   "Which audio track from this file?": "使用这个文件中的哪条音轨？",
   "Matches parts of this film. Synced where it matches.":

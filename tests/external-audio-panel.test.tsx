@@ -15,6 +15,7 @@ import {
   __setExternalAudioJobForTest,
   getExternalAudioJob,
   resetExternalAudio,
+  runExternalAudioAction,
   type ExternalAudioJob,
   type SyncResult,
 } from "../src/lib/player/external-audio";
@@ -43,6 +44,7 @@ function result(extra: Partial<SyncResult> = {}): SyncResult {
     verifyP95Ms: 0.21,
     corrected: true,
     cached: false,
+    cutsUnverified: false,
     ...extra,
   };
 }
@@ -98,6 +100,48 @@ test("a new film cancels the last film's job and clears what it reported", () =>
     __setExternalAudioJobForTest(stale);
     resetExternalAudio();
     assert.deepEqual(getExternalAudioJob(), { kind: "idle" });
+  }
+});
+
+test("declining audio from another film lets go of the stream kept for it", () => {
+  const calls: Array<[string, unknown]> = [];
+  Object.defineProperty(globalThis, "isTauri", { configurable: true, value: true });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      __TAURI_INTERNALS__: {
+        invoke: async (command: string, args: unknown) => {
+          calls.push([command, args]);
+        },
+        transformCallback: () => 0,
+      },
+    },
+  });
+  const mismatch = (unsyncedPath: string | null): ExternalAudioJob => ({
+    kind: "mismatch",
+    path: "C:/Downloads/two tracks.mkv",
+    result: result({ jobId: "sync-9", verdict: "mismatch", outputPath: null, unsyncedPath }),
+    language: null,
+  });
+  try {
+    __setExternalAudioJobForTest(mismatch("C:/temp/abc.unsynced.mka"));
+    runExternalAudioAction({ type: "dismiss" });
+    assert.deepEqual(getExternalAudioJob(), { kind: "idle" });
+    __setExternalAudioJobForTest(mismatch("C:/temp/abc.unsynced.mka"));
+    resetExternalAudio();
+    // A file with one audio stream kept nothing apart.
+    __setExternalAudioJobForTest(mismatch(null));
+    runExternalAudioAction({ type: "dismiss" });
+    assert.deepEqual(
+      calls.filter(([command]) => command === "external_audio_discard"),
+      [
+        ["external_audio_discard", { jobId: "sync-9" }],
+        ["external_audio_discard", { jobId: "sync-9" }],
+      ],
+    );
+  } finally {
+    delete (globalThis as { window?: unknown }).window;
+    delete (globalThis as { isTauri?: unknown }).isTauri;
   }
 });
 
@@ -197,6 +241,9 @@ test("a synced dub reports how exactly it was placed", () => {
   assert.match(text(job({})), /Scene cuts matched/);
   assert.match(text(job({ verifyP95Ms: 2.6, segments: 1 })), /Accurate to 3 ms/);
   assert.doesNotMatch(text(job({ segments: 1 })), /Scene cuts matched/);
+  // A streamed film's cut that could not be narrowed down says so instead.
+  assert.match(text(job({ cutsUnverified: true })), /Scene cuts placed approximately/);
+  assert.doesNotMatch(text(job({ cutsUnverified: true })), /Scene cuts matched/);
   assert.match(text(job({ verifyWindows: 0 })), /Timing not verified/);
   assert.match(text(job({ speed: 25 / 23.976 })), /Speed corrected/);
   assert.match(text(job({ verdict: "partial" })), /Matches parts of this film/);

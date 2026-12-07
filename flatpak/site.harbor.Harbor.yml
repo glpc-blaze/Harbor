@@ -21,6 +21,7 @@ finish-args:
   - --own-name=org.mpris.MediaPlayer2.harbor
   - --own-name=org.mpris.MediaPlayer2.harbor.*
   - --filesystem=xdg-run/discord-ipc-0
+  - --filesystem=xdg-download
 
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin:/usr/lib/sdk/node22/bin

@@ -15,6 +15,7 @@
 
 use realfft::num_complex::Complex;
 use realfft::RealFftPlanner;
+use std::ops::Range;
 
 /// PCM handed to [`FeatureExtractor`]: mono `f32` at this rate.
 pub const PCM_RATE: u32 = 8000;
@@ -31,6 +32,8 @@ const TRACK_STEP_SEC: f64 = 10.0;
 const TRACK_RADIUS_SEC: f64 = 4.0;
 const SEGMENT_TOLERANCE_SEC: f64 = 0.035;
 const LONG_SEGMENT_SEC: f64 = 300.0;
+/// How far an anchor may sit from the segment around it and still agree with it.
+const STRAY_TOLERANCE_SEC: f64 = 0.25;
 
 /// Onset-strength features, `frames * BANDS` values in frame order.
 #[derive(Clone, Debug, Default)]
@@ -492,6 +495,8 @@ pub enum Verdict {
 pub struct Alignment {
     pub ratio: f64,
     pub segments: Vec<Segment>,
+    /// Every window the tracking matched, including those no segment kept.
+    pub anchors: Vec<Anchor>,
     pub windows: usize,
     pub matched: usize,
     pub median_z: f32,
@@ -508,6 +513,22 @@ impl Alignment {
             .or_else(|| self.segments.iter().max_by_key(|s| s.anchors))
             .map(|s| s.ext_at(mid) - mid)
             .unwrap_or(0.0)
+    }
+
+    /// Reference times the tracking matched where no segment agrees: a stretch backed by too few
+    /// windows to become a segment, so the segment around it gives it another stretch's audio.
+    pub fn stray_anchors(&self) -> Vec<f64> {
+        self.anchors
+            .iter()
+            .filter(|a| {
+                let ext = self.ratio * (a.ref_sec + a.offset);
+                !self.segments.iter().any(|s| {
+                    (s.start_sec..s.end_sec).contains(&a.ref_sec)
+                        && (s.ext_at(a.ref_sec) - ext).abs() <= STRAY_TOLERANCE_SEC
+                })
+            })
+            .map(|a| a.ref_sec)
+            .collect()
     }
 }
 
@@ -932,56 +953,157 @@ fn weighted_median(values: &mut [(f64, f64)]) -> Option<f64> {
     values.last().map(|v| v.0)
 }
 
-/// Where mapping `a` hands over to mapping `b`, as `(end of a, start of b)`.
+/// Per-band mean and standard deviation of feature frames.
+fn band_stats<'a>(rows: impl Iterator<Item = &'a [f32]>) -> [(f64, f64); BANDS] {
+    let (mut sum, mut sq, mut n) = ([0f64; BANDS], [0f64; BANDS], 0f64);
+    for row in rows {
+        for (b, &v) in row.iter().enumerate() {
+            sum[b] += v as f64;
+            sq[b] += v as f64 * v as f64;
+        }
+        n += 1.0;
+    }
+    std::array::from_fn(|b| {
+        let mean = sum[b] / n.max(1.0);
+        let var = (sq[b] / n.max(1.0) - mean * mean).max(0.0);
+        (mean, var.sqrt().max(1e-6))
+    })
+}
+
+/// How well a frame must match a mapping, as the sum over bands of standardised products, to be
+/// played from it when looking for a scene the release replaced. A matching frame scores several;
+/// one neither mapping explains averages zero.
+const MIN_FRAME_MATCH: f64 = 0.5;
+/// A replaced scene shorter than this is left to the hand-over: a few seconds neither side
+/// matches are more likely dialogue alone, which the two languages do not share.
+const MIN_REPLACED_SEC: f64 = 3.0;
+
+/// Where mapping `a` hands over to mapping `b`, as `(end of a, start of b)`; between the two the
+/// output is silent.
 ///
 /// When the second mapping runs earlier through the external track, the external release lacks
 /// that much of the film (a cut scene); the hand-over then leaves exactly that much silence rather
-/// than replaying audio already heard. Short windows between the outermost anchors place the cut.
+/// than replaying audio already heard. A long stretch of the film neither mapping matches (a scene
+/// the release replaced with an advert) stays silent too.
+///
+/// Every frame of the film around the hand-over scores how well each mapping's external frame
+/// matches it, and the split goes where the first mapping's frames before it and the second's
+/// after it score most. Frames are scored alone, so a loud side cannot pull the cut across a quiet
+/// one the way whole windows straddling it would.
 fn boundary(clips: &[RefClip], ext: &Features, a: &Fitted, b: &Fitted) -> (f64, f64) {
     let lo = a.points.last().map(|p| p.ref_sec).unwrap_or(0.0);
     let hi = b.points.first().map(|p| p.ref_sec).unwrap_or(lo);
     let mid = (lo + hi) / 2.0;
     let missing = (a.offset_at(mid) - b.offset_at(mid)).max(0.0);
     let fallback = (mid - missing / 2.0, mid + missing / 2.0);
-    const STEP: f64 = 0.25;
-    let w = (3.0 * FPS) as usize;
-    let mut scores: Vec<(f64, f64, f64)> = Vec::new();
-    let mut t = lo - 10.0;
-    while t <= hi + 10.0 {
-        if let Some(window) = window_at(clips, t - 1.5, w) {
-            let score = |f: &Fitted| -> f64 {
-                let e = ((t - 1.5 + f.offset_at(t)) * FPS).round();
-                if e < 0.0 || e as usize + w > ext.frames() {
-                    return -1.0;
-                }
-                let seg = ext.slice(e as usize, w);
-                let (mut xy, mut xx, mut yy) = (0f64, 0f64, 0f64);
-                for (&x, &y) in window.iter().zip(seg) {
-                    xy += x as f64 * y as f64;
-                    xx += x as f64 * x as f64;
-                    yy += y as f64 * y as f64;
-                }
-                xy / (xx * yy).sqrt().max(1e-9)
-            };
-            scores.push((t, score(a), score(b)));
+    let mapped = |f: &Fitted, t: f64| {
+        let e = ((t + f.offset_at(t)) * FPS).round();
+        (e >= 0.0 && (e as usize) < ext.frames()).then_some(e as usize)
+    };
+    let mut frames: Vec<(f64, &[f32], Option<usize>, Option<usize>)> = Vec::new();
+    for clip in clips {
+        let from = ((lo - 10.0 - clip.start_sec) * FPS).ceil().max(0.0) as usize;
+        let to = (((hi + 10.0 - clip.start_sec) * FPS).floor() + 1.0)
+            .clamp(0.0, clip.features.frames() as f64) as usize;
+        for f in from..to {
+            let t = clip.start_sec + f as f64 / FPS;
+            frames.push((t, clip.features.slice(f, 1), mapped(a, t), mapped(b, t)));
         }
-        t += STEP;
     }
-    if scores.len() < 4 {
+    frames.sort_by(|x, y| x.0.total_cmp(&y.0));
+    // Clips may overlap; each moment of the film counts once.
+    frames.dedup_by(|later, earlier| later.0 - earlier.0 < 0.5 / FPS);
+    if frames.len() < (2.0 * FPS) as usize {
         return fallback;
     }
-    let skip = (missing / STEP).round() as usize;
-    let mut best = (f64::MIN, fallback);
-    for split in 0..scores.len() {
-        let before: f64 = scores[..=split].iter().map(|s| s.1).sum();
-        let resume = (split + 1 + skip).min(scores.len());
-        let after: f64 = scores[resume..].iter().map(|s| s.2).sum();
-        if before + after > best.0 {
-            let end = scores[split].0 + STEP / 2.0;
-            best = (before + after, (end, end + missing));
+    let xs = band_stats(frames.iter().map(|f| f.1));
+    let score = |pick: fn(&(f64, &[f32], Option<usize>, Option<usize>)) -> Option<usize>| {
+        let ys = band_stats(frames.iter().filter_map(pick).map(|e| ext.slice(e, 1)));
+        frames
+            .iter()
+            .map(|f| {
+                let Some(e) = pick(f) else {
+                    return 0.0;
+                };
+                let y = ext.slice(e, 1);
+                (0..BANDS)
+                    .map(|b| {
+                        (f.1[b] as f64 - xs[b].0) / xs[b].1 * (y[b] as f64 - ys[b].0) / ys[b].1
+                    })
+                    .sum::<f64>()
+            })
+            .collect::<Vec<f64>>()
+    };
+    let (sa, sb) = (score(|f| f.2), score(|f| f.3));
+    let n = frames.len();
+    // Frames before index `i` played from `a`, less `penalty` each.
+    let before = |sa: &[f64], penalty: f64| {
+        let mut out = vec![0.0; n + 1];
+        for i in 0..n {
+            out[i + 1] = out[i] + sa[i] - penalty;
+        }
+        out
+    };
+    // Frames from index `i` on played from `b`.
+    let after = |sb: &[f64], penalty: f64| {
+        let mut out = vec![0.0; n + 1];
+        for i in (0..n).rev() {
+            out[i] = out[i + 1] + sb[i] - penalty;
+        }
+        out
+    };
+    let end_of = |split: usize| match split {
+        0 => frames[0].0,
+        _ => frames[split - 1].0 + 1.0 / FPS,
+    };
+
+    let (a_score, b_score) = (before(&sa, 0.0), after(&sb, 0.0));
+    let mut cut = (f64::MIN, fallback);
+    for split in 0..=n {
+        let end = end_of(split);
+        let resume = split + frames[split..].partition_point(|f| f.0 < end + missing - 0.5 / FPS);
+        let total = a_score[split] + b_score[resume];
+        if total > cut.0 {
+            cut = (total, (end, end + missing));
         }
     }
-    best.1
+
+    // The same with any silence between the two, where a frame must match to be played.
+    let (a_score, b_score) = (before(&sa, MIN_FRAME_MATCH), after(&sb, MIN_FRAME_MATCH));
+    let start_of = |resume: usize| {
+        if resume < n {
+            frames[resume].0
+        } else {
+            end_of(n)
+        }
+    };
+    let mut gap: Option<(f64, usize, usize)> = None;
+    // The best end for `a` among those leaving `missing` before each start of `b`.
+    let mut lead: Option<(f64, usize)> = None;
+    let mut next = 0;
+    for resume in 0..=n {
+        while next <= resume && end_of(next) + missing <= start_of(resume) + 0.5 / FPS {
+            if lead.is_none_or(|(score, _)| a_score[next] > score) {
+                lead = Some((a_score[next], next));
+            }
+            next += 1;
+        }
+        let Some((score, split)) = lead else {
+            continue;
+        };
+        let total = score + b_score[resume];
+        if gap.is_none_or(|(best, _, _)| total > best) {
+            gap = Some((total, split, resume));
+        }
+    }
+    match gap {
+        Some((_, split, resume))
+            if start_of(resume) - end_of(split) - missing >= MIN_REPLACED_SEC =>
+        {
+            (end_of(split), start_of(resume))
+        }
+        _ => cut.1,
+    }
 }
 
 /// Runs the whole analysis. `progress` receives 0..1.
@@ -991,23 +1113,24 @@ pub fn analyze(
     ext_raw: &Features,
     progress: &mut dyn FnMut(f32),
 ) -> Alignment {
-    let empty = |ratio, windows| Alignment {
+    let empty = |ratio, windows, anchors| Alignment {
         ratio,
         segments: Vec::new(),
+        anchors,
         windows,
         matched: 0,
         median_z: 0.0,
         verdict: Verdict::Mismatch,
     };
     let Some(coarse) = coarse(clips, ref_duration, ext_raw, &mut |p| progress(p * 0.3)) else {
-        return empty(1.0, 0);
+        return empty(1.0, 0, Vec::new());
     };
     let (anchors, windows) = track(clips, &coarse.ext, coarse.offset, &mut |p| {
         progress(0.3 + p * 0.6)
     });
     let fitted = clean_groups(group(&anchors));
     if fitted.is_empty() {
-        return empty(coarse.ratio, windows);
+        return empty(coarse.ratio, windows, anchors);
     }
     // Segment i covers [starts[i], ends[i]); a gap between them stays silent.
     let mut starts = vec![0.0];
@@ -1057,10 +1180,88 @@ pub fn analyze(
     Alignment {
         ratio: coarse.ratio,
         segments,
+        anchors,
         windows,
         matched,
         median_z,
         verdict,
+    }
+}
+
+/// Which of two neighbouring segments a stretch of the film follows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Follows {
+    First,
+    Second,
+    /// Its first half follows the first and its second half the second: the cut lies inside it.
+    Across,
+    /// Neither clearly: a quiet stretch, or one the external track lacks.
+    Neither,
+}
+
+/// Correlation, band by band around each band's own mean, of the clip's `frames` with the
+/// external track where `segment` places them. Frames are mapped one by one, so a segment's speed
+/// is followed exactly.
+fn mapped_ncc(clip: &RefClip, frames: Range<usize>, ext: &Features, segment: &Segment) -> f64 {
+    let count = frames.len();
+    let pairs: Vec<(usize, usize)> = frames
+        .filter_map(|f| {
+            let e = (segment.ext_at(clip.start_sec + f as f64 / FPS) * FPS).round();
+            (e >= 0.0 && (e as usize) < ext.frames()).then_some((f, e as usize))
+        })
+        .collect();
+    if pairs.len() < 2 || pairs.len() * 2 < count {
+        return 0.0;
+    }
+    let x = |f: usize, b: usize| clip.features.data[f * BANDS + b] as f64;
+    let y = |e: usize, b: usize| ext.data[e * BANDS + b] as f64;
+    let n = pairs.len() as f64;
+    let (mut mx, mut my) = ([0f64; BANDS], [0f64; BANDS]);
+    for &(f, e) in &pairs {
+        for b in 0..BANDS {
+            mx[b] += x(f, b) / n;
+            my[b] += y(e, b) / n;
+        }
+    }
+    let (mut xy, mut xx, mut yy) = (0f64, 0f64, 0f64);
+    for &(f, e) in &pairs {
+        for b in 0..BANDS {
+            let (dx, dy) = (x(f, b) - mx[b], y(e, b) - my[b]);
+            xy += dx * dy;
+            xx += dx * dx;
+            yy += dy * dy;
+        }
+    }
+    xy / (xx * yy).sqrt().max(1e-9)
+}
+
+/// Correlation a stretch needs with the external track to count as following a segment. The
+/// right mapping of shared music and effects scores 0.2 and more; a wrong one stays near zero.
+const FOLLOWS_MIN: f64 = 0.1;
+
+/// Which of two neighbouring segments `clip` of the film follows, for placing a cut between them
+/// where no reference clip was decoded (a streamed film is only sampled).
+pub fn follows(clip: &RefClip, ext: &Features, first: &Segment, second: &Segment) -> Follows {
+    let side = |frames: Range<usize>| {
+        let a = mapped_ncc(clip, frames.clone(), ext, first);
+        let b = mapped_ncc(clip, frames, ext, second);
+        if a >= FOLLOWS_MIN && a >= 2.0 * b.max(0.0) {
+            Follows::First
+        } else if b >= FOLLOWS_MIN && b >= 2.0 * a.max(0.0) {
+            Follows::Second
+        } else {
+            Follows::Neither
+        }
+    };
+    let frames = clip.features.frames();
+    match side(0..frames) {
+        Follows::Neither
+            if side(0..frames / 2) == Follows::First
+                && side(frames / 2..frames) == Follows::Second =>
+        {
+            Follows::Across
+        }
+        whole => whole,
     }
 }
 
@@ -1769,10 +1970,11 @@ mod tests {
         assert_eq!(al.segments.len(), 2, "{:?}", al.segments);
         let (a, b) = (&al.segments[0], &al.segments[1]);
         assert!(
-            (a.end_sec - 1000.0).abs() < 3.0,
+            (a.end_sec - 1000.0).abs() < 0.05,
             "boundary at {}",
             a.end_sec
         );
+        assert_eq!(a.end_sec, b.start_sec);
         // Before the advert: external time = t / pal; after it the advert adds 95 s / pal.
         assert!((a.ext_at(500.0) - 500.0 / pal).abs() < 0.03, "{a:?}");
         assert!(
@@ -1896,6 +2098,70 @@ mod tests {
         let al = analyze(&clips, 3600.0, &ext, &mut |_| {});
         assert_eq!(al.verdict, Verdict::Match, "{al:?}");
         assert!((al.headline_offset(3600.0) - 0.8).abs() < 0.015, "{al:?}");
+    }
+
+    #[test]
+    fn a_stretch_one_clip_saw_stands_once_the_clip_is_widened() {
+        let reference = film(3600.0, 61);
+        // A 30 s advert at 300 s: only the first clip sees the film before it.
+        let ext = noisy(
+            &concat(&[
+                take(&reference, 0.0, 300.0),
+                film(30.0, 62),
+                take(&reference, 300.0, 3300.0),
+            ]),
+            63,
+        );
+        let mut clips: Vec<RefClip> = (0..12)
+            .map(|i| {
+                let start = 120.0 + i as f64 * 280.0;
+                RefClip {
+                    start_sec: start,
+                    features: take(&reference, start, 30.0),
+                }
+            })
+            .collect();
+        let al = analyze(&clips, 3600.0, &ext, &mut |_| {});
+        assert_eq!(al.segments.len(), 1, "{al:?}");
+        let strays = al.stray_anchors();
+        assert!(
+            !strays.is_empty() && strays.iter().all(|t| (120.0..150.0).contains(t)),
+            "{strays:?}"
+        );
+        clips[0] = RefClip {
+            start_sec: 104.0,
+            features: take(&reference, 104.0, 62.0),
+        };
+        let al = analyze(&clips, 3600.0, &ext, &mut |_| {});
+        assert_eq!(al.segments.len(), 2, "{al:?}");
+        assert!(al.stray_anchors().is_empty(), "{al:?}");
+        assert!((al.segments[0].ext_at(130.0) - 130.0).abs() < 0.015);
+        assert!((al.segments[1].ext_at(1000.0) - 1030.0).abs() < 0.015);
+    }
+
+    #[test]
+    fn a_scene_the_release_replaced_stays_silent() {
+        let reference = film(1500.0, 51);
+        // The release swapped 35 s of the film at 700 s for a 60 s advert.
+        let ext = noisy(
+            &concat(&[
+                take(&reference, 0.0, 700.0),
+                film(60.0, 52),
+                take(&reference, 735.0, 765.0),
+            ]),
+            53,
+        );
+        let clips = [RefClip {
+            start_sec: 0.0,
+            features: reference,
+        }];
+        let al = analyze(&clips, 1500.0, &ext, &mut |_| {});
+        assert_eq!(al.verdict, Verdict::Match, "{al:?}");
+        assert_eq!(al.segments.len(), 2, "{:?}", al.segments);
+        let (a, b) = (&al.segments[0], &al.segments[1]);
+        // Next to silence an edge may take in a few frames of noise: a tenth of a second at most.
+        assert!((a.end_sec - 700.0).abs() < 0.12, "{a:?}");
+        assert!((b.start_sec - 735.0).abs() < 0.12, "{b:?}");
     }
 
     #[test]
@@ -2179,5 +2445,58 @@ mod tests {
             .iter()
             .zip(&streamed.data)
             .all(|(a, b)| (a - b).abs() < 1e-4));
+    }
+
+    #[test]
+    fn tells_which_side_of_a_cut_a_stretch_of_the_film_follows() {
+        let reference = film(1200.0, 7);
+        // The dub carries a 30 s advert at 620 s of the film, and runs PAL-fast throughout.
+        let ratio = 24.0 / 25.0;
+        let ext = noisy(
+            &concat(&[
+                take(&reference, 0.0, 620.0),
+                film(30.0, 99),
+                take(&reference, 620.0, 580.0),
+            ]),
+            5,
+        )
+        .stretched(1.0 / ratio);
+        let segment = |intercept: f64| Segment {
+            start_sec: 0.0,
+            end_sec: 1200.0,
+            speed: ratio,
+            intercept,
+            anchors: 10,
+            rms_ms: 0.0,
+        };
+        let (first, second) = (segment(0.0), segment(30.0 * ratio));
+        let clip = |start: f64| RefClip {
+            start_sec: start,
+            features: take(&reference, start, 12.0),
+        };
+        assert_eq!(follows(&clip(596.0), &ext, &first, &second), Follows::First);
+        assert_eq!(
+            follows(&clip(640.0), &ext, &first, &second),
+            Follows::Second
+        );
+        // A stretch with the cut in its middle.
+        assert_eq!(
+            follows(&clip(614.0), &ext, &first, &second),
+            Follows::Across
+        );
+        // A stretch that matches neither mapping (a scene the dub lacks) is not forced onto one.
+        let elsewhere = (segment(400.0), segment(450.0));
+        assert_eq!(
+            follows(&clip(640.0), &ext, &elsewhere.0, &elsewhere.1),
+            Follows::Neither
+        );
+        // Silence follows nothing.
+        let silent = RefClip {
+            start_sec: 640.0,
+            features: Features {
+                data: vec![0.0; (12.0 * FPS) as usize * BANDS],
+            },
+        };
+        assert_eq!(follows(&silent, &ext, &first, &second), Follows::Neither);
     }
 }

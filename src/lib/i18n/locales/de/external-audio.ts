@@ -2,8 +2,6 @@ const externalAudio: Record<string, string> = {
   "Save to Downloads": "In Downloads speichern",
   "Remove added audio": "Hinzugefügten Ton entfernen",
   "Add audio from your files": "Ton aus deinen Dateien hinzufügen",
-  "Harbor checks it's this film and syncs it automatically.":
-    "Harbor prüft, ob er zu diesem Film gehört, und synchronisiert ihn automatisch.",
   "Reading both audio tracks": "Beide Tonspuren werden gelesen",
   "Matching the audio to the film": "Ton wird mit dem Film abgeglichen",
   "Writing the synced audio": "Synchronisierter Ton wird geschrieben",
@@ -15,6 +13,7 @@ const externalAudio: Record<string, string> = {
   "Timing not verified": "Timing nicht geprüft",
   "Speed corrected": "Geschwindigkeit korrigiert",
   "Scene cuts matched": "Schnittunterschiede ausgeglichen",
+  "Scene cuts placed approximately": "Schnittstellen ungefähr gesetzt",
   "Reading the file…": "Datei wird gelesen…",
   "Which audio track from this file?": "Welche Tonspur aus dieser Datei?",
   "Matches parts of this film. Synced where it matches.":

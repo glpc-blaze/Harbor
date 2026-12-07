@@ -2,8 +2,6 @@ const externalAudio: Record<string, string> = {
   "Save to Downloads": "Lưu vào Tải xuống",
   "Remove added audio": "Gỡ âm thanh đã thêm",
   "Add audio from your files": "Thêm âm thanh từ tệp của bạn",
-  "Harbor checks it's this film and syncs it automatically.":
-    "Harbor kiểm tra đúng là của phim này và tự động đồng bộ.",
   "Reading both audio tracks": "Đang đọc cả hai bản âm thanh",
   "Matching the audio to the film": "Đang khớp âm thanh với phim",
   "Writing the synced audio": "Đang ghi âm thanh đã đồng bộ",
@@ -15,6 +13,7 @@ const externalAudio: Record<string, string> = {
   "Timing not verified": "Chưa xác minh thời gian",
   "Speed corrected": "Đã chỉnh tốc độ",
   "Scene cuts matched": "Đã khớp các đoạn cắt cảnh",
+  "Scene cuts placed approximately": "Các đoạn cắt cảnh được đặt gần đúng",
   "Reading the file…": "Đang đọc tệp…",
   "Which audio track from this file?": "Dùng bản âm thanh nào trong tệp này?",
   "Matches parts of this film. Synced where it matches.":

@@ -181,7 +181,8 @@ function AddAudioGlyph() {
   );
 }
 
-/** The entry point under the track list: pick a file, Harbor does the rest. */
+/** The entry point under the track list: pick a file, Harbor does the rest. The note under the
+ * menu's title already says the audio is synced, so the button only names the action. */
 export function AddAudioButton({ job, onAction }: { job: ExternalAudioJob; onAction: OnAction }) {
   const tr = useT();
   const busy = isExternalAudioBusy(job);
@@ -197,13 +198,8 @@ export function AddAudioButton({ job, onAction }: { job: ExternalAudioJob; onAct
       className="group mt-2 flex w-full items-center gap-3 rounded-xl border border-dashed border-edge px-3 py-2.5 text-start transition-colors hover:border-accent/70 hover:bg-accent/[0.06] focus-visible:border-accent/70 focus-visible:bg-accent/[0.06] disabled:pointer-events-none disabled:opacity-45"
     >
       <AddAudioGlyph />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[12.5px] font-semibold leading-snug text-ink">
-          {tr("Add audio from your files")}
-        </span>
-        <span className="text-[10.5px] leading-snug text-ink-subtle">
-          {tr("Harbor checks it's this film and syncs it automatically.")}
-        </span>
+      <span className="min-w-0 flex-1 text-[12.5px] font-semibold leading-snug text-ink">
+        {tr("Add audio from your files")}
       </span>
     </button>
   );
@@ -351,9 +347,14 @@ function SyncFacts({ result, tr }: { result: SyncResult; tr: Translate }) {
       {Math.abs(result.speed - 1) > 0.005 && (
         <Chip icon={<Gauge size={11} strokeWidth={2.3} />}>{tr("Speed corrected")}</Chip>
       )}
-      {result.segments > 1 && (
-        <Chip icon={<Scissors size={11} strokeWidth={2.3} />}>{tr("Scene cuts matched")}</Chip>
-      )}
+      {result.segments > 1 &&
+        (result.cutsUnverified ? (
+          <Chip icon={<Scissors size={11} strokeWidth={2.3} className="text-accent" />}>
+            {tr("Scene cuts placed approximately")}
+          </Chip>
+        ) : (
+          <Chip icon={<Scissors size={11} strokeWidth={2.3} />}>{tr("Scene cuts matched")}</Chip>
+        ))}
     </div>
   );
 }

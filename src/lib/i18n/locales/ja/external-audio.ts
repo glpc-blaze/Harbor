@@ -2,8 +2,6 @@ const externalAudio: Record<string, string> = {
   "Save to Downloads": "ダウンロードに保存",
   "Remove added audio": "追加した音声を削除",
   "Add audio from your files": "ファイルから音声を追加",
-  "Harbor checks it's this film and syncs it automatically.":
-    "Harbor がこの作品の音声か確認し、自動で同期します。",
   "Reading both audio tracks": "両方の音声トラックを読み込み中",
   "Matching the audio to the film": "音声を作品と照合中",
   "Writing the synced audio": "同期した音声を書き出し中",
@@ -15,6 +13,7 @@ const externalAudio: Record<string, string> = {
   "Timing not verified": "タイミング未確認",
   "Speed corrected": "速度を補正",
   "Scene cuts matched": "シーンのカットに対応",
+  "Scene cuts placed approximately": "シーンのカット位置は概算です",
   "Reading the file…": "ファイルを読み込み中…",
   "Which audio track from this file?": "このファイルのどの音声トラックを使いますか?",
   "Matches parts of this film. Synced where it matches.":

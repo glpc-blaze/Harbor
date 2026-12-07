@@ -2,8 +2,6 @@ const externalAudio: Record<string, string> = {
   "Save to Downloads": "Simpan ke Unduhan",
   "Remove added audio": "Hapus audio tambahan",
   "Add audio from your files": "Tambahkan audio dari file Anda",
-  "Harbor checks it's this film and syncs it automatically.":
-    "Harbor memastikan audio ini untuk film ini dan menyinkronkannya otomatis.",
   "Reading both audio tracks": "Membaca kedua trek audio",
   "Matching the audio to the film": "Mencocokkan audio dengan film",
   "Writing the synced audio": "Menulis audio yang disinkronkan",
@@ -15,6 +13,7 @@ const externalAudio: Record<string, string> = {
   "Timing not verified": "Waktu belum diverifikasi",
   "Speed corrected": "Kecepatan dikoreksi",
   "Scene cuts matched": "Potongan adegan dicocokkan",
+  "Scene cuts placed approximately": "Potongan adegan diperkirakan",
   "Reading the file…": "Membaca file…",
   "Which audio track from this file?": "Trek audio mana dari file ini?",
   "Matches parts of this film. Synced where it matches.":

@@ -1921,6 +1921,7 @@ pub fn run() {
             external_audio::external_audio_probe,
             external_audio::external_audio_sync,
             external_audio::external_audio_cancel,
+            external_audio::external_audio_discard,
             external_audio::external_audio_attach,
             external_audio::external_audio_remove,
             external_audio::audio_track_export,

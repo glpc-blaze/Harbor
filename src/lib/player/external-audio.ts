@@ -45,6 +45,8 @@ export type SyncResult = {
   verifyP95Ms: number;
   corrected: boolean;
   cached: boolean;
+  /** A streamed film's scene cut that could not be narrowed down, so it is placed approximately. */
+  cutsUnverified: boolean;
 };
 
 export type SyncStage = "prepare" | "decode" | "analyze" | "render" | "verify" | "refine" | "done";
@@ -136,6 +138,11 @@ export function isExternalAudioBusy(state: ExternalAudioJob = job): boolean {
 
 let progressListening = false;
 
+/** The menu shows whole percents; a report that does not change one re-renders nothing. */
+function shownPercent(progress: number): number {
+  return Math.round(progress * 100);
+}
+
 /** Started by the first job: the module also loads in windows that never run one. */
 function listenForProgress() {
   if (progressListening || !isTauri()) return;
@@ -146,9 +153,13 @@ function listenForProgress() {
       const p = e.payload;
       if (job.kind === "syncing" && job.jobId === p.jobId && p.stage !== "export") {
         // Progress only moves forward: parallel decoders report out of order.
-        set({ ...job, stage: p.stage, progress: Math.max(job.progress, p.progress) });
+        const progress = Math.max(job.progress, p.progress);
+        if (p.stage !== job.stage || shownPercent(progress) !== shownPercent(job.progress)) {
+          set({ ...job, stage: p.stage, progress });
+        }
       } else if (job.kind === "exporting" && job.jobId === p.jobId) {
-        set({ ...job, progress: Math.max(job.progress, p.progress) });
+        const progress = Math.max(job.progress, p.progress);
+        if (shownPercent(progress) !== shownPercent(job.progress)) set({ ...job, progress });
       }
     },
   ).catch(() => {
@@ -189,9 +200,20 @@ function wasCancelled(error: unknown): boolean {
   return String(error).includes("cancelled");
 }
 
+/**
+ * Lets Rust delete the stream it kept apart for "Add it anyway" once that offer is gone. An
+ * attached stream is in use by the player and Rust keeps it.
+ */
+function discardKeptStream() {
+  if (job.kind === "mismatch" && job.result.unsyncedPath) {
+    void invoke("external_audio_discard", { jobId: job.result.jobId }).catch(() => {});
+  }
+}
+
 /** Step 1: read the chosen file. One with several audio tracks asks which one before syncing. */
 async function pick(path: string) {
   const started = generation;
+  discardKeptStream();
   set({ kind: "probing", path });
   try {
     const info = await invoke<AudioFileInfo>("external_audio_probe", { path });
@@ -321,7 +343,10 @@ export function runExternalAudioAction(action: ExternalAudioAction): void {
       }
       return;
     case "dismiss":
-      if (!isExternalAudioBusy()) set({ kind: "idle" });
+      if (!isExternalAudioBusy()) {
+        discardKeptStream();
+        set({ kind: "idle" });
+      }
       return;
   }
 }
@@ -332,8 +357,11 @@ export function runExternalAudioAction(action: ExternalAudioAction): void {
  */
 export function resetExternalAudio(): void {
   generation += 1;
-  if (isTauri() && (job.kind === "syncing" || job.kind === "exporting")) {
-    void invoke("external_audio_cancel", { jobId: job.jobId }).catch(() => {});
+  if (isTauri()) {
+    if (job.kind === "syncing" || job.kind === "exporting") {
+      void invoke("external_audio_cancel", { jobId: job.jobId }).catch(() => {});
+    }
+    discardKeptStream();
   }
   if (job.kind !== "idle") set({ kind: "idle" });
 }

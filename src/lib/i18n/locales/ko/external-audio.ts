@@ -2,8 +2,6 @@ const externalAudio: Record<string, string> = {
   "Save to Downloads": "다운로드에 저장",
   "Remove added audio": "추가한 오디오 제거",
   "Add audio from your files": "내 파일에서 오디오 추가",
-  "Harbor checks it's this film and syncs it automatically.":
-    "Harbor가 이 작품의 오디오인지 확인하고 자동으로 동기화합니다.",
   "Reading both audio tracks": "두 오디오 트랙을 읽는 중",
   "Matching the audio to the film": "오디오를 작품과 맞추는 중",
   "Writing the synced audio": "동기화된 오디오를 쓰는 중",
@@ -15,6 +13,7 @@ const externalAudio: Record<string, string> = {
   "Timing not verified": "타이밍 확인 안 됨",
   "Speed corrected": "속도 보정됨",
   "Scene cuts matched": "장면 편집 차이 맞춤",
+  "Scene cuts placed approximately": "장면 편집 위치는 근사치입니다",
   "Reading the file…": "파일을 읽는 중…",
   "Which audio track from this file?": "이 파일의 어떤 오디오 트랙을 사용할까요?",
   "Matches parts of this film. Synced where it matches.":

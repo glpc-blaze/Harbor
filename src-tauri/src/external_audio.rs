@@ -9,7 +9,8 @@
 //! when its job is cancelled.
 
 use crate::audio_align::{
-    self, FeatureExtractor, Features, PcmTap, Piece, RefClip, TapRecorder, Verdict, VerifyStats,
+    self, FeatureExtractor, Features, Follows, PcmTap, Piece, RefClip, Segment, TapRecorder,
+    Verdict, VerifyStats,
 };
 use crate::cast_transcode::{http_input_args, is_http};
 use crate::mpv::MpvState;
@@ -23,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 const PROGRESS_EVENT: &str = "external-audio://progress";
@@ -96,6 +97,10 @@ pub struct SyncResult {
     /// A second render moved the track by the error the first one still measured.
     pub corrected: bool,
     pub cached: bool,
+    /// A streamed film is only sampled, and a scene cut between two samples could not be pinned
+    /// down: the timing is verified away from it, but around it the audio may be off.
+    #[serde(default)]
+    pub cuts_unverified: bool,
 }
 
 #[derive(Deserialize, Debug)]
@@ -123,6 +128,39 @@ struct Progress<'a> {
     job_id: &'a str,
     stage: &'a str,
     progress: f32,
+}
+
+const PROGRESS_STEP: f64 = 0.005;
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
+
+/// The decoders report on every pipe read, thousands of times a second. Progress reaches the page
+/// when the stage changes, when the job ends, and otherwise at most ten times a second once it
+/// has moved by half a percent.
+struct ProgressGate(Mutex<Option<(String, f64, Instant)>>);
+
+impl ProgressGate {
+    fn new() -> Self {
+        ProgressGate(Mutex::new(None))
+    }
+
+    fn pass(&self, stage: &str, progress: f64, now: Instant) -> bool {
+        let Ok(mut last) = self.0.lock() else {
+            return true;
+        };
+        let send = match last.as_ref() {
+            None => true,
+            Some((last_stage, last_progress, at)) => {
+                last_stage != stage
+                    || (progress >= 1.0 && *last_progress < 1.0)
+                    || ((progress - last_progress).abs() >= PROGRESS_STEP
+                        && now.duration_since(*at) >= PROGRESS_INTERVAL)
+            }
+        };
+        if send {
+            *last = Some((stage.to_string(), progress, now));
+        }
+        send
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -326,11 +364,13 @@ fn ffprobe_path() -> Result<PathBuf, String> {
     crate::transcode::locate_ffprobe().ok_or_else(|| "FFmpeg was not found".to_string())
 }
 
+/// No console window, and below-normal priority like the subtitle-sync FFmpeg runs: up to five
+/// decoders work while the film keeps playing.
 fn hide_window(cmd: &mut Command) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
+        cmd.creation_flags(0x0800_0000 | 0x0000_4000);
     }
     #[cfg(not(windows))]
     let _ = cmd;
@@ -726,6 +766,34 @@ fn collect_taps(starts: Vec<f64>, recorder: TapRecorder) -> Vec<PcmTap> {
         .collect()
 }
 
+/// One stretch of a streamed film, with the waveform taps inside it.
+fn decode_clip(
+    reference: &Reference,
+    start: f64,
+    len: f64,
+    cancel: &AtomicBool,
+) -> Result<(RefClip, Vec<PcmTap>), String> {
+    // Whole milliseconds, as `-ss` is given, so the taps start where FFmpeg does.
+    let start = (start.max(0.0) * 1000.0).round() / 1000.0;
+    let (starts, mut recorder) = recorder_for(start, len);
+    let features = decode_features(
+        &reference.url,
+        &reference.headers,
+        reference.ordinal,
+        Some((start, len)),
+        Some(&mut recorder),
+        cancel,
+        &mut |_| {},
+    )?;
+    Ok((
+        RefClip {
+            start_sec: start,
+            features,
+        },
+        collect_taps(starts, recorder),
+    ))
+}
+
 /// A local film is decoded whole; a streamed one contributes evenly spaced clips so the analysis
 /// does not download the entire film. Either way the same decode keeps the raw stretches the
 /// waveform check compares a render with.
@@ -766,25 +834,10 @@ fn reference_clips(
                     chunk
                         .iter()
                         .map(|&start| {
-                            let (starts, mut recorder) = recorder_for(start, NETWORK_CLIP_SEC);
-                            let features = decode_features(
-                                &reference.url,
-                                &reference.headers,
-                                reference.ordinal,
-                                Some((start, NETWORK_CLIP_SEC)),
-                                Some(&mut recorder),
-                                cancel,
-                                &mut |_| {},
-                            )?;
+                            let clip = decode_clip(reference, start, NETWORK_CLIP_SEC, cancel)?;
                             let finished = done.fetch_add(1, Ordering::SeqCst) + 1;
                             progress(finished as f64 / total as f64);
-                            Ok((
-                                RefClip {
-                                    start_sec: start,
-                                    features,
-                                },
-                                collect_taps(starts, recorder),
-                            ))
+                            Ok(clip)
                         })
                         .collect::<Vec<_>>()
                 })
@@ -816,6 +869,193 @@ fn network_clip_starts(duration: f64) -> Vec<f64> {
         })
         .filter(|s| s + NETWORK_CLIP_SEC <= duration)
         .collect()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scene cuts in a streamed film
+
+/// Film decoded in place of a clip whose match no segment kept: five tracking windows, with room
+/// for FFmpeg's rounding.
+const WIDE_CLIP_SEC: f64 = 62.0;
+/// Each widened clip costs another minute of the stream.
+const MAX_WIDENED: usize = 4;
+
+/// The clips holding `strays`, each with the stretch to decode in its place: [`WIDE_CLIP_SEC`]
+/// around it, clear of its neighbours and the film's ends.
+fn widened_spans(clips: &[RefClip], strays: &[f64], duration: f64) -> Vec<(usize, f64, f64)> {
+    let end_of = |c: &RefClip| c.start_sec + c.features.duration_sec();
+    let mut out: Vec<(usize, f64, f64)> = Vec::new();
+    for &t in strays {
+        let Some(i) = clips
+            .iter()
+            .position(|c| (c.start_sec..end_of(c)).contains(&t))
+        else {
+            continue;
+        };
+        let clip = &clips[i];
+        if out.iter().any(|w| w.0 == i) || end_of(clip) - clip.start_sec >= WIDE_CLIP_SEC {
+            continue;
+        }
+        let floor = clips
+            .iter()
+            .map(end_of)
+            .filter(|&e| e <= clip.start_sec)
+            .fold(0.0, f64::max);
+        let ceil = clips
+            .iter()
+            .map(|c| c.start_sec)
+            .filter(|&s| s >= end_of(clip))
+            .fold(duration, f64::min);
+        let mid = (clip.start_sec + end_of(clip)) / 2.0;
+        out.push((
+            i,
+            (mid - WIDE_CLIP_SEC / 2.0).max(floor),
+            (mid + WIDE_CLIP_SEC / 2.0).min(ceil),
+        ));
+        if out.len() == MAX_WIDENED {
+            break;
+        }
+    }
+    out
+}
+
+/// A streamed film's clip holds one tracking window, too few for a segment of its own, so a
+/// stretch the dub maps differently (the part before an inserted advert, say) is outvoted by the
+/// rest of the film and gets the wrong audio. Decoding more film in place of each such clip lets
+/// it stand on its own. Returns how many clips grew.
+fn widen_stray_clips(
+    reference: &Reference,
+    clips: &mut [RefClip],
+    taps: &mut Vec<PcmTap>,
+    strays: &[f64],
+    cancel: &AtomicBool,
+) -> Result<usize, String> {
+    let mut widened = 0;
+    for (i, lo, hi) in widened_spans(clips, strays, reference.duration_sec) {
+        let old = clips[i].start_sec..clips[i].start_sec + clips[i].features.duration_sec();
+        match decode_clip(reference, lo, hi - lo, cancel) {
+            Ok((clip, wider)) => {
+                taps.retain(|t| !old.contains(&t.start_sec));
+                taps.extend(wider);
+                clips[i] = clip;
+                widened += 1;
+            }
+            Err(e) if e == "cancelled" => return Err(e),
+            Err(_) => {}
+        }
+    }
+    Ok(widened)
+}
+
+/// Length of each probe decoded to find a cut between two clips of a streamed film.
+const PROBE_SEC: f64 = 12.0;
+/// Once the cut is known to lie within this much film, the stretch is decoded whole and the
+/// analysis places the cut as exactly as in a local film. Streaming pulls the video along with the
+/// audio, so a long stretch is narrowed down with short probes first.
+const PINNED_SEC: f64 = 48.0;
+/// A stretch the probes could not narrow (a quiet scene, a scene neither side has) is still decoded
+/// whole up to this long.
+const MAX_DIRECT_SEC: f64 = 96.0;
+const MAX_PROBES: usize = 8;
+
+/// The stretch with no reference clip next to a cut placed at `t`. The analysis can only score
+/// the film where it was decoded, so a cut that really lies in such a stretch lands on the edge
+/// of a clip.
+fn uncovered_around(clips: &[RefClip], t: f64) -> Option<(f64, f64)> {
+    let mut spans: Vec<(f64, f64)> = clips
+        .iter()
+        .map(|c| (c.start_sec, c.start_sec + c.features.duration_sec()))
+        .collect();
+    spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+    spans
+        .windows(2)
+        .map(|w| (w[0].1, w[1].0))
+        .find(|&(lo, hi)| hi - lo > 3.0 && (lo - 3.0..=hi + 3.0).contains(&t))
+}
+
+/// Stretches of a streamed film decoded to place its cuts.
+#[derive(Default)]
+struct CutProbes {
+    clips: Vec<RefClip>,
+    taps: Vec<PcmTap>,
+    /// A cut whose stretch could not be narrowed down: a quiet scene, or the stream failed.
+    unpinned: bool,
+}
+
+/// Halves the stretch between the two clips around each cut, probing its middle, until the cut
+/// lies within [`PINNED_SEC`], then decodes that stretch whole. About a minute of film per cut
+/// instead of the whole gap between clips, which is several minutes on a long film.
+fn probe_cuts(
+    reference: &Reference,
+    clips: &[RefClip],
+    ext: &Features,
+    segments: &[Segment],
+    cancel: &AtomicBool,
+    progress: &dyn Fn(f64),
+) -> Result<CutProbes, String> {
+    let mut found = CutProbes::default();
+    let cuts = segments.len().saturating_sub(1).max(1);
+    for (i, pair) in segments.windows(2).enumerate() {
+        let (first, second) = (&pair[0], &pair[1]);
+        let Some((mut lo, mut hi)) = uncovered_around(clips, first.end_sec) else {
+            continue;
+        };
+        // The dub lacks part of the film here: neither mapping holds inside that part.
+        let lacking = second.start_sec - first.end_sec > 0.5;
+        let mut probes = 0;
+        while hi - lo > PINNED_SEC && probes < MAX_PROBES {
+            if cancel.load(Ordering::SeqCst) {
+                return Err("cancelled".into());
+            }
+            let start = (lo + hi) / 2.0 - PROBE_SEC / 2.0;
+            let Ok((clip, taps)) = decode_clip(reference, start, PROBE_SEC, cancel) else {
+                break;
+            };
+            probes += 1;
+            let side = audio_align::follows(&clip, ext, first, second);
+            let start = clip.start_sec;
+            found.clips.push(clip);
+            found.taps.extend(taps);
+            match side {
+                Follows::First => lo = start + PROBE_SEC,
+                Follows::Second => hi = start,
+                Follows::Across => (lo, hi) = (start, start + PROBE_SEC),
+                Follows::Neither if lacking => hi = start,
+                // Quiet, or a scene neither side has: which half holds the cut is unknown.
+                Follows::Neither => break,
+            }
+            progress((i as f64 + probes as f64 / MAX_PROBES as f64) / cuts as f64);
+        }
+        if hi - lo > MAX_DIRECT_SEC {
+            found.unpinned = true;
+            continue;
+        }
+        let start = (lo - 3.0).max(0.0);
+        let end = (hi + 3.0).min(reference.duration_sec);
+        match decode_clip(reference, start, end - start, cancel) {
+            Ok((clip, taps)) => {
+                // Probes inside this stretch would only repeat it.
+                let span = clip.start_sec..=clip.start_sec + clip.features.duration_sec();
+                let (inside, kept): (Vec<RefClip>, Vec<RefClip>) =
+                    std::mem::take(&mut found.clips).into_iter().partition(|c| {
+                        span.contains(&c.start_sec)
+                            && span.contains(&(c.start_sec + c.features.duration_sec()))
+                    });
+                found.clips = kept;
+                found.taps.retain(|t| {
+                    !inside.iter().any(|c| {
+                        (c.start_sec..c.start_sec + c.features.duration_sec())
+                            .contains(&t.start_sec)
+                    })
+                });
+                found.clips.push(clip);
+                found.taps.extend(taps);
+            }
+            Err(e) if e == "cancelled" => return Err(e),
+            Err(_) => found.unpinned = true,
+        }
+    }
+    Ok(found)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1159,12 +1399,62 @@ fn sync_with_progress(
         )
     });
     let ext = ext?;
-    let (clips, taps) = clips?;
+    let (mut clips, mut taps) = clips?;
 
     emit("analyze", 0.54);
-    let alignment = audio_align::analyze(&clips, reference.duration_sec, &ext, &mut |p| {
-        emit("analyze", 0.54 + p as f64 * 0.14)
+    let mut alignment = audio_align::analyze(&clips, reference.duration_sec, &ext, &mut |p| {
+        emit("analyze", 0.54 + p as f64 * 0.05)
     });
+    let streamed = is_http(&reference.url);
+    if streamed && alignment.verdict != Verdict::Mismatch {
+        let strays = alignment.stray_anchors();
+        if !strays.is_empty()
+            && widen_stray_clips(reference, &mut clips, &mut taps, &strays, cancel)? > 0
+        {
+            let before = alignment.segments.len();
+            alignment = audio_align::analyze(&clips, reference.duration_sec, &ext, &mut |p| {
+                emit("analyze", 0.59 + p as f64 * 0.03)
+            });
+            eprintln!(
+                "[harbor::external-audio] {} stray matches widened: {before} segments -> {}",
+                strays.len(),
+                alignment.segments.len()
+            );
+        }
+    }
+    let mut cuts_unverified = false;
+    if streamed && alignment.verdict != Verdict::Mismatch && alignment.segments.len() > 1 {
+        let probed = probe_cuts(reference, &clips, &ext, &alignment.segments, cancel, &|p| {
+            emit("analyze", 0.62 + p * 0.04)
+        })?;
+        cuts_unverified = probed.unpinned;
+        if !probed.clips.is_empty() {
+            let cuts = |segments: &[Segment]| {
+                segments
+                    .iter()
+                    .skip(1)
+                    .map(|s| format!("{:.2}s", s.start_sec))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            let before = cuts(&alignment.segments);
+            clips.extend(probed.clips);
+            taps.extend(probed.taps);
+            clips.sort_by(|a, b| a.start_sec.total_cmp(&b.start_sec));
+            alignment = audio_align::analyze(&clips, reference.duration_sec, &ext, &mut |p| {
+                emit("analyze", 0.66 + p as f64 * 0.02)
+            });
+            eprintln!(
+                "[harbor::external-audio] cuts between clips at [{before}] probed to [{}]{}",
+                cuts(&alignment.segments),
+                if cuts_unverified {
+                    ", some unpinned"
+                } else {
+                    ""
+                }
+            );
+        }
+    }
     let headline = alignment.headline_offset(reference.duration_sec);
     let speed = alignment
         .segments
@@ -1194,6 +1484,7 @@ fn sync_with_progress(
         verify_p95_ms: 0.0,
         corrected: false,
         cached: false,
+        cuts_unverified,
     };
     eprintln!(
         "[harbor::external-audio] verdict={} windows={} matched={} segments={} offset={:.3}s speed={:.6}",
@@ -1206,6 +1497,9 @@ fn sync_with_progress(
             let unsynced = dir.join(format!("{key}.unsynced.mka"));
             if std::fs::rename(&staged.0, &unsynced).is_ok() {
                 result.unsynced_path = Some(unsynced.to_string_lossy().into_owned());
+                if let Ok(mut kept) = kept_streams().lock() {
+                    kept.insert(job_id.to_string(), unsynced);
+                }
             }
         }
         emit("done", 1.0);
@@ -1286,7 +1580,11 @@ pub async fn external_audio_sync(
     let (guard, cancel) = JobGuard::start(&request.job_id);
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = guard;
+        let gate = ProgressGate::new();
         let emit = |stage: &str, progress: f64| {
+            if !gate.pass(stage, progress, Instant::now()) {
+                return;
+            }
             let _ = app.emit(
                 PROGRESS_EVENT,
                 Progress {
@@ -1315,6 +1613,26 @@ pub fn external_audio_cancel(job_id: String) {
         if let Some(flag) = map.get(&job_id) {
             flag.store(true, Ordering::SeqCst);
         }
+    }
+}
+
+/// The streams kept apart for "Add it anyway", by sync job, until they are added or let go. The
+/// page names the job, never a file, so it can only ever delete what a sync kept.
+fn kept_streams() -> &'static Mutex<HashMap<String, PathBuf>> {
+    static KEPT: OnceLock<Mutex<HashMap<String, PathBuf>>> = OnceLock::new();
+    KEPT.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Deletes the stream a sync kept for "Add it anyway" once the user declines it, instead of
+/// leaving it to the cache prune.
+#[tauri::command]
+pub fn external_audio_discard(job_id: String) {
+    let kept = kept_streams()
+        .lock()
+        .ok()
+        .and_then(|mut m| m.remove(&job_id));
+    if let Some(path) = kept {
+        let _ = std::fs::remove_file(path);
     }
 }
 
@@ -1356,6 +1674,10 @@ pub async fn external_audio_attach(
     let title = clean_title(&request.title);
     let language = clean_language(request.language.as_deref());
     crate::mpv::mpv_argv_command(&mpv, &["audio-add", &file, "select", &title, &language])?;
+    // Playing now, and saved from this file if asked: no longer the user's to discard.
+    if let Ok(mut kept) = kept_streams().lock() {
+        kept.retain(|_, p| p != &path);
+    }
     crate::mpv::resync_audio_after_switch(&mpv);
     Ok(())
 }
@@ -1459,16 +1781,12 @@ fn track_label(track: &PlayerAudioTrack, index: usize) -> String {
     }
 }
 
-/// `<dir>/<stem>.mka`, or `<stem> (2).mka` and so on when that name is taken.
-fn unique_destination(dir: &Path, stem: &str) -> PathBuf {
-    let first = dir.join(format!("{stem}.mka"));
-    if !first.exists() {
-        return first;
-    }
-    (2..1000)
-        .map(|n| dir.join(format!("{stem} ({n}).mka")))
+/// `<dir>/<stem>.mka`, or `<stem> (2).mka` and so on when that name is taken. Never an existing
+/// file: past `(999)` there is no name left rather than one to overwrite.
+fn unique_destination(dir: &Path, stem: &str) -> Option<PathBuf> {
+    std::iter::once(dir.join(format!("{stem}.mka")))
+        .chain((2..1000).map(|n| dir.join(format!("{stem} ({n}).mka"))))
         .find(|p| !p.exists())
-        .unwrap_or(first)
 }
 
 fn run_export(
@@ -1570,12 +1888,18 @@ pub async fn audio_track_export(
         film_name(&now.title, &now.source),
         track_label(track, index)
     ));
-    let dest = unique_destination(&downloads, &stem);
+    let dest = unique_destination(&downloads, &stem).ok_or_else(|| {
+        format!("Could not save this audio track: Downloads already has 999 copies of {stem}")
+    })?;
     let duration = now.duration_sec;
     let (guard, cancel) = JobGuard::start(&request.job_id);
     tauri::async_runtime::spawn_blocking(move || {
         let _guard = guard;
+        let gate = ProgressGate::new();
         let emit = |progress: f64| {
+            if !gate.pass("export", progress, Instant::now()) {
+                return;
+            }
             let _ = app.emit(
                 PROGRESS_EVENT,
                 Progress {
@@ -1818,13 +2142,18 @@ mod tests {
     fn a_taken_name_gets_a_number() {
         let dir = std::env::temp_dir().join(format!("harbor-export-test-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
-        let first = unique_destination(&dir, "Film - ara");
+        let first = unique_destination(&dir, "Film - ara").unwrap();
         assert_eq!(first, dir.join("Film - ara.mka"));
         std::fs::write(&first, b"x").unwrap();
         assert_eq!(
             unique_destination(&dir, "Film - ara"),
-            dir.join("Film - ara (2).mka")
+            Some(dir.join("Film - ara (2).mka"))
         );
+        // Once every numbered name is taken there is none left, never one to overwrite.
+        for n in 2..1000 {
+            std::fs::write(dir.join(format!("Film - ara ({n}).mka")), b"x").unwrap();
+        }
+        assert_eq!(unique_destination(&dir, "Film - ara"), None);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1854,6 +2183,71 @@ mod tests {
             "{odd:?}"
         );
         assert_eq!(format!("{:.3}", odd[3]).parse::<f64>().unwrap(), odd[3]);
+    }
+
+    #[test]
+    fn progress_reaches_the_page_ten_times_a_second_at_most() {
+        let gate = ProgressGate::new();
+        let start = Instant::now();
+        // A decoder reporting every 0.2 ms for a second, as it does on every pipe read.
+        let sent = (0..5000u64)
+            .filter(|&i| {
+                gate.pass(
+                    "decode",
+                    i as f64 / 5000.0 * 0.5,
+                    start + Duration::from_micros(200 * i),
+                )
+            })
+            .count();
+        assert!((5..=11).contains(&sent), "{sent}");
+        // A new stage and the end always go through, the end only once.
+        let later = |ms| start + Duration::from_millis(ms);
+        assert!(gate.pass("analyze", 0.5, later(1001)));
+        assert!(!gate.pass("analyze", 0.5001, later(1300)));
+        assert!(gate.pass("done", 1.0, later(1302)));
+        assert!(!gate.pass("done", 1.0, later(1500)));
+    }
+
+    #[test]
+    fn a_cut_on_the_edge_of_a_streamed_films_clip_is_probed_between_the_clips() {
+        let clip = |start: f64| RefClip {
+            start_sec: start,
+            features: Features {
+                data: vec![0.0; (30.0 * audio_align::FPS) as usize * audio_align::BANDS],
+            },
+        };
+        let clips = [clip(563.0), clip(637.0), clip(900.0)];
+        // Placed at the end of the clip before the stretch, or at the start of the one after.
+        assert_eq!(uncovered_around(&clips, 592.6), Some((593.0, 637.0)));
+        assert_eq!(uncovered_around(&clips, 637.5), Some((593.0, 637.0)));
+        // Inside a clip the analysis saw the cut itself.
+        assert_eq!(uncovered_around(&clips, 650.0), None);
+        assert_eq!(uncovered_around(&clips, 575.0), None);
+    }
+
+    #[test]
+    fn a_clip_whose_match_no_segment_kept_is_widened_within_its_neighbours() {
+        let clip = |start: f64, len: f64| RefClip {
+            start_sec: start,
+            features: Features {
+                data: vec![0.0; (len * audio_align::FPS) as usize * audio_align::BANDS],
+            },
+        };
+        let clips = [clip(171.5, 30.0), clip(434.5, 30.0), clip(697.6, 30.0)];
+        // Two strays in one clip widen it once, by the same amount each side.
+        assert_eq!(
+            widened_spans(&clips, &[449.5, 452.0], 4288.0),
+            vec![(1, 418.5, 480.5)]
+        );
+        // Never into a neighbour or past the film's ends.
+        let tight = [clip(0.0, 30.0), clip(40.0, 30.0)];
+        assert_eq!(
+            widened_spans(&tight, &[10.0, 55.0], 80.0),
+            vec![(0, 0.0, 40.0), (1, 30.0, 80.0)]
+        );
+        // A stretch decoded wide already, or between clips, has nothing to widen.
+        let wide = [clip(100.0, WIDE_CLIP_SEC)];
+        assert!(widened_spans(&wide, &[120.0, 300.0], 600.0).is_empty());
     }
 
     /// Syncs a real dub to a real film. Run with `HARBOR_SYNC_REF=<film> HARBOR_SYNC_REF_TRACK=<n>
