@@ -182,7 +182,7 @@ export const OsdBanner = memo(function OsdBanner({
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-none absolute z-40 w-max min-w-64 max-w-[min(30rem,calc(100%-3rem))] select-none ${POSITION_CLASS[position]}`}
+      className={`pointer-events-none absolute z-40 w-max max-w-[min(30rem,calc(100%-3rem))] select-none ${POSITION_CLASS[position]}`}
     >
       <ThreeLiquidGlassSurface
         radius="20px"
@@ -205,20 +205,20 @@ export const OsdBanner = memo(function OsdBanner({
         className={`harbor-together-surface relative w-full rounded-xl border border-white/[0.15] transition-opacity duration-200 ease-out ${
           isVisible ? "opacity-100" : "opacity-0"
         }`}
-        contentClassName="flex w-full items-center gap-3.5 py-3 ps-3 pe-4 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
+        contentClassName="flex w-full items-center gap-3 py-2.5 ps-3.5 pe-4 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
       >
         <span className="flex shrink-0 items-center justify-center text-white/95">
-          <Icon size={26} strokeWidth={2.1} />
+          <Icon size={22} strokeWidth={2.1} />
         </span>
-        <span className="flex min-w-0 flex-1 items-baseline justify-between gap-5">
+        <span className="flex min-w-0 flex-1 items-baseline gap-3">
           <span
-            className="shrink-0 text-[14px] font-semibold uppercase leading-snug tracking-[0.18em]"
+            className="shrink-0 text-[13px] font-semibold uppercase leading-snug tracking-[0.16em] text-white/80"
             style={{ fontFamily: JAKARTA }}
           >
             {isVisible ? title : ""}
           </span>
           <span
-            className="min-w-0 break-words text-end text-[17px] font-semibold tabular-nums leading-snug text-white/92"
+            className="min-w-0 break-words text-[15px] font-semibold tabular-nums leading-snug text-white"
             style={{ fontFamily: JAKARTA }}
           >
             {isVisible ? value : ""}
