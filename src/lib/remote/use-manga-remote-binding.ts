@@ -50,6 +50,7 @@ type Params = {
   setPagesHidden: (hidden: boolean) => void;
   setFit: (fit: RemoteMangaState["fit"]) => void;
   setBg: (bg: RemoteMangaState["bg"]) => void;
+  downloadPage?: RemoteMangaBinding["downloadPage"];
   bookmarkCurrent: () => Omit<MangaBookmark, "id" | "name" | "createdAt">;
   jumpBookmark: (bm: MangaBookmark) => void;
   close: () => void;
@@ -108,6 +109,8 @@ export function useMangaRemoteBinding(params: Params) {
       setPagesHidden: (hidden) => ref.current.setPagesHidden(hidden),
       setFit: (fit) => ref.current.setFit(fit),
       setBg: (bg) => ref.current.setBg(bg),
+      // Capture the chapter-owned callback with this binding, not the next render.
+      downloadPage: params.downloadPage,
       bookmarkCurrent: () => ref.current.bookmarkCurrent(),
       jumpBookmark: (bm) => ref.current.jumpBookmark(bm),
       close: () => ref.current.close(),
@@ -134,6 +137,7 @@ export function useMangaRemoteBinding(params: Params) {
     params.display?.cropBorders,
     params.display?.privateReading,
     params.pageCount,
+    Boolean(params.downloadPage),
     params.pageUrls,
     params.upscaledPageUrls,
     params.upscaleMode,

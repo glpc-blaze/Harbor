@@ -36,6 +36,18 @@ import { ReaderWakeButton } from "../manga-read/reader-wake-button";
 import { MusicMiniPlayer } from "./music-mini-player";
 import { PrecisionTouchpad } from "./precision-touchpad";
 import { AutoScrollControl } from "@/views/manga/manga-reader/auto-scroll-control";
+import {
+  downloadablePageNumbers,
+  fetchPageDownload,
+  savePageDownload,
+  readPageDownloadDestination,
+  writePageDownloadDestination,
+  pageDownloadRequestId,
+  type PageDownloadDestination,
+} from "./page-download";
+import { PageDownloadButton, PageDownloadDestinationDialog } from "./page-download-controls";
+
+type DownloadTarget = { page: number; url: string; title: string; chapter: string; scope: string };
 
 const ChapterNavigator = lazy(() =>
   import("./chapter-navigator").then((m) => ({ default: m.ChapterNavigator })),
@@ -95,6 +107,40 @@ export function MangaRemote({
   const [deviceOpen, setDeviceOpen] = useState(false);
   const [chaptersOpen, setChaptersOpen] = useState(false);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
+  const [downloadMode, setDownloadMode] = useState(false);
+  const [destination, setDestination] = useState(readPageDownloadDestination);
+  const [downloadDialog, setDownloadDialog] = useState<{ target?: DownloadTarget } | null>(null);
+  const [downloadingPage, setDownloadingPage] = useState<number | null>(null);
+  const [pcRequest, setPCRequest] = useState<string | null>(null);
+  const downloadBusy = useRef(false);
+  const [downloadNotice, setDownloadNotice] = useState<{ ok: boolean; text: string } | null>(null);
+  const downloadNoticeTimer = useRef(0);
+  const notifyDownload = (ok: boolean, text: string) => {
+    setDownloadNotice({ ok, text });
+    window.clearTimeout(downloadNoticeTimer.current);
+    downloadNoticeTimer.current = window.setTimeout(() => setDownloadNotice(null), 2500);
+  };
+  useEffect(() => () => window.clearTimeout(downloadNoticeTimer.current), []);
+  const finishDownload = () => {
+    downloadBusy.current = false;
+    setDownloadingPage(null);
+    setPCRequest(null);
+  };
+  useEffect(() => {
+    if (!pcRequest) return;
+    const result = m?.pageDownloadResults?.find((r) => r.requestId === pcRequest);
+    if (!result) return;
+    finishDownload();
+    notifyDownload(result.ok, t(result.ok ? "Page saved on PC" : "Could not download page"));
+  }, [pcRequest, m?.pageDownloadResults]);
+  useEffect(() => {
+    if (!pcRequest) return;
+    const timer = window.setTimeout(() => {
+      finishDownload();
+      notifyDownload(false, t("Page download was not confirmed by the PC"));
+    }, 65000);
+    return () => window.clearTimeout(timer);
+  }, [pcRequest]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pageJumpOpen, setPageJumpOpen] = useState(false);
   const [touchpadOpen, setTouchpadOpen] = useState(false);
@@ -105,6 +151,7 @@ export function MangaRemote({
     if (!chromeHidden) return;
     setToolsOpen(false);
     setOpenTool(null);
+    setDownloadDialog(null);
   }, [chromeHidden]);
   const { fullscreen, toggleFullscreen, exitFullscreen } = useReaderFullscreen(
     Boolean(m?.open) && active,
@@ -160,9 +207,10 @@ export function MangaRemote({
   const [feedPage, setFeedPage] = useState<number | null>(null);
   const feedState = useRef({ page: -1, frac: -1, t: 0, seq: -1 });
   useEffect(() => {
+    setDownloadDialog(null);
     setFeedPage(null);
     feedState.current = { page: -1, frac: -1, t: 0, seq: -1 };
-  }, [m?.chapterId, m?.mangaId, connected]);
+  }, [m?.scope, m?.chapterId, m?.mangaId, connected]);
 
   useHistoryBackGuard(true);
 
@@ -282,6 +330,78 @@ export function MangaRemote({
       : visibleSpreadNumbers(nextGroup, m.rtl, total);
   const isSpread = spreadMode && spreadNums.length >= 2;
   const spreadLabel = isSpread ? spreadNums.join("-") : "";
+  const stripLayout = layout === "strip" || layout === "strip-h";
+  const downloadPage = stripLayout && feedPage != null ? feedPage : displayPage;
+  const downloadPages = downloadablePageNumbers(
+    feedUrls,
+    downloadPage,
+    !stripLayout && isSpread ? spreadNums : undefined,
+  );
+  const downloadTarget = (page: number): DownloadTarget => ({
+    page,
+    url: feedUrls[page - 1],
+    title: m.title,
+    chapter: m.chapterLabel,
+    scope: m.scope ?? JSON.stringify([m.mangaId, m.chapterId]),
+  });
+  const download = async (target: DownloadTarget, to: PageDownloadDestination) => {
+    if (downloadBusy.current || !connected || !target.url) return;
+    if (target.scope !== (m.scope ?? JSON.stringify([m.mangaId, m.chapterId]))) return;
+    downloadBusy.current = true;
+    setDownloadingPage(target.page);
+    setDownloadDialog(null);
+    if (to === "pc") {
+      const requestId = pageDownloadRequestId();
+      if (
+        !m.canDownloadPageToPC ||
+        !sendCommand({
+          action: "mangaDownloadPage",
+          page: target.page,
+          requestId,
+          scope: target.scope,
+        })
+      ) {
+        finishDownload();
+        notifyDownload(false, t("Could not download page"));
+        return;
+      }
+      setPCRequest(requestId);
+      return;
+    }
+    try {
+      savePageDownload(
+        await fetchPageDownload(target.url, target.title, target.chapter, target.page),
+      );
+      notifyDownload(true, t("Download started"));
+    } catch {
+      notifyDownload(false, t("Could not download page"));
+    } finally {
+      finishDownload();
+    }
+  };
+  const requestDownload = (page: number, forceChoice = false) => {
+    if (!downloadPages.includes(page) || downloadBusy.current || !connected) return;
+    const target = downloadTarget(page);
+    if (forceChoice || !destination || (destination === "pc" && !m.canDownloadPageToPC))
+      setDownloadDialog({ target });
+    else void download(target, destination);
+  };
+  const renderDownloadButton = (page: number) =>
+    downloadMode && chromeVisible && downloadPages.includes(page) ? (
+      <PageDownloadButton
+        label={t("Download page {n}", { n: page })}
+        onPress={() => requestDownload(page)}
+        onHold={() => requestDownload(page, true)}
+        disabled={!connected || downloadingPage !== null}
+        busy={downloadingPage === page}
+        className="pointer-events-auto flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg bg-canvas/90 px-2 text-accent shadow-md ring-1 ring-edge-soft/50 backdrop-blur-md active:scale-90"
+      >
+        {!stripLayout && isSpread && (
+          <span className="text-xs font-semibold tabular-nums">{page}</span>
+        )}
+      </PageDownloadButton>
+    ) : null;
+
   const chipPage =
     (layout === "strip" || layout === "strip-h") && feedPage != null
       ? String(Math.min(feedPage + 1, total))
@@ -401,6 +521,8 @@ export function MangaRemote({
           layout={layout}
           pageUrls={feedUrls}
           enhancedUrls={m.upscaledPageUrls}
+          downloadPages={downloadPages}
+          renderDownloadButton={renderDownloadButton}
           cropBorders={m.display?.cropBorders}
           initialPage={m.readingPosition?.page ?? displayPage}
           initialFraction={m.readingPosition?.fraction}
@@ -613,6 +735,20 @@ export function MangaRemote({
           )}
         </div>
 
+        <div
+          inert={chromeHidden}
+          className={`absolute end-4 z-30 ${chromeCls}`}
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}
+        >
+          <PageDownloadButton
+            label={t("Download page")}
+            pressed={downloadMode}
+            onPress={() => setDownloadMode((v) => !v)}
+            onHold={() => setDownloadDialog({})}
+            className={`grid h-11 w-11 place-items-center rounded-full bg-elevated/90 ring-1 ring-edge-soft/50 transition-transform active:scale-90 ${downloadMode ? "text-accent" : "text-ink-muted"}`}
+          />
+        </div>
+
         {m.canZoom && (
           <button
             type="button"
@@ -621,7 +757,7 @@ export function MangaRemote({
             className={`absolute end-4 z-40 rounded-full bg-elevated/70 px-2.5 py-1 text-[11.5px] font-semibold tabular-nums ring-1 ring-edge-soft/50 backdrop-blur-xl transition-opacity duration-200 motion-reduce:transition-none ${
               zoomBadgeVisible ? "text-ink opacity-100" : "pointer-events-none opacity-0"
             }`}
-            style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 84px)" }}
+            style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 138px)" }}
           >
             {zoomPct}%
           </button>
@@ -647,6 +783,35 @@ export function MangaRemote({
             {hint}
           </span>
         </div>
+      )}
+
+      {downloadNotice && (
+        <div
+          role="status"
+          className="pointer-events-none fixed inset-x-0 top-0 z-[90] flex justify-center px-4"
+          style={{ paddingTop: "calc(env(safe-area-inset-top,0px) + 12px)" }}
+        >
+          <span
+            className={`rounded-full px-4 py-2 text-sm font-semibold ${downloadNotice.ok ? "bg-ink text-canvas" : "bg-danger text-white"}`}
+          >
+            {downloadNotice.text}
+          </span>
+        </div>
+      )}
+      {downloadDialog && (
+        <PageDownloadDestinationDialog
+          preferred={destination}
+          canPC={!!m.canDownloadPageToPC}
+          page={downloadDialog.target?.page}
+          onClose={() => setDownloadDialog(null)}
+          onConfirm={(to, remember) => {
+            const target = downloadDialog.target;
+            setDestination(remember ? to : null);
+            writePageDownloadDestination(remember ? to : null);
+            setDownloadDialog(null);
+            if (target) void download(target, to);
+          }}
+        />
       )}
 
       {touchpadOpen && (

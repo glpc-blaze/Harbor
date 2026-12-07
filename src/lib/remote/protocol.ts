@@ -147,6 +147,8 @@ export type RemoteMangaState = {
   doubleSpreads?: number[][];
   bookWidePages?: number[];
   pageUrls?: string[];
+  canDownloadPageToPC?: boolean;
+  pageDownloadResults?: { requestId: string; ok: boolean }[];
   /** Versioned, same-origin URLs of desktop-produced pages; null means original. */
   upscaledPageUrls?: (string | null)[];
   upscaleMode?: RemoteMangaUpscaleMode;
@@ -302,6 +304,7 @@ export type RemoteCommand =
   | { action: "mangaSetFit"; fit: "width" | "height" | "original" }
   | { action: "mangaSetBg"; bg: "dark" | "gray" | "light" }
   | { action: "mangaSetPagesHidden"; hidden: boolean }
+  | { action: "mangaDownloadPage"; page: number; requestId: string; scope?: string }
   | { action: "mangaBookmark"; page?: number; scope?: string }
   | { action: "mangaJumpBookmark"; id: string; scope?: string }
   | { action: "mangaBookmarkRemove"; id: string; scope?: string }

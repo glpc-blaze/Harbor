@@ -31,6 +31,7 @@ export function ModeStrip({
   onStopAutoScroll,
   onNextChapter,
   nextChapterLabel,
+  renderPageAction,
 }: {
   pages: string[];
   enhancedUrls?: (string | null)[];
@@ -53,6 +54,7 @@ export function ModeStrip({
   onStopAutoScroll?: () => void;
   onNextChapter?: () => void;
   nextChapterLabel?: string;
+  renderPageAction?: (pageIndex: number) => React.ReactNode;
 }) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -400,11 +402,16 @@ export function ModeStrip({
             }}
             className={
               horizontal
-                ? "flex h-full shrink-0 items-center justify-center bg-[#0b0b0d]"
-                : "flex min-h-[40vh] w-full items-center justify-center bg-[#0b0b0d]"
+                ? "relative flex h-full shrink-0 items-center justify-center bg-[#0b0b0d]"
+                : "relative flex min-h-[40vh] w-full items-center justify-center bg-[#0b0b0d]"
             }
             style={horizontal ? { minWidth: "36vw" } : undefined}
           >
+            {renderPageAction && (
+              <div className="pointer-events-none absolute end-3 top-3 z-10">
+                {renderPageAction(i)}
+              </div>
+            )}
             {showImages ? (
               <ProxiedImg
                 url={url}

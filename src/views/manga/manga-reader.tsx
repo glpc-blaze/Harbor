@@ -1573,6 +1573,19 @@ export function MangaReader({
     setFit: (f) => patchPrefs({ fit: f }),
     setBg: (b) => patchPrefs({ bg: b }),
     isPrivate: () => disableMangaPersistence || privateRef.current || getPrivateReading(prefsKey),
+    downloadPage: async (pageIndex) => {
+      const page = pages[pageIndex];
+      if (!page?.url) return false;
+      return !!(await downloadMangaPage(
+        manga.id,
+        manga.title,
+        chapter.chapter,
+        page.url,
+        pageIndex,
+        page.headers,
+        chapter.id,
+      ));
+    },
     bookmarkCurrent: () => bookmarkCurrent,
     jumpBookmark,
     close: onExit,

@@ -11,6 +11,8 @@ type Props = {
   layout: "swipe" | "strip" | "strip-h" | "tap";
   pageUrls: string[];
   enhancedUrls?: (string | null)[];
+  downloadPages?: number[];
+  renderDownloadButton?: (page: number) => React.ReactNode;
   cropBorders?: boolean;
   initialPage: number;
   initialFraction?: number;
@@ -30,6 +32,8 @@ export function MangaPageSurface({
   layout,
   pageUrls,
   enhancedUrls,
+  downloadPages,
+  renderDownloadButton,
   cropBorders,
   initialPage,
   initialFraction,
@@ -53,6 +57,7 @@ export function MangaPageSurface({
         <ModeStrip
           pages={pageUrls}
           enhancedUrls={enhancedUrls}
+          renderPageAction={renderDownloadButton ? (i) => renderDownloadButton(i + 1) : undefined}
           cropBorders={cropBorders}
           initialPage={initialPage}
           initialFraction={initialFraction}
@@ -87,6 +92,13 @@ export function MangaPageSurface({
             transform: `translate3d(${visual.tx}px, ${visual.ty}px, 0) scale(${visual.scale})`,
           }}
         >
+          {renderDownloadButton && (
+            <div className="absolute end-2 top-6 z-10 flex flex-col gap-2">
+              {downloadPages?.map((page) => (
+                <div key={page}>{renderDownloadButton(page)}</div>
+              ))}
+            </div>
+          )}
           <span className="absolute inset-x-4 top-4 h-px bg-edge-soft/50" />
           <span className="max-w-[80%] truncate text-[12.5px] font-semibold uppercase tracking-[0.14em] text-ink-subtle">
             {chapterLabel}

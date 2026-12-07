@@ -10,6 +10,7 @@ export function isChapterScopedCommand(command: RemoteCommand): command is Chapt
     case "mangaPan":
     case "mangaFlipProgress":
     case "mangaFlipEnd":
+    case "mangaDownloadPage":
     case "mangaBookmark":
     case "mangaJumpBookmark":
     case "mangaBookmarkRemove":

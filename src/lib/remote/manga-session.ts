@@ -56,6 +56,7 @@ export type RemoteMangaBinding = {
   setPagesHidden: (hidden: boolean) => void;
   setFit: (fit: RemoteMangaState["fit"]) => void;
   setBg: (bg: RemoteMangaState["bg"]) => void;
+  downloadPage?: (page: number) => Promise<boolean>;
   bookmarkCurrent: () => Omit<MangaBookmark, "id" | "name" | "createdAt">;
   jumpBookmark: (bm: MangaBookmark) => void;
   close: () => void;
@@ -74,6 +75,8 @@ let stateSeq = 0;
 let activeScope: string | undefined;
 const devices = new RemoteReadingDevices();
 const listeners = new Set<Listener>();
+const pageDownloadResults: { requestId: string; ok: boolean }[] = [];
+const pendingPageDownloads = new Set<string>();
 
 function notify(): void {
   for (const l of listeners) l();
@@ -146,6 +149,8 @@ export function buildRemoteMangaState(): RemoteMangaState | null {
     doubleSpreads: b.doubleSpreads,
     bookWidePages: b.bookWidePages,
     pageUrls: b.pageUrls,
+    canDownloadPageToPC: !!b.downloadPage,
+    pageDownloadResults: [...pageDownloadResults],
     upscaledPageUrls: b.upscaledPageUrls,
     upscaleMode: b.upscaleMode,
     autoScroll: b.autoScroll,
@@ -253,6 +258,32 @@ export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0)
     case "mangaSetBg":
       b.setBg(command.bg);
       return;
+    case "mangaDownloadPage": {
+      const { page, requestId } = command;
+      if (typeof requestId !== "string" || !/^[a-f0-9]{32}$/.test(requestId)) return;
+      if (
+        pendingPageDownloads.has(requestId) ||
+        pageDownloadResults.some((r) => r.requestId === requestId)
+      )
+        return;
+      // Bound concurrent filesystem work. Never accept paths or URLs from the phone.
+      if (pendingPageDownloads.size >= 4) return;
+      pendingPageDownloads.add(requestId);
+      let ok = false;
+      try {
+        if (Number.isInteger(page) && page >= 1 && page <= b.pageCount && b.downloadPage)
+          ok = await b.downloadPage(page - 1);
+      } catch {
+        /* report a failed save, not a filesystem path */
+      } finally {
+        pendingPageDownloads.delete(requestId);
+        pageDownloadResults.push({ requestId, ok });
+        if (pageDownloadResults.length > 16) pageDownloadResults.shift();
+        stateSeq += 1;
+        notify();
+      }
+      return;
+    }
     case "mangaBookmark": {
       if (b.isPrivate?.() || b.display?.privateReading) return;
       if (

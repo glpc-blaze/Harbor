@@ -269,3 +269,52 @@ test("repair keeps healthy matching pages and refetches both corrupt and revised
     else Reflect.deleteProperty(globalThis, "navigator");
   }
 });
+
+test("remote PC page downloads are chapter scoped, range checked and acknowledged once", async () => {
+  const devices = load("src/lib/remote/manga-devices.ts", {});
+  const m = load("src/lib/remote/manga-session.ts", {
+    "@/lib/manga-bookmarks": { listMangaBookmarks: () => [] },
+    "./manga-devices": devices,
+  });
+  const calls = [];
+  const bind = (chapterId) =>
+    m.registerRemoteManga({
+      mangaId: "M",
+      chapterId,
+      pid: "test",
+      pageCount: 3,
+      exitLocalReader: 0,
+      chapters: [],
+      pageUrls: ["one", "two", "three"],
+      downloadPage: async (page) => {
+        calls.push([chapterId, page]);
+        return page === 1;
+      },
+    });
+  bind("A");
+  const scope = m.buildRemoteMangaState().scope;
+  const cmd = { action: "mangaDownloadPage", page: 2, requestId: "a".repeat(32), scope };
+  await m.dispatchMangaCommand({ ...cmd, scope: "old" }, 1);
+  await m.dispatchMangaCommand({ ...cmd, scope: undefined }, 1);
+  assert.deepEqual(calls, []);
+  await Promise.all([m.dispatchMangaCommand(cmd, 1), m.dispatchMangaCommand(cmd, 1)]);
+  assert.deepEqual(calls, [["A", 1]]);
+  assert.deepEqual(m.buildRemoteMangaState().pageDownloadResults, [
+    { requestId: cmd.requestId, ok: true },
+  ]);
+  await m.dispatchMangaCommand({ ...cmd, page: 4, requestId: "b".repeat(32) }, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(m.buildRemoteMangaState().pageDownloadResults.at(-1).ok, false);
+  bind("B");
+  await m.dispatchMangaCommand({ ...cmd, requestId: "c".repeat(32) }, 1);
+  assert.equal(calls.length, 1);
+  await m.dispatchMangaCommand(
+    { ...cmd, page: 1, scope: m.buildRemoteMangaState().scope, requestId: "d".repeat(32) },
+    1,
+  );
+  assert.deepEqual(calls, [
+    ["A", 1],
+    ["B", 0],
+  ]);
+  assert.equal(m.buildRemoteMangaState().pageDownloadResults.at(-1).ok, false);
+});
