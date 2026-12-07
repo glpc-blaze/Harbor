@@ -259,6 +259,19 @@ export function playbackEpisodeSpan(
   return { season, episode, episodeEnd: episode };
 }
 
+/**
+ * Only a path the resolver actually selected proves which episode is playing.
+ * A direct addon URL or YouTube result carries an addon-provided label, not a
+ * verified file, so neither may widen watched coverage.
+ */
+export function verifiedPlaybackFileName(
+  via: string,
+  filename?: string | null,
+): string | undefined {
+  if (via === "direct" || via === "youtube") return undefined;
+  return filename ?? undefined;
+}
+
 /** True when both name the same torrent file: equal, or one is the other's path tail after a `/`. */
 export function sameTorrentFile(a: string, b: string): boolean {
   const x = torrentPath(a);

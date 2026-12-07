@@ -12,6 +12,7 @@ import {
   episodeVariantMatch,
   matchEpisodeFileIndex,
   playbackEpisodeSpan,
+  verifiedPlaybackFileName,
 } from "../src/lib/streams/episode-file.ts";
 
 for (const filename of [
@@ -239,6 +240,17 @@ test("playback coverage follows the selected file, not the release label", () =>
     episode: 2,
     episodeEnd: 2,
   });
+});
+
+test("only a resolver-selected file can widen coverage", () => {
+  // Direct addon URLs and YouTube carry a display label, not a verified file.
+  assert.equal(verifiedPlaybackFileName("direct", "Show.S01E01-E04.mkv"), undefined);
+  assert.equal(verifiedPlaybackFileName("youtube", "Show.S01E01-E04.mkv"), undefined);
+  assert.equal(verifiedPlaybackFileName("p2p", "Show.S01E02.mkv"), "Show.S01E02.mkv");
+  assert.equal(verifiedPlaybackFileName("local-download", "Show.S01E02.mkv"), "Show.S01E02.mkv");
+  assert.equal(verifiedPlaybackFileName("real-debrid", "Show.S01E02.mkv"), "Show.S01E02.mkv");
+  assert.equal(verifiedPlaybackFileName("p2p", undefined), undefined);
+  assert.equal(verifiedPlaybackFileName("direct", null), undefined);
 });
 
 test("a bare episode file name counts only directly inside a season folder", () => {

@@ -1,5 +1,5 @@
 import { selectionContextForMetaType } from "@/lib/streams/selection";
-import { playbackEpisodeSpan } from "@/lib/streams/episode-file";
+import { playbackEpisodeSpan, verifiedPlaybackFileName } from "@/lib/streams/episode-file";
 import { isLivePlaybackSrc } from "@/lib/player/live-src";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Meta } from "@/lib/cinemeta";
@@ -399,7 +399,9 @@ export function usePickHandler({
       const playbackSpan = playbackEpisodeSpan(
         episode?.season ?? stream.season,
         episode?.episode ?? stream.episode,
-        r.data.filename ?? stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName,
+        // Coverage follows only the file the resolver selected; a direct/YouTube
+        // label is an addon hint, not proof of what is playing.
+        verifiedPlaybackFileName(r.via, r.data.filename),
       );
       openPlayer({
         meta,

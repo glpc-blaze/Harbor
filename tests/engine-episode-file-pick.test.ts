@@ -6,9 +6,13 @@ import * as episodeFile from "../src/lib/streams/episode-file.ts";
 import * as stremioStream from "../src/lib/torrent/stremio-stream.ts";
 
 type File = { idx: number; name: string; path?: string; length: number };
-type EngineOptions = { files: File[]; remote?: boolean };
+type EngineOptions = {
+  files: File[];
+  remote?: boolean;
+  completed?: Record<string, unknown> | null;
+};
 
-function engineResolver({ files: listed, remote = false }: EngineOptions) {
+function engineResolver({ files: listed, remote = false, completed = null }: EngineOptions) {
   const files = listed.map((f) => ({ ...f, path: f.path ?? f.name }));
   const calls = { add: 0, select: [] as number[], remoteCreate: 0, removed: [] as string[] };
   const output = ts.transpileModule(readFileSync("src/lib/streams/resolve.ts", "utf8"), {
@@ -18,7 +22,9 @@ function engineResolver({ files: listed, remote = false }: EngineOptions) {
     "@/lib/safe-fetch": { safeFetch: fetch },
     "@tauri-apps/api/core": { invoke: async () => null },
     "@/lib/debug": { dwarn: () => {} },
-    "@/lib/download/downloads-store": { completedTorrentDownloadFor: async () => null },
+    "@/lib/download/downloads-store": {
+      completedTorrentDownloadFor: async () => completed,
+    },
     "./cached": { hasUncachedMarker: () => false, isP2pStream: () => true },
     "./p2p-prewarm": { prewarmP2pStream: () => null },
     "./stream-subtitles": { streamSubtitles: () => [] },
@@ -79,7 +85,24 @@ function engineResolver({ files: listed, remote = false }: EngineOptions) {
       false,
       selection,
     );
-  return { play, calls };
+  // Force P2P off and allow the completed-download short circuit.
+  const playCompleted = (
+    stream: Record<string, unknown>,
+    hint?: { season: number; episode: number },
+    selection?: Record<string, unknown>,
+  ) =>
+    resolveStream(
+      { infoHash: "abc", sources: [], ...stream },
+      [],
+      new AbortController().signal,
+      true,
+      false,
+      hint,
+      true,
+      true,
+      selection,
+    );
+  return { play, playCompleted, calls };
 }
 
 const GB = 1024 ** 3;
@@ -357,4 +380,91 @@ test("title scope keeps the addon index instead of the largest file", async () =
   assert.equal(result.ok, true);
   assert.equal(result.data.fileIdx, 2);
   assert.deepEqual(calls.select, [2]);
+});
+
+const rangeHintPack: File[] = [
+  { idx: 0, name: "Show.S01E01.mkv", path: "Season 1/Show.S01E01.mkv", length: 2 * GB },
+  { idx: 1, name: "Show.S01E02.mkv", path: "Season 1/Show.S01E02.mkv", length: 2 * GB },
+];
+
+test("the local engine returns the selected file path, not the addon range hint", async () => {
+  const { play, calls } = engineResolver({ files: rangeHintPack });
+  const result = await play(
+    { behaviorHints: { filename: "Show.S01E01-E04.mkv" } },
+    { season: 1, episode: 2 },
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.data.fileIdx, 1);
+  assert.deepEqual(calls.select, [1]);
+  assert.equal(result.data.filename, "Season 1/Show.S01E02.mkv");
+  assert.deepEqual(episodeFile.playbackEpisodeSpan(1, 2, result.data.filename), {
+    season: 1,
+    episode: 2,
+    episodeEnd: 2,
+  });
+});
+
+test("the remote engine returns the selected file path, not the addon range hint", async () => {
+  const { play } = engineResolver({ files: rangeHintPack, remote: true });
+  const result = await play(
+    { behaviorHints: { filename: "Show.S01E01-E04.mkv" } },
+    { season: 1, episode: 2 },
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.data.fileIdx, 1);
+  assert.equal(result.data.filename, "Season 1/Show.S01E02.mkv");
+  assert.deepEqual(episodeFile.playbackEpisodeSpan(1, 2, result.data.filename), {
+    season: 1,
+    episode: 2,
+    episodeEnd: 2,
+  });
+});
+
+test("a multi-episode physical file still covers its whole range", async () => {
+  const files: File[] = [
+    { idx: 0, name: "Show.S01E01-E04.mkv", path: "Show.S01E01-E04.mkv", length: 8 * GB },
+  ];
+  const { play } = engineResolver({ files });
+  const result = await play({}, { season: 1, episode: 2 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.filename, "Show.S01E01-E04.mkv");
+  assert.deepEqual(episodeFile.playbackEpisodeSpan(1, 2, result.data.filename), {
+    season: 1,
+    episode: 1,
+    episodeEnd: 4,
+  });
+});
+
+test("a completed download reports the local file basename, not its display label", async () => {
+  const completed = {
+    path: "C:\\Downloads\\Show\\Show.S01E02.mkv",
+    streamLabel: "Show S01E01-E04 1080p",
+    torrentFileIdx: 1,
+    totalBytes: 2 * GB,
+    receivedBytes: 2 * GB,
+  };
+  const { playCompleted } = engineResolver({ files: packWithoutEpisode, completed });
+  const result = await playCompleted({}, { season: 2, episode: 2 });
+  assert.equal(result.ok, true);
+  assert.equal(result.via, "local-download");
+  assert.equal(result.data.filename, "Show.S01E02.mkv");
+  assert.deepEqual(episodeFile.playbackEpisodeSpan(2, 2, result.data.filename), {
+    season: 2,
+    episode: 2,
+    episodeEnd: 2,
+  });
+});
+
+test("a completed download with no path basename falls back to its label", async () => {
+  const completed = {
+    path: "",
+    streamLabel: "Show.S01E02.1080p",
+    torrentFileIdx: 1,
+    totalBytes: 2 * GB,
+    receivedBytes: 2 * GB,
+  };
+  const { playCompleted } = engineResolver({ files: packWithoutEpisode, completed });
+  const result = await playCompleted({}, { season: 2, episode: 2 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.filename, "Show.S01E02.1080p");
 });

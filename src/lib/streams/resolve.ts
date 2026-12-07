@@ -179,6 +179,13 @@ const VIDEO_EXT_RE =
   /\.(mkv|mp4|avi|mov|m4v|webm|ts|m3u8|mpd|flv|wmv|m2ts|mpg|mpeg|ogv|3gp)(\?|#|$)/i;
 const REMOTE_CREATE_TIMEOUT_MS = 15000;
 
+/** Last path segment of a local file path (either separator), or undefined. */
+function localFileBasename(path: string | null | undefined): string | undefined {
+  if (!path) return undefined;
+  const segments = path.split(/[\\/]/).filter(Boolean);
+  return segments[segments.length - 1];
+}
+
 type EngineFailure =
   | "unreachable"
   | "no-files"
@@ -272,7 +279,9 @@ export async function resolveStream(
           fileIdx: completed.torrentFileIdx ?? stream.fileIdx,
           filesize: completed.totalBytes ?? completed.receivedBytes,
           notWebReady: true,
-          filename: completed.streamLabel ?? undefined,
+          // The stream label is a display string; only the local file's basename
+          // proves which episode is actually on disk.
+          filename: localFileBasename(completed.path) ?? completed.streamLabel ?? undefined,
           subtitles: streamSubtitles(stream),
         },
       };
@@ -655,7 +664,7 @@ async function tryLocalEngine(
   let handedOff = false;
   try {
     if (added.files.length === 0 || signal.aborted) return { ok: false, failure: null };
-    const filename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
+    const hintFilename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
     const chosenIdx = selectEngineFileIdx(
       added.files,
       hint,
@@ -675,13 +684,16 @@ async function tryLocalEngine(
     }
     if (signal.aborted) return { ok: false, failure: null };
     const engineUrl = `${added.stream_base}/${added.info_hash.toLowerCase()}/${chosenIdx}`;
+    // The addon hint may describe a whole release/range; the selected listing
+    // entry's own path names the file the engine actually plays.
+    const selectedFilename = added.files.find((f) => f.idx === chosenIdx)?.path ?? hintFilename;
     handedOff = true;
     return {
       ok: true,
       data: {
         url: engineUrl,
         fileIdx: chosenIdx,
-        filename: filename ?? undefined,
+        filename: selectedFilename ?? undefined,
         notWebReady: stream.behaviorHints?.notWebReady,
         subtitles: streamSubtitles(stream),
       },
@@ -736,7 +748,10 @@ async function tryRemoteEngine(
       failure: selection?.scope === "file" ? "exact-file-unavailable" : "episode-unconfirmed",
     };
   }
-  const filename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
+  const hintFilename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
+  // The addon hint may describe a whole release/range; the selected listing
+  // entry's own path names the file the server actually serves.
+  const selectedFilename = created.files.find((f) => f.idx === chosenIdx)?.path ?? hintFilename;
   return {
     ok: true,
     data: {
@@ -744,11 +759,11 @@ async function tryRemoteEngine(
         infoHash: stream.infoHash,
         fileIdx: chosenIdx,
         trackers,
-        filename,
+        filename: hintFilename,
         base,
       }),
       fileIdx: chosenIdx,
-      filename: filename ?? undefined,
+      filename: selectedFilename ?? undefined,
       notWebReady: stream.behaviorHints?.notWebReady,
       subtitles: streamSubtitles(stream),
     },

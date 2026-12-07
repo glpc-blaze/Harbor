@@ -91,6 +91,8 @@ export function hookHarness(
             season == null || episode == null
               ? undefined
               : { season, episode, episodeEnd: episode },
+          verifiedPlaybackFileName: (via: string, filename?: string | null) =>
+            via === "direct" || via === "youtube" ? undefined : (filename ?? undefined),
         };
       if (name === "@/lib/streams/selection") {
         const mediaKindForMetaType = (type: any) =>
