@@ -269,25 +269,25 @@ export function AdvancedMpvSection() {
   };
 
   return (
-    <div className="flex flex-col gap-10" inert={Boolean(editingItem || removingItem) || undefined}>
+    <div
+      className="hset-form-page flex flex-col gap-10"
+      inert={Boolean(editingItem || removingItem) || undefined}
+    >
       {/* HTML5 Locked Notice Banner */}
       {isLocked && (
-        <div className="flex items-start justify-between gap-4 rounded-xl border border-edge-soft/80 bg-elevated/70 p-4.5 shadow-sm backdrop-blur-sm">
-          <div className="flex items-start gap-3.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface ring-1 ring-edge-soft text-ink-subtle">
-              <Lock size={17} strokeWidth={2.4} />
-            </div>
+        <div className="flex items-start justify-between gap-4 rounded-[10px] border border-edge-soft bg-elevated px-4 py-3.5">
+          <div className="flex items-start gap-3">
+            <Lock size={18} strokeWidth={2.2} className="mt-[2px] shrink-0 text-ink-subtle" />
             <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
-                <span className="text-[15px] font-semibold text-ink">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[15.5px] font-semibold text-ink">
                   {t("Engine Directives & Scripts are locked")}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded bg-accent/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-accent">
-                  <Lock size={10} strokeWidth={2.5} />
+                <span className="rounded bg-surface px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-ink-muted ring-1 ring-edge-soft">
                   {t("HTML5 Engine Active")}
                 </span>
               </div>
-              <p className="max-w-[68ch] text-[13.5px] leading-relaxed text-ink-muted">
+              <p className="max-w-[66ch] text-[13.5px] leading-relaxed text-ink-muted">
                 {t(
                   "Custom mpv options (mpv.conf), input keybindings (input.conf), GLSL shaders, and Lua scripts only run when using the native MPV engine. They have no effect while the player engine is set to HTML5.",
                 )}
@@ -297,7 +297,7 @@ export function AdvancedMpvSection() {
           <button
             type="button"
             onClick={() => update({ playerEngine: "mpv" })}
-            className="shrink-0 rounded-[8px] bg-accent/20 px-3.5 py-2 text-[13px] font-semibold text-accent transition hover:bg-accent/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="shrink-0 rounded-[8px] bg-surface px-3.5 py-2 text-[13px] font-medium text-ink ring-1 ring-edge-soft transition hover:bg-surface/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {t("Switch to MPV")}
           </button>
@@ -332,45 +332,45 @@ export function AdvancedMpvSection() {
         inert={isLocked ? true : undefined}
       >
         {/* Caution & Redirect: Default HDR with mpv.conf and Shaders */}
-        <div className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4.5 text-amber-200 shadow-sm backdrop-blur-sm">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/40">
-                <AlertTriangle size={18} strokeWidth={2.4} />
-              </div>
-              <div className="flex flex-col gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[15px] font-semibold text-amber-100">
-                    {t("Caution: HDR Configuration with Custom Directives & Shaders")}
+        <div className="flex flex-col gap-3 rounded-[10px] border border-edge-soft bg-elevated px-4 py-3.5">
+          <div className="flex items-start gap-3">
+            <AlertTriangle
+              size={18}
+              strokeWidth={2.2}
+              className="mt-[2px] shrink-0 text-amber-400"
+            />
+            <div className="flex flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[15.5px] font-semibold text-ink">
+                  {t("Caution: HDR Configuration with Custom Directives & Shaders")}
+                </span>
+                {isDefaultHdr ? (
+                  <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400 ring-1 ring-edge-soft">
+                    <Check size={11} strokeWidth={2.5} />
+                    {t("Default HDR Active")}
                   </span>
-                  {isDefaultHdr ? (
-                    <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                      <Check size={11} strokeWidth={2.5} />
-                      {t("Default HDR Active")}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 rounded bg-amber-500/25 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                      <AlertTriangle size={11} strokeWidth={2.5} />
-                      {t("Override Active: {mode}", { mode: currentHdrLabel })}
-                    </span>
-                  )}
-                </div>
-                <p className="max-w-[76ch] text-[13.5px] leading-relaxed text-amber-200/90">
-                  {t(
-                    'When configuring custom HDR directives in mpv.conf (such as target-peak, tone-mapping, or inverse-tone-mapping) or loading custom GLSL shaders (such as HDR-Toys or custom tone-mappers), ensure your HDR mode is set to "Default" under Player & quality → Player engine rather than "Tonemap to SDR" or "True HDR". Harbor\'s built-in tonemapping and HDR window modes inject automated color management flags that will override, conflict with, or double-process your custom shaders and directives. Selecting "Default" lets vanilla mpv hand full, unhindered control to your custom configuration.',
-                  )}
-                </p>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-400 ring-1 ring-edge-soft">
+                    <AlertTriangle size={11} strokeWidth={2.5} />
+                    {t("Override Active: {mode}", { mode: currentHdrLabel })}
+                  </span>
+                )}
               </div>
+              <p className="max-w-[76ch] text-[13.5px] leading-relaxed text-ink-muted">
+                {t(
+                  'When configuring custom HDR directives in mpv.conf (such as target-peak, tone-mapping, or inverse-tone-mapping) or loading custom GLSL shaders (such as HDR-Toys or custom tone-mappers), ensure your HDR mode is set to "Default" under Player & quality → Player engine rather than "Tonemap to SDR" or "True HDR". Harbor\'s built-in tonemapping and HDR window modes inject automated color management flags that will override, conflict with, or double-process your custom shaders and directives. Selecting "Default" lets vanilla mpv hand full, unhindered control to your custom configuration.',
+                )}
+              </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 pt-1 pl-[46px]">
+          <div className="flex flex-wrap items-center gap-2.5 pl-[30px]">
             <button
               type="button"
               onClick={() => openPage("player", "engine")}
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-amber-500/20 px-3.5 py-1.5 text-[13px] font-semibold text-amber-200 transition hover:bg-amber-500/30 hover:text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+              className="inline-flex items-center gap-1.5 rounded-[8px] bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink ring-1 ring-edge-soft transition hover:bg-surface/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <span>{t("Go to HDR Settings")}</span>
-              <ArrowRight size={14} className="shrink-0" />
+              <ArrowRight size={14} className="shrink-0 text-ink-muted" />
             </button>
             {!isDefaultHdr && (
               <button
@@ -382,7 +382,7 @@ export function AdvancedMpvSection() {
                     playerHdrStage: "off",
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-[8px] border border-amber-500/40 bg-canvas/60 px-3.5 py-1.5 text-[13px] font-semibold text-amber-200 transition hover:bg-canvas hover:text-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink ring-1 ring-edge-soft transition hover:bg-surface/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <Check size={14} className="shrink-0 text-emerald-400" />
                 <span>{t("Switch HDR to Default Now")}</span>
@@ -1100,22 +1100,22 @@ function CodeEditorModal({
         aria-modal="true"
         tabIndex={-1}
         inert={hasActiveConfirmation || undefined}
-        className="flex w-full max-w-[840px] h-[600px] max-h-[88vh] flex-col rounded-2xl border border-edge bg-canvas shadow-2xl overflow-hidden font-mono select-none outline-none"
+        className="flex h-[600px] max-h-[88vh] w-full max-w-[840px] flex-col overflow-hidden rounded-2xl border border-edge-soft bg-canvas shadow-[0_28px_72px_-20px_rgba(0,0,0,0.9)] select-none outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Title Bar */}
-        <div className="flex h-12 shrink-0 items-center justify-between border-b border-edge-soft/70 px-4 bg-surface/50">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-edge-soft/70 bg-surface/50 px-4">
           {/* File Name & Format */}
           <div className="flex items-center gap-2 truncate">
-            <FileCode size={17} className="text-accent shrink-0" />
-            <span className="font-bold text-[13.5px] text-ink truncate">{item.name}</span>
-            <span className="rounded bg-accent/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-accent shrink-0">
+            <FileCode size={17} className="shrink-0 text-ink-muted" />
+            <span className="truncate text-[14px] font-semibold text-ink">{item.name}</span>
+            <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-ink-muted ring-1 ring-edge-soft">
               {type === "shader" ? "GLSL" : "LUA"}
             </span>
           </div>
 
           {/* Center Path Box with Copy Button */}
-          <div className="mx-4 flex max-w-[360px] flex-1 items-center justify-between rounded-lg border border-edge-soft/60 bg-surface px-2.5 py-1 text-[11px] text-ink-muted">
+          <div className="mx-4 flex max-w-[360px] flex-1 items-center justify-between rounded-lg border border-edge-soft bg-elevated px-2.5 py-1 font-mono text-[11px] text-ink-muted">
             <span className="truncate pr-2" title={item.path}>
               {item.path}
             </span>
@@ -1152,13 +1152,13 @@ function CodeEditorModal({
         </div>
 
         {/* Editor Body */}
-        <div className="relative flex flex-1 overflow-hidden bg-[#0d0f12]">
+        <div className="relative flex flex-1 overflow-hidden bg-canvas">
           {loading ? (
-            <div className="flex h-full w-full items-center justify-center text-ink-subtle text-[13px]">
+            <div className="flex h-full w-full items-center justify-center text-[13px] text-ink-subtle">
               {t("Loading file from disk...")}
             </div>
           ) : error ? (
-            <div className="flex h-full w-full items-center justify-center p-6 text-center text-rose-400 text-[13px]">
+            <div className="flex h-full w-full items-center justify-center p-6 text-center text-[13px] text-rose-400">
               {error}
             </div>
           ) : (
@@ -1166,7 +1166,7 @@ function CodeEditorModal({
               {/* Line Numbers Gutter */}
               <div
                 aria-hidden="true"
-                className="flex w-12 shrink-0 flex-col overflow-hidden bg-[#0a0c0e] py-3 text-right pr-3 font-mono text-[12px] leading-[20px] text-ink-subtle/40 select-none border-r border-edge-soft/20"
+                className="flex w-12 shrink-0 flex-col overflow-hidden border-r border-edge-soft/50 bg-elevated/60 py-3 pr-3 text-right font-mono text-[12px] leading-[20px] text-ink-subtle/50 select-none"
               >
                 {lines.map((_, i) => (
                   <span key={i}>{i + 1}</span>
@@ -1212,7 +1212,7 @@ function CodeEditorModal({
               type="button"
               onClick={handleSave}
               disabled={saving || loading || !!error}
-              className="flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 font-sans text-[12px] font-semibold text-black transition hover:bg-accent/90 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg bg-ink px-3.5 py-1.5 text-[12px] font-semibold text-canvas transition hover:opacity-90 disabled:opacity-50"
             >
               <span>{saving ? t("Saving...") : t("Save (Ctrl+S)")}</span>
             </button>

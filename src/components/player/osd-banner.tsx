@@ -1,4 +1,6 @@
 import { useEffect, useState, memo } from "react";
+import { ThreeLiquidGlassSurface } from "@/components/ThreeLiquidGlassSurface";
+import { JAKARTA } from "./volume-indicator";
 
 function isRawCommand(s: string): boolean {
   // Only filter out unparsed command templates
@@ -86,21 +88,34 @@ export const OsdBanner = memo(function OsdBanner({
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed left-7 top-6 z-[99999] flex max-h-[75vh] min-w-[280px] max-w-2xl select-none flex-col gap-2.5 rounded-2xl border border-edge-soft bg-canvas/92 p-4 shadow-2xl backdrop-blur-md transition-all duration-150 animate-in fade-in slide-in-from-top-2"
+        className="pointer-events-none absolute start-6 top-6 z-30 max-w-[min(36rem,calc(100%-3rem))] select-none animate-fade-in"
       >
-        <div className="flex items-center gap-2 border-b border-edge-soft/60 pb-2">
-          <span className="h-2 w-2 shrink-0 rounded-full bg-accent shadow-[0_0_8px_var(--accent,#f97316)] animate-pulse" />
-          <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-            Harbor OSD
-          </span>
-        </div>
-        <div className="flex flex-col gap-1 overflow-y-auto pr-1 font-mono text-[12px] leading-relaxed text-ink tabular-nums">
+        <ThreeLiquidGlassSurface
+          radius="16px"
+          shaderRadius={0.22}
+          intensity={0.1}
+          causticsStrength={0.8}
+          refractionStrength={1.42}
+          lensStrength={1.05}
+          motionSpeed={0.5}
+          interactive={false}
+          alwaysActive
+          backdropBlur
+          defaultStyle={{ backgroundColor: "rgba(8,12,18,0.45)" }}
+          style={{
+            overflow: "hidden",
+            boxShadow:
+              "inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(80,150,225,0.07), 0 22px 58px -22px rgba(0,0,0,0.90)",
+          }}
+          className="harbor-together-surface rounded-xl border border-white/[0.15]"
+          contentClassName="flex max-h-[65vh] flex-col gap-1 overflow-y-auto px-4 py-3 font-mono text-[12px] leading-relaxed text-white/95 tabular-nums [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
+        >
           {rawLines.map((line, idx) => (
             <div key={idx} className="whitespace-pre-wrap">
               {line || "\u00A0"}
             </div>
           ))}
-        </div>
+        </ThreeLiquidGlassSurface>
       </div>
     );
   }
@@ -109,12 +124,30 @@ export const OsdBanner = memo(function OsdBanner({
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed left-7 top-6 z-[99999] flex select-none items-center gap-2.5 rounded-xl border border-edge-soft bg-canvas/92 px-3.5 py-2 shadow-2xl backdrop-blur-md transition-all duration-150 animate-in fade-in slide-in-from-top-2"
+      className="pointer-events-none absolute start-6 top-6 z-30 max-w-[min(30rem,calc(100%-3rem))] select-none animate-fade-in"
     >
-      <span className="h-2 w-2 shrink-0 rounded-full bg-accent shadow-[0_0_8px_var(--accent,#f97316)] animate-pulse" />
-      <span className="font-mono text-[13px] font-medium tracking-wide text-ink tabular-nums">
-        {normalized}
-      </span>
+      <ThreeLiquidGlassSurface
+        radius="14px"
+        shaderRadius={0.28}
+        intensity={0.1}
+        causticsStrength={0.8}
+        refractionStrength={1.42}
+        lensStrength={1.05}
+        motionSpeed={0.5}
+        interactive={false}
+        alwaysActive
+        backdropBlur
+        defaultStyle={{ backgroundColor: "rgba(8,12,18,0.35)" }}
+        style={{
+          overflow: "hidden",
+          boxShadow:
+            "inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(80,150,225,0.07), 0 22px 58px -22px rgba(0,0,0,0.90)",
+        }}
+        className="harbor-together-surface rounded-xl border border-white/[0.15]"
+        contentClassName="flex items-center px-4 py-2.5 text-[14px] font-semibold leading-snug tracking-wide text-white/95 tabular-nums [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
+      >
+        <span style={{ fontFamily: JAKARTA }}>{normalized}</span>
+      </ThreeLiquidGlassSurface>
     </div>
   );
 });

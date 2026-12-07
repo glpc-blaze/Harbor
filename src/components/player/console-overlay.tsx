@@ -332,24 +332,26 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-x-0 top-0 z-30 flex h-[26vh] min-h-[180px] max-h-[35vh] flex-col border-b border-edge-soft/80 bg-canvas/95 font-mono text-[11px] leading-relaxed text-ink shadow-[0_20px_60px_rgba(0,0,0,0.85)] backdrop-blur-md animate-fade-in"
+      role="region"
+      aria-label={tr("MPV Console")}
+      className="pointer-events-auto absolute inset-x-6 top-6 z-40 flex h-[28vh] min-h-[190px] max-h-[36vh] flex-col overflow-hidden rounded-2xl border border-edge-soft bg-canvas/90 text-[11.5px] leading-relaxed text-ink shadow-[0_20px_60px_rgba(0,0,0,0.75)] backdrop-blur-md animate-fade-in"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Top Console Bar */}
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-edge-soft/50 px-4 bg-surface/40">
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-edge-soft/60 bg-surface/50 px-4">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 text-accent font-semibold text-[11px]">
-            <Terminal size={14} className="text-accent" />
+          <div className="flex items-center gap-2 text-[12px] font-semibold text-ink">
+            <Terminal size={14} className="text-ink-muted" />
             <span>{tr("MPV Console & Log")}</span>
           </div>
 
-          <div className="flex items-center gap-1 text-[10px]">
+          <div className="flex items-center gap-1 text-[11px]">
             <button
               type="button"
               onClick={() => setFilter("all")}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+              className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 filter === "all"
-                  ? "bg-accent/20 text-accent font-bold"
+                  ? "bg-surface text-ink ring-1 ring-edge"
                   : "text-ink-muted hover:text-ink"
               }`}
             >
@@ -358,9 +360,9 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={() => setFilter("shaders")}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+              className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 filter === "shaders"
-                  ? "bg-accent/20 text-accent font-bold"
+                  ? "bg-surface text-ink ring-1 ring-edge"
                   : "text-ink-muted hover:text-ink"
               }`}
             >
@@ -369,9 +371,9 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               onClick={() => setFilter("warnings")}
-              className={`rounded px-2 py-0.5 font-medium transition-colors ${
+              className={`rounded-lg px-2.5 py-1 font-medium transition-colors ${
                 filter === "warnings"
-                  ? "bg-accent/20 text-accent font-bold"
+                  ? "bg-surface text-ink ring-1 ring-edge"
                   : "text-ink-muted hover:text-ink"
               }`}
             >
@@ -380,23 +382,23 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {/* Quick Search */}
           <div className="relative flex items-center">
-            <Search size={12} className="absolute left-2 text-ink-subtle pointer-events-none" />
+            <Search size={12} className="pointer-events-none absolute left-2.5 text-ink-subtle" />
             <input
               type="text"
               placeholder={tr("Filter...")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-6 w-32 rounded-md border border-edge-soft/60 bg-surface/70 pl-6 pr-2 text-[10px] text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none"
+              className="h-7 w-36 rounded-lg border border-edge-soft bg-elevated/80 pl-7 pr-2.5 text-[11px] text-ink placeholder:text-ink-subtle focus:border-edge focus:outline-none"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setLogs([])}
-            className="flex items-center gap-1 rounded px-2 py-1 text-[10px] text-ink-subtle transition hover:bg-surface hover:text-ink"
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-ink-subtle transition hover:bg-surface hover:text-ink"
             title={tr("Clear console")}
           >
             <Trash2 size={12} />
@@ -406,7 +408,7 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="flex h-6 w-6 items-center justify-center rounded-md text-ink-subtle transition hover:bg-surface hover:text-ink"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-subtle transition hover:bg-surface hover:text-ink"
             aria-label={tr("Close console")}
           >
             <X size={14} />
@@ -418,7 +420,7 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
       <div
         ref={scrollRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-4 py-2 flex flex-col gap-0.5 select-text selection:bg-accent/30"
+        className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-4 py-2 font-mono text-[11px] select-text selection:bg-accent/30"
       >
         {filteredLogs.length === 0 ? (
           <div className="flex h-full items-center justify-center text-ink-subtle text-[10.5px]">
@@ -474,8 +476,8 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
       </div>
 
       {/* Interactive Command Input Footer */}
-      <div className="flex h-8 shrink-0 items-center gap-2 border-t border-edge-soft/50 bg-surface/50 px-4">
-        <span className="text-accent font-bold text-[13px] leading-none">&gt;</span>
+      <div className="flex h-9 shrink-0 items-center gap-2 border-t border-edge-soft/60 bg-surface/50 px-4">
+        <span className="font-mono text-[13px] font-bold leading-none text-ink-muted">&gt;</span>
         <input
           ref={inputRef}
           type="text"
@@ -485,9 +487,9 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
           placeholder={tr(
             'Type mpv command (e.g. show-text "hello", set volume 80) or press ` to hide...',
           )}
-          className="flex-1 bg-transparent text-[11px] text-ink placeholder:text-ink-subtle focus:outline-none"
+          className="flex-1 bg-transparent font-mono text-[11px] text-ink placeholder:text-ink-subtle focus:outline-none"
         />
-        <span className="text-[9.5px] text-ink-subtle shrink-0">{tr("` or Esc to close")}</span>
+        <span className="shrink-0 text-[10px] text-ink-subtle">{tr("` or Esc to close")}</span>
       </div>
     </div>
   );

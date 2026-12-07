@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, memo, useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { X } from "lucide-react";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
+import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
 import {
   parseString,
@@ -1340,7 +1341,7 @@ function FormattedStatsLine({ line, pageIndex }: { line: string; pageIndex: numb
         if (t.type === "key") {
           currentKey = t.text;
           return (
-            <span key={i} className="font-bold text-accent tracking-wide">
+            <span key={i} className="font-medium text-ink-muted">
               {t.text}
             </span>
           );
@@ -1366,6 +1367,7 @@ export const KeybindStatsOverlay = memo(function KeybindStatsOverlay({
   onClose?: () => void;
   showStats?: boolean;
 }) {
+  const tr = useT();
   const { settings } = useSettings();
   const [activePage, setActivePage] = useState<number | null>(showStats ? (page ?? 1) : null);
   const [pageContent, setPageContent] = useState<string>("");
@@ -1495,12 +1497,12 @@ export const KeybindStatsOverlay = memo(function KeybindStatsOverlay({
   return (
     <div
       role="region"
-      aria-label={`MPV Stats - Page ${activePage}`}
-      className="pointer-events-auto fixed start-6 top-14 z-[99999] flex w-[700px] max-w-[calc(100vw-48px)] select-none flex-col rounded-2xl border border-edge-soft bg-canvas/92 p-4 font-mono text-[11.5px] leading-relaxed text-ink shadow-[0_24px_70px_-15px_rgba(0,0,0,0.85)] backdrop-blur-md motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:slide-in-from-top-2 motion-safe:duration-200 motion-safe:ease-out"
+      aria-label={tr("Playback stats · Page {page}", { page: activePage })}
+      className="pointer-events-auto absolute start-6 top-20 z-30 flex w-[640px] max-w-[calc(100%-3rem)] select-none flex-col rounded-2xl border border-edge-soft bg-canvas/85 p-4 text-ink shadow-[0_18px_50px_-15px_rgba(0,0,0,0.7)] backdrop-blur-md animate-fade-in"
     >
-      {/* Top Tab Bar - Clickable Tabs for Easy Page Switching */}
-      <div className="mb-2.5 flex items-center justify-between border-b border-edge-soft/60 pb-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
+      {/* Header & Page Tabs */}
+      <div className="mb-2.5 flex items-center justify-between gap-3 border-b border-edge-soft/60 pb-2.5">
+        <div className="flex flex-wrap items-center gap-1">
           {STATS_TABS.map((tab) => {
             const active = activePage === tab.id;
             return (
@@ -1508,14 +1510,14 @@ export const KeybindStatsOverlay = memo(function KeybindStatsOverlay({
                 key={tab.id}
                 type="button"
                 onClick={() => handleTabClick(tab.id)}
-                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition-all duration-150 ease-out ${
+                className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   active
-                    ? "bg-accent/20 text-accent ring-1 ring-accent/40 shadow-[0_0_12px_rgba(249,115,22,0.15)]"
-                    : "text-ink-muted hover:bg-surface/80 hover:text-ink"
+                    ? "bg-surface text-ink ring-1 ring-edge"
+                    : "text-ink-muted hover:bg-surface/60 hover:text-ink"
                 }`}
               >
-                <span className={active ? "text-accent font-bold" : "opacity-50"}>{tab.id}:</span>
-                <span>{tab.label}</span>
+                <span className="font-mono text-[10px] text-ink-subtle">{tab.id}</span>
+                <span>{tr(tab.label)}</span>
               </button>
             );
           })}
@@ -1523,31 +1525,33 @@ export const KeybindStatsOverlay = memo(function KeybindStatsOverlay({
         <button
           type="button"
           onClick={handleClose}
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-surface hover:text-ink"
-          aria-label="Close stats"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-subtle transition-colors hover:bg-surface hover:text-ink"
+          aria-label={tr("Close stats")}
         >
-          <X size={14} strokeWidth={2.5} />
+          <X size={14} strokeWidth={2.2} />
         </button>
       </div>
 
-      {/* Inner Box with its own subtle background, sheen & smooth tab cross-fade */}
+      {/* Stats Body */}
       <div
         key={activePage}
-        className="max-h-[75vh] overflow-y-auto rounded-xl border border-edge-soft/50 bg-surface/50 p-3.5 shadow-inner font-mono text-[11.5px] leading-relaxed text-ink select-text animate-in fade-in-50 duration-150 ease-out"
+        className="max-h-[70vh] overflow-y-auto rounded-xl border border-edge-soft/50 bg-elevated/45 p-3.5 font-mono text-[11.5px] leading-relaxed text-ink select-text"
       >
         {pageContent ? (
           pageContent
             .split("\n")
             .map((line, idx) => <FormattedStatsLine key={idx} line={line} pageIndex={activePage} />)
         ) : (
-          <div className="text-ink-subtle">Loading statistics...</div>
+          <div className="text-ink-subtle">{tr("Loading statistics...")}</div>
         )}
       </div>
 
-      {/* Bottom Shortcuts Helper */}
-      <div className="mt-2.5 flex items-center justify-between text-[10px] text-ink-subtle">
-        <span>MPV Native Stats (Unbound)</span>
-        <span>Click tabs or press 0-5 to switch • Esc or i to close</span>
+      {/* Footer Hint */}
+      <div className="mt-2.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
+        <span>{tr("Playback stats · press I to hide")}</span>
+        <span className="font-normal normal-case tracking-normal">
+          {tr("Press 0–5 or click tabs to switch")}
+        </span>
       </div>
     </div>
   );
