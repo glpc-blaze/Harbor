@@ -3,6 +3,7 @@ import seekSteps from "./ru/seek-steps";
 import reviews from "./ru/reviews";
 import playOrders from "./ru/play-orders";
 import pickerModern from "./ru/picker-modern";
+import hdrAuto from "./ru/hdr-auto";
 import gameRomLibrary from "./ru/game-rom-library";
 import gameNotes from "./ru/game-notes";
 import gameLibraryRefinements from "./ru/game-library-refinements";
@@ -430,6 +431,7 @@ const ru: Record<string, string> = {
   ...gameNotes,
   ...playOrders,
   ...pickerModern,
+  ...hdrAuto,
   ...reviews,
   ...queueBasket,
   ...liveWeb,

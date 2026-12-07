@@ -5792,6 +5792,20 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     keywords: ["hdr to sdr", "tonemap", "washed out hdr", "grey hdr", "bt2446a", "sdr display"],
   },
   {
+    label: "Automatic, match the display",
+    section: "player",
+    tab: "engine",
+    anchorTitle: "HDR",
+    keywords: [
+      "auto hdr",
+      "hdr auto",
+      "automatic hdr",
+      "windows hdr on",
+      "hdr looks dim",
+      "follow the display",
+    ],
+  },
+  {
     label: "True HDR, separate window",
     section: "player",
     tab: "engine",

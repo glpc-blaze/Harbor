@@ -758,3 +758,16 @@ export function useSettings() {
   if (!v) throw new Error("useSettings outside SettingsProvider");
   return v;
 }
+
+/**
+ * Lets everything below read `settings` in place of the saved ones, for as
+ * long as it is mounted. `update` still writes the saved settings.
+ */
+export function SettingsScope({ settings, children }: { settings: Settings; children: ReactNode }) {
+  const saved = useSettings();
+  const value = useMemo(
+    () => (saved.settings === settings ? saved : { ...saved, settings }),
+    [saved, settings],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

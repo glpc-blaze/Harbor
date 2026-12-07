@@ -3,6 +3,7 @@ import seekSteps from "./tr/seek-steps";
 import reviews from "./tr/reviews";
 import playOrders from "./tr/play-orders";
 import pickerModern from "./tr/picker-modern";
+import hdrAuto from "./tr/hdr-auto";
 import gameRomLibrary from "./tr/game-rom-library";
 import gameNotes from "./tr/game-notes";
 import gameLibraryRefinements from "./tr/game-library-refinements";
@@ -378,6 +379,7 @@ const tr: Record<string, string> = {
   ...gameNotes,
   ...playOrders,
   ...pickerModern,
+  ...hdrAuto,
   ...reviews,
   ...queueBasket,
   ...liveWeb,

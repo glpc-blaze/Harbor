@@ -1,5 +1,6 @@
 import { useSettings } from "@/lib/settings";
 import { isWindowsDesktop } from "@/lib/platform";
+import { HDR_MODE_FLAGS, hdrModeOf, type HdrMode } from "@/lib/player/hdr-mode";
 import { isRtxHdrBlocked, isRtxVsrBlocked } from "@/lib/player/rtx-video-policy";
 import { useT } from "@/lib/i18n";
 import { SettingGroup } from "../kit";
@@ -7,31 +8,10 @@ import { ToggleRow } from "../shared";
 import { ChoiceBlock, Tag } from "./choice";
 import { DisplayPanelSelector } from "./display-panel-selector";
 
-type HdrMode = "sdr" | "hdrWindow" | "hdrEmbedded";
-
-const MODE_FLAGS: Record<
-  HdrMode,
-  {
-    playerHdrToSdr: boolean;
-    playerHdrOpaqueWindow: boolean;
-    playerHdrStage: "auto" | "off" | "always";
-  }
-> = {
-  sdr: { playerHdrToSdr: true, playerHdrOpaqueWindow: false, playerHdrStage: "off" },
-  hdrWindow: { playerHdrToSdr: false, playerHdrOpaqueWindow: true, playerHdrStage: "off" },
-  hdrEmbedded: { playerHdrToSdr: false, playerHdrOpaqueWindow: false, playerHdrStage: "auto" },
-};
-
-function deriveMode(s: { playerHdrToSdr: boolean; playerHdrOpaqueWindow: boolean }): HdrMode {
-  if (s.playerHdrOpaqueWindow) return "hdrWindow";
-  if (s.playerHdrToSdr) return "sdr";
-  return "hdrEmbedded";
-}
-
 export function HdrModePicker() {
   const { settings, update } = useSettings();
   const t = useT();
-  const current = deriveMode(settings);
+  const current = hdrModeOf(settings);
   const svpAlwaysActive =
     settings.playerSvp && settings.svpVpyPath.length > 0 && settings.svpScope === "all";
   const rtxHdrUnavailable = isRtxHdrBlocked(settings.playerHdrToSdr, svpAlwaysActive);
@@ -51,6 +31,14 @@ export function HdrModePicker() {
         "Maps HDR down to SDR with bt.2446a. Works on any display. Pick this if HDR looks washed-out or grey.",
       ),
       recommended: true,
+    },
+    {
+      id: "auto",
+      label: t("Automatic, match the display"),
+      sub: t(
+        'Plays like "True HDR, embedded" while HDR is turned on in Windows for the display, and like "Tonemap to SDR" while it is off. Follows the display during playback too. With Line-free video mode on, HDR that is turned on in the middle of a video takes effect after you close the player and open it again.',
+      ),
+      experimental: true,
     },
     {
       id: "hdrWindow",
@@ -83,7 +71,7 @@ export function HdrModePicker() {
           <ChoiceBlock
             key={o.id}
             selected={current === o.id}
-            onClick={() => update(MODE_FLAGS[o.id])}
+            onClick={() => update(HDR_MODE_FLAGS[o.id])}
             label={o.label}
             sub={o.sub}
             tags={

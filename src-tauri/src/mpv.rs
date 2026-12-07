@@ -197,6 +197,12 @@ struct MpvSession {
     /// so a separate player on another display flips the right screen.
     #[cfg(windows)]
     hdr_monitor: Option<isize>,
+    /// Set once a display script (hdr-mode.lua with display-info) reported the
+    /// display's HDR state to this session. Harbor never turns Windows HDR on
+    /// itself, so without such a script an off->on change came from the user
+    /// and is not undone at teardown.
+    #[cfg(windows)]
+    hdr_script_seen: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl MpvState {
@@ -1168,22 +1174,10 @@ pub async fn mpv_start(
         args.hdr_to_sdr,
     )?;
     // Resolve the monitor this session's video lands on before anything reads HDR
-    // state. Embedded mpv is a child of "main"; a separate window goes to the
-    // chosen display, or "main"'s when the setting is Automatic or the monitor is
-    // gone. HDR must key off this monitor, not off "main", or a separate player on
+    // state. HDR must key off this monitor, not off "main", or a separate player on
     // another display flips the wrong screen.
     #[cfg(windows)]
-    let target_monitor = if want_embed {
-        app.get_webview_window("main")
-            .and_then(|w| w.hwnd().ok())
-            .and_then(|h| crate::monitors::resolve_for_hwnd(h.0 as isize))
-    } else {
-        crate::monitors::resolve_or_default(args.separate_display.as_ref()).or_else(|| {
-            app.get_webview_window("main")
-                .and_then(|w| w.hwnd().ok())
-                .and_then(|h| crate::monitors::resolve_for_hwnd(h.0 as isize))
-        })
-    };
+    let target_monitor = session_target_monitor(&app, want_embed, args.separate_display.as_ref());
     // OS-level HDR state before this transition begins. Compared at teardown
     // against the script-reported state: only off->on waits for restore.
     #[cfg(windows)]
@@ -1280,11 +1274,11 @@ pub async fn mpv_start(
         }
         #[cfg(windows)]
         {
-            let was_off = !prev.hdr_baseline_on;
+            let flipped = script_flipped_display(prev.hdr_baseline_on, &prev.hdr_script_seen);
             let prev_monitor = prev.hdr_monitor;
             let _ = prev.mpv.command("quit", &[]);
             drop(prev);
-            restore_display_sdr_if_flipped(&app, was_off, prev_monitor).await;
+            restore_display_sdr_if_flipped(&app, flipped, prev_monitor).await;
         }
     }
     #[cfg(windows)]
@@ -1619,6 +1613,8 @@ pub async fn mpv_start(
             eprintln!("[mpv] diagnostic observe {} failed: {}", name, e);
         }
     }
+    #[cfg(windows)]
+    let hdr_script_seen = Arc::new(std::sync::atomic::AtomicBool::new(false));
     spawn_event_loop(
         app.clone(),
         mpv_arc.clone(),
@@ -1628,6 +1624,8 @@ pub async fn mpv_start(
         args.mac_edr.unwrap_or(false).then(|| advanced_keys.clone()),
         #[cfg(windows)]
         hdr_monitor,
+        #[cfg(windows)]
+        hdr_script_seen.clone(),
     );
 
     eprintln!(
@@ -1677,6 +1675,8 @@ pub async fn mpv_start(
         hdr_baseline_on,
         #[cfg(windows)]
         hdr_monitor,
+        #[cfg(windows)]
+        hdr_script_seen,
     });
     drop(g);
 
@@ -1692,12 +1692,23 @@ fn reassert_hdr_colorspace(mpv: &Arc<Mpv>) {
     let _ = mpv.set_property("target-peak", "auto");
 }
 
+/// Whether this session may have turned Windows HDR on: the display was SDR
+/// when it started and a display script reported to it. Without the script
+/// nothing of Harbor's turns HDR on, so HDR that is on at teardown was the
+/// user's own choice and stays.
+#[cfg(windows)]
+fn script_flipped_display(baseline_on: bool, script_seen: &std::sync::atomic::AtomicBool) -> bool {
+    !baseline_on && script_seen.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Confident HDR-to-SDR restore after mpv quit. The user script's own
 /// shutdown toggle (hdr-mode.lua's `toggle-hdr-display off`) runs while the
 /// vo window is already being destroyed and can be cut off before the display
 /// flip lands, so Harbor re-applies the flip itself once mpv is gone. Only
-/// acts when this session flipped HDR off->on (baseline was SDR); a session
-/// on an always-HDR display keeps that mode untouched.
+/// acts when this session flipped HDR off->on (baseline was SDR and a display
+/// script was at work, see `script_flipped_display`); a session on an
+/// always-HDR display keeps that mode untouched, and so does HDR the user
+/// turned on in Windows while Harbor was playing.
 ///
 /// The display is the one Harbor's own window sits on, which matches the
 /// embedded player (mpv is a child of "main"). The separate-window player is
@@ -1706,11 +1717,11 @@ fn reassert_hdr_colorspace(mpv: &Arc<Mpv>) {
 #[cfg(windows)]
 async fn restore_display_sdr_if_flipped(
     _app: &AppHandle,
-    was_off: bool,
+    flipped: bool,
     hdr_monitor: Option<isize>,
 ) {
-    if !was_off {
-        eprintln!("[harbor::mpv] skip display restore (baseline HDR was on)");
+    if !flipped {
+        eprintln!("[harbor::mpv] skip display restore (HDR was on at start, or no display script)");
         return;
     }
     tokio::time::sleep(Duration::from_millis(150)).await;
@@ -2433,6 +2444,7 @@ fn spawn_event_loop(
     // Some(Advanced keys) when macOS EDR is on; EDR leaves those keys alone.
     mac_edr: Option<HashSet<String>>,
     #[cfg(windows)] hdr_monitor: Option<isize>,
+    #[cfg(windows)] hdr_script_seen: Arc<std::sync::atomic::AtomicBool>,
 ) {
     std::thread::spawn(move || {
         let log = app.path().app_data_dir().ok().and_then(|dir| {
@@ -2801,6 +2813,8 @@ fn spawn_event_loop(
                             if status != last_hdr_status.as_deref() {
                                 last_hdr_status = status.map(str::to_owned);
                                 if let Some(status) = status {
+                                    hdr_script_seen
+                                        .store(true, std::sync::atomic::Ordering::Relaxed);
                                     let _ = app.emit("hdr-stage://display-status", status);
                                 }
                             }
@@ -3617,25 +3631,54 @@ pub async fn mpv_set_hdr_stage(_app: AppHandle, active: bool) -> Result<(), Stri
     Ok(())
 }
 
+/// The monitor a session's video lands on. Embedded mpv is a child of "main"; a
+/// separate window goes to the chosen display, or "main"'s when the setting is
+/// Automatic or the monitor is gone.
+#[cfg(windows)]
+fn session_target_monitor(
+    app: &AppHandle,
+    embed: bool,
+    separate_display: Option<&crate::monitors::MonitorInfo>,
+) -> Option<crate::monitors::ResolvedMonitor> {
+    let main = || {
+        app.get_webview_window("main")
+            .and_then(|w| w.hwnd().ok())
+            .and_then(|h| crate::monitors::resolve_for_hwnd(h.0 as isize))
+    };
+    if embed {
+        main()
+    } else {
+        crate::monitors::resolve_or_default(separate_display).or_else(main)
+    }
+}
+
+/// Whether HDR is turned on for the display a session's video lands on. With no
+/// arguments that is the display of Harbor's own window.
 #[tauri::command]
-pub async fn display_hdr_active(_app: AppHandle) -> Result<bool, String> {
+pub async fn display_hdr_active(
+    _app: AppHandle,
+    embed: Option<bool>,
+    separate_display: Option<crate::monitors::MonitorInfo>,
+) -> Result<bool, String> {
     #[cfg(windows)]
     {
-        use tauri::Manager;
-        let window = match _app.get_webview_window("main") {
-            Some(w) => w,
-            None => return Ok(false),
+        let target =
+            session_target_monitor(&_app, embed.unwrap_or(true), separate_display.as_ref())
+                .map(|m| m.hmon.0 as isize);
+        let Some(hmon_raw) = target else {
+            return Ok(false);
         };
-        let hwnd = match window.hwnd() {
-            Ok(h) => h,
-            Err(_) => return Ok(false),
-        };
-        return Ok(crate::monitors::resolve_for_hwnd(hwnd.0 as isize)
-            .map(|m| monitor_hdr_active(m.hmon))
-            .unwrap_or(false));
+        // The player asks this every few seconds while "Automatic, match the
+        // display" is chosen, so the DXGI walk stays off the async workers.
+        return Ok(tokio::task::spawn_blocking(move || {
+            monitor_hdr_active(windows::Win32::Graphics::Gdi::HMONITOR(hmon_raw as *mut _))
+        })
+        .await
+        .unwrap_or(false));
     }
     #[cfg(not(windows))]
     {
+        let _ = (embed, separate_display);
         Ok(false)
     }
 }
@@ -4817,12 +4860,12 @@ pub async fn mpv_stop(app: AppHandle, state: State<'_, MpvState>) -> Result<(), 
         }
         #[cfg(windows)]
         {
-            let was_off = !session.hdr_baseline_on;
+            let flipped = script_flipped_display(session.hdr_baseline_on, &session.hdr_script_seen);
             let session_monitor = session.hdr_monitor;
             let _ = session.mpv.command("quit", &[]);
             drop(session);
             drop(g);
-            restore_display_sdr_if_flipped(&app, was_off, session_monitor).await;
+            restore_display_sdr_if_flipped(&app, flipped, session_monitor).await;
         }
     }
     #[cfg(windows)]

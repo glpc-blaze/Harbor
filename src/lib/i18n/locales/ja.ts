@@ -3,6 +3,7 @@ import seekSteps from "./ja/seek-steps";
 import reviews from "./ja/reviews";
 import playOrders from "./ja/play-orders";
 import pickerModern from "./ja/picker-modern";
+import hdrAuto from "./ja/hdr-auto";
 import gameRomLibrary from "./ja/game-rom-library";
 import gameNotes from "./ja/game-notes";
 import gameLibraryRefinements from "./ja/game-library-refinements";
@@ -418,6 +419,7 @@ const ja: Record<string, string> = {
   ...gameNotes,
   ...playOrders,
   ...pickerModern,
+  ...hdrAuto,
   ...reviews,
   ...queueBasket,
   ...liveWeb,
