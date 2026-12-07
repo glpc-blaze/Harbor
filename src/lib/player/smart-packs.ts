@@ -33,9 +33,15 @@ let check: Promise<SmartPacks> | null = null;
 /**
  * The same pass, once per app run, for the player: a pack that gained a file
  * since it was installed, or settings carried over from another computer,
- * would otherwise leave mpv a chain it drops without a word.
+ * would otherwise leave mpv a chain it drops without a word. A pass that left
+ * a pack out is not kept, so the next title asks again.
  */
 export function smartPacksChecked(): Promise<SmartPacks> {
-  check ??= ensureSmartPacks();
-  return check;
+  if (check) return check;
+  const pass = ensureSmartPacks();
+  check = pass;
+  void pass.then((packs) => {
+    if (packs.failed.length > 0 && check === pass) check = null;
+  });
+  return pass;
 }

@@ -239,6 +239,28 @@ test("the switch says why Smart picture rests", async () => {
   }
 });
 
+test("the switch says that Smart picture goes over the Maximum quality profile", async () => {
+  const note =
+    "With the mpv profile Maximum quality, Smart picture uses its own scalers and deband while it runs.";
+  const cases: Array<[Fixture, string | null]> = [
+    [{ playerSmartPicture: true, mpvQuality: "quality" }, note],
+    [{ playerSmartPicture: true, mpvQuality: "balanced" }, null],
+    [{ playerSmartPicture: false, mpvQuality: "quality" }, null],
+    [
+      { playerSmartPicture: true, mpvQuality: "quality", playerRtxVsr: true },
+      "Resting: RTX Video Super Resolution is on and upscales the video itself.",
+    ],
+  ];
+  for (const [settings, expected] of cases) {
+    const page = await harness(settings, async () => ready);
+    try {
+      assert.equal(page.text("[data-note]"), expected);
+    } finally {
+      await page.close();
+    }
+  }
+});
+
 test("the choices write their own setting", async () => {
   const page = await harness({ playerSmartPicture: true }, async () => ready);
   try {

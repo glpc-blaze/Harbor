@@ -21,8 +21,9 @@ const ANIME_IDS = new Set(["fsrcnnx", "ravu", "nnedi3"]);
 type Tab = "smart" | "anime4k" | "manga" | "more";
 
 export function ShadersPanel() {
-  const [tab, setTab] = useState<Tab>("smart");
   const { settings, update } = useSettings();
+  // Smart picture comes first only for those who use it.
+  const [tab, setTab] = useState<Tab>(() => (settings.playerSmartPicture ? "smart" : "anime4k"));
   const t = useT();
 
   useEffect(() => {

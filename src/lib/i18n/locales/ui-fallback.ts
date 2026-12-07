@@ -3924,6 +3924,8 @@ const uiFallback: Record<string, string> = {
   "Smart picture is on and picks the shaders. The choices here rest until you switch it off.":
     "Smart picture is on and picks the shaders. The choices here rest until you switch it off.",
   "Running lighter": "Running lighter",
+  "With the mpv profile Maximum quality, Smart picture uses its own scalers and deband while it runs.":
+    "With the mpv profile Maximum quality, Smart picture uses its own scalers and deband while it runs.",
 };
 
 export default uiFallback;

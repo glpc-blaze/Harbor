@@ -146,8 +146,9 @@ export function fullShaderChain(
   choice: Anime4kChoice,
   dims?: Anime4kDims,
   size?: VideoSize,
+  known?: SmartPlan | null,
 ): string[] {
-  const plan = smartPlanFor(settings, src, choice, size);
+  const plan = known === undefined ? smartPlanFor(settings, src, choice, size) : known;
   if (plan) {
     const picked = plan.anime4k
       ? anime4kChain(
@@ -174,10 +175,8 @@ export function useAnime4k(
 ) {
   const { settings, update } = useSettings();
   const choice = (settings.playerAnime4kOverride as Anime4kChoice) || "auto";
-  const smart = smartPlanFor(settings, src, choice, {
-    width: videoSourceWidth,
-    height: videoSourceHeight,
-  });
+  const size: VideoSize = { width: videoSourceWidth, height: videoSourceHeight };
+  const smart = smartPlanFor(settings, src, choice, size);
   const wanted = smart ? true : anime4kWantedFor(settings, src);
   const available = smart ? true : !!settings.playerAnime4kFolder && wanted;
   const dims: Anime4kDims = {
@@ -189,10 +188,7 @@ export function useAnime4k(
   // Anime4K restores and upscales on its own, so the catalog shaders that feed
   // an upscale run in front of it and only finishers (sharpen, tonemap) follow.
   const shaderConfig = JSON.stringify({
-    chain: fullShaderChain(settings, src, choice, dims, {
-      width: videoSourceWidth,
-      height: videoSourceHeight,
-    }),
+    chain: fullShaderChain(settings, src, choice, dims, size, smart),
     props: shaderCompanionProps(settings),
     smartProps: smartPropsFor(settings, smart),
     smart: !!smart,

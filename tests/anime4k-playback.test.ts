@@ -669,3 +669,63 @@ test("the start of mpv gets no Smart chain: the size is not known yet", () => {
   const h = smartFixture();
   assert.deepEqual(h.api.fullShaderChain(h.settings, h.source, "auto"), []);
 });
+
+test("a plan the hook already has builds the chain, without working it out again", () => {
+  const h = smartFixture();
+  const size = { width: 1920, height: 1080 };
+  const plan = h.api.smartPlanFor(h.settings, h.source, "auto", size);
+  assert.ok(plan);
+  const own = h.api.fullShaderChain(h.settings, h.source, "auto", undefined, size);
+  assert.ok(own.length > 0);
+  assert.deepEqual(
+    h.api.fullShaderChain(h.settings, h.source, "auto", undefined, undefined, plan),
+    own,
+  );
+  // No plan is an answer too: the manual choices are in charge.
+  const manual = fixture();
+  assert.deepEqual(
+    h.api.fullShaderChain(h.settings, h.source, "auto", undefined, size, null),
+    manual.api.fullShaderChain(
+      { ...h.settings, playerSmartPicture: false },
+      h.source,
+      "auto",
+      undefined,
+      size,
+    ),
+  );
+});
+
+test("a file check that left a pack out is asked again, a whole one is kept", async () => {
+  let fail = true;
+  let passes = 0;
+  const mods: Record<string, unknown> = {
+    "@/lib/anime4k": {
+      downloadAnime4k: () => {
+        passes += 1;
+        return fail ? Promise.reject("offline") : Promise.resolve("D:/anime4k");
+      },
+    },
+    "@/lib/shaders": { downloadShader: (id: string) => Promise.resolve(`D:/${id}`) },
+    "./smart-picture": { SMART_PACKS: smart.SMART_PACKS },
+  };
+  const compiled = ts.transpileModule(
+    readFileSync(new URL("../src/lib/player/smart-packs.ts", import.meta.url), "utf8"),
+    { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } },
+  ).outputText;
+  const api = {} as typeof import("../src/lib/player/smart-packs");
+  new Function("require", "exports", compiled)((id: string) => {
+    assert.ok(id in mods, id);
+    return mods[id];
+  }, api);
+
+  const first = await api.smartPacksChecked();
+  assert.deepEqual(first.failed, ["anime4k"]);
+  assert.equal(first.error, "offline");
+  await Promise.resolve();
+  fail = false;
+  const second = await api.smartPacksChecked();
+  assert.deepEqual(second.failed, []);
+  assert.equal(passes, 2);
+  assert.equal(await api.smartPacksChecked(), second);
+  assert.equal(passes, 2, "a whole pass is not run again");
+});

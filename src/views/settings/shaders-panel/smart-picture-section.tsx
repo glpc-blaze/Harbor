@@ -20,6 +20,13 @@ export function SmartPictureSection() {
     "external-player": t("Resting: videos open in an external player."),
     "rtx-vsr": t("Resting: RTX Video Super Resolution is on and upscales the video itself."),
   };
+  // That profile's scalers and deband are no keys the user typed, so Smart's go over them.
+  const overProfile =
+    on && !resting && settings.mpvQuality === "quality"
+      ? t(
+          "With the mpv profile Maximum quality, Smart picture uses its own scalers and deband while it runs.",
+        )
+      : undefined;
   const stepped = Object.values(settings.playerSmartStepDown ?? {}).some((n) => n > 0);
   const looks: Array<{ id: Settings["playerSmartLook"]; label: string; sub: string }> = [
     {
@@ -88,7 +95,9 @@ export function SmartPictureSection() {
           sub={t(
             "Downloads the shader files it needs once. Your own Anime4K and shader choices rest while this is on.",
           )}
-          note={busy ? t("Downloading the shader files...") : resting ? rests[resting] : undefined}
+          note={
+            busy ? t("Downloading the shader files...") : resting ? rests[resting] : overProfile
+          }
           warn={error ?? undefined}
           value={on || busy}
           onChange={(v) => void toggle(v)}
