@@ -117,9 +117,9 @@ export const OsdBanner = memo(function OsdBanner({
     };
   }, [visibleText, seq, eventSeq]);
 
-  if (!visibleText || isStatsPage(visibleText)) return null;
-
-  const normalized = visibleText.replace(/\\n/g, "\n").replace(/\\N/g, "\n").replace(/\\t/g, "  ");
+  const activeText = visibleText && !isStatsPage(visibleText) ? visibleText : "";
+  const isVisible = activeText.length > 0;
+  const normalized = activeText.replace(/\\n/g, "\n").replace(/\\N/g, "\n").replace(/\\t/g, "  ");
   const rawLines = normalized.split(/\r?\n/);
   const isMultiLine = rawLines.length > 1 || normalized.length > 65;
 
@@ -130,7 +130,7 @@ export const OsdBanner = memo(function OsdBanner({
       <div
         role="status"
         aria-live="polite"
-        className={`pointer-events-none absolute z-30 w-max min-w-64 max-w-[min(36rem,calc(100%-3rem))] select-none animate-fade-in ${POSITION_CLASS[position]}`}
+        className={`pointer-events-none absolute z-40 w-max min-w-64 max-w-[min(36rem,calc(100%-3rem))] select-none ${POSITION_CLASS[position]}`}
       >
         <ThreeLiquidGlassSurface
           radius="20px"
@@ -146,10 +146,13 @@ export const OsdBanner = memo(function OsdBanner({
           defaultStyle={{ backgroundColor: "rgba(8,12,18,0.45)" }}
           style={{
             overflow: "hidden",
+            transition: "opacity 200ms ease-out",
             boxShadow:
               "inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(80,150,225,0.07), 0 22px 58px -22px rgba(0,0,0,0.90)",
           }}
-          className="harbor-together-surface relative w-full rounded-xl border border-white/[0.15]"
+          className={`harbor-together-surface relative w-full rounded-xl border border-white/[0.15] transition-opacity duration-200 ease-out ${
+            isVisible ? "opacity-100" : "opacity-0"
+          }`}
           contentClassName="flex max-h-[65vh] flex-col gap-2 overflow-y-auto px-4 py-3 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
         >
           <div className="flex items-center gap-2.5 border-b border-white/[0.12] pb-2">
@@ -179,7 +182,7 @@ export const OsdBanner = memo(function OsdBanner({
     <div
       role="status"
       aria-live="polite"
-      className={`pointer-events-none absolute z-30 w-max min-w-64 max-w-[min(30rem,calc(100%-3rem))] select-none animate-fade-in ${POSITION_CLASS[position]}`}
+      className={`pointer-events-none absolute z-40 w-max min-w-64 max-w-[min(30rem,calc(100%-3rem))] select-none ${POSITION_CLASS[position]}`}
     >
       <ThreeLiquidGlassSurface
         radius="20px"
@@ -195,10 +198,13 @@ export const OsdBanner = memo(function OsdBanner({
         defaultStyle={{ backgroundColor: "rgba(8,12,18,0.35)" }}
         style={{
           overflow: "hidden",
+          transition: "opacity 200ms ease-out",
           boxShadow:
             "inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(80,150,225,0.07), 0 22px 58px -22px rgba(0,0,0,0.90)",
         }}
-        className="harbor-together-surface relative w-full rounded-xl border border-white/[0.15]"
+        className={`harbor-together-surface relative w-full rounded-xl border border-white/[0.15] transition-opacity duration-200 ease-out ${
+          isVisible ? "opacity-100" : "opacity-0"
+        }`}
         contentClassName="flex w-full items-center gap-3.5 py-3 ps-3 pe-4 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
       >
         <span className="flex shrink-0 items-center justify-center text-white/95">
@@ -209,13 +215,13 @@ export const OsdBanner = memo(function OsdBanner({
             className="shrink-0 text-[14px] font-semibold uppercase leading-snug tracking-[0.18em]"
             style={{ fontFamily: JAKARTA }}
           >
-            {title}
+            {isVisible ? title : ""}
           </span>
           <span
             className="min-w-0 break-words text-end text-[17px] font-semibold tabular-nums leading-snug text-white/92"
             style={{ fontFamily: JAKARTA }}
           >
-            {value}
+            {isVisible ? value : ""}
           </span>
         </span>
       </ThreeLiquidGlassSurface>
