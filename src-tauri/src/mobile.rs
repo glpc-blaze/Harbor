@@ -127,8 +127,6 @@ pub fn run() {
             web_server::remote_ws_require_update,
             web_server::web_remote_token,
             streams::streams_run_pipeline,
-            streams::streams_parse,
-            streams::streams_core_version,
             local_lib::harbor_scan_folder,
             download::download_start,
             download::download_cancel,

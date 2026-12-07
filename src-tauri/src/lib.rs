@@ -2380,8 +2380,6 @@ pub fn run() {
             torrent_engine::torrent_engine_set_options,
             transcode::cast_ffmpeg_present,
             streams::streams_run_pipeline,
-            streams::streams_parse,
-            streams::streams_core_version,
             local_lib::harbor_scan_folder,
             tray::tray_set_prefs,
             tray::tray_set_custom_themes,
