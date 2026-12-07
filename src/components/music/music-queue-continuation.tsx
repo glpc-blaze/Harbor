@@ -1,3 +1,4 @@
+import { MusicQueueSessionActions } from "./music-queue-snapshots";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dropdown } from "@/components/dropdown";
 import { HoverTooltip } from "@/components/hover-tooltip";
@@ -177,7 +178,9 @@ export function MusicQueueContinuation({
           {notice}
         </p>
       )}
+      <MusicQueueSessionActions />
       {children}
+
       {remaining < 5 && (
         <div
           className="music-now-queue-placeholders"

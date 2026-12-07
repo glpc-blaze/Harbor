@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { MusicQueueOrder } from "./queue-order";
+import { MusicQueueOrder, queueTrackKey, type QueueOrderSnapshot } from "./queue-order";
 import { readMusicPreference, writeMusicPreference } from "./preferences";
 import type { MusicTrack } from "./types";
 
@@ -107,4 +107,27 @@ export function musicWarmTargets(queue: MusicTrack[], index: number, count: numb
 export function resetMusicOrder(): void {
   queueOrder.reset();
   priorityNext = null;
+}
+
+export type TransportSnapshot = {
+  modes: MusicTransport;
+  order: QueueOrderSnapshot;
+  priorityKey: string | null;
+};
+export function captureMusicTransport(queue: MusicTrack[], index: number): TransportSnapshot {
+  return {
+    modes: { ...transport },
+    order: queueOrder.snapshot(queue, index, transport.shuffle),
+    priorityKey: priorityNext ? queueTrackKey(priorityNext) : null,
+  };
+}
+export function restoreMusicTransport(saved: TransportSnapshot, queue: MusicTrack[]): void {
+  const repeat = REPEAT_ORDER.includes(saved.modes.repeat) ? saved.modes.repeat : "off";
+  // Restore before notifying, so an Up Next subscriber cannot deal a different order.
+  transport = { shuffle: saved.modes.shuffle === true, repeat };
+  queueOrder.restore(saved.order, queue);
+  priorityNext = queue.find((t) => queueTrackKey(t) === saved.priorityKey) ?? null;
+  writeMusicPreference(SHUFFLE_KEY, transport.shuffle ? "1" : "0");
+  writeMusicPreference(REPEAT_KEY, transport.repeat);
+  for (const listener of transportListeners) listener();
 }

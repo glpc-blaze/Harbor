@@ -1,3 +1,4 @@
+import { MusicQueueSnapshotsButton } from "./music-queue-snapshots";
 import {
   type FormEvent,
   type MouseEvent,
@@ -412,6 +413,7 @@ export function MusicLibrary({
           <p>{t("music.library.permanent")}</p>
         </div>
         <div className="music-library-actions music-library-header-actions">
+          <MusicQueueSnapshotsButton />
           <HoverTooltip label={t("music.home.addFolder")} align="center">
             <button
               type="button"

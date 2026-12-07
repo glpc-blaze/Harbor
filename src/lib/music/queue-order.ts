@@ -1,6 +1,13 @@
 import type { MusicTrack } from "./types";
 export const queueTrackKey = (track: MusicTrack) =>
   `${track.collectionOrigin?.connectorId ?? track.connectorId ?? ""}:${track.collectionOrigin?.id ?? track.id}`;
+export type QueueOrderSnapshot = {
+  visited: string[];
+  history: string[];
+  forward: string[];
+  order: string[];
+  signature: string;
+};
 type Modes = { shuffle: boolean; repeat: "off" | "all" | "one" };
 
 /**
@@ -18,6 +25,29 @@ export class MusicQueueOrder {
   private forward: string[] = [];
   private order: string[] = [];
   private signature = "";
+
+  snapshot(queue: MusicTrack[], index: number, shuffle: boolean): QueueOrderSnapshot {
+    if (shuffle) this.shuffledOrder(queue, index, Math.random);
+    return {
+      visited: [...this.visited],
+      history: [...this.history],
+      forward: [...this.forward],
+      order: [...this.order],
+      signature: this.signature,
+    };
+  }
+  restore(value: QueueOrderSnapshot, queue: MusicTrack[]): void {
+    const keys = new Set(queue.map(queueTrackKey));
+    const clean = (values: unknown): string[] =>
+      Array.isArray(values)
+        ? values.filter((v): v is string => typeof v === "string" && keys.has(v))
+        : [];
+    this.visited = new Set(clean(value.visited));
+    this.history = clean(value.history);
+    this.forward = clean(value.forward);
+    this.order = clean(value.order);
+    this.signature = typeof value.signature === "string" ? value.signature : "";
+  }
 
   reset() {
     this.visited.clear();

@@ -326,3 +326,30 @@
     animation: none;
   }
 }
+
+.music-queue-session-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 6px 12px;
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+  font-size: 12px;
+}
+.music-queue-panel > .music-queue-session-actions {
+  padding-inline: 20px;
+  border-bottom: 1px solid var(--color-edge-soft);
+}
+.music-queue-snapshot-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.music-queue-snapshot-action:hover {
+  color: var(--color-ink);
+}

@@ -23,10 +23,18 @@ import {
 } from "./deck-sync";
 import { createDeckAdoption, nativePlaybackAdoption } from "./deck-primary";
 import { engineSnapshot } from "./decks";
-import { markManuallyQueued, queueInsertAfterManualBlock, withTrackNext } from "./queue-insert";
+import {
+  markManuallyQueued,
+  queueInsertAfterManualBlock,
+  withTrackNext,
+  snapshotManualQueue,
+  restoreManualQueue,
+} from "./queue-insert";
+
 import { queueTrackKey } from "./queue-order";
 import { NextTrackWarmup } from "./next-track-warmup";
 import { fillSingleSongQueue, singleSongRecommendations } from "./single-song-queue";
+import type { QueueSnapshot } from "./queue-snapshots";
 import { RecommendationContinuation } from "./recommendation-continuation";
 import { withTimeout } from "@/lib/progressive-rows";
 import { youtubeRestrictionDelay } from "./youtube-restriction";
@@ -46,6 +54,8 @@ import {
 import { selectSourceCandidate } from "./source-selection";
 import {
   getMusicTransport,
+  captureMusicTransport,
+  restoreMusicTransport,
   musicAdvance,
   musicPrevious,
   musicUpcoming,
@@ -78,6 +88,7 @@ import {
   beginMusicQueue,
   getMusicPlaybackOrigin,
   restoreMusicPlaybackOrigin,
+  registerMusicQueueOrigin,
 } from "./playback-origin";
 import { hydrateMusicContextTracks, hydrateMusicRecentContexts } from "./recent-context";
 import { hydrateMusicDestinations } from "./recent-destinations";
@@ -1119,6 +1130,7 @@ export async function playMusic(
   explicit = false,
   automationOwner?: symbol,
   singleSong = false,
+  savedQueue?: QueueSnapshot,
 ): Promise<void> {
   if (automationOwner && !ownsMusicQueueAutomation(automationOwner)) return;
   if (!continuing && !failedAttempts.size && !automationOwner) cancelMusicQueueAutomation();
@@ -1148,6 +1160,11 @@ export async function playMusic(
     beginMusicQueue(queue, state.queue);
     resetMusicOrder();
     resumeAt = null;
+    if (savedQueue) {
+      restoreManualQueue(savedQueue.manual, queue);
+      const position = usableCheckpointPosition(savedQueue.position, track.durationSeconds);
+      if (position > 0) resumeAt = { key: queueTrackKey(track), position };
+    }
     autoSkipped.clear();
   }
   recoverPlayback = null;
@@ -1161,7 +1178,7 @@ export async function playMusic(
   const resolvePreferred = shouldResolvePreferredSource(
     track,
     preferredSource,
-    explicitSource !== null,
+    explicitSource !== null || (!!savedQueue && !sourceBlocked && track.connectorId !== "catalog"),
     failedAttempts.size > 0,
   );
   const workingSource = state.current?.connectorId;
@@ -1181,7 +1198,10 @@ export async function playMusic(
     queue = queue.map((item) => (queueTrackKey(item) === queueTrackKey(track) ? track : item));
   if (!queue.some((item) => queueTrackKey(item) === queueTrackKey(track)))
     queue = [track, ...queue];
-  const queueIndex = queue.findIndex((item) => queueTrackKey(item) === queueTrackKey(track));
+  const queueIndex =
+    savedQueue && queueTrackKey(queue[savedQueue.index] ?? track) === queueTrackKey(track)
+      ? savedQueue.index
+      : queue.findIndex((item) => queueTrackKey(item) === queueTrackKey(track));
   publish({
     phase: "resolving",
     current: track,
@@ -1192,6 +1212,7 @@ export async function playMusic(
     duration: track.durationSeconds,
     error: null,
   });
+  if (savedQueue) restoreMusicTransport(savedQueue.transport, queue);
   try {
     if (catalog || resolvePreferred) {
       let candidates: MusicSourceCandidate[] = [];
@@ -1553,6 +1574,46 @@ export async function playMusic(
       returningToComputer = false;
     }
   }
+}
+
+export function captureQueueSnapshot(name: string): QueueSnapshot {
+  const title = name.trim();
+  if (!title || !state.current || !state.queue[state.queueIndex])
+    throw Error("No active music queue");
+  return {
+    id: crypto.randomUUID(),
+    name: title.slice(0, 100),
+    profile: activeProfile,
+    savedAt: Date.now(),
+    queue: structuredClone(
+      state.queue.map((item, i) => (i === state.queueIndex ? state.current! : item)),
+    ),
+    index: state.queueIndex,
+    position: state.currentTime,
+    origin: structuredClone(getMusicPlaybackOrigin()),
+    transport: captureMusicTransport(state.queue, state.queueIndex),
+    manual: snapshotManualQueue(),
+  };
+}
+export async function restoreQueueSnapshot(snapshot: QueueSnapshot): Promise<void> {
+  await initializeMusic();
+  if (snapshot.profile !== activeProfile || !snapshot.queue[snapshot.index])
+    throw Error("Queue snapshot is unavailable");
+  if (followingListenHost || getMusicSpeakerState().active || ownsMusicVideo())
+    throw Error("Disconnect the shared playback session before restoring a queue");
+  const queue = structuredClone(snapshot.queue);
+  registerMusicQueueOrigin(queue, snapshot.origin);
+  await playMusic(
+    queue[snapshot.index],
+    queue,
+    new Set(),
+    false,
+    false,
+    false,
+    undefined,
+    false,
+    snapshot,
+  );
 }
 
 export function toggleMusicPlayback(): void {

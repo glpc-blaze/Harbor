@@ -16,5 +16,18 @@ const musicQueue: Record<string, string> = {
   "music.queue.shuffleNote":
     "Odtwarzanie losowe jest włączone, więc następny utwór zostanie wybrany losowo.",
   "music.row.upNext": "Następne",
+  "music.snapshots.title": "Zapisane kolejki",
+  "music.snapshots.hint":
+    "Zapisz bieżącą kolejkę, pozycję odtwarzania i kolejność słuchania bez zmiany playlist.",
+  "music.snapshots.current": "Bieżąca kolejka",
+  "music.snapshots.trackCount": "{count} utworów",
+  "music.snapshots.name": "Nazwa kolejki",
+  "music.snapshots.save": "Zapisz bieżącą kolejkę",
+  "music.snapshots.restore": "Przywróć",
+  "music.snapshots.restoreConfirm": "Zastąpić bieżącą kolejkę odtwarzania tą zapisaną sesją?",
+  "music.snapshots.delete": "Usuń zapisaną kolejkę",
+  "music.snapshots.deleteConfirm": "Usunąć tę zapisaną sesję? Twoje playlisty pozostaną bez zmian.",
+  "music.snapshots.empty": "Nie ma jeszcze zapisanych kolejek.",
+  "music.snapshots.error": "Nie udało się wykonać operacji. Spróbuj ponownie.",
 };
 export default musicQueue;

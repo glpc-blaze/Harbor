@@ -15,5 +15,19 @@ const musicQueue: Record<string, string> = {
   "music.queue.remove": "Удалить {title} из очереди",
   "music.queue.shuffleNote": "Перемешивание включено: следующий трек выбирается случайно.",
   "music.row.upNext": "Далее",
+  "music.snapshots.title": "Сохранённые очереди",
+  "music.snapshots.hint":
+    "Сохраните текущую очередь, позицию и порядок воспроизведения, не меняя плейлисты.",
+  "music.snapshots.current": "Текущая очередь",
+  "music.snapshots.trackCount": "{count} треков",
+  "music.snapshots.name": "Название очереди",
+  "music.snapshots.save": "Сохранить текущую очередь",
+  "music.snapshots.restore": "Восстановить",
+  "music.snapshots.restoreConfirm":
+    "Заменить текущую очередь воспроизведения этой сохранённой сессией?",
+  "music.snapshots.delete": "Удалить сохранённую очередь",
+  "music.snapshots.deleteConfirm": "Удалить эту сохранённую сессию? Ваши плейлисты не изменятся.",
+  "music.snapshots.empty": "Сохранённых очередей пока нет.",
+  "music.snapshots.error": "Не удалось выполнить действие. Попробуйте снова.",
 };
 export default musicQueue;

@@ -15,5 +15,17 @@ const musicQueue: Record<string, string> = {
   "music.queue.remove": "{title} को कतार से हटाएँ",
   "music.queue.shuffleNote": "शफ़ल चालू है, इसलिए अगला ट्रैक बेतरतीब चुना जाएगा।",
   "music.row.upNext": "अगला",
+  "music.snapshots.title": "सहेजी गई कतारें",
+  "music.snapshots.hint": "अपनी प्लेलिस्ट बदले बिना मौजूदा कतार, प्लेबैक की स्थिति और सुनने का क्रम सहेजें।",
+  "music.snapshots.current": "मौजूदा कतार",
+  "music.snapshots.trackCount": "{count} गाने",
+  "music.snapshots.name": "कतार का नाम",
+  "music.snapshots.save": "मौजूदा कतार सहेजें",
+  "music.snapshots.restore": "बहाल करें",
+  "music.snapshots.restoreConfirm": "मौजूदा प्लेबैक कतार को इस सहेजे गए सत्र से बदलें?",
+  "music.snapshots.delete": "सहेजी गई कतार हटाएँ",
+  "music.snapshots.deleteConfirm": "यह सहेजा गया सत्र हटाएँ? आपकी प्लेलिस्ट नहीं बदलेंगी।",
+  "music.snapshots.empty": "अभी कोई सहेजी गई कतार नहीं है।",
+  "music.snapshots.error": "कतार की कार्रवाई पूरी नहीं हो सकी। फिर से कोशिश करें।",
 };
 export default musicQueue;

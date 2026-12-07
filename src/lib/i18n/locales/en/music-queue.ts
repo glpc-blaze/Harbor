@@ -15,5 +15,18 @@ const musicQueue: Record<string, string> = {
   "music.queue.remove": "Remove {title} from the queue",
   "music.queue.shuffleNote": "Shuffle is on, so the next track is picked at random.",
   "music.row.upNext": "Up next",
+  "music.snapshots.title": "Saved queues",
+  "music.snapshots.hint":
+    "Save the current queue, playback position and listening order without changing your playlists.",
+  "music.snapshots.current": "Current queue",
+  "music.snapshots.trackCount": "{count} tracks",
+  "music.snapshots.name": "Queue name",
+  "music.snapshots.save": "Save current queue",
+  "music.snapshots.restore": "Restore",
+  "music.snapshots.restoreConfirm": "Replace your current playback queue with this saved session?",
+  "music.snapshots.delete": "Delete saved queue",
+  "music.snapshots.deleteConfirm": "Delete this saved session? Your playlists will not change.",
+  "music.snapshots.empty": "No saved queues yet.",
+  "music.snapshots.error": "Could not complete the saved queue action. Please try again.",
 };
 export default musicQueue;

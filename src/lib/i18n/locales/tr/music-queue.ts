@@ -16,5 +16,19 @@ const musicQueue: Record<string, string> = {
   "music.queue.remove": "{title} kuyruktan kaldır",
   "music.queue.shuffleNote": "Karıştırma açık olduğundan sıradaki parça rastgele seçilir.",
   "music.row.upNext": "Sıradaki",
+  "music.snapshots.title": "Kaydedilen kuyruklar",
+  "music.snapshots.hint":
+    "Çalma listelerinizi değiştirmeden mevcut kuyruğu, oynatma konumunu ve dinleme sırasını kaydedin.",
+  "music.snapshots.current": "Mevcut kuyruk",
+  "music.snapshots.trackCount": "{count} parça",
+  "music.snapshots.name": "Kuyruk adı",
+  "music.snapshots.save": "Mevcut kuyruğu kaydet",
+  "music.snapshots.restore": "Geri yükle",
+  "music.snapshots.restoreConfirm": "Mevcut oynatma kuyruğu bu kayıtlı oturumla değiştirilsin mi?",
+  "music.snapshots.delete": "Kaydedilen kuyruğu sil",
+  "music.snapshots.deleteConfirm":
+    "Bu kayıtlı oturum silinsin mi? Çalma listeleriniz değişmeyecek.",
+  "music.snapshots.empty": "Henüz kaydedilen kuyruk yok.",
+  "music.snapshots.error": "Kuyruk işlemi tamamlanamadı. Lütfen tekrar deneyin.",
 };
 export default musicQueue;

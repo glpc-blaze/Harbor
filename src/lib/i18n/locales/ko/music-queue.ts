@@ -15,5 +15,19 @@ const musicQueue: Record<string, string> = {
   "music.queue.remove": "대기열에서 {title} 제거",
   "music.queue.shuffleNote": "셔플이 켜져 있어 다음 곡이 무작위로 선택됩니다.",
   "music.row.upNext": "다음에 재생",
+  "music.snapshots.title": "저장된 대기열",
+  "music.snapshots.hint":
+    "재생목록을 변경하지 않고 현재 대기열, 재생 위치 및 재생 순서를 저장합니다.",
+  "music.snapshots.current": "현재 대기열",
+  "music.snapshots.trackCount": "{count}곡",
+  "music.snapshots.name": "대기열 이름",
+  "music.snapshots.save": "현재 대기열 저장",
+  "music.snapshots.restore": "복원",
+  "music.snapshots.restoreConfirm": "현재 재생 대기열을 이 저장된 세션으로 바꾸시겠습니까?",
+  "music.snapshots.delete": "저장된 대기열 삭제",
+  "music.snapshots.deleteConfirm":
+    "이 저장된 세션을 삭제하시겠습니까? 재생목록은 변경되지 않습니다.",
+  "music.snapshots.empty": "저장된 대기열이 없습니다.",
+  "music.snapshots.error": "대기열 작업을 완료하지 못했습니다. 다시 시도해 주세요.",
 };
 export default musicQueue;
