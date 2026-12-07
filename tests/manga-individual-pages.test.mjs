@@ -223,3 +223,15 @@ test("legacy color page results are identified as Fast from the saved file", asy
   await f.run(f.job, () => true);
   assert.equal(await f.legacy(f.job), undefined);
 });
+
+test("page preview navigation follows sorted gallery variants and wraps within its group", async () => {
+  const f = fixture();
+  const [g] = await f.api.listIndividualPages([f.root]);
+  const [first, second, last] = g.pages;
+  assert.equal(f.api.adjacentIndividualPage(g, first.path, 1), second);
+  assert.equal(f.api.adjacentIndividualPage(g, last.path, 1), first);
+  assert.equal(f.api.adjacentIndividualPage(g, first.path, -1), last);
+  assert.equal(f.api.adjacentIndividualPage(g, second.path, -1), first);
+  assert.equal(f.api.adjacentIndividualPage({ ...g, pages: [first] }, first.path, 1), undefined);
+  assert.equal(f.api.adjacentIndividualPage(g, "missing", 1), undefined);
+});

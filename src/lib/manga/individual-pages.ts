@@ -17,6 +17,16 @@ export type IndividualPageGroup = {
   title: string;
   pages: IndividualPage[];
 };
+/** Walk the same sorted image list as the download gallery, including variants. */
+export function adjacentIndividualPage(
+  group: IndividualPageGroup,
+  path: string,
+  direction: -1 | 1,
+): IndividualPage | undefined {
+  const index = group.pages.findIndex((page) => page.path === path);
+  if (index < 0 || group.pages.length < 2) return undefined;
+  return group.pages[(index + direction + group.pages.length) % group.pages.length];
+}
 const pattern = /^Chapter (.+)_Page ([1-9]\d*)(?:_(Fast|Best))?\.(?:jpe?g|png|webp|gif|avif)$/i;
 export function parseIndividualPageName(name: string) {
   const match = pattern.exec(name);

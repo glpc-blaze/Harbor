@@ -8,6 +8,8 @@ import {
   ZoomIn,
   LoaderCircle,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { useContextTarget } from "@/lib/context-menu";
@@ -22,6 +24,7 @@ import {
   subscribeIndividualPageDownloads,
 } from "@/lib/manga-downloads";
 import {
+  adjacentIndividualPage,
   listIndividualPages,
   deleteIndividualPage,
   type IndividualPage,
@@ -36,23 +39,66 @@ function Preview({
   onClose,
   onDelete,
   onReveal,
+  onNavigate,
 }: {
   selection: Selection;
   onClose: () => void;
   onDelete: () => Promise<void>;
   onReveal: () => void;
+  onNavigate: (direction: -1 | 1) => void;
 }) {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
+  const imageScroll = useRef<HTMLDivElement>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
+  const canNavigate = selection.group.pages.length > 1 && !busy && !confirm;
+  const index = selection.group.pages.findIndex((page) => page.path === selection.page.path);
+  useEffect(() => {
+    imageScroll.current?.scrollTo({ top: 0, left: 0 });
+  }, [selection.page.path]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const dialog = ref.current;
+      if (
+        !dialog?.open ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.isComposing
+      )
+        return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      // A nested selector owns its own keyboard interaction.
+      if (
+        dialog.querySelector("[data-dropdown-menu]") ||
+        document.querySelector("[data-harbor-context-layer]")
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          target.closest('input,textarea,select,[role="listbox"],[role="menu"]'))
+      )
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (canNavigate) onNavigate(event.key === "ArrowLeft" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [canNavigate, onNavigate]);
   return (
     <dialog
       ref={ref}
+      data-harbor-image-viewer
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onClose();
@@ -69,6 +115,33 @@ function Preview({
             <p className="truncate text-sm font-semibold">{selection.group.title}</p>
             <p className="truncate text-xs text-ink-muted">{selection.page.name}</p>
           </div>
+          {selection.group.pages.length > 1 && (
+            <div className="flex shrink-0 items-center gap-1" dir="ltr">
+              <button
+                type="button"
+                aria-label={t("Previous page")}
+                title={t("Previous page")}
+                className={iconButton}
+                disabled={!canNavigate}
+                onClick={() => onNavigate(-1)}
+              >
+                <ChevronLeft size={19} />
+              </button>
+              <span aria-live="polite" className="text-xs tabular-nums text-ink-muted">
+                {index + 1}/{selection.group.pages.length}
+              </span>
+              <button
+                type="button"
+                aria-label={t("Next page")}
+                title={t("Next page")}
+                className={iconButton}
+                disabled={!canNavigate}
+                onClick={() => onNavigate(1)}
+              >
+                <ChevronRight size={19} />
+              </button>
+            </div>
+          )}
           <DownloadUpscaleChoice
             label={t("Upscale page")}
             targets={savedPageTargets(selection.group, [selection.page])}
@@ -138,7 +211,7 @@ function Preview({
             )}
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-auto bg-black/20 p-3">
+        <div ref={imageScroll} className="min-h-0 flex-1 overflow-auto bg-black/20 p-3">
           <img
             src={selection.page.imageUrl}
             alt={selection.page.name}
@@ -240,7 +313,15 @@ export function MangaIndividualPages() {
     try {
       const fallback = await defaultMangaDownloadDir();
       const next = await listIndividualPages([custom || fallback, fallback]);
-      if (mounted.current && id === sequence.current) setGroups(next);
+      if (mounted.current && id === sequence.current) {
+        setGroups(next);
+        setSelection((current) => {
+          if (!current) return null;
+          const group = next.find((g) => g.path === current.group.path);
+          const page = group?.pages.find((p) => p.path === current.page.path);
+          return group && page ? { group, page } : null;
+        });
+      }
     } catch {
       if (mounted.current && id === sequence.current) setError(true);
     } finally {
@@ -260,6 +341,13 @@ export function MangaIndividualPages() {
       window.removeEventListener("focus", focus);
     };
   }, [refresh]);
+  const navigatePreview = useCallback((direction: -1 | 1) => {
+    setSelection((current) => {
+      if (!current) return null;
+      const page = adjacentIndividualPage(current.group, current.page.path, direction);
+      return page ? { group: current.group, page } : current;
+    });
+  }, []);
   const reveal = async (path: string) => {
     try {
       const { revealItemInDir } = await import("@tauri-apps/plugin-opener");
@@ -347,8 +435,9 @@ export function MangaIndividualPages() {
       ))}
       {selection && (
         <Preview
-          key={selection.page.path}
+          key={selection.group.path}
           selection={selection}
+          onNavigate={navigatePreview}
           onClose={() => setSelection(null)}
           onReveal={() => void reveal(selection.page.path)}
           onDelete={async () => {
