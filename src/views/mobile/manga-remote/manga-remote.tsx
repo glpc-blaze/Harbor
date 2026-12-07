@@ -146,9 +146,13 @@ export function MangaRemote({
     if (target && result.ok && result.url?.startsWith("/manga-upscaled/") && result.quality) {
       receivingDownload.current = pcRequest;
       void fetchPageDownload(result.url, target.title, target.chapter, target.page, result.quality)
-        .then((file) => {
+        .then(async (file) => {
+          const original = result.originalUrl?.startsWith("/manga-upscaled/")
+            ? await fetchPageDownload(result.originalUrl, target.title, target.chapter, target.page)
+            : undefined;
           if (receivingDownload.current !== pcRequest) return;
           savePageDownload(file);
+          if (original) savePageDownload(original);
           notifyDownload(true, t("Download started"));
         })
         .catch(() => {

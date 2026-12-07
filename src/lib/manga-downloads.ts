@@ -996,6 +996,7 @@ export async function downloadMangaPage(
   headers?: Record<string, string>,
   chapterId?: string,
   enhanced?: EnhancedPage,
+  keepUpscaledOnly = getDownloadUpscalePolicy().keepUpscaledOnly !== false,
 ): Promise<string | null> {
   const localSrc = chapterId ? readManifest()[chapterId]?.[pageIndex] : undefined;
   if (!enhanced && !localSrc && !/^https?:/i.test(pageUrl)) return null;
@@ -1048,7 +1049,11 @@ export async function downloadMangaPage(
 
       return bytes;
     };
-    const bytes = enhanced ? new Uint8Array(await enhanced.blob.arrayBuffer()) : await readOriginal();
+    const keepOnly = keepUpscaledOnly;
+    const originalBytes = enhanced && !keepOnly ? await readOriginal() : undefined;
+    const bytes = enhanced
+      ? new Uint8Array(await enhanced.blob.arrayBuffer())
+      : await readOriginal();
     let ext: string | undefined;
     const validated = await validateRaster(bytes);
     if (!validated) throw new Error("Invalid manga image");
@@ -1063,6 +1068,44 @@ export async function downloadMangaPage(
     const fileName = `Chapter ${chapterLabel}_Page ${pageIndex + 1}${enhanced ? `_${enhanced.quality === "best" ? "Best" : "Fast"}` : ""}.${ext ?? extOf(pageUrl)}`;
     const path = await join(dir, fileName);
     await writeFile(path, bytes);
+    if (enhanced && originalBytes) {
+      const originalExt = await validateRaster(originalBytes);
+      if (!originalExt) throw Error("Invalid original manga image");
+      await writeFile(
+        await join(dir, `Chapter ${chapterLabel}_Page ${pageIndex + 1}.${originalExt}`),
+        originalBytes,
+      );
+    } else if (enhanced && keepOnly) {
+      // Only remove an older original if its bytes match the source of this export.
+      // A failed source fetch or unrelated filename collision must preserve it.
+      try {
+        const { readDir } = await import("@tauri-apps/plugin-fs");
+        const { parseIndividualPageName, realEntry } = await import("./manga/individual-pages");
+        const { individualPageStem, removeReplacedOriginal } =
+          await import("./manga/individual-page-retention");
+        const matches = (await readDir(dir)).filter(
+          (e) =>
+            e.isFile &&
+            realEntry(e) &&
+            parseIndividualPageName(e.name)?.quality === "original" &&
+            individualPageStem(e.name) === individualPageStem(fileName),
+        );
+        if (matches.length) {
+          const digest = await pageDigest(await readOriginal());
+          for (const entry of matches)
+            await removeReplacedOriginal({
+              root: base,
+              mangaFolder: mangaDir,
+              originalName: entry.name,
+              enhancedName: fileName,
+              expectedDigest: digest,
+              valid: () => getDownloadUpscalePolicy().keepUpscaledOnly !== false,
+            });
+        }
+      } catch {
+        /* enhanced export succeeded; keep any uncertain original */
+      }
+    }
     notifyIndividualPageDownloads();
     return path;
   } catch (e) {

@@ -9,6 +9,7 @@ export type UpscaleJobInput = {
   quality: RequestedUpscaleQuality;
   autoDownload: boolean;
   offlineOnly?: boolean;
+  keepUpscaledOnly?: boolean;
   individualPage?: { root: string; mangaFolder: string; name: string; page: number };
 };
 export type UpscaleJob = UpscaleJobInput & {

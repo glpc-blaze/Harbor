@@ -152,6 +152,7 @@ export type RemoteMangaState = {
     requestId: string;
     ok: boolean;
     url?: string;
+    originalUrl?: string;
     quality?: "fast" | "best";
   }[];
   /** Versioned, same-origin URLs of desktop-produced pages; null means original. */

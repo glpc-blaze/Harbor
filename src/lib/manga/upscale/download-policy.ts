@@ -4,6 +4,7 @@ export type DownloadUpscalePolicy = {
   enabled: boolean;
   quality: UpscaleQuality;
   autoDownload: boolean;
+  keepUpscaledOnly?: boolean;
 };
 let policy: DownloadUpscalePolicy = { enabled: false, quality: "fast", autoDownload: true };
 
@@ -12,7 +13,8 @@ export function setDownloadUpscalePolicy(next: DownloadUpscalePolicy): void {
   if (
     policy.enabled !== next.enabled ||
     policy.quality !== next.quality ||
-    policy.autoDownload !== next.autoDownload
+    policy.autoDownload !== next.autoDownload ||
+    policy.keepUpscaledOnly !== next.keepUpscaledOnly
   )
     policy = next;
 }

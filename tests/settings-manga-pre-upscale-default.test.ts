@@ -33,3 +33,13 @@ test("automatic queue policy and settings control are gated by master upscaling 
   assert.match(card, /lockReason=\{\s*settings\.mangaUpscaleEnabled/);
   assert.match(card, /onChange=\{\(v\) => update\(\{ mangaPreUpscaleDownloads: v \}\)\}/);
 });
+
+test("individual export retention defaults to enhanced only and explicit keep-both survives", () => {
+  assert.equal(DEFAULT.mangaKeepUpscaledOnly, true);
+  assert.equal(parseStoredSettings("{}").settings.mangaKeepUpscaledOnly, true);
+  assert.equal(
+    parseStoredSettings(JSON.stringify({ mangaKeepUpscaledOnly: false })).settings
+      .mangaKeepUpscaledOnly,
+    false,
+  );
+});

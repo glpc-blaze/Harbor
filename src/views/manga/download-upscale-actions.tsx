@@ -53,6 +53,7 @@ export function useQueueDownloadUpscale() {
         ...target,
         quality,
         autoDownload: settings.mangaUpscaleAutoDownload,
+        keepUpscaledOnly: target.individualPage ? settings.mangaKeepUpscaledOnly : undefined,
       })),
     );
     emitListToast(t("Added to upscaling queue"));

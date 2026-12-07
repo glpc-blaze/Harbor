@@ -15,7 +15,7 @@ import {
   type ReadingPosition,
 } from "@/lib/manga/reading-position";
 import { adaptivePreloadPlan, ReadingPace } from "@/lib/manga/adaptive-preload";
-import { chapterImageStatistics } from "./manga-reader/chapter-image-cache";
+import { chapterImageStatistics, chapterImageBlob } from "./manga-reader/chapter-image-cache";
 import { pageHeadersFor } from "@/lib/manga/plugins/adapter";
 import { t, useT } from "@/lib/i18n";
 import { downloadMangaPage } from "@/lib/manga-downloads";
@@ -67,7 +67,7 @@ import { ReaderSettings } from "./manga-reader/reader-settings";
 import { PageImage } from "./manga-reader/page-image";
 import { useMangaReaderBackground } from "./manga-reader/reader-background";
 import { readerBackgroundStyle } from "@/components/reader-background/use-reader-background";
-import { prefetchBestMangaPage, prefetchMangaPage } from "./manga-reader/manga-upscale";
+import { prefetchBestMangaPage, prefetchMangaPage, readBlob } from "./manga-reader/manga-upscale";
 import { useRemoteMangaUpscale } from "./manga-reader/use-remote-manga-upscale";
 import { useBookUpscale } from "./manga-reader/use-book-upscale";
 import {
@@ -1482,7 +1482,7 @@ export function MangaReader({
     quality: "off" | "fast" | "best" = settings.mangaUpscaleEnabled
       ? settings.mangaUpscaleQuality
       : "off",
-  ): Promise<boolean | { url: string; quality: "fast" | "best" }> => {
+  ): Promise<boolean | { url: string; quality: "fast" | "best"; originalUrl?: string }> => {
     const page = pages[pageIndex];
     if (!page?.url || exportLock.current) return false;
     exportLock.current = true;
@@ -1500,9 +1500,27 @@ export function MangaReader({
             });
       if (destination === "phone") {
         if (!enhanced) return false;
-        const url = await invoke<string>("remote_manga_publish_page", await enhanced.blob.arrayBuffer());
-        window.setTimeout(() => void invoke("remote_manga_release_pages", { urls: [url] }).catch(() => {}), 120000);
-        return { url, quality: enhanced.quality };
+        const original = settings.mangaKeepUpscaledOnly
+          ? undefined
+          : ((await readBlob(page.url, page.headers)) ??
+            (await chapterImageBlob(page.url, page.headers, { priority: "visible" })));
+        const urls: string[] = [];
+        const publish = async (blob: Blob) => {
+          const url = await invoke<string>("remote_manga_publish_page", await blob.arrayBuffer());
+          urls.push(url);
+          return url;
+        };
+        try {
+          const url = await publish(enhanced.blob);
+          const originalUrl = original ? await publish(original) : undefined;
+          return { url, quality: enhanced.quality, originalUrl };
+        } finally {
+          if (urls.length)
+            window.setTimeout(
+              () => void invoke("remote_manga_release_pages", { urls }).catch(() => {}),
+              120000,
+            );
+        }
       }
       const saved = await downloadMangaPage(
         manga.id,
@@ -1513,6 +1531,7 @@ export function MangaReader({
         page.headers,
         chapter.id,
         enhanced,
+        settings.mangaKeepUpscaledOnly,
       );
       setExportNotice(t(saved ? "Page downloaded" : "Could not download page"));
       return !!saved;

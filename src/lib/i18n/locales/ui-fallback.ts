@@ -496,6 +496,15 @@ const uiFallback: Record<string, string> = {
   "Could not download page": "Could not download page",
   "Page downloaded": "Page downloaded",
   "Pre-upscale after download": "Pre-upscale after download",
+  "Keep upscaled pages only": "Keep upscaled pages only",
+  "Save only the enhanced individual page when upscaling. Existing originals are removed only after a valid enhanced copy is saved. Turn off to keep both. Full chapter downloads are unchanged.":
+    "Save only the enhanced individual page when upscaling. Existing originals are removed only after a valid enhanced copy is saved. Turn off to keep both. Full chapter downloads are unchanged.",
+  "Clean up originals": "Clean up originals",
+  "Remove up to {n} original individual pages that have valid enhanced copies. This permanently deletes the originals, but keeps all enhanced versions and full chapters.":
+    "Remove up to {n} original individual pages that have valid enhanced copies. This permanently deletes the originals, but keeps all enhanced versions and full chapters.",
+  "Removed {n} originals; kept {kept} unverified originals.":
+    "Removed {n} originals; kept {kept} unverified originals.",
+  "Could not clean up originals": "Could not clean up originals",
   "Enable manga upscaling to automatically prepare downloaded chapters.":
     "Enable manga upscaling to automatically prepare downloaded chapters.",
   "Upscaling queue": "Upscaling queue",

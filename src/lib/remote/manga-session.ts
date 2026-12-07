@@ -60,7 +60,7 @@ export type RemoteMangaBinding = {
     page: number,
     destination?: "pc" | "phone",
     quality?: "off" | "fast" | "best",
-  ) => Promise<boolean | { url: string; quality: "fast" | "best" }>;
+  ) => Promise<boolean | { url: string; quality: "fast" | "best"; originalUrl?: string }>;
   bookmarkCurrent: () => Omit<MangaBookmark, "id" | "name" | "createdAt">;
   jumpBookmark: (bm: MangaBookmark) => void;
   close: () => void;

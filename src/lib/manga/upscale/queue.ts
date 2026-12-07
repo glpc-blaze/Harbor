@@ -1,4 +1,5 @@
 import { UpscaleQueue, type UpscaleQueueState, type UpscaleJobInput } from "./queue-core";
+import { getDownloadUpscalePolicy } from "./download-policy";
 import { gpuJobs } from "./gpu-scheduler";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 
@@ -16,8 +17,31 @@ export const chapterUpscaleQueue = new UpscaleQueue(
     if (job.individualPage) {
       const { upscaleSavedIndividualPage } = await import("../individual-page-upscale");
       onProgress(0, 1);
-      const model = await upscaleSavedIndividualPage(job, valid, onModel);
-      onProgress(1, 1, model);
+      let recorded = false;
+      const canRemoveOriginal = () =>
+        getDownloadUpscalePolicy().keepUpscaledOnly !== false &&
+        !chapterUpscaleQueue
+          .snapshot()
+          .jobs.some(
+            (other) =>
+              other.id !== job.id &&
+              other.individualPage &&
+              other.individualPage.root === job.individualPage?.root &&
+              other.individualPage.mangaFolder === job.individualPage?.mangaFolder &&
+              other.individualPage.name === job.individualPage?.name &&
+              ["queued", "running", "paused", "failed"].includes(other.status),
+          );
+      const model = await upscaleSavedIndividualPage(
+        job,
+        valid,
+        onModel,
+        canRemoveOriginal,
+        (model) => {
+          onProgress(1, 1, model);
+          recorded = true;
+        },
+      );
+      if (!recorded) onProgress(1, 1, model);
       return;
     }
     const { preUpscaleChapter } = await import("./chapter");

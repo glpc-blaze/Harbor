@@ -225,6 +225,14 @@ export function MangaUpscaleCard() {
         value={settings.mangaPreUpscaleDownloads}
         onChange={(v) => update({ mangaPreUpscaleDownloads: v })}
       />
+      <ToggleRow
+        label={t("Keep upscaled pages only")}
+        sub={t(
+          "Save only the enhanced individual page when upscaling. Existing originals are removed only after a valid enhanced copy is saved. Turn off to keep both. Full chapter downloads are unchanged.",
+        )}
+        value={settings.mangaKeepUpscaledOnly}
+        onChange={(v) => update({ mangaKeepUpscaledOnly: v })}
+      />
       <Nested>
         {error && <RowNote>{error}</RowNote>}
 

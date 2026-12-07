@@ -129,6 +129,7 @@ function upscaleFixture() {
       notifyIndividualPageDownloads: () => notices++,
     },
     "./individual-pages": f.api,
+    "./individual-page-retention": { removeReplacedOriginal: async () => false },
     "./download-integrity": {
       pageDigest: async (b) => Array.from(b).join(","),
       validateRaster: async (b) => (b.length ? "png" : null),
@@ -234,4 +235,96 @@ test("page preview navigation follows sorted gallery variants and wraps within i
   assert.equal(f.api.adjacentIndividualPage(g, second.path, -1), first);
   assert.equal(f.api.adjacentIndividualPage({ ...g, pages: [first] }, first.path, 1), undefined);
   assert.equal(f.api.adjacentIndividualPage(g, "missing", 1), undefined);
+});
+
+function retentionFixture() {
+  const f = fixture(),
+    original = "Chapter 2_Page 2.jpg",
+    enhanced = "Chapter 2_Page 2_Fast.png";
+  const files = new Map([
+    [f.folder + "/" + original, new Uint8Array([1])],
+    [f.folder + "/" + enhanced, new Uint8Array([2])],
+  ]);
+  let removed = [];
+  let mutate = false;
+  const deps = {
+    "@tauri-apps/api/path": { join: async (...p) => p.join("/") },
+    "@tauri-apps/plugin-fs": {
+      readDir: async (p) => f.dirs.get(p) || [],
+      readFile: async (p) => {
+        if (!files.has(p)) throw Error("missing");
+        return files.get(p);
+      },
+      remove: async (p) => {
+        removed.push(p);
+        files.delete(p);
+      },
+    },
+    "./download-integrity": {
+      pageDigest: async (b) => Array.from(b).join(","),
+      validateRaster: async (b) => (b[0] > 0 ? "png" : null),
+    },
+    "./individual-pages": f.api,
+  };
+  const source = readFileSync(
+    new URL("../src/lib/manga/individual-page-retention.ts", import.meta.url),
+    "utf8",
+  );
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const mod = { exports: {} };
+  new Function("require", "module", "exports", "createImageBitmap", outputText)(
+    (name) => deps[name],
+    mod,
+    mod.exports,
+    async (blob) => {
+      const b = new Uint8Array(await blob.arrayBuffer());
+      if (mutate && b[0] === 2) files.set(f.folder + "/" + original, new Uint8Array([3]));
+      return { width: b[0] === 2 ? 200 : 100, height: b[0] === 2 ? 400 : 200, close() {} };
+    },
+  );
+  return {
+    ...f,
+    files,
+    removed,
+    api: mod.exports,
+    input: {
+      root: f.root,
+      mangaFolder: "Example_Manga",
+      originalName: original,
+      enhancedName: enhanced,
+    },
+    originalPath: f.folder + "/" + original,
+    enhancedPath: f.folder + "/" + enhanced,
+    mutate: () => (mutate = true),
+  };
+}
+test("retention removes only verified originals, never an unverified replacement", async () => {
+  const f = retentionFixture();
+  assert(await f.api.removeReplacedOriginal({ ...f.input, expectedDigest: "1" }));
+  assert.deepEqual(f.removed, [f.originalPath]);
+  assert(f.files.has(f.enhancedPath));
+});
+test("retention protects missing, invalid, same-size, changed and symlink copies", async () => {
+  for (const mode of ["missing", "corrupt", "same-size", "changed", "link", "cancel", "digest"]) {
+    const f = retentionFixture();
+    if (mode === "missing") f.files.delete(f.enhancedPath);
+    if (mode === "corrupt") f.files.set(f.enhancedPath, new Uint8Array([0]));
+    if (mode === "same-size") f.files.set(f.enhancedPath, new Uint8Array([1]));
+    if (mode === "changed") f.mutate();
+    if (mode === "link")
+      f.dirs.get(f.folder).find((e) => e.name === f.input.enhancedName).isSymlink = true;
+    assert.equal(
+      await f.api.removeReplacedOriginal({
+        ...f.input,
+        valid: () => mode !== "cancel",
+        expectedDigest: mode === "digest" ? "different" : undefined,
+      }),
+      false,
+      mode,
+    );
+    assert(f.files.has(f.originalPath));
+    assert.deepEqual(f.removed, []);
+  }
 });

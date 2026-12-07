@@ -10,8 +10,15 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
+  CopyMinus,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { emitListToast } from "@/components/lists/list-toast";
+import {
+  cleanUpOriginalPages,
+  duplicateOriginals,
+  matchingEnhancedPages,
+} from "@/lib/manga/individual-page-retention";
 import { useContextTarget } from "@/lib/context-menu";
 import {
   DownloadUpscaleChoice,
@@ -30,6 +37,83 @@ import {
   type IndividualPage,
   type IndividualPageGroup,
 } from "@/lib/manga/individual-pages";
+
+type CleanupTarget = { group: IndividualPageGroup; pages: IndividualPage[] };
+
+function CleanupConfirmation({
+  targets,
+  onClose,
+  onComplete,
+}: {
+  targets: CleanupTarget[];
+  onClose: () => void;
+  onComplete: () => void;
+}) {
+  const t = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  const count = targets.reduce((n, target) => n + target.pages.length, 0);
+  return (
+    <dialog
+      ref={ref}
+      data-harbor-context-layer
+      aria-label={t("Clean up originals")}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+      className="fixed inset-0 m-auto w-[min(440px,calc(100vw-2rem))] rounded-2xl border border-edge-soft bg-canvas p-5 text-ink shadow-2xl backdrop:bg-black/65"
+    >
+      <h2 className="text-lg font-semibold">{t("Clean up originals")}</h2>
+      <p className="mt-2 text-sm text-ink-muted">
+        {t(
+          "Remove up to {n} original individual pages that have valid enhanced copies. This permanently deletes the originals, but keeps all enhanced versions and full chapters.",
+          { n: count },
+        )}
+      </p>
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          className="rounded-lg px-4 py-2 text-sm text-ink-muted hover:bg-elevated"
+          onClick={onClose}
+        >
+          {t("Cancel")}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          className="flex items-center gap-2 rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          onClick={() => {
+            setBusy(true);
+            void (async () => {
+              let removed = 0,
+                kept = 0;
+              for (const target of targets) {
+                const result = await cleanUpOriginalPages(target.group, target.pages);
+                removed += result.removed;
+                kept += result.kept;
+              }
+              emitListToast(
+                t("Removed {n} originals; kept {kept} unverified originals.", { n: removed, kept }),
+              );
+              onComplete();
+            })().catch(() => {
+              emitListToast(t("Could not clean up originals"), "error");
+              onComplete();
+            });
+          }}
+        >
+          {busy && <LoaderCircle size={16} className="animate-spin" />}
+          {t("Clean up originals")}
+        </button>
+      </div>
+    </dialog>
+  );
+}
 
 type Selection = { group: IndividualPageGroup; page: IndividualPage };
 const iconButton =
@@ -227,10 +311,12 @@ function SavedPageCard({
   group,
   page,
   onPreview,
+  onCleanup,
 }: {
   group: IndividualPageGroup;
   page: IndividualPage;
   onPreview: () => void;
+  onCleanup: () => void;
 }) {
   const t = useT();
   const enqueue = useQueueDownloadUpscale();
@@ -259,6 +345,16 @@ function SavedPageCard({
                 ),
                 run: () => enqueue(targets, quality),
               })),
+            },
+          ]
+        : []),
+      ...(matchingEnhancedPages(group, page).length
+        ? [
+            {
+              id: `cleanup:${page.path}`,
+              label: t("Clean up originals"),
+              icon: <CopyMinus size={16} />,
+              run: onCleanup,
             },
           ]
         : []),
@@ -304,6 +400,7 @@ export function MangaIndividualPages() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [cleanup, setCleanup] = useState<CleanupTarget[] | null>(null);
   const sequence = useRef(0);
   const mounted = useRef(false);
   const refresh = useCallback(async () => {
@@ -318,7 +415,12 @@ export function MangaIndividualPages() {
         setSelection((current) => {
           if (!current) return null;
           const group = next.find((g) => g.path === current.group.path);
-          const page = group?.pages.find((p) => p.path === current.page.path);
+          const page =
+            group?.pages.find((p) => p.path === current.page.path) ??
+            (group
+              ? (matchingEnhancedPages(group, current.page).find((p) => p.quality === "best") ??
+                matchingEnhancedPages(group, current.page)[0])
+              : undefined);
           return group && page ? { group, page } : null;
         });
       }
@@ -357,6 +459,9 @@ export function MangaIndividualPages() {
     }
   };
   const count = groups.reduce((n, g) => n + g.pages.length, 0);
+  const duplicateGroups = groups
+    .map((group) => ({ group, pages: duplicateOriginals(group) }))
+    .filter((target) => target.pages.length);
   return (
     <section aria-label={t("Individual pages")} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -369,6 +474,16 @@ export function MangaIndividualPages() {
             {t("Pages saved on this computer. Phone downloads are stored on your phone.")}
           </p>
         </div>
+        {duplicateGroups.length > 0 && (
+          <button
+            type="button"
+            className="flex h-9 items-center gap-2 rounded-lg bg-elevated px-3 text-sm text-ink-muted hover:text-ink"
+            onClick={() => setCleanup(duplicateGroups)}
+          >
+            <CopyMinus size={16} />
+            {t("Clean up originals")}
+          </button>
+        )}
         <DownloadUpscaleChoice
           label={t("Upscale all pages")}
           targets={groups.flatMap((group) => savedPageTargets(group))}
@@ -407,6 +522,17 @@ export function MangaIndividualPages() {
               <h3 className="truncate font-semibold text-ink">{group.title}</h3>
               <p className="text-xs text-ink-muted">{t("{n} pages", { n: group.pages.length })}</p>
             </div>
+            {duplicateGroups.some((target) => target.group.path === group.path) && (
+              <button
+                type="button"
+                className={iconButton}
+                aria-label={t("Clean up originals")}
+                title={t("Clean up originals")}
+                onClick={() => setCleanup([{ group, pages: duplicateOriginals(group) }])}
+              >
+                <CopyMinus size={18} />
+              </button>
+            )}
             <DownloadUpscaleChoice
               label={t("Upscale all pages")}
               targets={savedPageTargets(group)}
@@ -428,11 +554,22 @@ export function MangaIndividualPages() {
                 group={group}
                 page={page}
                 onPreview={() => setSelection({ group, page })}
+                onCleanup={() => setCleanup([{ group, pages: [page] }])}
               />
             ))}
           </div>
         </div>
       ))}
+      {cleanup && (
+        <CleanupConfirmation
+          targets={cleanup}
+          onClose={() => setCleanup(null)}
+          onComplete={() => {
+            setCleanup(null);
+            void refresh();
+          }}
+        />
+      )}
       {selection && (
         <Preview
           key={selection.group.path}

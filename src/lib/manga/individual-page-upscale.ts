@@ -5,6 +5,7 @@ import {
   getMangaDownloadDir,
   notifyIndividualPageDownloads,
 } from "@/lib/manga-downloads";
+import { removeReplacedOriginal } from "./individual-page-retention";
 import { parseIndividualPageName, realEntry } from "./individual-pages";
 import { pageDigest, validateRaster } from "./download-integrity";
 import { enhancePageForExport, type UpscaleQuality } from "./upscale/export-page";
@@ -81,13 +82,49 @@ export async function upscaleSavedIndividualPage(
   job: UpscaleJobInput,
   valid: () => boolean,
   onModel?: (model: UpscaleQuality) => void,
+  canRemoveOriginal: () => boolean = () => job.keepUpscaledOnly === true,
+  beforeRemove?: (model: UpscaleQuality) => void,
 ): Promise<UpscaleQuality> {
-  const check = () => { if (!valid()) throw Error("Page is no longer available"); };
+  const check = () => {
+    if (!valid()) throw Error("Page is no longer available");
+  };
   check();
-  const {item,dir,stem,existing,entries}=await savedPageFile(job);
-  await entries();
-  const cachedQuality=job.quality==="adaptive"?"best":job.quality;
-  if(await existing(cachedQuality)){check();onModel?.(cachedQuality);return cachedQuality;}
+  const { item, dir, stem, existing, entries } = await savedPageFile(job);
+  const finish = async (model: UpscaleQuality, name: string, digest?: string) => {
+    check();
+    if (job.keepUpscaledOnly === true && canRemoveOriginal()) {
+      beforeRemove?.(model);
+      const removed = await removeReplacedOriginal({
+        root: item.root,
+        mangaFolder: item.mangaFolder,
+        originalName: item.name,
+        enhancedName: name,
+        expectedDigest: digest,
+        valid: () => valid() && canRemoveOriginal(),
+      });
+      if (removed) notifyIndividualPageDownloads();
+    }
+    return model;
+  };
+  const files = await entries(false);
+  const hasOriginal = files.some((e) => e.name === item.name && e.isFile && realEntry(e));
+  if (!hasOriginal) {
+    // A restart may occur just after a successfully validated original removal.
+    // Only a durably recorded completed model can satisfy that interrupted job.
+    const prior = (job as import("./upscale/queue-core").UpscaleJob).modelCounts;
+    const model = prior?.best ? "best" : prior?.fast ? "fast" : undefined;
+    if (job.keepUpscaledOnly === true && model && (await existing(model))) {
+      onModel?.(model);
+      return model;
+    }
+    throw Error("Original page is no longer available");
+  }
+  const cachedQuality = job.quality === "adaptive" ? "best" : job.quality;
+  const cached = await existing(cachedQuality);
+  if (cached) {
+    onModel?.(cachedQuality);
+    return finish(cachedQuality, cached);
+  }
   const original = await join(dir, item.name);
   const bytes = await readFile(original);
   const digest = await pageDigest(bytes);
@@ -106,7 +143,7 @@ export async function upscaleSavedIndividualPage(
   });
   check();
   const alreadySaved = await existing(result.quality);
-  if (alreadySaved) {check();return result.quality;}
+  if (alreadySaved) return finish(result.quality, alreadySaved, digest);
   // Recheck source identity and folder immediately before saving. Never enhance an enhanced file.
   if ((await pageDigest(await readFile(original))) !== digest)
     throw Error("Original page is no longer available");
@@ -121,8 +158,8 @@ export async function upscaleSavedIndividualPage(
   } catch {
     const concurrent = await existing(result.quality);
     if (!concurrent) throw Error("Could not save enhanced page");
-    return result.quality;
+    return finish(result.quality, concurrent, digest);
   }
   notifyIndividualPageDownloads();
-  return result.quality;
+  return finish(result.quality, name, digest);
 }

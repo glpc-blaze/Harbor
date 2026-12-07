@@ -96,6 +96,7 @@ export function SettingsProvider({
   setCurrentWatchedThresholds(settings);
   setDownloadUpscalePolicy({
     enabled: settings.mangaUpscaleEnabled && settings.mangaPreUpscaleDownloads,
+    keepUpscaledOnly: settings.mangaKeepUpscaledOnly,
     quality: settings.mangaUpscaleQuality,
     autoDownload: settings.mangaUpscaleAutoDownload,
   });

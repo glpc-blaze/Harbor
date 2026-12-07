@@ -595,6 +595,7 @@ export function parseStoredSettings(raw: string | null): {
       mangaUpscaleQuality: parsed.mangaUpscaleQuality === "best" ? "best" : "fast",
       mangaUpscaleAutoDownload: parsed.mangaUpscaleAutoDownload !== false,
       mangaPreUpscaleDownloads: parsed.mangaPreUpscaleDownloads !== false,
+      mangaKeepUpscaledOnly: parsed.mangaKeepUpscaledOnly !== false,
       showMalBadge: parsed.showMalBadge ?? DEFAULT.showMalBadge,
       badgePlacement:
         parsed.badgePlacement === "top" || parsed.badgePlacement === "bottom"
