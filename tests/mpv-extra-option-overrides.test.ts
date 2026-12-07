@@ -96,6 +96,23 @@ test("explicit mpv.conf HDR options survive Harbor's HDR pass", async () => {
   assert.equal(sent.get("target-colorspace-hint"), "yes");
 });
 
+test("mpv_start receives the Advanced text apart from Harbor's merged options", async () => {
+  const advancedOptions = "hdr-compute-peak=yes\ntarget-peak=400";
+  const h = mpvBridgeHarness(undefined, {
+    anime4k: false,
+    hdrToSdr: false,
+    extraOptions: `${advancedOptions}\ndither-depth=auto`,
+    advancedOptions,
+  });
+  await h.bridge.load({ url: "https://example.com/live.m3u8", isLive: true });
+  const args = h.commands.find((c) => c.command === "mpv_start")?.args.args as {
+    advancedOptions?: string;
+  };
+  assert.equal(args.advancedOptions, advancedOptions);
+  h.bridge.destroy();
+  await flushBridge();
+});
+
 test("requested subtitle preset keeps every supported style property", () => {
   const options = [
     "sub-use-margins=yes",

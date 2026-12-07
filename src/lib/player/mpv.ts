@@ -1422,6 +1422,7 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
             renderer: opts.renderer ?? "gpu-next",
             forceYuv420p: opts.forceYuv420p === true,
             extraOptions: opts.extraOptions || undefined,
+            advancedOptions: opts.advancedOptions || undefined,
             separateDisplay: opts.embed === true ? null : (opts.separateDisplay ?? null),
             separateCoverTaskbar: opts.separateCoverTaskbar ?? true,
           },

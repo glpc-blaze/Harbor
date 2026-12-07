@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::ffi::CString;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -60,6 +60,8 @@ pub struct MpvStartArgs {
     pub disk_cache_max_bytes: Option<u64>,
     pub headers: Option<HashMap<String, String>>,
     pub extra_options: Option<String>,
+    /// The user's Advanced (mpv.conf) text alone; `extra_options` also holds Harbor's preset lines.
+    pub advanced_options: Option<String>,
     pub renderer: Option<String>,
     pub force_yuv420p: Option<bool>,
     pub separate_display: Option<crate::monitors::MonitorInfo>,
@@ -885,6 +887,62 @@ fn parse_extra_option_lines(raw: &str) -> Vec<(String, String)> {
     options
 }
 
+/// Keys the user set in Settings > mpv > Advanced; Harbor's runtime passes leave them alone.
+fn advanced_option_keys(raw: Option<&str>) -> HashSet<String> {
+    parse_extra_option_lines(raw.unwrap_or_default())
+        .into_iter()
+        .map(|(key, _)| key.to_ascii_lowercase())
+        .collect()
+}
+
+const LIVE_STREAM_PROPERTIES: &[(&str, &str)] = &[
+    ("scale", "bilinear"),
+    ("dscale", "bilinear"),
+    ("cscale", "bilinear"),
+    ("dither", "no"),
+    ("deband", "no"),
+    ("correct-downscaling", "no"),
+    ("linear-downscaling", "no"),
+    ("sigmoid-upscaling", "no"),
+    ("hdr-compute-peak", "no"),
+    ("interpolation", "no"),
+];
+
+fn live_stream_properties(advanced: &HashSet<String>) -> Vec<(&'static str, &'static str)> {
+    LIVE_STREAM_PROPERTIES
+        .iter()
+        .copied()
+        .filter(|(key, _)| !advanced.contains(*key))
+        .collect()
+}
+
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn mac_edr_properties(
+    active: bool,
+    bt2020: bool,
+    advanced: &HashSet<String>,
+) -> Vec<(&'static str, &'static str)> {
+    let properties: &[(&str, &str)] = if active {
+        &[
+            ("icc-profile-auto", "no"),
+            ("target-prim", if bt2020 { "bt.2020" } else { "display-p3" }),
+            ("target-trc", "pq"),
+            ("target-peak", "auto"),
+        ]
+    } else {
+        &[
+            ("target-trc", "auto"),
+            ("target-prim", "auto"),
+            ("target-peak", "auto"),
+        ]
+    };
+    properties
+        .iter()
+        .copied()
+        .filter(|(key, _)| !advanced.contains(*key))
+        .collect()
+}
+
 /// Extra-option keys that only take effect before mpv initializes. Scripts
 /// and script options must be present when mpv_initialize runs; setting them
 /// afterwards is rejected or silently ignored.
@@ -1502,19 +1560,9 @@ pub async fn mpv_start(
     // Advanced options cannot touch the disk cache; only the opt-in setting turns it on, after them so its cap wins.
     apply_disk_cache(&mpv, disk_cache.as_ref());
 
+    let advanced_keys = advanced_option_keys(args.advanced_options.as_deref());
     if is_live {
-        for (k, v) in [
-            ("scale", "bilinear"),
-            ("dscale", "bilinear"),
-            ("cscale", "bilinear"),
-            ("dither", "no"),
-            ("deband", "no"),
-            ("correct-downscaling", "no"),
-            ("linear-downscaling", "no"),
-            ("sigmoid-upscaling", "no"),
-            ("hdr-compute-peak", "no"),
-            ("interpolation", "no"),
-        ] {
+        for (k, v) in live_stream_properties(&advanced_keys) {
             let _ = mpv.set_property(k, v);
         }
     }
@@ -1577,7 +1625,7 @@ pub async fn mpv_start(
         event_ctx,
         preload.clone(),
         want_embed,
-        args.mac_edr.unwrap_or(false),
+        args.mac_edr.unwrap_or(false).then(|| advanced_keys.clone()),
         #[cfg(windows)]
         hdr_monitor,
     );
@@ -1688,20 +1736,13 @@ async fn restore_display_sdr_if_flipped(
 }
 
 #[cfg(target_os = "macos")]
-fn apply_mac_edr(app: &AppHandle, mpv: &Arc<Mpv>, active: bool) {
+fn apply_mac_edr(app: &AppHandle, mpv: &Arc<Mpv>, active: bool, advanced: &HashSet<String>) {
     let primaries = mpv
         .get_property::<String>("video-params/primaries")
         .unwrap_or_default();
     let bt2020 = primaries == "bt.2020";
-    if active {
-        let _ = mpv.set_property("icc-profile-auto", "no");
-        let _ = mpv.set_property("target-prim", if bt2020 { "bt.2020" } else { "display-p3" });
-        let _ = mpv.set_property("target-trc", "pq");
-        let _ = mpv.set_property("target-peak", "auto");
-    } else {
-        let _ = mpv.set_property("target-trc", "auto");
-        let _ = mpv.set_property("target-prim", "auto");
-        let _ = mpv.set_property("target-peak", "auto");
+    for (key, value) in mac_edr_properties(active, bt2020, advanced) {
+        let _ = mpv.set_property(key, value);
     }
     let _ = app.run_on_main_thread(move || {
         crate::mpv_render_mac::set_hdr_active(active, bt2020);
@@ -2389,7 +2430,8 @@ fn spawn_event_loop(
     mut ctx: EventContext,
     preload: Arc<crate::mpv_preload::PreloadSelection>,
     embedded: bool,
-    mac_edr: bool,
+    // Some(Advanced keys) when macOS EDR is on; EDR leaves those keys alone.
+    mac_edr: Option<HashSet<String>>,
     #[cfg(windows)] hdr_monitor: Option<isize>,
 ) {
     std::thread::spawn(move || {
@@ -2942,7 +2984,7 @@ fn spawn_event_loop(
                         }
                     }
                     #[cfg(target_os = "macos")]
-                    if mac_edr {
+                    if let Some(advanced_keys) = &mac_edr {
                         if let Event::PropertyChange { name, .. } = &event {
                             if *name == "video-params/gamma" {
                                 let gamma = mpv_keepalive
@@ -2950,7 +2992,7 @@ fn spawn_event_loop(
                                     .unwrap_or_default();
                                 if !gamma.is_empty() {
                                     let active = gamma == "pq" || gamma == "hlg";
-                                    apply_mac_edr(&app, &mpv_keepalive, active);
+                                    apply_mac_edr(&app, &mpv_keepalive, active, advanced_keys);
                                 }
                             }
                         }
@@ -5691,6 +5733,49 @@ mod extra_option_parser_tests {
         assert_eq!(
             parse_extra_option_lines("--=auto\n=auto\n  =  "),
             Vec::new()
+        );
+    }
+
+    #[test]
+    fn live_streams_keep_advanced_options() {
+        use super::{advanced_option_keys, live_stream_properties};
+        let advanced =
+            advanced_option_keys(Some("--HDR-Compute-Peak=yes\ndither=fruit\n# deband=yes"));
+        let keys: Vec<_> = live_stream_properties(&advanced)
+            .into_iter()
+            .map(|(key, _)| key)
+            .collect();
+        assert!(!keys.contains(&"hdr-compute-peak"));
+        assert!(!keys.contains(&"dither"));
+        assert!(keys.contains(&"deband"));
+        assert!(keys.contains(&"interpolation"));
+        assert_eq!(
+            live_stream_properties(&advanced_option_keys(None)).len(),
+            10
+        );
+    }
+
+    #[test]
+    fn mac_edr_keeps_advanced_target_options() {
+        use super::{advanced_option_keys, mac_edr_properties};
+        let none = advanced_option_keys(None);
+        assert_eq!(
+            mac_edr_properties(true, false, &none),
+            vec![
+                ("icc-profile-auto", "no"),
+                ("target-prim", "display-p3"),
+                ("target-trc", "pq"),
+                ("target-peak", "auto"),
+            ]
+        );
+        let advanced = advanced_option_keys(Some("target-peak=400\ntarget-trc pq"));
+        assert_eq!(
+            mac_edr_properties(true, true, &advanced),
+            vec![("icc-profile-auto", "no"), ("target-prim", "bt.2020")]
+        );
+        assert_eq!(
+            mac_edr_properties(false, false, &advanced),
+            vec![("target-prim", "auto")]
         );
     }
 
