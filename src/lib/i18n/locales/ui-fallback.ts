@@ -480,6 +480,19 @@ const uiFallback: Record<string, string> = {
   "to reopen this anytime": "to reopen this anytime",
   "Chapter progress": "Chapter progress",
   "Download current page": "Download current page",
+  "Individual pages": "Individual pages",
+  "Page preview": "Page preview",
+  "Delete page": "Delete page",
+  "Delete this saved page from your computer?": "Delete this saved page from your computer?",
+  "Could not delete page": "Could not delete page",
+  "Pages saved on this computer. Phone downloads are stored on your phone.":
+    "Pages saved on this computer. Phone downloads are stored on your phone.",
+  "Could not load or access some saved pages. Try refreshing.":
+    "Could not load or access some saved pages. Try refreshing.",
+  "No individual pages yet": "No individual pages yet",
+  "Save a single page in the manga reader to see it here.":
+    "Save a single page in the manga reader to see it here.",
+  "Show in folder": "Show in folder",
   "Could not download page": "Could not download page",
   "Page downloaded": "Page downloaded",
   "Pre-upscale after download": "Pre-upscale after download",

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { MangaUpscaleQueuePanel } from "./manga-upscale-queue";
+import { MangaIndividualPages } from "./manga-individual-pages";
 import { allowFsPaths } from "@/lib/fs-scope";
 import { CoverImg } from "@/components/cover-img";
 import {
@@ -342,6 +343,7 @@ export function MangaDownloadsView({
 }) {
   const t = useT();
   const groups = useMangaDownloadGroups();
+  const [tab, setTab] = useState<"chapters" | "pages">("chapters");
   useEffect(() => {
     void importMangaDownloadsFromDisk();
     hydrateDownloadProgress();
@@ -364,7 +366,7 @@ export function MangaDownloadsView({
           <h1 className="font-display text-[32px] font-medium tracking-tight text-ink">
             {t("Downloads")}
           </h1>
-          {totalChapters > 0 && (
+          {tab === "chapters" && totalChapters > 0 && (
             <span className="text-[15px] text-ink-subtle">
               {totalChapters === 1
                 ? t("{n} chapter", { n: totalChapters })
@@ -377,8 +379,31 @@ export function MangaDownloadsView({
 
       <LocationCard />
       <MangaUpscaleQueuePanel />
-
-      {groups.length === 0 ? (
+      <div
+        role="group"
+        aria-label={t("Downloads")}
+        className="flex w-fit items-center gap-1 rounded-xl border border-edge-soft bg-surface/40 p-1"
+      >
+        {(
+          [
+            { id: "chapters", label: t("Chapters") },
+            { id: "pages", label: t("Individual pages") },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={tab === item.id}
+            onClick={() => setTab(item.id)}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${tab === item.id ? "bg-elevated text-ink shadow-sm" : "text-ink-muted hover:text-ink"}`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {tab === "pages" ? (
+        <MangaIndividualPages />
+      ) : groups.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-edge-soft bg-surface/40 px-6 py-16 text-center">
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-elevated/50 text-ink-subtle ring-1 ring-edge-soft">
             <BookOpen size={24} strokeWidth={1.8} />

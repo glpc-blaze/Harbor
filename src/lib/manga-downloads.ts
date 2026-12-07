@@ -90,6 +90,16 @@ const PROG_KEY = "harbor.manga.downloads.prog.v1";
 const runtime = new Map<string, MangaDownloadRec>();
 const batchRuntime = new Map<string, MangaDownloadBatchRec>();
 const listeners = new Set<(changed?: string) => void>();
+const individualPageListeners = new Set<() => void>();
+export function notifyIndividualPageDownloads(): void {
+  for (const listener of individualPageListeners) listener();
+}
+export function subscribeIndividualPageDownloads(listener: () => void): () => void {
+  individualPageListeners.add(listener);
+  return () => {
+    individualPageListeners.delete(listener);
+  };
+}
 
 type BatchControl = {
   paused: boolean;
@@ -1053,6 +1063,7 @@ export async function downloadMangaPage(
     const fileName = `Chapter ${chapterLabel}_Page ${pageIndex + 1}${enhanced ? `_${enhanced.quality === "best" ? "Best" : "Fast"}` : ""}.${ext ?? extOf(pageUrl)}`;
     const path = await join(dir, fileName);
     await writeFile(path, bytes);
+    notifyIndividualPageDownloads();
     return path;
   } catch (e) {
     console.error("[manga-download] page failed", pageUrl, e);
