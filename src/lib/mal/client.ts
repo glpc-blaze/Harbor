@@ -1,5 +1,7 @@
 import { MAL_API_BASE } from "./config";
 import { getSession } from "./session";
+import { sameMalSession } from "./session-owner";
+import { activeProfileId } from "@/lib/active-profile-id";
 import { resolveMalRequestUrl } from "./url";
 
 export class MalApiError extends Error {
@@ -29,7 +31,10 @@ export async function malRequest<T>(
   } = {},
 ): Promise<T> {
   options.signal?.throwIfAborted();
-  const token = options.accessToken ?? getSession()?.accessToken ?? null;
+  const profile = activeProfileId();
+  const session = getSession();
+  const owned = () => activeProfileId() === profile && sameMalSession(session, getSession());
+  const token = options.accessToken ?? session?.accessToken ?? null;
   const headers: Record<string, string> = {
     Accept: "application/json",
   };
@@ -45,11 +50,12 @@ export async function malRequest<T>(
     signal: options.signal,
   });
 
-  if (res.status === 401 && !options.accessToken) {
+  if (res.status === 401 && !options.accessToken && owned()) {
     const { ensureRefreshed } = await import("./auth");
+    if (!owned()) throw new DOMException("MAL account changed", "AbortError");
     const refreshed = await ensureRefreshed();
     options.signal?.throwIfAborted();
-    if (refreshed) {
+    if (refreshed && owned() && sameMalSession(session, refreshed)) {
       headers["Authorization"] = `Bearer ${refreshed.accessToken}`;
       res = await tauriFetch(requestUrl, {
         method: options.method ?? "GET",

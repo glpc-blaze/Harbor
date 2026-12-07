@@ -1,3 +1,4 @@
+import * as malOwnership from "../src/lib/mal/session-owner.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -39,6 +40,7 @@ function authFixture() {
       MAL_AUTHORIZE_URL: "https://mal.example/authorize",
       MAL_TOKEN_PROXY: "https://proxy.example/token",
     },
+    "./session-owner": malOwnership,
     "./session": {
       getSession: () => null,
       setSession: (value: unknown) => {
@@ -107,6 +109,7 @@ function refreshFixture(reply: () => Promise<{ ok: boolean; status: number }>) {
     (name: string) =>
       ({
         "./config": { MAL_CLIENT_ID: "fixture", MAL_TOKEN_PROXY: "https://proxy.example/token" },
+        "./session-owner": malOwnership,
         "./session": {
           getSession: () => session,
           setSession: (value: unknown) => {

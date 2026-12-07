@@ -1,5 +1,6 @@
 import { MAL_AUTHORIZE_URL, MAL_CLIENT_ID, MAL_TOKEN_PROXY } from "./config";
 import { getSession, setSession } from "./session";
+import { inheritMalSessionOwner } from "./session-owner";
 import type { MalSession } from "./types";
 import { activeProfileId } from "@/lib/active-profile-id";
 
@@ -141,7 +142,9 @@ async function exchangeCode(
 }
 
 export async function refreshAccessToken(): Promise<MalSession | null> {
+  const profile = activeProfileId();
   const current = getSession();
+  const owned = () => activeProfileId() === profile && getSession() === current;
   if (!current?.refreshToken) return null;
   try {
     const res = await tauriFetch(MAL_TOKEN_PROXY, {
@@ -154,7 +157,7 @@ export async function refreshAccessToken(): Promise<MalSession | null> {
     });
     if (!res.ok) {
       // Only a rejected refresh token ends the session; a 429 or 5xx is retried on the next request.
-      if ((res.status === 400 || res.status === 401) && getSession() === current) setSession(null);
+      if ((res.status === 400 || res.status === 401) && owned()) setSession(null);
       return null;
     }
     const data = (await res.json()) as {
@@ -170,6 +173,8 @@ export async function refreshAccessToken(): Promise<MalSession | null> {
       expiresAt: now + data.expires_in * 1000,
       userName: current.userName,
     };
+    if (!owned()) return null;
+    inheritMalSessionOwner(current, next);
     setSession(next);
     return next;
   } catch {
