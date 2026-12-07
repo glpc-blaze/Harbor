@@ -56,6 +56,17 @@ export function splitShaderChainAroundUpscaler(settings: Settings): {
   return { before, after };
 }
 
+/**
+ * The tone-mapping passes alone. Smart picture picks every pass that changes
+ * how sharp the picture is, but a tone-mapping pipeline decides whether HDR
+ * shows right at all, so it stays where the user put it.
+ */
+export function tonemapShaderChain(settings: Settings): string[] {
+  return selectedStages(settings)
+    .filter((stage) => stage.order === STAGE_ORDER.tonemap)
+    .flatMap((stage) => stage.paths);
+}
+
 export function shaderCompanionProps(settings: Settings): Record<string, string> {
   const out: Record<string, string> = {};
   for (const entry of SHADER_CATALOG) {

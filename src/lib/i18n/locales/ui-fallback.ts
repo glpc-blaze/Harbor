@@ -3883,6 +3883,62 @@ const uiFallback: Record<string, string> = {
   "Artwork behind the picker": "Artwork behind the picker",
   "Fades the title's artwork in behind the whole picker. Harbor Modern only.":
     "Fades the title's artwork in behind the whole picker. Harbor Modern only.",
+  "Waiting for the video's size": "Waiting for the video's size",
+  "8K video: nothing to add": "8K video: nothing to add",
+  "Shader files are missing. Open Settings, Shaders.":
+    "Shader files are missing. Open Settings, Shaders.",
+  "Film or series": "Film or series",
+  "Full chain": "Full chain",
+  "Lighter upscaler": "Lighter upscaler",
+  "No upscaler": "No upscaler",
+  "Sharpen only": "Sharpen only",
+  "Smart picture": "Smart picture",
+  "Switch Smart picture off in Settings, Shaders to choose shaders yourself.":
+    "Switch Smart picture off in Settings, Shaders to choose shaders yourself.",
+  Faithful: "Faithful",
+  "Keeps the drawing as it is: a neural upscaler, a gentle restore and thinner lines.":
+    "Keeps the drawing as it is: a neural upscaler, a gentle restore and thinner lines.",
+  Stylized: "Stylized",
+  "Hands anime to Anime4K, with the preset chosen under Anime Shaders. Sharper and more processed.":
+    "Hands anime to Anime4K, with the preset chosen under Anime Shaders. Sharper and more processed.",
+  "No neural upscaler. For laptops and older graphics cards.":
+    "No neural upscaler. For laptops and older graphics cards.",
+  "A lighter neural upscaler. Runs on most graphics cards.":
+    "A lighter neural upscaler. Runs on most graphics cards.",
+  "The full chain. Needs a strong graphics card.": "The full chain. Needs a strong graphics card.",
+  "Harbor picks the shaders for each video by itself: one set for anime, one for films and series, matched to the video's resolution.":
+    "Harbor picks the shaders for each video by itself: one set for anime, one for films and series, matched to the video's resolution.",
+  "Enable Smart picture": "Enable Smart picture",
+  "Downloads the shader files it needs once. Your own Anime4K and shader choices rest while this is on.":
+    "Downloads the shader files it needs once. Your own Anime4K and shader choices rest while this is on.",
+  "Downloading the shader files...": "Downloading the shader files...",
+  "Resting: the mpv profile is set to Smooth on weak PCs.":
+    "Resting: the mpv profile is set to Smooth on weak PCs.",
+  "Resting: videos open in an external player.": "Resting: videos open in an external player.",
+  "Resting: RTX Video Super Resolution is on and upscales the video itself.":
+    "Resting: RTX Video Super Resolution is on and upscales the video itself.",
+  "Anime4K, fast": "Anime4K, fast",
+  Upscaler: "Upscaler",
+  "Anime look": "Anime look",
+  Strength: "Strength",
+  "Automatic step-down": "Automatic step-down",
+  "Playback stuttered before, so Smart picture now runs lighter for that kind of video on this computer.":
+    "Playback stuttered before, so Smart picture now runs lighter for that kind of video on this computer.",
+  "If a video stutters, Smart picture runs lighter for that kind of video and remembers it.":
+    "If a video stutters, Smart picture runs lighter for that kind of video and remembers it.",
+  Finishing: "Finishing",
+  "Adaptive sharpening, tuned for each resolution.":
+    "Adaptive sharpening, tuned for each resolution.",
+  "Thinner anime lines": "Thinner anime lines",
+  "Makes line art finer after upscaling. Anime only, with the faithful look.":
+    "Makes line art finer after upscaling. Anime only, with the faithful look.",
+  "The choices follow mpv-anime-build by Chinna95P, and its tuned shader files are used.":
+    "The choices follow mpv-anime-build by Chinna95P, and its tuned shader files are used.",
+  "Smart picture is on and picks the shaders. The choices here rest until you switch it off.":
+    "Smart picture is on and picks the shaders. The choices here rest until you switch it off.",
+  "Running lighter": "Running lighter",
+  "With the mpv profile Maximum quality, Smart picture uses its own scalers and deband while it runs.":
+    "With the mpv profile Maximum quality, Smart picture uses its own scalers and deband while it runs.",
 };
 
 export default uiFallback;

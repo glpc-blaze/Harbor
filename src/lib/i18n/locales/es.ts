@@ -119,6 +119,7 @@ import plugins from "./es/plugins";
 import brands from "./es/brands";
 import bpSports from "./es/bp-sports";
 import queueBasket from "./es/queue-basket";
+import smartPicture from "./es/smart-picture";
 import liveWeb from "./es/live-web";
 
 import nytTv from "./es/nyt-tv";
@@ -416,6 +417,7 @@ const es: Record<string, string> = {
   ...hdrAuto,
   ...reviews,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Sincronización de Refract",

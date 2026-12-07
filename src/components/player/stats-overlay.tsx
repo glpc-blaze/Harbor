@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import { useT } from "@/lib/i18n";
+import { smartShaderNames, smartUpscalerName } from "@/lib/player/smart-picture";
+import { useSmartPictureStatus } from "@/lib/player/smart-picture-status";
+import { useSmartPictureSummary } from "./transport/smart-picture-menu";
 
 const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -44,6 +47,8 @@ async function getProp<T = unknown>(name: string): Promise<T | null> {
 export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "html5" | "mpv" }) {
   const tr = useT();
   const [stats, setStats] = useState<MpvStats>(EMPTY_STATS);
+  const smart = useSmartPictureStatus();
+  const smartSummary = useSmartPictureSummary(smart);
 
   useEffect(() => {
     if (engine !== "mpv") return;
@@ -87,7 +92,8 @@ export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "
   const subTrack = snap.subtitleTracks.find((t) => t.selected) ?? null;
   const fps = stats.estimatedFps ?? stats.containerFps;
 
-  const rows: Array<[string, string]> = [];
+  // The third entry marks a value that has to be read whole: it wraps instead of being cut.
+  const rows: Array<[string, string, boolean?]> = [];
   rows.push([tr("Engine"), engine === "mpv" ? "libmpv" : "HTML5"]);
   rows.push([
     tr("Resolution"),
@@ -116,6 +122,13 @@ export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "
     tr("Subtitle track"),
     subTrack ? subTrack.title || subTrack.lang || subTrack.id : tr("Off"),
   ]);
+  if (smart) {
+    rows.push([tr("Smart picture"), smartSummary, true]);
+    const shaders = smartShaderNames(smart);
+    if (shaders.length > 0 || smart.anime4k)
+      rows.push([tr("Upscaler"), smartUpscalerName(smart) ?? tr("None")]);
+    if (shaders.length > 0) rows.push([tr("Shaders"), shaders.join(", "), true]);
+  }
   rows.push([tr("Speed"), `${snap.rate.toFixed(2)}×`]);
   rows.push([tr("Volume"), `${Math.round(snap.volume * 100)}%${snap.muted ? tr(" · muted") : ""}`]);
 
@@ -125,10 +138,10 @@ export function StatsOverlay({ snap, engine }: { snap: PlayerSnapshot; engine: "
         {tr("Playback stats · press I to hide")}
       </p>
       <dl className="flex flex-col gap-0.5">
-        {rows.map(([k, v]) => (
+        {rows.map(([k, v, whole]) => (
           <div key={k} className="flex items-baseline justify-between gap-4">
-            <dt className="text-ink-muted">{k}</dt>
-            <dd className="truncate text-end">{v}</dd>
+            <dt className="shrink-0 text-ink-muted">{k}</dt>
+            <dd className={whole ? "break-words text-end" : "truncate text-end"}>{v}</dd>
           </div>
         ))}
       </dl>

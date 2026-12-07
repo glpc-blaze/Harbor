@@ -35,6 +35,10 @@ async function renderStats(values: Record<string, number>) {
           },
         },
         "@/lib/i18n": { useT: () => (value: string) => value },
+        // Smart picture is not in charge here; its own lines have tests/smart-picture-stats.test.tsx.
+        "@/lib/player/smart-picture": { smartShaderNames: () => [], smartUpscalerName: () => null },
+        "@/lib/player/smart-picture-status": { useSmartPictureStatus: () => null },
+        "./transport/smart-picture-menu": { useSmartPictureSummary: () => "" },
       },
     );
     const props = {

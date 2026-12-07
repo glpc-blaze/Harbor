@@ -6,21 +6,24 @@ import { useT } from "@/lib/i18n";
 import { isAndroid } from "@/lib/platform";
 import { SHADER_CATALOG } from "@/lib/player/shader-catalog";
 import { shaderDir } from "@/lib/shaders";
+import { smartPictureOn } from "@/views/player/hooks/use-anime4k";
 import { Section, ToggleRow } from "./shared";
 import { SettingGroup } from "./kit";
 import { isTauri } from "./player-panel/internals";
 import { Anime4kShaderList } from "./player-panel/anime4k-shader-list";
 import { ShaderCard } from "./shaders-panel/shader-card";
+import { SmartPictureSection } from "./shaders-panel/smart-picture-section";
 import { MangaUpscaleCard } from "./shaders-panel/manga-upscale-card";
 import { STAGE_LABEL, STAGE_SEQUENCE } from "./shaders-panel/stages";
 
 const ANIME_IDS = new Set(["fsrcnnx", "ravu", "nnedi3"]);
 
-type Tab = "anime4k" | "manga" | "more";
+type Tab = "smart" | "anime4k" | "manga" | "more";
 
 export function ShadersPanel() {
-  const [tab, setTab] = useState<Tab>("anime4k");
   const { settings, update } = useSettings();
+  // Smart picture comes first only for those who use it.
+  const [tab, setTab] = useState<Tab>(() => (settings.playerSmartPicture ? "smart" : "anime4k"));
   const t = useT();
 
   useEffect(() => {
@@ -50,6 +53,7 @@ export function ShadersPanel() {
   useSubTabs(
     isTauri
       ? [
+          { id: "smart", label: t("Smart picture") },
           { id: "anime4k", label: t("Anime Shaders") },
           ...(isAndroid() ? [] : [{ id: "manga", label: t("Manga Shaders") }]),
           { id: "more", label: t("More shaders") },
@@ -79,6 +83,19 @@ export function ShadersPanel() {
 
   return (
     <div key={tab} className="harbor-cascade flex flex-col gap-10">
+      {tab === "smart" && <SmartPictureSection />}
+
+      {smartPictureOn(settings) && (tab === "anime4k" || tab === "more") && (
+        <div className="flex items-start gap-2.5 rounded-[10px] bg-elevated px-4 py-3">
+          <Info size={18} strokeWidth={2.2} className="mt-[2px] shrink-0 text-ink-subtle" />
+          <p className="max-w-[66ch] text-[15.5px] leading-[22px] text-ink-muted">
+            {t(
+              "Smart picture is on and picks the shaders. The choices here rest until you switch it off.",
+            )}
+          </p>
+        </div>
+      )}
+
       {tab === "anime4k" && (
         <>
           <Section

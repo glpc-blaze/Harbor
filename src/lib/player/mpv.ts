@@ -27,6 +27,7 @@ import type { SubCue } from "@/lib/subtitles/parser";
 import {
   invalidateMpvSubtitleFpsContext,
   markMpvSubtitleFpsSessionRecreated,
+  readMpvProp,
   resetMpvSubtitleFpsForTransition,
 } from "./mpv-properties";
 import { SUBTITLE_FPS_TRANSITION_FAILED_EVENT } from "./subtitle-fps";
@@ -1646,6 +1647,9 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
           console.warn("[shaders] companion prop failed", name, e),
         );
       }
+    },
+    readProp(name) {
+      return readMpvProp(name);
     },
     async addSubtitle(url, lang, title, select, metadata, origin = "manual"): Promise<boolean> {
       return await addSubtitleInternal(url, lang, title, select, metadata, origin);

@@ -2618,6 +2618,27 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
     ],
   },
   {
+    label: "Smart picture",
+    section: "shaders",
+    tab: "smart",
+    anchorTitle: "Smart picture",
+    keywords: [
+      "smart picture",
+      "automatic shaders",
+      "auto shaders",
+      "auto upscale",
+      "upscale",
+      "upscaling",
+      "mpv-anime-build",
+      "anime build",
+      "fsrcnnx",
+      "nnedi3",
+      "sharpen",
+      "line thinner",
+      "weak gpu",
+    ],
+  },
+  {
     label: "Anime4K upscaling",
     section: "shaders",
     tab: "anime4k",
@@ -11771,7 +11792,9 @@ export function SettingsNav({
           : "max",
     anime: settings.playerMotionInterp || settings.playerSvp ? "on" : null,
     shaders:
-      settings.playerAnime4k || Object.values(settings.playerShaders ?? {}).some((s) => s?.enabled)
+      settings.playerSmartPicture ||
+      settings.playerAnime4k ||
+      Object.values(settings.playerShaders ?? {}).some((s) => s?.enabled)
         ? "on"
         : null,
     playerLayout: null,

@@ -126,6 +126,17 @@ Anime4K (GLSL shaders)
   Source:    https://github.com/bloc97/Anime4K
 
 --------------------------------------------------------------------------------
+mpv-anime-build  (Smart picture)
+--------------------------------------------------------------------------------
+  Version:   5.6 (commit dfaf7df1305a)
+  License:   MIT License
+  Source:    https://github.com/Chinna95P/mpv-anime-build
+  Note:      Smart picture picks its shaders by this build's table. Its tuned
+             shader files are not bundled; Harbor downloads them from the
+             Source above when Smart picture is switched on, each under the
+             license in its own header.
+
+--------------------------------------------------------------------------------
 rust_cast  (vendored)
 --------------------------------------------------------------------------------
   Version:   @RUST_CAST_VERSION@

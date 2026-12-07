@@ -124,6 +124,7 @@ import plugins from "./vi/plugins";
 import brands from "./vi/brands";
 import bpSports from "./vi/bp-sports";
 import queueBasket from "./vi/queue-basket";
+import smartPicture from "./vi/smart-picture";
 import liveWeb from "./vi/live-web";
 
 import nytTv from "./vi/nyt-tv";
@@ -422,6 +423,7 @@ const vi: Record<string, string> = {
   ...hdrAuto,
   ...reviews,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Đồng bộ Refract",
