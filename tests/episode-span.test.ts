@@ -11,6 +11,7 @@ import {
   correctedEpisodeFileIndex,
   episodeVariantMatch,
   matchEpisodeFileIndex,
+  playbackEpisodeSpan,
 } from "../src/lib/streams/episode-file.ts";
 
 for (const filename of [
@@ -215,6 +216,29 @@ test("file selection never returns a subtitle or other non-video match", () => {
     matchEpisodeFileIndex(["Show.S02E03.srt", "Show.S02E03.mkv"], { season: 2, episode: 3 }),
     1,
   );
+});
+
+test("playback coverage follows the selected file, not the release label", () => {
+  assert.deepEqual(playbackEpisodeSpan(1, 2, "Show.S01E02.mkv"), {
+    season: 1,
+    episode: 2,
+    episodeEnd: 2,
+  });
+  assert.deepEqual(playbackEpisodeSpan(1, 2, "Show.S01E01-E04.mkv"), {
+    season: 1,
+    episode: 1,
+    episodeEnd: 4,
+  });
+  assert.deepEqual(playbackEpisodeSpan(1, 5, "Show.S01E01-E04.mkv"), {
+    season: 1,
+    episode: 5,
+    episodeEnd: 5,
+  });
+  assert.deepEqual(playbackEpisodeSpan(1, 2, undefined), {
+    season: 1,
+    episode: 2,
+    episodeEnd: 2,
+  });
 });
 
 test("a bare episode file name counts only directly inside a season folder", () => {

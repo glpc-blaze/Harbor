@@ -1,4 +1,5 @@
 import { selectionContextForMetaType } from "@/lib/streams/selection";
+import { playbackEpisodeSpan } from "@/lib/streams/episode-file";
 import { isLivePlaybackSrc } from "@/lib/player/live-src";
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { Meta } from "@/lib/cinemeta";
@@ -395,20 +396,18 @@ export function usePickHandler({
         sendInvite(buildPlayInvite(meta, episode));
         inviteSentRef.current = `${meta.id}|${episode?.season ?? ""}|${episode?.episode ?? ""}`;
       }
+      const playbackSpan = playbackEpisodeSpan(
+        episode?.season ?? stream.season,
+        episode?.episode ?? stream.episode,
+        r.data.filename ?? stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName,
+      );
       openPlayer({
         meta,
         imdbId: imdbId ?? undefined,
         imdbIdVerified: imdbIdVerified === true,
         episode,
-        episodeEnd: stream.episodeEnd ?? undefined,
-        episodeSpan:
-          stream.season != null && stream.episode != null
-            ? {
-                season: stream.season,
-                episode: stream.episode,
-                episodeEnd: stream.episodeEnd ?? stream.episode,
-              }
-            : undefined,
+        episodeEnd: playbackSpan?.episodeEnd,
+        episodeSpan: playbackSpan,
         url: playUrl,
         title: episode
           ? episode.name ||

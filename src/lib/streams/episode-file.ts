@@ -240,6 +240,25 @@ function torrentPath(name: string): string {
   return name.normalize("NFC").replace(/\\/g, "/").replace(/^\/+/, "");
 }
 
+/**
+ * Coverage for the player and watched state. A release label may describe a
+ * range (`S01E01-E04`), but completing one selected file must not mark every
+ * episode in that label watched. Only a selected physical file that actually
+ * spans episodes widens the coverage.
+ */
+export function playbackEpisodeSpan(
+  season: number | null | undefined,
+  episode: number | null | undefined,
+  fileName?: string | null,
+): EpisodeSpan | undefined {
+  if (season == null || episode == null) return undefined;
+  const span = fileName ? fileEpisodeSpan(fileName) : null;
+  if (span && span.season === season && episode >= span.episode && episode <= span.episodeEnd) {
+    return span;
+  }
+  return { season, episode, episodeEnd: episode };
+}
+
 /** True when both name the same torrent file: equal, or one is the other's path tail after a `/`. */
 export function sameTorrentFile(a: string, b: string): boolean {
   const x = torrentPath(a);
