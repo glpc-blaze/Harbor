@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import type { PlayerBridge, PlayerSnapshot, TrackInfo } from "@/lib/player/bridge";
 import { writePlayerPrefs } from "@/lib/player-prefs";
 import { writePlayerVolume } from "@/lib/player-volume";
@@ -131,20 +130,23 @@ async function triggerHarborOsd(cmd: string): Promise<void> {
   const propMatches = Array.from(template.matchAll(/\$\{([a-zA-Z0-9_/-]+)\}/g));
   let result = template;
 
-  for (const m of propMatches) {
-    const fullTag = m[0];
-    const propName = m[1];
-    try {
-      let displayVal: string;
+  if (propMatches.length > 0) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    for (const m of propMatches) {
+      const fullTag = m[0];
+      const propName = m[1];
       try {
-        displayVal = await invoke<string>("mpv_get_property_osd", { name: propName });
+        let displayVal: string;
+        try {
+          displayVal = await invoke<string>("mpv_get_property_osd", { name: propName });
+        } catch {
+          const val = await invoke<unknown>("mpv_get_property", { name: propName });
+          displayVal = formatMpvProperty(val);
+        }
+        result = result.split(fullTag).join(displayVal);
       } catch {
-        const val = await invoke<unknown>("mpv_get_property", { name: propName });
-        displayVal = formatMpvProperty(val);
+        // Ignore if property is unavailable
       }
-      result = result.split(fullTag).join(displayVal);
-    } catch {
-      // Ignore if property is unavailable
     }
   }
 
@@ -330,20 +332,21 @@ export function useKeyboardShortcuts(params: {
         nativeBindingsRef.current.clear();
         return;
       }
-      await (inputConfSyncChainRef.current = inputConfSyncChainRef.current.then(async () => {
-        const target = latestInputConfRef.current;
-        if (prevInputConfRef.current === target) return;
-        try {
-          const confPath = await invoke<string>("mpv_write_input_conf", {
-            content: target ?? "",
-          });
-          await invoke("mpv_command", { cmd: ["load-input-conf", confPath] });
-          prevInputConfRef.current = target;
-        } catch {
-          // mpv may not be started yet; retry on next poll
-        }
-      }));
       try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        await (inputConfSyncChainRef.current = inputConfSyncChainRef.current.then(async () => {
+          const target = latestInputConfRef.current;
+          if (prevInputConfRef.current === target) return;
+          try {
+            const confPath = await invoke<string>("mpv_write_input_conf", {
+              content: target ?? "",
+            });
+            await invoke("mpv_command", { cmd: ["load-input-conf", confPath] });
+            prevInputConfRef.current = target;
+          } catch {
+            // mpv may not be started yet; retry on next poll
+          }
+        }));
         const list = await invoke<
           Array<{ key?: string; cmd?: string; priority?: number; is_repeatable?: boolean }>
         >("mpv_get_property", {
@@ -386,15 +389,20 @@ export function useKeyboardShortcuts(params: {
     void syncAndFetchBindings();
     // Poll faster until bindings populate, then refresh periodically to pick up script changes
     let ticks = 0;
-    const interval = window.setInterval(() => {
-      ticks += 1;
-      if (nativeBindingsRef.current.size === 0 || ticks % 6 === 0) {
-        void syncAndFetchBindings();
-      }
-    }, 1500);
+    const interval =
+      typeof window.setInterval === "function"
+        ? window.setInterval(() => {
+            ticks += 1;
+            if (nativeBindingsRef.current.size === 0 || ticks % 6 === 0) {
+              void syncAndFetchBindings();
+            }
+          }, 1500)
+        : null;
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
+      if (interval != null && typeof window.clearInterval === "function") {
+        window.clearInterval(interval);
+      }
     };
   }, [bridgeRef, settings.mpvInputConf]);
 
@@ -580,7 +588,9 @@ export function useKeyboardShortcuts(params: {
 
           // 3. Forward matched key through native mpv_keypress so mpv handles
           // comments, sections, prefixes (repeatable), and compound commands
-          void invoke("mpv_keypress", { key: mpvKey }).catch(() => {});
+          void import("@tauri-apps/api/core")
+            .then(({ invoke }) => invoke("mpv_keypress", { key: mpvKey }))
+            .catch(() => {});
           return;
         }
       }

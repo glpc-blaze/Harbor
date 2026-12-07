@@ -4,7 +4,6 @@ import { SvpIndicator } from "@/components/player/svp-indicator";
 import { KeybindStatsOverlay } from "@/components/player/keybind-stats-overlay";
 import { StatsOverlay } from "@/components/player/stats-overlay";
 import { ShortcutsOverlay } from "@/components/player/shortcuts-overlay";
-import { useSettings } from "@/lib/settings";
 import { ConsoleOverlay } from "@/components/player/console-overlay";
 import { OsdBanner } from "@/components/player/osd-banner";
 import { SubtitleOffsetIndicator } from "@/components/player/subtitle-offset-indicator";
@@ -37,6 +36,7 @@ export const StageOverlays = memo(function StageOverlays({
   subShowInPip,
   subAssNative,
   showStats,
+  mpvDetailedStats,
   statsPage,
   onStatsPageChange,
   onCloseStats,
@@ -65,6 +65,7 @@ export const StageOverlays = memo(function StageOverlays({
   subShowInPip: boolean;
   subAssNative: boolean;
   showStats: boolean;
+  mpvDetailedStats?: boolean;
   statsPage?: 0 | 1 | 2 | 3 | 4 | 5;
   onStatsPageChange?: (page: 0 | 1 | 2 | 3 | 4 | 5) => void;
   onCloseStats?: () => void;
@@ -93,7 +94,6 @@ export const StageOverlays = memo(function StageOverlays({
   chromeVisible: boolean;
 }) {
   const t = useT();
-  const { settings } = useSettings();
   const captionsPopout = useCaptionsPopoutOpen();
   const showVolumeIndicator = volumeIndicator.visible;
   const showActionIndicator = actionIndicator.visible && !holdSpeedActive;
@@ -118,7 +118,7 @@ export const StageOverlays = memo(function StageOverlays({
         )}
       {!pipMode &&
         showStats &&
-        (settings.mpvDetailedStats && engine === "mpv" ? (
+        (mpvDetailedStats && engine === "mpv" ? (
           <KeybindStatsOverlay
             snap={snap}
             engine={engine}

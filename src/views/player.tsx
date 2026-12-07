@@ -1777,6 +1777,7 @@ function NativePlayerView({ src }: { src: PlayerSrc }) {
     subShowInPip: settings.subShowInPip,
     subAssNative,
     showStats,
+    mpvDetailedStats: Boolean(settings.mpvDetailedStats),
     statsPage,
     onStatsPageChange: setStatsPage,
     onCloseStats: () => setShowStats(() => false),

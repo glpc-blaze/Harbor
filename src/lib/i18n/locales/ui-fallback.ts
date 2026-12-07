@@ -4018,6 +4018,101 @@ const uiFallback: Record<string, string> = {
     "Your debrid had a problem with this torrent. Pick a different source or try again.",
   "Your debrid couldn't produce a playable link for this file. Pick a different source or try again.":
     "Your debrid couldn't produce a playable link for this file. Pick a different source or try again.",
+  "MPV Console": "MPV Console",
+  "MPV Console & Log": "MPV Console & Log",
+  "Shaders & VO": "Shaders & VO",
+  "Warnings / Errors": "Warnings / Errors",
+  "Filter...": "Filter...",
+  "Clear console": "Clear console",
+  "Close console": "Close console",
+  "No log messages matching filter.": "No log messages matching filter.",
+  'Type mpv command (e.g. show-text "hello", set volume 80) or press ` to hide...':
+    'Type mpv command (e.g. show-text "hello", set volume 80) or press ` to hide...',
+  "` or Esc to close": "` or Esc to close",
+  "Playback stats · Page {page}": "Playback stats · Page {page}",
+  "Close stats": "Close stats",
+  "Loading statistics...": "Loading statistics...",
+  "Press 0–5 or click tabs to switch": "Press 0–5 or click tabs to switch",
+  "Trailer start time": "Trailer start time",
+  "How long to wait on a slide before the trailer starts playing.":
+    "How long to wait on a slide before the trailer starts playing.",
+  "Invalid file format: '{name}'. Only .glsl and .hook shader files are supported.":
+    "Invalid file format: '{name}'. Only .glsl and .hook shader files are supported.",
+  "Invalid file format: '{name}'. Only .lua and .js script files are supported.":
+    "Invalid file format: '{name}'. Only .lua and .js script files are supported.",
+  "Engine Directives & Scripts are locked": "Engine Directives & Scripts are locked",
+  "HTML5 Engine Active": "HTML5 Engine Active",
+  "Custom mpv options (mpv.conf), input keybindings (input.conf), GLSL shaders, and Lua scripts only run when using the native MPV engine. They have no effect while the player engine is set to HTML5.":
+    "Custom mpv options (mpv.conf), input keybindings (input.conf), GLSL shaders, and Lua scripts only run when using the native MPV engine. They have no effect while the player engine is set to HTML5.",
+  "Switch to MPV": "Switch to MPV",
+  "Caution: HDR Configuration with Custom Directives & Shaders":
+    "Caution: HDR Configuration with Custom Directives & Shaders",
+  "Default HDR Active": "Default HDR Active",
+  "Override Active: {mode}": "Override Active: {mode}",
+  "Go to HDR Settings": "Go to HDR Settings",
+  "Switch HDR to Default Now": "Switch HDR to Default Now",
+  "Engine Directives (mpv.conf)": "Engine Directives (mpv.conf)",
+  "Available only when using the MPV video engine.":
+    "Available only when using the MPV video engine.",
+  "1 line skipped (unrecognized format or command)":
+    "1 line skipped (unrecognized format or command)",
+  "Input Configuration (input.conf)": "Input Configuration (input.conf)",
+  "Enter custom key bindings, one per line (e.g., SPACE cycle pause). Restarts required for changes.":
+    "Enter custom key bindings, one per line (e.g., SPACE cycle pause). Restarts required for changes.",
+  "1 binding formatted correctly": "1 binding formatted correctly",
+  "{n} bindings formatted correctly": "{n} bindings formatted correctly",
+  "{n} lines skipped (unrecognized format or command)":
+    "{n} lines skipped (unrecognized format or command)",
+  "No custom bindings defined. Harbor uses default hotkeys.":
+    "No custom bindings defined. Harbor uses default hotkeys.",
+  "View generated input options": "View generated input options",
+  "GLSL Shaders": "GLSL Shaders",
+  "Add and manage custom GLSL shader paths, one per line. Use 'Add Shader' to browse.":
+    "Add and manage custom GLSL shader paths, one per line. Use 'Add Shader' to browse.",
+  "No custom GLSL shaders added yet.": "No custom GLSL shaders added yet.",
+  "Click '+ Add Shader' below to import your .glsl or .hook shaders.":
+    "Click '+ Add Shader' below to import your .glsl or .hook shaders.",
+  "This shader file could not be found at its saved path. It may have been moved or deleted, causing mpv to fail to load it.":
+    "This shader file could not be found at its saved path. It may have been moved or deleted, causing mpv to fail to load it.",
+  "Edit shader code": "Edit shader code",
+  "Remove shader from Harbor": "Remove shader from Harbor",
+  "Add Shader": "Add Shader",
+  "View generated shader options": "View generated shader options",
+  "# No custom shaders enabled": "# No custom shaders enabled",
+  "Lua Scripts": "Lua Scripts",
+  "Manage custom Lua scripts to extend player functionality. Scripts load when playback starts or restarts.":
+    "Manage custom Lua scripts to extend player functionality. Scripts load when playback starts or restarts.",
+  "No custom Lua scripts added yet.": "No custom Lua scripts added yet.",
+  "Click '+ Add Script' below to import your .lua or .js player scripts.":
+    "Click '+ Add Script' below to import your .lua or .js player scripts.",
+  "This script file could not be found at its saved path. It may have been moved or deleted, causing mpv to fail to load it.":
+    "This script file could not be found at its saved path. It may have been moved or deleted, causing mpv to fail to load it.",
+  "Edit script code": "Edit script code",
+  "Remove script from Harbor": "Remove script from Harbor",
+  "Add Script": "Add Script",
+  "View generated script options": "View generated script options",
+  "# No custom scripts enabled": "# No custom scripts enabled",
+  "Remove from Harbor?": "Remove from Harbor?",
+  "This will remove the file reference from Harbor's settings. The real file on your disk will remain completely untouched.":
+    "This will remove the file reference from Harbor's settings. The real file on your disk will remain completely untouched.",
+  "Failed to read file from disk: {err}": "Failed to read file from disk: {err}",
+  "Failed to save changes to disk: {err}": "Failed to save changes to disk: {err}",
+  "Copy path": "Copy path",
+  "Remove file from Harbor": "Remove file from Harbor",
+  "Loading file from disk...": "Loading file from disk...",
+  lines: "lines",
+  chars: "chars",
+  "Edits write directly to the real file on disk.":
+    "Edits write directly to the real file on disk.",
+  "Save (Ctrl+S)": "Save (Ctrl+S)",
+  "Engine & Scripts": "Engine & Scripts",
+  "Runs vanilla mpv color management without Harbor tonemapping or window overrides. Lets custom HDR shaders, 3DLUTs, and mpv.conf take full control.":
+    "Runs vanilla mpv color management without Harbor tonemapping or window overrides. Lets custom HDR shaders, 3DLUTs, and mpv.conf take full control.",
+  "MPV Playback Statistics": "MPV Playback Statistics",
+  "Display detailed playback metrics, GPU shader render timings, demuxer cache, and stream color pipelines when pressing I.":
+    "Display detailed playback metrics, GPU shader render timings, demuxer cache, and stream color pipelines when pressing I.",
+  "Show mpv's interactive console, live render logs, and command prompt when pressing ` or ~ during playback.":
+    "Show mpv's interactive console, live render logs, and command prompt when pressing ` or ~ during playback.",
 };
 
 export default uiFallback;
