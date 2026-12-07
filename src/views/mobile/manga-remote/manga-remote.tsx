@@ -47,7 +47,14 @@ import {
 } from "./page-download";
 import { PageDownloadButton, PageDownloadDestinationDialog } from "./page-download-controls";
 
-type DownloadTarget = { page: number; url: string; title: string; chapter: string; scope: string };
+type DownloadTarget = {
+  page: number;
+  url: string;
+  title: string;
+  chapter: string;
+  scope: string;
+  quality: "off" | "fast" | "best";
+};
 
 const ChapterNavigator = lazy(() =>
   import("./chapter-navigator").then((m) => ({ default: m.ChapterNavigator })),
@@ -112,6 +119,8 @@ export function MangaRemote({
   const [downloadDialog, setDownloadDialog] = useState<{ target?: DownloadTarget } | null>(null);
   const [downloadingPage, setDownloadingPage] = useState<number | null>(null);
   const [pcRequest, setPCRequest] = useState<string | null>(null);
+  const pendingPhoneDownload = useRef<DownloadTarget | null>(null);
+  const receivingDownload = useRef<string | null>(null);
   const downloadBusy = useRef(false);
   const [downloadNotice, setDownloadNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const downloadNoticeTimer = useRef(0);
@@ -125,20 +134,44 @@ export function MangaRemote({
     downloadBusy.current = false;
     setDownloadingPage(null);
     setPCRequest(null);
+    pendingPhoneDownload.current = null;
+    receivingDownload.current = null;
   };
   useEffect(() => {
     if (!pcRequest) return;
     const result = m?.pageDownloadResults?.find((r) => r.requestId === pcRequest);
     if (!result) return;
+    if (receivingDownload.current === pcRequest) return;
+    const target = pendingPhoneDownload.current;
+    if (target && result.ok && result.url?.startsWith("/manga-upscaled/") && result.quality) {
+      receivingDownload.current = pcRequest;
+      void fetchPageDownload(result.url, target.title, target.chapter, target.page, result.quality)
+        .then((file) => {
+          if (receivingDownload.current !== pcRequest) return;
+          savePageDownload(file);
+          notifyDownload(true, t("Download started"));
+        })
+        .catch(() => {
+          if (receivingDownload.current === pcRequest)
+            notifyDownload(false, t("Could not download page"));
+        })
+        .finally(() => {
+          if (receivingDownload.current === pcRequest) finishDownload();
+        });
+      return;
+    }
     finishDownload();
-    notifyDownload(result.ok, t(result.ok ? "Page saved on PC" : "Could not download page"));
+    notifyDownload(
+      result.ok && !target,
+      t(result.ok && !target ? "Page saved on PC" : "Could not download page"),
+    );
   }, [pcRequest, m?.pageDownloadResults]);
   useEffect(() => {
     if (!pcRequest) return;
     const timer = window.setTimeout(() => {
       finishDownload();
       notifyDownload(false, t("Page download was not confirmed by the PC"));
-    }, 65000);
+    }, 300000);
     return () => window.clearTimeout(timer);
   }, [pcRequest]);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -343,6 +376,7 @@ export function MangaRemote({
     title: m.title,
     chapter: m.chapterLabel,
     scope: m.scope ?? JSON.stringify([m.mangaId, m.chapterId]),
+    quality: m.upscaleMode ?? "off",
   });
   const download = async (target: DownloadTarget, to: PageDownloadDestination) => {
     if (downloadBusy.current || !connected || !target.url) return;
@@ -350,7 +384,8 @@ export function MangaRemote({
     downloadBusy.current = true;
     setDownloadingPage(target.page);
     setDownloadDialog(null);
-    if (to === "pc") {
+    if (to === "pc" || target.quality !== "off") {
+      pendingPhoneDownload.current = to === "phone" ? target : null;
       const requestId = pageDownloadRequestId();
       if (
         !m.canDownloadPageToPC ||
@@ -358,6 +393,8 @@ export function MangaRemote({
           action: "mangaDownloadPage",
           page: target.page,
           requestId,
+          destination: to,
+          quality: target.quality,
           scope: target.scope,
         })
       ) {

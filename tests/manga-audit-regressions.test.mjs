@@ -318,3 +318,55 @@ test("remote PC page downloads are chapter scoped, range checked and acknowledge
   ]);
   assert.equal(m.buildRemoteMangaState().pageDownloadResults.at(-1).ok, false);
 });
+
+test("remote enhancement export preserves requested quality and destination in the result", async () => {
+  const devices = load("src/lib/remote/manga-devices.ts", {});
+  const m = load("src/lib/remote/manga-session.ts", {
+    "@/lib/manga-bookmarks": { listMangaBookmarks: () => [] },
+    "./manga-devices": devices,
+  });
+  const calls = [];
+  m.registerRemoteManga({
+    mangaId: "M",
+    chapterId: "C",
+    pid: "test",
+    pageCount: 3,
+    exitLocalReader: 0,
+    chapters: [],
+    upscaleMode: "best",
+    downloadPage: async (...args) => {
+      calls.push(args);
+      return { url: "/manga-upscaled/fixture", quality: "best" };
+    },
+  });
+  const scope = m.buildRemoteMangaState().scope;
+  const requestId = "e".repeat(32);
+  await m.dispatchMangaCommand(
+    {
+      action: "mangaDownloadPage",
+      page: 2,
+      requestId,
+      scope,
+      destination: "phone",
+      quality: "best",
+    },
+    1,
+  );
+  assert.deepEqual(calls, [[1, "phone", "best"]]);
+  assert.deepEqual(m.buildRemoteMangaState().pageDownloadResults, [
+    { requestId, ok: true, url: "/manga-upscaled/fixture", quality: "best" },
+  ]);
+  await m.dispatchMangaCommand(
+    {
+      action: "mangaDownloadPage",
+      page: 2,
+      requestId: "f".repeat(32),
+      scope,
+      destination: "phone",
+      quality: "invalid",
+    },
+    1,
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(m.buildRemoteMangaState().pageDownloadResults.at(-1).ok, false);
+});

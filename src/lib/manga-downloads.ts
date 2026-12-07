@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { chapterPages } from "@/lib/manga/api";
 import { isSuwayomiServerUrl } from "@/lib/manga/sources/suwayomi/auth-registry";
 import { pageHeadersFor } from "./manga/plugins/adapter";
+import type { EnhancedPage } from "./manga/upscale/export-page";
 import {
   downloadIdentity,
   retryPage,
@@ -959,56 +960,61 @@ export async function downloadMangaPage(
   pageIndex: number,
   headers?: Record<string, string>,
   chapterId?: string,
+  enhanced?: EnhancedPage,
 ): Promise<string | null> {
-  if (!/^https?:/i.test(pageUrl)) return null;
+  const localSrc = chapterId ? readManifest()[chapterId]?.[pageIndex] : undefined;
+  if (!enhanced && !localSrc && !/^https?:/i.test(pageUrl)) return null;
   try {
     const { join } = await import("@tauri-apps/api/path");
     const { mkdir, writeFile } = await import("@tauri-apps/plugin-fs");
 
-    let bytes: Uint8Array | null = null;
-    let ext: string | undefined;
-    const localSrc = chapterId ? readManifest()[chapterId]?.[pageIndex] : undefined;
-    if (localSrc) {
-      const { readFile } = await import("@tauri-apps/plugin-fs");
-      bytes = await readFile(localSrc).catch(() => null);
-      if (bytes) ext = extOf(localSrc);
-    }
-    if (!bytes) {
-      const fetchHeaders = { ...IMG_HEADERS, ...headers };
-      try {
-        const { invoke } = await import("@tauri-apps/api/core");
-        const resp = (await invoke("harbor_fetch", {
-          args: {
-            url: pageUrl,
-            method: "GET",
-            headers: fetchHeaders,
-            responseType: "base64",
-            timeoutMs: 30000,
-            allowLocalNetwork: isSuwayomiServerUrl(pageUrl),
-          },
-        })) as {
-          status: number;
-          ok: boolean;
-          body: string;
-          ContentType?: string;
-          headers?: Record<string, string>;
-        };
-        if (resp.ok && typeof resp.body === "string" && resp.body) {
-          const bin = atob(resp.body.trim());
-          bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        }
-      } catch {
-        /* harbor_fetch unavailable - fall through to proxy */
+    const readOriginal = async (): Promise<Uint8Array> => {
+      let bytes: Uint8Array | null = null;
+      if (!bytes && localSrc) {
+        const { readFile } = await import("@tauri-apps/plugin-fs");
+        bytes = await readFile(localSrc).catch(() => null);
       }
-    }
+      if (!bytes) {
+        if (!/^https?:/i.test(pageUrl)) throw new Error("Original page is no longer available");
+        const fetchHeaders = { ...IMG_HEADERS, ...headers };
+        try {
+          const { invoke } = await import("@tauri-apps/api/core");
+          const resp = (await invoke("harbor_fetch", {
+            args: {
+              url: pageUrl,
+              method: "GET",
+              headers: fetchHeaders,
+              responseType: "base64",
+              timeoutMs: 30000,
+              allowLocalNetwork: isSuwayomiServerUrl(pageUrl),
+            },
+          })) as {
+            status: number;
+            ok: boolean;
+            body: string;
+            ContentType?: string;
+            headers?: Record<string, string>;
+          };
+          if (resp.ok && typeof resp.body === "string" && resp.body) {
+            const bin = atob(resp.body.trim());
+            bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          }
+        } catch {
+          /* harbor_fetch unavailable - fall through to proxy */
+        }
+      }
 
-    if (!bytes) {
-      const r = await fetch(`/manga-img?u=${encodeURIComponent(pageUrl)}`);
-      if (!r.ok) throw new Error(`page fetch failed: ${r.status}`);
-      bytes = new Uint8Array(await r.arrayBuffer());
-    }
+      if (!bytes) {
+        const r = await fetch(`/manga-img?u=${encodeURIComponent(pageUrl)}`);
+        if (!r.ok) throw new Error(`page fetch failed: ${r.status}`);
+        bytes = new Uint8Array(await r.arrayBuffer());
+      }
 
+      return bytes;
+    };
+    const bytes = enhanced ? new Uint8Array(await enhanced.blob.arrayBuffer()) : await readOriginal();
+    let ext: string | undefined;
     const validated = await validateRaster(bytes);
     if (!validated) throw new Error("Invalid manga image");
     ext = validated;
@@ -1019,7 +1025,7 @@ export async function downloadMangaPage(
     const chapterLabel = safeName(
       chapterNumber != null && chapterNumber !== "" ? String(chapterNumber) : "unknown",
     );
-    const fileName = `Chapter ${chapterLabel}_Page ${pageIndex + 1}.${ext ?? extOf(pageUrl)}`;
+    const fileName = `Chapter ${chapterLabel}_Page ${pageIndex + 1}${enhanced ? `_${enhanced.quality === "best" ? "Best" : "Fast"}` : ""}.${ext ?? extOf(pageUrl)}`;
     const path = await join(dir, fileName);
     await writeFile(path, bytes);
     return path;

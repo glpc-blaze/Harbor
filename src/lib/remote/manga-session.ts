@@ -56,7 +56,11 @@ export type RemoteMangaBinding = {
   setPagesHidden: (hidden: boolean) => void;
   setFit: (fit: RemoteMangaState["fit"]) => void;
   setBg: (bg: RemoteMangaState["bg"]) => void;
-  downloadPage?: (page: number) => Promise<boolean>;
+  downloadPage?: (
+    page: number,
+    destination?: "pc" | "phone",
+    quality?: "off" | "fast" | "best",
+  ) => Promise<boolean | { url: string; quality: "fast" | "best" }>;
   bookmarkCurrent: () => Omit<MangaBookmark, "id" | "name" | "createdAt">;
   jumpBookmark: (bm: MangaBookmark) => void;
   close: () => void;
@@ -75,7 +79,7 @@ let stateSeq = 0;
 let activeScope: string | undefined;
 const devices = new RemoteReadingDevices();
 const listeners = new Set<Listener>();
-const pageDownloadResults: { requestId: string; ok: boolean }[] = [];
+const pageDownloadResults: NonNullable<RemoteMangaState["pageDownloadResults"]> = [];
 const pendingPageDownloads = new Set<string>();
 
 function notify(): void {
@@ -269,15 +273,28 @@ export async function dispatchMangaCommand(command: RemoteCommand, clientId = 0)
       // Bound concurrent filesystem work. Never accept paths or URLs from the phone.
       if (pendingPageDownloads.size >= 4) return;
       pendingPageDownloads.add(requestId);
-      let ok = false;
+      let result: Awaited<ReturnType<NonNullable<RemoteMangaBinding["downloadPage"]>>> = false;
       try {
-        if (Number.isInteger(page) && page >= 1 && page <= b.pageCount && b.downloadPage)
-          ok = await b.downloadPage(page - 1);
+        const destination = command.destination ?? "pc";
+        const quality = command.quality ?? b.upscaleMode ?? "off";
+        if (
+          (destination === "pc" || destination === "phone") &&
+          (quality === "off" || quality === "fast" || quality === "best") &&
+          Number.isInteger(page) &&
+          page >= 1 &&
+          page <= b.pageCount &&
+          b.downloadPage
+        )
+          result = await b.downloadPage(page - 1, destination, quality);
       } catch {
         /* report a failed save, not a filesystem path */
       } finally {
         pendingPageDownloads.delete(requestId);
-        pageDownloadResults.push({ requestId, ok });
+        pageDownloadResults.push(
+          typeof result === "object"
+            ? { requestId, ok: true, ...result }
+            : { requestId, ok: result },
+        );
         if (pageDownloadResults.length > 16) pageDownloadResults.shift();
         stateSeq += 1;
         notify();

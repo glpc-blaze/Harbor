@@ -481,6 +481,7 @@ const uiFallback: Record<string, string> = {
   "Chapter progress": "Chapter progress",
   "Download current page": "Download current page",
   "Could not download page": "Could not download page",
+  "Page downloaded": "Page downloaded",
   "Download destination": "Download destination",
   "Choose where to save manga pages.": "Choose where to save manga pages.",
   "Choose where to download page {n}.": "Choose where to download page {n}.",

@@ -1,7 +1,7 @@
 import { validateRaster } from "@/lib/manga/download-integrity";
 import { proxied } from "../manga-read/local-reader-types";
 
-/** Only original source pages are saved, never a rendered spread or thumbnail. */
+/** Select source page numbers, never a rendered spread or thumbnail. */
 export function downloadablePageNumbers(
   pageUrls: readonly string[],
   page: number,
@@ -22,13 +22,19 @@ function safeName(value: string): string {
     .slice(0, 80);
 }
 
-export async function fetchPageDownload(url: string, title: string, chapter: string, page: number) {
+export async function fetchPageDownload(
+  url: string,
+  title: string,
+  chapter: string,
+  page: number,
+  quality?: "fast" | "best",
+) {
   const response = await fetch(proxied(url));
   if (!response.ok) throw new Error("Page unavailable");
   const bytes = new Uint8Array(await response.arrayBuffer());
   const extension = await validateRaster(bytes);
   if (!extension) throw new Error("Invalid manga image");
-  const filename = `${safeName(title) || "Manga"} - ${safeName(chapter) || "Chapter"} - Page ${String(page).padStart(3, "0")}.${extension}`;
+  const filename = `${safeName(title) || "Manga"} - ${safeName(chapter) || "Chapter"} - Page ${String(page).padStart(3, "0")}${quality ? ` - ${quality === "best" ? "Best" : "Fast"}` : ""}.${extension}`;
   const type = extension === "jpg" ? "image/jpeg" : `image/${extension}`;
   return { filename, blob: new Blob([bytes], { type }) };
 }

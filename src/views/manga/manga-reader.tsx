@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, Bookmark, Download, EyeOff } from "lucide-react";
+import { BookOpen, Bookmark, Download, EyeOff, LoaderCircle } from "lucide-react";
 import type { MangaChapter } from "@/lib/manga/api";
 import {
   loadReaderChapterUrls,
@@ -19,6 +19,8 @@ import { chapterImageStatistics } from "./manga-reader/chapter-image-cache";
 import { pageHeadersFor } from "@/lib/manga/plugins/adapter";
 import { t, useT } from "@/lib/i18n";
 import { downloadMangaPage } from "@/lib/manga-downloads";
+import { invoke } from "@tauri-apps/api/core";
+import { enhancePageForExport } from "@/lib/manga/upscale/export-page";
 import {
   listMangaProgress,
   recordMangaChapterRead,
@@ -1466,6 +1468,64 @@ export function MangaReader({
     autoDownload: settings.mangaUpscaleAutoDownload,
   });
 
+  const [exportingPage, setExportingPage] = useState<number | null>(null);
+  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const exportLock = useRef(false);
+  useEffect(() => {
+    if (!exportNotice) return;
+    const timer = window.setTimeout(() => setExportNotice(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [exportNotice]);
+  const exportPage = async (
+    pageIndex: number,
+    destination: "pc" | "phone" = "pc",
+    quality: "off" | "fast" | "best" = settings.mangaUpscaleEnabled
+      ? settings.mangaUpscaleQuality
+      : "off",
+  ): Promise<boolean | { url: string; quality: "fast" | "best" }> => {
+    const page = pages[pageIndex];
+    if (!page?.url || exportLock.current) return false;
+    exportLock.current = true;
+    setExportingPage(pageIndex);
+    try {
+      const enhanced =
+        quality === "off"
+          ? undefined
+          : await enhancePageForExport({
+              key: pageCacheKey(pageIndex),
+              url: page.url,
+              headers: page.headers,
+              quality,
+              autoDownload: settings.mangaUpscaleAutoDownload,
+            });
+      if (destination === "phone") {
+        if (!enhanced) return false;
+        const url = await invoke<string>("remote_manga_publish_page", await enhanced.blob.arrayBuffer());
+        window.setTimeout(() => void invoke("remote_manga_release_pages", { urls: [url] }).catch(() => {}), 120000);
+        return { url, quality: enhanced.quality };
+      }
+      const saved = await downloadMangaPage(
+        manga.id,
+        manga.title,
+        chapter.chapter,
+        page.url,
+        pageIndex,
+        page.headers,
+        chapter.id,
+        enhanced,
+      );
+      setExportNotice(t(saved ? "Page downloaded" : "Could not download page"));
+      return !!saved;
+    } catch (error) {
+      console.warn("[manga-download] export failed", error);
+      setExportNotice(t("Could not download page"));
+      return false;
+    } finally {
+      exportLock.current = false;
+      setExportingPage(null);
+    }
+  };
+
   useMangaRemoteBinding({
     mangaId: manga.id,
     title: manga.title,
@@ -1573,19 +1633,7 @@ export function MangaReader({
     setFit: (f) => patchPrefs({ fit: f }),
     setBg: (b) => patchPrefs({ bg: b }),
     isPrivate: () => disableMangaPersistence || privateRef.current || getPrivateReading(prefsKey),
-    downloadPage: async (pageIndex) => {
-      const page = pages[pageIndex];
-      if (!page?.url) return false;
-      return !!(await downloadMangaPage(
-        manga.id,
-        manga.title,
-        chapter.chapter,
-        page.url,
-        pageIndex,
-        page.headers,
-        chapter.id,
-      ));
-    },
+    downloadPage: exportPage,
     bookmarkCurrent: () => bookmarkCurrent,
     jumpBookmark,
     close: onExit,
@@ -1778,21 +1826,17 @@ export function MangaReader({
                   {i === displayPage && prefs.enablePageDownload && page.url && (
                     <button
                       type="button"
-                      onClick={() =>
-                        void downloadMangaPage(
-                          manga.id,
-                          manga.title,
-                          chapter.chapter,
-                          page.url,
-                          i,
-                          page.headers,
-                          chapter.id,
-                        )
-                      }
+                      onClick={() => void exportPage(i)}
+                      disabled={exportingPage !== null}
+                      aria-busy={exportingPage === i}
                       className="absolute -right-12 top-16 z-10 grid h-9 w-9 place-items-center bg-canvas/85 text-accent shadow-[0_4px_16px_-4px_rgba(0,0,0,0.5)] backdrop-blur-md transition duration-150 hover:bg-accent hover:text-canvas active:scale-90"
                       aria-label={t("Download current page")}
                     >
-                      <Download size={17} />
+                      {exportingPage === i ? (
+                        <LoaderCircle size={17} className="animate-spin" />
+                      ) : (
+                        <Download size={17} />
+                      )}
                     </button>
                   )}
                 </div>
@@ -1803,6 +1847,16 @@ export function MangaReader({
         )}
       </div>
 
+      {exportNotice && (
+        <div
+          role="status"
+          className="pointer-events-none absolute inset-x-0 top-16 z-[70] flex justify-center"
+        >
+          <span className="rounded-full bg-canvas/95 px-4 py-2 text-sm text-ink shadow-lg">
+            {exportNotice}
+          </span>
+        </div>
+      )}
       {pagesHidden && !loading && !failed && (
         <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-black">
           <div className="flex flex-col items-center gap-2 px-6 text-center">
