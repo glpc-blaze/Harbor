@@ -28,6 +28,13 @@ test("a dot key only ui-fallback defines resolves to its English text in English
   }
 });
 
+test("every dot-key placeholder in ui-fallback has English text in en", () => {
+  const raw = Object.keys(uiFallback).filter(
+    (key) => /^\w+(\.\w+)+$/.test(key) && uiFallback[key] === key && en[key] === key,
+  );
+  assert.deepEqual(raw, []);
+});
+
 test("English text replaces ui-fallback placeholders that are only the raw key", async () => {
   const shadowed = Object.keys(uiFallback).filter(
     (key) => uiFallback[key] === key && en[key] !== undefined && en[key] !== key,
