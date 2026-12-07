@@ -145,6 +145,44 @@ test("declining audio from another film lets go of the stream kept for it", () =
   }
 });
 
+test("a removal that fails leaves a running sync on screen", async () => {
+  Object.defineProperty(globalThis, "isTauri", { configurable: true, value: true });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: {
+      __TAURI_INTERNALS__: {
+        invoke: async (command: string) => {
+          if (command === "external_audio_remove") throw "Only added audio can be removed";
+        },
+        transformCallback: () => 0,
+      },
+    },
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const syncing: ExternalAudioJob = {
+    kind: "syncing",
+    jobId: "sync-3",
+    path: "C:/Downloads/dub.m4a",
+    stage: "analyze",
+    progress: 0.4,
+  };
+  try {
+    __setExternalAudioJobForTest(syncing);
+    runExternalAudioAction({ type: "remove", trackId: "5" });
+    await settle();
+    // The sync still runs: its progress and Cancel button stay.
+    assert.deepEqual(getExternalAudioJob(), syncing);
+    __setExternalAudioJobForTest({ kind: "idle" });
+    runExternalAudioAction({ type: "remove", trackId: "5" });
+    await settle();
+    assert.equal(getExternalAudioJob().kind, "error");
+  } finally {
+    __setExternalAudioJobForTest({ kind: "idle" });
+    delete (globalThis as { window?: unknown }).window;
+    delete (globalThis as { isTauri?: unknown }).isTauri;
+  }
+});
+
 test("every track can be saved, and only added tracks can be removed", () => {
   const own = buttonsByLabel(actionsOf(audioTrack(), { kind: "idle" }));
   assert.ok(own.has("Save to Downloads"));

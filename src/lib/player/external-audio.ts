@@ -328,9 +328,10 @@ export function runExternalAudioAction(action: ExternalAudioAction): void {
     case "remove": {
       const id = Number(action.trackId);
       if (Number.isInteger(id)) {
-        void invoke("external_audio_remove", { trackId: id }).catch((error: unknown) =>
-          set({ kind: "error", message: String(error) }),
-        );
+        void invoke("external_audio_remove", { trackId: id }).catch((error: unknown) => {
+          // A running sync or save keeps its card and its Cancel button: it is still running.
+          if (!isExternalAudioBusy()) set({ kind: "error", message: String(error) });
+        });
       }
       return;
     }

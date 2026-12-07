@@ -662,7 +662,8 @@ fn decode_features(
         .arg("-v")
         .arg("error")
         .arg("-nostdin");
-    if let Some((start, _)) = window {
+    // From the very start no `-ss`, which would keep the encoder delay (see `read_window`).
+    if let Some((start, _)) = window.filter(|w| w.0 > 0.0) {
         cmd.arg("-ss").arg(format!("{start:.3}"));
     }
     push_input(&mut cmd, url, headers);
@@ -1198,6 +1199,19 @@ fn stage(external: &Path, ordinal: u32, out: &Path, cancel: &AtomicBool) -> Resu
     std::fs::rename(&partial, out).map_err(|_| "Could not prepare this audio track".to_string())
 }
 
+/// `-ss` and `-t` reading `t` seconds of an input from `ss`. A read from the very start passes no
+/// `-ss`: with one, even `-ss 0`, FFmpeg keeps a track's encoder delay (the 1024 samples an AAC
+/// file is primed with), and a render that counts samples from the first one decoded would play
+/// that piece 21 ms early.
+fn read_window(ss: f64, t: f64) -> Vec<String> {
+    let mut args = Vec::with_capacity(4);
+    if ss > 0.0 {
+        args.extend(["-ss".to_string(), format!("{ss:.6}")]);
+    }
+    args.extend(["-t".to_string(), format!("{t:.6}")]);
+    args
+}
+
 /// Renders the re-timed track with AC-3: hundreds of times faster than real time, decoded by every
 /// player and receiver Harbor supports, and transparent at these bit rates. Returns the seek points
 /// it used, for a re-timed render of the same pieces to reuse.
@@ -1216,13 +1230,8 @@ fn render(
     let partial = out.with_extension("partial.mka");
     let mut cmd = Command::new(ffmpeg_path()?);
     cmd.args(["-hide_banner", "-v", "error", "-nostdin", "-y"]);
-    for (ss, t) in &graph.inputs {
-        cmd.arg("-ss")
-            .arg(format!("{ss:.6}"))
-            .arg("-t")
-            .arg(format!("{t:.6}"))
-            .arg("-i")
-            .arg(staged);
+    for &(ss, t) in &graph.inputs {
+        cmd.args(read_window(ss, t)).arg("-i").arg(staged);
     }
     cmd.arg("-filter_complex")
         .arg(&graph.filter)
@@ -1436,9 +1445,13 @@ fn sync_with_progress(
             && widen_stray_clips(reference, &mut clips, &mut taps, &strays, cancel)? > 0
         {
             let before = alignment.segments.len();
-            alignment = audio_align::analyze(&clips, reference.duration_sec, &ext, &mut |p| {
-                emit("analyze", 0.59 + p as f64 * 0.03)
-            });
+            alignment = audio_align::reanalyze(
+                &clips,
+                reference.duration_sec,
+                &ext,
+                &alignment,
+                &mut |p| emit("analyze", 0.59 + p as f64 * 0.03),
+            );
             eprintln!(
                 "[harbor::external-audio] {} stray matches widened: {before} segments -> {}",
                 strays.len(),
@@ -1465,9 +1478,13 @@ fn sync_with_progress(
             clips.extend(probed.clips);
             taps.extend(probed.taps);
             clips.sort_by(|a, b| a.start_sec.total_cmp(&b.start_sec));
-            alignment = audio_align::analyze(&clips, reference.duration_sec, &ext, &mut |p| {
-                emit("analyze", 0.66 + p as f64 * 0.02)
-            });
+            alignment = audio_align::reanalyze(
+                &clips,
+                reference.duration_sec,
+                &ext,
+                &alignment,
+                &mut |p| emit("analyze", 0.66 + p as f64 * 0.02),
+            );
             eprintln!(
                 "[harbor::external-audio] cuts between clips at [{before}] probed to [{}]{}",
                 cuts(&alignment.segments),
@@ -1700,6 +1717,13 @@ fn clean_language(language: Option<&str>) -> String {
         .unwrap_or_default()
 }
 
+/// mpv's `audio-add` for an added track, selected at once. `cached` selects the track already
+/// loaded from that file instead of adding it again: the same dub picked twice comes back from the
+/// sync cache as the same file, and a second press of "Add it anyway" names the same stream.
+fn audio_add_args<'a>(file: &'a str, title: &'a str, language: &'a str) -> [&'a str; 5] {
+    ["audio-add", file, "cached", title, language]
+}
+
 #[tauri::command]
 pub async fn external_audio_attach(
     state: State<'_, MpvState>,
@@ -1713,7 +1737,7 @@ pub async fn external_audio_attach(
     let file = path.to_string_lossy().into_owned();
     let title = clean_title(&request.title);
     let language = clean_language(request.language.as_deref());
-    crate::mpv::mpv_argv_command(&mpv, &["audio-add", &file, "select", &title, &language])?;
+    crate::mpv::mpv_argv_command(&mpv, &audio_add_args(&file, &title, &language))?;
     // Playing now, and saved from this file if asked: no longer the user's to discard.
     if let Ok(mut kept) = kept_streams().lock() {
         kept.retain(|_, p| p != &path);
@@ -2263,6 +2287,30 @@ mod tests {
         // Inside a clip the analysis saw the cut itself.
         assert_eq!(uncovered_around(&clips, 650.0), None);
         assert_eq!(uncovered_around(&clips, 575.0), None);
+    }
+
+    #[test]
+    fn the_same_dub_added_twice_is_selected_not_duplicated() {
+        assert_eq!(
+            audio_add_args("C:/cache/a1b2.mka", "Dub · Synced", "ara"),
+            [
+                "audio-add",
+                "C:/cache/a1b2.mka",
+                "cached",
+                "Dub · Synced",
+                "ara"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_piece_read_from_the_start_keeps_no_encoder_delay() {
+        // `-ss 0` would make FFmpeg keep an AAC file's 1024 priming samples.
+        assert_eq!(read_window(0.0, 12.5), ["-t", "12.500000"]);
+        assert_eq!(
+            read_window(649.2, 12.5),
+            ["-ss", "649.200000", "-t", "12.500000"]
+        );
     }
 
     #[test]

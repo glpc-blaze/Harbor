@@ -494,6 +494,9 @@ pub enum Verdict {
 #[serde(rename_all = "camelCase")]
 pub struct Alignment {
     pub ratio: f64,
+    /// Where the coarse search placed the external track, on the stretched clock; the tracking
+    /// starts from it.
+    pub start_offset: f64,
     pub segments: Vec<Segment>,
     /// Every window the tracking matched, including those no segment kept.
     pub anchors: Vec<Anchor>,
@@ -885,7 +888,8 @@ impl Fitted {
     }
 }
 
-fn clean_groups(groups: Vec<Vec<Anchor>>) -> Vec<Fitted> {
+/// The segments, and the clock drift short ones borrow.
+fn clean_groups(groups: Vec<Vec<Anchor>>) -> (Vec<Fitted>, f64) {
     // Drop groups too small to trust, and groups whose slope is not a plausible clock drift.
     let mut kept: Vec<Vec<Anchor>> = groups
         .into_iter()
@@ -949,7 +953,26 @@ fn clean_groups(groups: Vec<Vec<Anchor>>) -> Vec<Fitted> {
         }
         merged.push(f);
     }
-    merged
+    (merged, prior)
+}
+
+/// Fits `f` again without the windows that reach past `[start, end)`. A window holding film from
+/// both sides of a cut matches somewhere between the two mappings: it helped find the cut, but in
+/// the fit it tilts the segment's speed, by parts per million that add up to milliseconds over a
+/// long segment when the anchors are as few as a streamed film's.
+fn refit_inside(f: &mut Fitted, start: f64, end: f64, prior: f64) {
+    let half = TRACK_WINDOW_SEC / 2.0;
+    let inside: Vec<Anchor> = f
+        .points
+        .iter()
+        .copied()
+        .filter(|p| p.ref_sec - half >= start && p.ref_sec + half <= end)
+        .collect();
+    if inside.len() < 3 || inside.len() == f.points.len() {
+        return;
+    }
+    let fixed = (span(&inside) < LONG_SEGMENT_SEC).then_some(prior);
+    (f.c0, f.c1, f.tm) = fit(&inside, fixed);
 }
 
 fn weighted_median(values: &mut [(f64, f64)]) -> Option<f64> {
@@ -1129,24 +1152,76 @@ pub fn analyze(
     ext_raw: &Features,
     progress: &mut dyn FnMut(f32),
 ) -> Alignment {
-    let empty = |ratio, windows, anchors| Alignment {
-        ratio,
-        segments: Vec::new(),
-        anchors,
-        windows,
-        matched: 0,
-        median_z: 0.0,
-        verdict: Verdict::Mismatch,
+    match coarse(clips, ref_duration, ext_raw, &mut |p| progress(p * 0.3)) {
+        Some(coarse) => from_coarse(clips, ref_duration, &coarse, progress),
+        None => Alignment {
+            ratio: 1.0,
+            start_offset: 0.0,
+            segments: Vec::new(),
+            anchors: Vec::new(),
+            windows: 0,
+            matched: 0,
+            median_z: 0.0,
+            verdict: Verdict::Mismatch,
+        },
+    }
+}
+
+/// Analyses `clips` again once more of a streamed film was decoded, at the speed and offset
+/// `previous` found. The coarse search reads one window per clip, as long as the longest clip: a
+/// few long stretches added to place the cuts would otherwise be the only windows it reads, and a
+/// chance peak in one of them could pick another speed and refuse the dub.
+///
+/// The verdict stays the one the evenly spaced clips gave: the stretches added are the film's
+/// hardest spots (cuts, scenes the dub lacks), not a fair sample of it.
+pub fn reanalyze(
+    clips: &[RefClip],
+    ref_duration: f64,
+    ext_raw: &Features,
+    previous: &Alignment,
+    progress: &mut dyn FnMut(f32),
+) -> Alignment {
+    let coarse = Coarse {
+        ratio: previous.ratio,
+        offset: previous.start_offset,
+        score: 0.0,
+        ext: ext_raw.stretched(previous.ratio),
     };
-    let Some(coarse) = coarse(clips, ref_duration, ext_raw, &mut |p| progress(p * 0.3)) else {
-        return empty(1.0, 0, Vec::new());
-    };
+    progress(0.3);
+    let next = from_coarse(clips, ref_duration, &coarse, progress);
+    if next.segments.is_empty() {
+        return previous.clone();
+    }
+    Alignment {
+        verdict: previous.verdict,
+        matched: previous.matched,
+        windows: previous.windows,
+        median_z: previous.median_z,
+        ..next
+    }
+}
+
+fn from_coarse(
+    clips: &[RefClip],
+    ref_duration: f64,
+    coarse: &Coarse,
+    progress: &mut dyn FnMut(f32),
+) -> Alignment {
     let (anchors, windows) = track(clips, &coarse.ext, coarse.offset, &mut |p| {
         progress(0.3 + p * 0.6)
     });
-    let fitted = clean_groups(group(&anchors));
+    let (mut fitted, prior) = clean_groups(group(&anchors));
     if fitted.is_empty() {
-        return empty(coarse.ratio, windows, anchors);
+        return Alignment {
+            ratio: coarse.ratio,
+            start_offset: coarse.offset,
+            segments: Vec::new(),
+            anchors,
+            windows,
+            matched: 0,
+            median_z: 0.0,
+            verdict: Verdict::Mismatch,
+        };
     }
     // Segment i covers [starts[i], ends[i]); a gap between them stays silent.
     let mut starts = vec![0.0];
@@ -1157,6 +1232,9 @@ pub fn analyze(
         starts.push(start);
     }
     ends.push(ref_duration);
+    for (i, f) in fitted.iter_mut().enumerate() {
+        refit_inside(f, starts[i], ends[i], prior);
+    }
     progress(0.95);
     let mut segments = Vec::with_capacity(fitted.len());
     let mut matched = 0usize;
@@ -1195,6 +1273,7 @@ pub fn analyze(
     progress(1.0);
     Alignment {
         ratio: coarse.ratio,
+        start_offset: coarse.offset,
         segments,
         anchors,
         windows,
@@ -1514,6 +1593,11 @@ const CORRECTION_MIN_SEC: f64 = 0.006;
 const FINE_CORRECTION_MIN_SEC: f64 = 0.0005;
 /// Waveform matches inside one piece further than this from their median are chance peaks.
 const FINE_INLIER_SEC: f64 = 0.002;
+/// Fewest waveform matches, and the least film between the first and last, that measure a piece's
+/// drift: at a few hundredths of a millisecond each, four over two minutes pin it to a fraction of
+/// a part per million.
+const FINE_DRIFT_MIN_MATCHES: usize = 4;
+const FINE_DRIFT_MIN_SPAN_SEC: f64 = 120.0;
 
 /// How far a rendered piece is off: at reference time `t` it plays the film's moment `t` at
 /// `t + at_start + drift * (t - ref_start)`.
@@ -1543,17 +1627,28 @@ fn fine_error(p: &Piece, fine: &[(f64, f64)]) -> Option<PieceError> {
     if inliers.len() < 2 {
         return None;
     }
-    let n = inliers.len() as f64;
-    let tm = inliers.iter().map(|s| s.0).sum::<f64>() / n;
-    let em = inliers.iter().map(|s| s.1).sum::<f64>() / n;
+    let em = inliers.iter().map(|s| s.1).sum::<f64>() / inliers.len() as f64;
     let span = inliers[inliers.len() - 1].0 - inliers[0].0;
-    if inliers.len() >= 6 && span >= LONG_SEGMENT_SEC {
-        let num: f64 = inliers.iter().map(|s| (s.0 - tm) * (s.1 - em)).sum();
-        let den: f64 = inliers.iter().map(|s| (s.0 - tm).powi(2)).sum();
-        let drift = if den > 1e-9 { num / den } else { 0.0 };
-        if drift.abs() < 1e-4 {
+    if inliers.len() >= FINE_DRIFT_MIN_MATCHES && span >= FINE_DRIFT_MIN_SPAN_SEC {
+        // The median of the slopes between every two matches: a chance peak a fraction of a
+        // millisecond off moves it far less than it would a least-squares line, and a streamed
+        // film's piece may have only a handful of matches.
+        let mut slopes: Vec<f64> = Vec::new();
+        for (i, a) in inliers.iter().enumerate() {
+            for b in &inliers[i + 1..] {
+                if b.0 - a.0 >= FINE_DRIFT_MIN_SPAN_SEC / 4.0 {
+                    slopes.push((b.1 - a.1) / (b.0 - a.0));
+                }
+            }
+        }
+        let drift = median_f64(&mut slopes);
+        if !slopes.is_empty() && drift.abs() < 1e-4 {
+            let mut at_start: Vec<f64> = inliers
+                .iter()
+                .map(|s| s.1 - drift * (s.0 - p.ref_start))
+                .collect();
             return Some(PieceError {
-                at_start: em + drift * (p.ref_start - tm),
+                at_start: median_f64(&mut at_start),
                 drift,
             });
         }
@@ -2176,6 +2271,7 @@ mod tests {
         // holds both sides of the cut and matched somewhere between them.
         let mut al = Alignment {
             ratio: 1.0,
+            start_offset: 0.0,
             segments: vec![segment(0.0, 619.99, 0.0), segment(619.99, 1200.0, 30.0)],
             anchors: vec![
                 anchor(300.0, 0.0),
@@ -2512,6 +2608,31 @@ mod tests {
         // Under half a millisecond the render is already as exact as a seek can make it.
         let close: Vec<(f64, f64)> = (0..8).map(|i| (40.0 + i as f64 * 70.0, 0.3)).collect();
         assert!(correct_pieces(&pieces[..1], &close, &[]).is_none());
+    }
+
+    #[test]
+    fn a_few_waveform_matches_still_correct_a_long_pieces_drift() {
+        let piece = Piece {
+            ref_start: 620.0,
+            ref_end: 1200.0,
+            ext_start: 649.348,
+            speed: 1.0,
+        };
+        // 1.5 ms early at the cut and 1.6 ms late by the end, as a streamed film with only four
+        // waveform matches in the piece measured it, plus one chance peak. Averaged, the error
+        // is nearly zero, so only the drift tells.
+        let error = |t: f64| -1.5 + 0.0053 * (t - 620.0);
+        let mut fine: Vec<(f64, f64)> = [680.0, 830.0, 980.0, 1130.0]
+            .iter()
+            .map(|&t| (t, error(t)))
+            .collect();
+        fine.push((920.0, 1.2));
+        let fixed = correct_pieces(&[piece], &fine, &[]).expect("moves");
+        assert!(
+            (fixed[0].ext_start - (649.348 - 0.0015)).abs() < 1e-9,
+            "{fixed:?}"
+        );
+        assert!((fixed[0].speed - 1.0000053).abs() < 1e-12, "{fixed:?}");
     }
 
     #[test]
