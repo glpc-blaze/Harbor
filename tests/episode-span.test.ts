@@ -247,7 +247,7 @@ test("only a resolver-selected file can widen coverage", () => {
   assert.equal(verifiedPlaybackFileName("direct", "Show.S01E01-E04.mkv"), undefined);
   assert.equal(verifiedPlaybackFileName("youtube", "Show.S01E01-E04.mkv"), undefined);
   assert.equal(verifiedPlaybackFileName("p2p", "Show.S01E02.mkv"), "Show.S01E02.mkv");
-  assert.equal(verifiedPlaybackFileName("local-download", "Show.S01E02.mkv"), "Show.S01E02.mkv");
+  assert.equal(verifiedPlaybackFileName("local-download", "Show.S01E02.mkv"), undefined);
   assert.equal(verifiedPlaybackFileName("real-debrid", "Show.S01E02.mkv"), "Show.S01E02.mkv");
   assert.equal(verifiedPlaybackFileName("p2p", undefined), undefined);
   assert.equal(verifiedPlaybackFileName("direct", null), undefined);

@@ -468,3 +468,38 @@ test("a completed download with no path basename falls back to its label", async
   assert.equal(result.ok, true);
   assert.equal(result.data.filename, "Show.S01E02.1080p");
 });
+
+test("a completed download's embedded range label cannot widen coverage", async () => {
+  const completed = {
+    path: "C:\\Downloads\\Show - S01E02 [Show.S01E01-E04.mkv].mkv",
+    streamLabel: "Show S01E01-E04 1080p",
+    torrentFileIdx: 1,
+    totalBytes: 2 * GB,
+    receivedBytes: 2 * GB,
+  };
+  const { playCompleted } = engineResolver({ files: packWithoutEpisode, completed });
+  const result = await playCompleted({}, { season: 1, episode: 2 });
+  assert.equal(result.ok, true);
+  assert.equal(result.data.filename, "Show - S01E02 [Show.S01E01-E04.mkv].mkv");
+  assert.deepEqual(
+    episodeFile.playbackEpisodeSpan(
+      1,
+      2,
+      episodeFile.verifiedPlaybackFileName(result.via, result.data.filename),
+    ),
+    { season: 1, episode: 2, episodeEnd: 2 },
+  );
+});
+
+test("an engine index absent from the listing leaves coverage unverified", async () => {
+  for (const remote of [false, true]) {
+    const { play } = engineResolver({ files: packWithoutEpisode, remote });
+    const result = await play(
+      { fileIdx: 99, behaviorHints: { filename: "Show.S01E01-E04.mkv" } },
+      undefined,
+      { mediaKind: "movie", scope: "title", provenance: "fallback" },
+    );
+    assert.equal(result.ok, true, remote ? "remote" : "local");
+    assert.equal(result.data.filename, undefined, remote ? "remote" : "local");
+  }
+});

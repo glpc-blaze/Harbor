@@ -268,7 +268,10 @@ export function verifiedPlaybackFileName(
   via: string,
   filename?: string | null,
 ): string | undefined {
-  if (via === "direct" || via === "youtube") return undefined;
+  // Direct and YouTube names are addon labels, not files. A completed download's
+  // basename can embed the release label, so it stays display-only until it
+  // carries the original selected-file metadata.
+  if (via === "direct" || via === "youtube" || via === "local-download") return undefined;
   return filename ?? undefined;
 }
 

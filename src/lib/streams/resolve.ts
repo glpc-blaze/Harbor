@@ -664,7 +664,6 @@ async function tryLocalEngine(
   let handedOff = false;
   try {
     if (added.files.length === 0 || signal.aborted) return { ok: false, failure: null };
-    const hintFilename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
     const chosenIdx = selectEngineFileIdx(
       added.files,
       hint,
@@ -686,7 +685,7 @@ async function tryLocalEngine(
     const engineUrl = `${added.stream_base}/${added.info_hash.toLowerCase()}/${chosenIdx}`;
     // The addon hint may describe a whole release/range; the selected listing
     // entry's own path names the file the engine actually plays.
-    const selectedFilename = added.files.find((f) => f.idx === chosenIdx)?.path ?? hintFilename;
+    const selectedFilename = added.files.find((f) => f.idx === chosenIdx)?.path;
     handedOff = true;
     return {
       ok: true,
@@ -751,7 +750,7 @@ async function tryRemoteEngine(
   const hintFilename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
   // The addon hint may describe a whole release/range; the selected listing
   // entry's own path names the file the server actually serves.
-  const selectedFilename = created.files.find((f) => f.idx === chosenIdx)?.path ?? hintFilename;
+  const selectedFilename = created.files.find((f) => f.idx === chosenIdx)?.path;
   return {
     ok: true,
     data: {
