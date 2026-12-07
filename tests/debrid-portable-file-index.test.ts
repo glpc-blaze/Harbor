@@ -9,6 +9,7 @@ import { hashFromMagnet, magnetFromHash } from "../src/lib/debrid/types.ts";
 import type { DebridStore } from "../src/lib/debrid/types.ts";
 import type { ScoredStream } from "../src/lib/streams/types.ts";
 import { createLibraryCache } from "../src/lib/debrid/library-cache.ts";
+import * as selection from "../src/lib/streams/selection.ts";
 
 const { providerFileIndex, sameTorrentFile } = episodeFile;
 
@@ -403,6 +404,7 @@ function resolveModule() {
     },
     "@/lib/stremio-server": {},
     "./episode-file": episodeFile,
+    "./selection": selection,
   });
 }
 

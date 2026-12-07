@@ -126,7 +126,7 @@ export function createPremiumize(apiKey: string): DebridStore {
     if (content.length === 0) {
       return { ok: false, code: "not-cached", status: 0, raw: { hash } };
     }
-    const pick = pickPmFile(content, fileIdx, hint, fileName, selection);
+    const pick = pickPmFile(content, fileIdx, hint, fileName, selection, hash);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
     const file = pick.file;
     const url =
@@ -219,6 +219,7 @@ function pickPmFile(
   hint?: EpisodeHint,
   fileName?: string,
   selection?: SelectionContext,
+  infoHash?: string,
 ): EpisodeFilePick<PmFile> {
   return pickEpisodeFile(
     content,
@@ -232,6 +233,7 @@ function pickPmFile(
     fileName,
     selection,
     "pm",
+    infoHash,
   );
 }
 

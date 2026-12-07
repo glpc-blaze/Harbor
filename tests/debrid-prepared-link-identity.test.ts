@@ -132,16 +132,15 @@ test("a file-scoped prepared lookup checks the verified file identity", async ()
   }));
   const signal = new AbortController().signal;
   const stream = encode("Show.S02E05.720p.mkv", hash);
+  const acceptedSelection = fileSelection({
+    infoHash: hash,
+    provider: "tb",
+    providerFileId: "11",
+  });
 
-  await prepareCachedDebridStreams([stream], [debrid], hint, signal);
+  await prepareCachedDebridStreams([stream], [debrid], hint, signal, acceptedSelection);
 
-  const accepted = await getPreparedDebridLink(
-    stream,
-    debrid,
-    hint,
-    signal,
-    fileSelection({ infoHash: hash, provider: "tb", providerFileId: "11" }),
-  );
+  const accepted = await getPreparedDebridLink(stream, debrid, hint, signal, acceptedSelection);
   assert.equal(accepted?.filename, "Show.S02E05.720p.mkv");
 
   const anotherProviderId = await getPreparedDebridLink(
@@ -151,16 +150,7 @@ test("a file-scoped prepared lookup checks the verified file identity", async ()
     signal,
     fileSelection({ infoHash: hash, provider: "tb", providerFileId: "12" }),
   );
-  assert.equal(anotherProviderId, null, "the same provider's other file id is rejected");
-
-  const portableMatch = await getPreparedDebridLink(
-    stream,
-    debrid,
-    hint,
-    signal,
-    fileSelection({ infoHash: hash, provider: "rd", torrentPath: FILE }),
-  );
-  assert.equal(portableMatch?.filename, "Show.S02E05.720p.mkv");
+  assert.equal(anotherProviderId, null, "another request is not served this link");
 
   const anotherFile = await getPreparedDebridLink(
     stream,
@@ -173,7 +163,7 @@ test("a file-scoped prepared lookup checks the verified file identity", async ()
       torrentPath: "Show/Show.S02E06.720p.mkv",
     }),
   );
-  assert.equal(anotherFile, null, "another file is rejected even across providers");
+  assert.equal(anotherFile, null, "another file is rejected");
 });
 
 test("a series pack's aggregate size is never the per-file size", async () => {

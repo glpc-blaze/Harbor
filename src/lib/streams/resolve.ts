@@ -40,8 +40,13 @@ import {
   remoteStreamServerUrl,
 } from "@/lib/stremio-server";
 import type { ParsedStream, ScoredStream } from "./types";
-import type { FileIdentity, SelectionContext } from "./selection";
-import { isSeriesHint, pickEpisodeFile, providerFileIndex, type EpisodeHint } from "./episode-file";
+import {
+  compareFileIdentity,
+  hasUsableFileIdentity,
+  type FileIdentity,
+  type SelectionContext,
+} from "./selection";
+import { isSeriesHint, pickEpisodeFile, type EpisodeHint } from "./episode-file";
 
 export type AttemptStage = "select" | "provider" | "link" | "validate";
 export type AttemptDiagnostic = {
@@ -447,7 +452,7 @@ export async function resolveStream(
     if (validation.ok) {
       return { ok: true, data: r.data, via: d.slug, readiness: validation.readiness };
     }
-    invalidatePreparedDebridLink(stream, d, hint);
+    invalidatePreparedDebridLink(stream, d, hint, selection);
     dwarn(
       `[resolve] ${d.slug} returned suspicious link (likely error/downloading video), trying next debrid`,
     );
@@ -595,7 +600,7 @@ export async function resolveViaDebrids(
   const diagnostics: AttemptDiagnostic[] = [];
   for (const d of sorted) {
     if (signal.aborted) return { ok: false, code: "aborted", tried, selection, diagnostics };
-    if (refreshAfterFailure) invalidatePreparedDebridLink(stream, d, hint);
+    if (refreshAfterFailure) invalidatePreparedDebridLink(stream, d, hint, selection);
     const prepared = refreshAfterFailure
       ? null
       : await getPreparedDebridLink(stream, d, hint, signal, selection);
@@ -613,7 +618,7 @@ export async function resolveViaDebrids(
     if (validation.ok) {
       return { ok: true, data: r.data, via: d.slug, readiness: validation.readiness };
     }
-    invalidatePreparedDebridLink(stream, d, hint);
+    invalidatePreparedDebridLink(stream, d, hint, selection);
     tried.push({ slug: d.slug, code: "stub-or-error-video" });
     diagnostics.push({
       slug: d.slug,
@@ -655,13 +660,6 @@ function engineFileIdentity(
   };
 }
 
-/** An exact-file retry is usable only with a name or a provider file id. */
-function hasUsableFileIdentity(file: FileIdentity | undefined): boolean {
-  if (!file) return false;
-  if (file.providerFileId != null && file.providerFileId.length > 0) return true;
-  return Boolean((file.torrentPath ?? file.name)?.trim());
-}
-
 async function tryLocalEngine(
   stream: ParsedStream | ScoredStream,
   signal: AbortSignal,
@@ -697,6 +695,7 @@ async function tryLocalEngine(
       stream.episode,
       stream.fileIdx,
       selection,
+      stream.infoHash,
     );
     if (chosenIdx == null) {
       return {
@@ -767,6 +766,7 @@ async function tryRemoteEngine(
     stream.episode,
     stream.fileIdx,
     selection,
+    stream.infoHash,
   );
   if (chosenIdx == null) {
     return {
@@ -853,19 +853,29 @@ function selectEngineFileIdx(
   episode?: number | null,
   addonIdx?: number | null,
   selection?: SelectionContext,
+  infoHash?: string,
 ): number | null {
   // An exact-file request addresses one listed file and never falls back.
   if (selection?.scope === "file") {
-    const declaredName = selection.file?.name;
-    if (!declaredName) return null;
-    const idx = providerFileIndex(
-      files.map((f) => f.path),
-      addonIdx ?? undefined,
-      declaredName,
+    const requested = selection.file;
+    if (!requested) return null;
+    const listingPaths = files.map((f) => f.path);
+    const matches = files.filter(
+      (file) =>
+        compareFileIdentity(
+          requested,
+          {
+            infoHash,
+            torrentPath: file.path,
+            name: file.path,
+            sizeBytes: file.length,
+          },
+          { listingPaths },
+        ) === "match",
     );
-    if (idx == null) return null;
-    const file = files[idx];
-    return file && isVideoFileName(file.path) ? file.idx : null;
+    if (matches.length !== 1) return null;
+    const file = matches[0];
+    return isVideoFileName(file.path) ? file.idx : null;
   }
   // The request hint is authoritative. A contextual series request may only use
   // request-bound coordinates: never the stream's release guess.

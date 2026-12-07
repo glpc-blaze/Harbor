@@ -174,7 +174,7 @@ export function createDebridLink(apiKey: string): DebridStore {
       };
     }
 
-    const pick = pickDlFile(info.files ?? [], fileIdx, hint, fileName, selection);
+    const pick = pickDlFile(info.files ?? [], fileIdx, hint, fileName, selection, hash);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
     const file = pick.file;
     if (!file.downloadUrl) return { ok: false, code: "link-failure", status: 0, raw: file };
@@ -290,6 +290,7 @@ function pickDlFile(
   hint?: EpisodeHint,
   fileName?: string,
   selection?: SelectionContext,
+  infoHash?: string,
 ): EpisodeFilePick<DlFile> {
   return pickEpisodeFile(
     files,
@@ -304,6 +305,7 @@ function pickDlFile(
     fileName,
     selection,
     "dl",
+    infoHash,
   );
 }
 

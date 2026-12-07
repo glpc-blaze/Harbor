@@ -161,7 +161,7 @@ export function createAllDebrid(apiKey: string): DebridStore {
         continue;
       }
       if (entry.statusCode === READY_STATUS_CODE) {
-        const pick = pickAdLink(entry.links ?? [], fileIdx, hint, fileName, selection);
+        const pick = pickAdLink(entry.links ?? [], fileIdx, hint, fileName, selection, hash);
         if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
         chosenLink = pick.file;
         break;
@@ -329,6 +329,7 @@ function pickAdLink(
   hint?: EpisodeHint,
   fileName?: string,
   selection?: SelectionContext,
+  infoHash?: string,
 ): EpisodeFilePick<AdMagnetLink> {
   return pickEpisodeFile(
     links,
@@ -342,6 +343,7 @@ function pickAdLink(
     fileName,
     selection,
     "ad",
+    infoHash,
   );
 }
 

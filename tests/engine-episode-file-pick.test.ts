@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import * as episodeFile from "../src/lib/streams/episode-file.ts";
+import * as selection from "../src/lib/streams/selection.ts";
 import * as stremioStream from "../src/lib/torrent/stremio-stream.ts";
 
 type File = { idx: number; name: string; path?: string; length: number };
@@ -62,6 +63,7 @@ function engineResolver({ files: listed, remote = false, completed = null }: Eng
       remoteStreamServerUrl: () => (remote ? "http://remote.example:11470" : ""),
     },
     "./episode-file": episodeFile,
+    "./selection": selection,
   };
   const api: Record<string, unknown> = {};
   new Function("require", "exports", output)((name: string) => {
@@ -265,6 +267,23 @@ test("file scope refuses to substitute another file", async () => {
   ];
   const { play, calls } = engineResolver({ files });
   const result = await play({ fileIdx: 0 }, undefined, fileSelection("Movie.Part3.mkv"));
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
+  assert.deepEqual(calls.select, []);
+});
+
+test("file scope rejects a request for another torrent hash", async () => {
+  const files = [
+    { idx: 0, name: "Movie.Part1.mkv", length: GB },
+    { idx: 1, name: "Movie.Part2.mkv", length: 2 * GB },
+  ];
+  const { play, calls } = engineResolver({ files });
+  const result = await play({ fileIdx: 0 }, undefined, {
+    mediaKind: "movie",
+    scope: "file",
+    provenance: "manual",
+    file: { infoHash: "another-hash", name: "Movie.Part2.mkv" },
+  });
   assert.equal(result.ok, false);
   assert.equal(result.code, "exact-file-unavailable");
   assert.deepEqual(calls.select, []);

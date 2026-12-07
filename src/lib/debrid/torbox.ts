@@ -233,7 +233,7 @@ export function createTorbox(apiKey: string): DebridStore {
       };
     }
 
-    const pick = pickTbFile(info.files ?? [], fileIdx, hint, fileName, selection);
+    const pick = pickTbFile(info.files ?? [], fileIdx, hint, fileName, selection, hash);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
     const file = pick.file;
 
@@ -440,6 +440,7 @@ function pickTbFile(
   hint?: EpisodeHint,
   fileName?: string,
   selection?: SelectionContext,
+  infoHash?: string,
 ): EpisodeFilePick<TbFile> {
   return pickEpisodeFile(
     files,
@@ -455,6 +456,7 @@ function pickTbFile(
     fileName,
     selection,
     "tb",
+    infoHash,
   );
 }
 

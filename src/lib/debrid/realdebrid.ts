@@ -147,6 +147,7 @@ export function createRealDebrid(apiKey: string): DebridStore {
           fileName,
           selection,
           "rd",
+          hash,
         );
         if (!pick.ok) return pick;
         chosenFileId = pick.file.id;

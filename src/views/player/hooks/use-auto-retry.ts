@@ -59,22 +59,14 @@ function sourceHost(src: { url: string; historyUrl?: string }): string {
   return hostOf(src.historyUrl ?? "") || hostOf(src.url);
 }
 
-/** The verified identity wins per field; the request's declared identity fills gaps. */
-function mergeSelectionFile(
-  declared: FileIdentity | undefined,
-  verified: FileIdentity | undefined,
+/** A verified identity is only usable for the torrent that issued it. */
+function verifiedIdentityForRetry(
+  identity: FileIdentity | undefined,
+  hash: string,
 ): FileIdentity | undefined {
-  if (!declared) return verified;
-  if (!verified) return declared;
-  return {
-    infoHash: verified.infoHash || declared.infoHash,
-    provider: verified.provider ?? declared.provider,
-    providerFileId: verified.providerFileId ?? declared.providerFileId,
-    torrentPath: verified.torrentPath ?? declared.torrentPath,
-    fileIdx: verified.fileIdx ?? declared.fileIdx,
-    sizeBytes: verified.sizeBytes ?? declared.sizeBytes,
-    name: verified.name ?? declared.name,
-  };
+  if (!identity) return undefined;
+  const identityHash = identity.infoHash?.trim().toLowerCase();
+  return identityHash === hash.trim().toLowerCase() ? identity : undefined;
 }
 
 export function useAutoRetry(params: {
@@ -429,32 +421,34 @@ export function useAutoRetry(params: {
         : undefined;
       // Keep the context that chose this source; only fall back for sources
       // restored before the contract existed. The original index origin is
-      // unknown then, so the fallback must not claim `addon-index`. The
-      // provider's verified file identity supplies what the synthetic row cannot.
-      const baseSelection: SelectionContext | undefined =
-        src.streamRef?.selection ??
-        selectionContextForMetaType(
-          src.meta.type,
-          {
-            infoHash: failoverHash,
-            fileIdx: src.streamRef?.fileIdx ?? undefined,
-            behaviorHints: { filename: src.streamRef?.resolvedFilename ?? undefined },
-            size: null,
-          } as import("@/lib/streams/types").ParsedStream,
-          hint,
-          { provenance: "fallback" },
-        );
+      // unknown then, so the fallback must not claim `addon-index`.
+      const fallbackSelection: SelectionContext | undefined = selectionContextForMetaType(
+        src.meta.type,
+        {
+          infoHash: failoverHash,
+          fileIdx: src.streamRef?.fileIdx ?? undefined,
+          behaviorHints: { filename: src.streamRef?.resolvedFilename ?? undefined },
+          size: null,
+        } as import("@/lib/streams/types").ParsedStream,
+        hint,
+        { provenance: "fallback" },
+      );
+      const baseSelection = src.streamRef?.selection ?? fallbackSelection;
+      // The provider identity is one unit: never mix it with the declared row,
+      // and never keep it for another torrent.
+      const verifiedIdentity = verifiedIdentityForRetry(src.streamRef?.fileIdentity, failoverHash);
       const selection = baseSelection
-        ? {
-            ...baseSelection,
-            file: mergeSelectionFile(baseSelection.file, src.streamRef?.fileIdentity),
-          }
+        ? { ...baseSelection, file: verifiedIdentity ?? baseSelection.file }
         : undefined;
+      const exactFileRetry = selection?.scope === "file";
       // An exact-file retry asks providers for that file, not the episode's file.
-      const retryFileName =
-        selection?.scope === "file"
-          ? (selection.file?.name ?? selection.file?.torrentPath ?? undefined)
-          : (src.streamRef?.resolvedFilename ?? undefined);
+      const retryFileName = exactFileRetry
+        ? (selection?.file?.torrentPath ?? selection?.file?.name ?? undefined)
+        : (src.streamRef?.resolvedFilename ?? undefined);
+      const surfaceExactFileFailure = () => {
+        if (!current()) return;
+        setSourceError((prev) => prev ?? { status: 0, host: sourceHost(src) });
+      };
       void resolveViaDebrids(
         failoverHash,
         src.streamRef?.fileIdx ?? undefined,
@@ -487,11 +481,15 @@ export function useAutoRetry(params: {
               notWebReady: r.data.notWebReady ?? src.notWebReady,
             });
           } else if (!reopenSlowSwarm()) {
-            retry();
+            if (exactFileRetry) surfaceExactFileFailure();
+            else retry();
           }
         })
         .catch(() => {
-          if (!reopenSlowSwarm()) retry();
+          if (!reopenSlowSwarm()) {
+            if (exactFileRetry) surfaceExactFileFailure();
+            else retry();
+          }
         });
       return cancel;
     }

@@ -342,7 +342,7 @@ export function usePickHandler({
       if (ac.signal.aborted) return;
       if (!preflight.ok && preflight.reason === "stub") {
         const preparedDebrid = debrids.find((debrid) => debrid.slug === r.via);
-        if (preparedDebrid) invalidatePreparedDebridLink(stream, preparedDebrid, hint);
+        if (preparedDebrid) invalidatePreparedDebridLink(stream, preparedDebrid, hint, selection);
         setFailedStreams((prev) => new Set(prev).add(stream));
         const reasonStr = `preflight_stub_${preflight.sizeBytes ?? 0}b`;
         markStreamDead({ url: r.data.url }, reasonStr, PREFLIGHT_STUB_TTL_MS);

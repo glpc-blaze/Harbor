@@ -203,10 +203,14 @@ const idFields = {
   id: (f: IdFile) => f.id,
 };
 
-const pickById = (files: IdFile[], selection: SelectionContext, provider: "tb" | "rd") =>
-  pickEpisodeFile(files, 0, undefined, idFields, undefined, selection, provider);
+const pickById = (
+  files: IdFile[],
+  selection: SelectionContext,
+  provider: "tb" | "rd",
+  infoHash?: string,
+) => pickEpisodeFile(files, 0, undefined, idFields, undefined, selection, provider, infoHash);
 
-test("file scope uses the provider file id only at the provider that issued it", () => {
+test("file scope rejects a same-provider id that contradicts the path", () => {
   const files: IdFile[] = [
     { id: "1", name: "Movie.Part1.mkv", size: 1000 },
     { id: "2", name: "Movie.Part2.mkv", size: 2000 },
@@ -222,10 +226,58 @@ test("file scope uses the provider file id only at the provider that issued it",
       name: "Movie.Part1.mkv",
     },
   };
-  assert.deepEqual(pickById(files, sameProvider, "tb"), { ok: true, file: files[1] });
+  assert.deepEqual(pickById(files, sameProvider, "tb"), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
 
   // The id is not portable: another provider falls back to the path/name.
   assert.deepEqual(pickById(files, sameProvider, "rd"), { ok: true, file: files[0] });
+});
+
+test("file scope rejects a same-provider id that contradicts the size", () => {
+  const files: IdFile[] = [
+    { id: "1", name: "Movie.Part1.mkv", size: 1000 },
+    { id: "2", name: "Movie.Part2.mkv", size: 2000 },
+  ];
+  const selection: SelectionContext = {
+    mediaKind: "movie",
+    scope: "file",
+    provenance: "manual",
+    file: {
+      infoHash: "hash",
+      provider: "tb",
+      providerFileId: "2",
+      name: "Movie.Part2.mkv",
+      sizeBytes: 4000,
+    },
+  };
+  assert.deepEqual(pickById(files, selection, "tb"), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
+});
+
+test("file scope rejects a request identity from another torrent hash", () => {
+  const files: IdFile[] = [
+    { id: "1", name: "Movie.Part1.mkv", size: 1000 },
+    { id: "2", name: "Movie.Part2.mkv", size: 2000 },
+  ];
+  const selection: SelectionContext = {
+    mediaKind: "movie",
+    scope: "file",
+    provenance: "manual",
+    file: {
+      infoHash: "another-hash",
+      provider: "tb",
+      providerFileId: "2",
+      name: "Movie.Part2.mkv",
+    },
+  };
+  assert.deepEqual(pickById(files, selection, "tb", "fixture-hash"), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
 });
 
 test("file scope refuses an unknown provider file id with no portable name", () => {
