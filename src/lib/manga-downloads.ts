@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { chapterPages } from "@/lib/manga/api";
 import { isSuwayomiServerUrl } from "@/lib/manga/sources/suwayomi/auth-registry";
 import { pageHeadersFor } from "./manga/plugins/adapter";
+import { getDownloadUpscalePolicy } from "./manga/upscale/download-policy";
 import type { EnhancedPage } from "./manga/upscale/export-page";
 import {
   downloadIdentity,
@@ -719,13 +720,37 @@ function downloadChapterWithControl(
   if (recOf(chapterId).status === "done") return Promise.resolve(true);
   const controller = new AbortController();
   chapterControllers.set(chapterId, controller);
-  const job = runChapterDownload(mangaId, chapterId, info, batchControl, controller).finally(() => {
-    if (chapterJobs.get(chapterId) === job) chapterJobs.delete(chapterId);
-    if (chapterControllers.get(chapterId) === controller) {
-      chapterControllers.delete(chapterId);
-      chapterGates.delete(chapterId);
-    }
-  });
+  const job = runChapterDownload(mangaId, chapterId, info, batchControl, controller)
+    .finally(() => {
+      if (chapterJobs.get(chapterId) === job) chapterJobs.delete(chapterId);
+      if (chapterControllers.get(chapterId) === controller) {
+        chapterControllers.delete(chapterId);
+        chapterGates.delete(chapterId);
+      }
+    })
+    .then(async (ok) => {
+      const policy = getDownloadUpscalePolicy();
+      if (ok && policy.enabled) {
+        // Durably enqueue without awaiting inference or changing download success.
+        await import("./manga/upscale/queue")
+          .then(({ enqueueChapterUpscale }) => {
+            if (recOf(chapterId).status === "done")
+              enqueueChapterUpscale({
+                mangaId,
+                chapterId,
+                title: info?.title,
+                chapter: info?.chapter,
+                quality: policy.quality,
+                autoDownload: policy.autoDownload,
+                offlineOnly: true,
+              });
+          })
+          .catch((error) =>
+            console.warn("[manga-download] could not queue pre-upscale", chapterId, error),
+          );
+      }
+      return ok;
+    });
   chapterJobs.set(chapterId, job);
   return job;
 }
@@ -1092,6 +1117,18 @@ export function cancelMangaDownload(chapterId: string): void {
 export function deleteMangaDownload(chapterId: string): void {
   const active = chapterJobs.get(chapterId);
   chapterControllers.get(chapterId)?.abort();
+  void import("./manga/upscale/queue")
+    .then(({ chapterUpscaleQueue: q }) => {
+      for (const job of q.snapshot().jobs)
+        if (
+          !job.individualPage &&
+          job.chapterId === chapterId &&
+          job.offlineOnly &&
+          job.status !== "done"
+        )
+          q.remove(job.id);
+    })
+    .catch(() => {});
   const cleanup = async () => {
     if (active) await active.catch(() => false);
     const files = readManifest()[chapterId] ?? recOf(chapterId).files;

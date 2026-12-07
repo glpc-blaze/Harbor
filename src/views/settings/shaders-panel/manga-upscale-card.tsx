@@ -212,6 +212,14 @@ export function MangaUpscaleCard() {
         </SettingRow>
       )}
 
+      <ToggleRow
+        label={t("Pre-upscale after download")}
+        sub={t(
+          "Prepare enhanced pages after each chapter finishes downloading. Original images stay unchanged; enhanced pages use the selected upscale model and cache.",
+        )}
+        value={settings.mangaPreUpscaleDownloads}
+        onChange={(v) => update({ mangaPreUpscaleDownloads: v })}
+      />
       <Nested>
         {error && <RowNote>{error}</RowNote>}
 

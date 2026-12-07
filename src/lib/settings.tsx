@@ -52,6 +52,7 @@ import { configureLayoutStore } from "./layout-sync/store";
 import { SYNCED_SETTINGS_FIELDS } from "./layout-sync/sections";
 import { startTrayMenuBridge, type TrayMenuBridge } from "./tray-menu-bridge";
 import { setCurrentWatchedThresholds } from "./watched-threshold";
+import { setDownloadUpscalePolicy } from "./manga/upscale/download-policy";
 
 export type {
   ContentCategory,
@@ -93,6 +94,11 @@ export function SettingsProvider({
     return s;
   });
   setCurrentWatchedThresholds(settings);
+  setDownloadUpscalePolicy({
+    enabled: settings.mangaPreUpscaleDownloads,
+    quality: settings.mangaUpscaleQuality,
+    autoDownload: settings.mangaUpscaleAutoDownload,
+  });
   const [settingsReady, setSettingsReady] = useState(false);
   const settingsReadyRef = useRef(settingsReady);
   useEffect(() => {

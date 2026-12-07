@@ -524,6 +524,9 @@ test("existing chapter downloader keeps provider headers, rejects unsupported pa
   const api = load("src/lib/manga-downloads.ts", {
     react: React,
     "@/lib/manga/api": { chapterPages: async () => urls },
+    "./manga/upscale/download-policy": {
+      getDownloadUpscalePolicy: () => ({ enabled: false, quality: "fast", autoDownload: true }),
+    },
     "./manga/download-integrity": downloadIntegrity,
     "@/lib/manga/sources/suwayomi/auth-registry": { isSuwayomiServerUrl: () => false },
     "./manga/plugins/adapter": {
@@ -612,9 +615,10 @@ test("chapter contexts download only the selected chapter and preserve server/lo
   const bookmarks: any[] = [];
   const readChapters = new Set<string>();
   const hook = load("src/lib/use-manga-chapter-context.tsx", {
-    "./manga/upscale/chapter": {
-      preUpscaleChapter: async (...args: unknown[]) => {
+    "./manga/upscale/queue": {
+      enqueueChapterUpscale: (...args: unknown[]) => {
         upscales.push(args);
+        return "queued";
       },
     },
     "./settings": {
@@ -705,12 +709,15 @@ test("chapter contexts download only the selected chapter and preserve server/lo
     await executeContextAction(target("remote::two"), "manga:pre-upscale:remote::two");
     assert.deepEqual(upscales, [
       [
-        "remote::manga",
-        "remote::two",
         {
+          mangaId: "remote::manga",
+          chapterId: "remote::two",
+          title: "One",
+          chapter: "3",
           quality: "fast",
           autoDownload: false,
           sourceId: "remote",
+          offlineOnly: false,
         },
       ],
     ]);

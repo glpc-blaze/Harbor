@@ -136,13 +136,19 @@ export function useMangaChapterContext<T extends HTMLElement>(
             icon: <Sparkles size={16} />,
             label: t("Upscale chapter"),
             run: async () => {
-              const { preUpscaleChapter } = await import("./manga/upscale/chapter");
-              await preUpscaleChapter(mangaId, chapterId, {
+              const { enqueueChapterUpscale } = await import("./manga/upscale/queue");
+              if (!valid()) throw new Error(t("This item is no longer available."));
+              enqueueChapterUpscale({
+                mangaId,
+                chapterId,
+                title: manga.title,
+                chapter: chapter.chapter,
                 quality: settings.mangaUpscaleQuality,
                 autoDownload: settings.mangaUpscaleAutoDownload,
                 sourceId: source?.id,
+                offlineOnly: status === "done",
               });
-              emitListToast(t("Chapter upscaled"));
+              emitListToast(t("Chapter added to upscaling queue"));
             },
           });
         }

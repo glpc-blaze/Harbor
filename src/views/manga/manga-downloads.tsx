@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { MangaUpscaleQueuePanel } from "./manga-upscale-queue";
 import { allowFsPaths } from "@/lib/fs-scope";
 import { CoverImg } from "@/components/cover-img";
 import {
@@ -375,6 +376,7 @@ export function MangaDownloadsView({
       </div>
 
       <LocationCard />
+      <MangaUpscaleQueuePanel />
 
       {groups.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-edge-soft bg-surface/40 px-6 py-16 text-center">

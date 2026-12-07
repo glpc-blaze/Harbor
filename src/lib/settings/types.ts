@@ -432,6 +432,7 @@ export type Settings = {
   mangaUpscaleEnabled: boolean;
   mangaUpscaleQuality: "fast" | "best";
   mangaUpscaleAutoDownload: boolean;
+  mangaPreUpscaleDownloads: boolean;
   preferredSubLangs: string[];
   localSubtitleFolder: string;
   localSubtitleToastPosition: ToastPosition;

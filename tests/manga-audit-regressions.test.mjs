@@ -156,6 +156,9 @@ test("offline validation rejects corrupt bytes and a valid but modified page", a
       "@/lib/manga/api": {},
       "@/lib/manga/sources/suwayomi/auth-registry": {},
       "./manga/plugins/adapter": {},
+      "./manga/upscale/download-policy": {
+        getDownloadUpscalePolicy: () => ({ enabled: false, quality: "fast", autoDownload: true }),
+      },
       "./manga/download-integrity": d,
       "@tauri-apps/api/core": { convertFileSrc: (f) => "asset:" + f },
       "@tauri-apps/plugin-fs": { readFile: async (f) => (f === "0001.png" ? original : altered) },
@@ -227,6 +230,9 @@ test("repair keeps healthy matching pages and refetches both corrupt and revised
       },
       "@/lib/manga/sources/suwayomi/auth-registry": {},
       "./manga/plugins/adapter": { pageHeadersFor: () => ({}) },
+      "./manga/upscale/download-policy": {
+        getDownloadUpscalePolicy: () => ({ enabled: false, quality: "fast", autoDownload: true }),
+      },
       "./manga/download-integrity": d,
       "@tauri-apps/api/core": { convertFileSrc: (f) => "asset:" + f },
       "@tauri-apps/api/path": {
@@ -317,6 +323,72 @@ test("remote PC page downloads are chapter scoped, range checked and acknowledge
     ["B", 0],
   ]);
   assert.equal(m.buildRemoteMangaState().pageDownloadResults.at(-1).ok, false);
+});
+
+test("completed chapter queues optional offline pre-upscale without delaying or altering originals", async () => {
+  const d = load("src/lib/manga/download-integrity.ts", {});
+  const png = Uint8Array.from(
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jS1sAAAAASUVORK5CYII=",
+      "base64",
+    ),
+  );
+  const values = new Map();
+  const prior = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) },
+  });
+  const disk = new Map();
+  let policy = { enabled: true, quality: "best", autoDownload: false };
+  const jobs = [];
+  try {
+    const m = load("src/lib/manga-downloads.ts", {
+      react: {},
+      "@/lib/manga/api": { chapterPages: async () => ["https://fixture.invalid/page.png"] },
+      "@/lib/manga/sources/suwayomi/auth-registry": {},
+      "./manga/plugins/adapter": { pageHeadersFor: () => ({}) },
+      "./manga/download-integrity": d,
+      "./manga/upscale/download-policy": { getDownloadUpscalePolicy: () => policy },
+      "./manga/upscale/queue": {
+        enqueueChapterUpscale: (job) => {
+          jobs.push(job);
+          return "queued";
+        },
+      },
+      "@tauri-apps/api/core": { convertFileSrc: (f) => "asset:" + f },
+      "@tauri-apps/api/path": {
+        join: async (...parts) => parts.join("/"),
+        appDataDir: async () => "/fixture",
+      },
+      "@tauri-apps/plugin-fs": {
+        mkdir: async () => {},
+        writeFile: async (p, b) => disk.set(p, b),
+        readFile: async (p) => disk.get(p),
+      },
+      "@tauri-apps/plugin-http": {
+        fetch: async () => ({ ok: true, arrayBuffer: async () => png.buffer }),
+      },
+    });
+    assert.equal(await m.downloadChapter("m", "one"), true);
+    assert.equal(m.mangaDownloadStatus("one").status, "done");
+    await new Promise((r) => setImmediate(r));
+    assert.equal(jobs.length, 1);
+    assert.equal(jobs[0].mangaId, "m");
+    assert.equal(jobs[0].chapterId, "one");
+    assert.equal(jobs[0].quality, "best");
+    assert.equal(jobs[0].autoDownload, false);
+    assert.equal(jobs[0].offlineOnly, true);
+    assert.equal((await m.downloadedPages("one")).length, 1);
+    assert.deepEqual([...disk.values()][0], png);
+    policy = { ...policy, enabled: false };
+    assert.equal(await m.downloadChapter("m", "two"), true);
+    await new Promise((r) => setImmediate(r));
+    assert.equal(jobs.length, 1);
+  } finally {
+    if (prior) Object.defineProperty(globalThis, "localStorage", prior);
+    else Reflect.deleteProperty(globalThis, "localStorage");
+  }
 });
 
 test("remote enhancement export preserves requested quality and destination in the result", async () => {

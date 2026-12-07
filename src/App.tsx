@@ -538,6 +538,12 @@ function HarborMouseCursor() {
 }
 
 export function App({ onReady }: { onReady?: () => void }) {
+  useEffect(() => {
+    if (isMobileWeb() || isRemoteRoute() || !("__TAURI_INTERNALS__" in window)) return;
+    void import("@/lib/manga/upscale/queue")
+      .then(({ startChapterUpscaleQueue }) => startChapterUpscaleQueue())
+      .catch((error) => console.warn("[manga-upscale] queue startup failed", error));
+  }, []);
   return (
     <SettingsProvider syncTorrentEnginePolicy>
       {!isMobileWeb() && !isRemoteRoute() && <HarborMouseCursor />}
