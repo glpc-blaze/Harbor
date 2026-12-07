@@ -24,7 +24,7 @@ One crate, `harbor` (lib `harbor_lib`). `extensions-module/` and `music-module/`
 
 - Default features: `games`, `plugins`, `music`, `music-legacy-metadata`, `music-legacy-spotify-player`. `asr-whisper` (added by `scripts/tauri-args.mjs` on Windows) implies `silero-vad`, which links `ort` for `src/subsync/vad_silero.rs`.
 - `externalBin` (`binaries/yt-dlp|ffmpeg|ffprobe-<triple>`), `libmpv/libmpv-2.dll`, `vcruntime/` and `resources/capstan/` come from `pnpm run setup` and are gitignored.
-- Config overlays: `tauri.windows.conf.json` (libmpv, VC++ runtime, `mpv.exe`), `tauri.linux-system.conf.json` (system ffmpeg and yt-dlp), `tauri.android.conf.json` (`pnpm build:tv`). `createUpdaterArtifacts` is false; the release workflow signs updater archives itself.
+- Config overlays: `tauri.windows.conf.json` (libmpv, VC++ runtime, `mpv.exe`), `tauri.linux-system.conf.json` (system ffmpeg and yt-dlp), `tauri.android.conf.json` (`pnpm build:tv`), `tauri.flatpak.conf.json` (the Flatpak manifest's offline `--no-bundle` build: no sidecars, frontend built through node since the sandbox has no pnpm on PATH). `createUpdaterArtifacts` is false; the release workflow signs updater archives itself.
 - `[patch.crates-io]` patches `librespot-core` and `librqbit` from `vendor/`; read the comments in `Cargo.toml` before bumping either.
 
 ## Tests
