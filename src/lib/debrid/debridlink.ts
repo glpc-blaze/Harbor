@@ -185,6 +185,14 @@ export function createDebridLink(apiKey: string): DebridStore {
         url: file.downloadUrl,
         filename: file.name,
         filesize: file.size,
+        fileIdentity: {
+          infoHash: hash,
+          provider: "dl",
+          providerFileId: file.id,
+          torrentPath: file.name,
+          name: file.name,
+          sizeBytes: file.size,
+        },
       },
     };
   }
@@ -291,9 +299,11 @@ function pickDlFile(
       name: (f) => f.name ?? "",
       size: (f) => f.size ?? 0,
       isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+      id: (f) => f.id,
     },
     fileName,
     selection,
+    "dl",
   );
 }
 

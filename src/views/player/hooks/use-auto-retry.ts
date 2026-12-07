@@ -1,4 +1,8 @@
-import { selectionContextForMetaType } from "@/lib/streams/selection";
+import {
+  selectionContextForMetaType,
+  type FileIdentity,
+  type SelectionContext,
+} from "@/lib/streams/selection";
 import {
   useCallback,
   useEffect,
@@ -53,6 +57,24 @@ function hostOf(url: string): string {
  */
 function sourceHost(src: { url: string; historyUrl?: string }): string {
   return hostOf(src.historyUrl ?? "") || hostOf(src.url);
+}
+
+/** The verified identity wins per field; the request's declared identity fills gaps. */
+function mergeSelectionFile(
+  declared: FileIdentity | undefined,
+  verified: FileIdentity | undefined,
+): FileIdentity | undefined {
+  if (!declared) return verified;
+  if (!verified) return declared;
+  return {
+    infoHash: verified.infoHash || declared.infoHash,
+    provider: verified.provider ?? declared.provider,
+    providerFileId: verified.providerFileId ?? declared.providerFileId,
+    torrentPath: verified.torrentPath ?? declared.torrentPath,
+    fileIdx: verified.fileIdx ?? declared.fileIdx,
+    sizeBytes: verified.sizeBytes ?? declared.sizeBytes,
+    name: verified.name ?? declared.name,
+  };
 }
 
 export function useAutoRetry(params: {
@@ -407,8 +429,9 @@ export function useAutoRetry(params: {
         : undefined;
       // Keep the context that chose this source; only fall back for sources
       // restored before the contract existed. The original index origin is
-      // unknown then, so the fallback must not claim `addon-index`.
-      const selection =
+      // unknown then, so the fallback must not claim `addon-index`. The
+      // provider's verified file identity supplies what the synthetic row cannot.
+      const baseSelection: SelectionContext | undefined =
         src.streamRef?.selection ??
         selectionContextForMetaType(
           src.meta.type,
@@ -421,6 +444,17 @@ export function useAutoRetry(params: {
           hint,
           { provenance: "fallback" },
         );
+      const selection = baseSelection
+        ? {
+            ...baseSelection,
+            file: mergeSelectionFile(baseSelection.file, src.streamRef?.fileIdentity),
+          }
+        : undefined;
+      // An exact-file retry asks providers for that file, not the episode's file.
+      const retryFileName =
+        selection?.scope === "file"
+          ? (selection.file?.name ?? selection.file?.torrentPath ?? undefined)
+          : (src.streamRef?.resolvedFilename ?? undefined);
       void resolveViaDebrids(
         failoverHash,
         src.streamRef?.fileIdx ?? undefined,
@@ -431,7 +465,7 @@ export function useAutoRetry(params: {
         {},
         hint,
         true, // The original debrid link failed to open; force fresh resolution.
-        src.streamRef?.resolvedFilename ?? undefined,
+        retryFileName,
         selection,
       )
         .then(async (r) => {

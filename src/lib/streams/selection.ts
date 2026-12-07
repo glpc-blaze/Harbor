@@ -1,5 +1,5 @@
 import type { EpisodeHint } from "./episode-file";
-import type { ParsedStream, ScoredStream } from "./types";
+import type { DebridSlug, ParsedStream, ScoredStream } from "./types";
 
 export type MediaKind = "movie" | "series";
 /**
@@ -16,6 +16,8 @@ export type SelectionProvenance = "manual" | "verified" | "addon-index" | "pack"
 export type ExpectedEpisode = { season: number; episode: number; episodeEnd?: number | null };
 export type FileIdentity = {
   infoHash: string;
+  /** The provider that supplied this verified identity, when one did. */
+  provider?: DebridSlug;
   providerFileId?: string;
   torrentPath?: string;
   fileIdx?: number;

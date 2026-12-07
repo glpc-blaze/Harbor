@@ -221,6 +221,24 @@ test("a file index naming another episode falls through to the episode match", a
   assert.equal(result.data.url, links[1].link);
 });
 
+test("AllDebrid reports the selected link as the file's verified identity", async () => {
+  const f = fixture([ready]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    undefined,
+    new AbortController().signal,
+    { season: 1, episode: 2 },
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.fileIdentity, {
+    infoHash: "fixture-hash",
+    provider: "ad",
+    torrentPath: "Show.S01E02.mkv",
+    name: "Show.S01E02.mkv",
+    sizeBytes: 100,
+  });
+});
+
 test("a missing episode is reported instead of unlocking the largest file", async () => {
   const f = fixture([ready]);
   const result = await f.client.playableUrl("fixture-hash", 0, new AbortController().signal, {

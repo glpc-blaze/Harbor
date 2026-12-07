@@ -385,6 +385,7 @@ export function EpisodePanel({
       onHostAdvance?.(ep);
       const streamRef = {
         selection,
+        fileIdentity: r.data.fileIdentity,
         resolvedFilename:
           r.data.filename ??
           stream.behaviorHints?.filename ??

@@ -1,6 +1,6 @@
 import type { DebridSlug } from "@/lib/streams/types";
 import type { EpisodeHint } from "@/lib/streams/episode-file";
-import type { SelectionContext } from "@/lib/streams/selection";
+import type { FileIdentity, SelectionContext } from "@/lib/streams/selection";
 
 export type { DebridSlug };
 
@@ -29,6 +29,8 @@ export type DirectLink = {
   headers?: Record<string, string>;
   notWebReady?: boolean;
   subtitles?: Array<{ url: string; lang?: string; id?: string; trustedSource?: boolean }>;
+  /** The provider's own listing entry for the file this link serves. */
+  fileIdentity?: FileIdentity;
 };
 
 export type DebridFile = {

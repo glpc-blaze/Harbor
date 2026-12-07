@@ -1,5 +1,6 @@
 export type EpisodeHint = { season: number | null; episode: number | null };
 import type { SelectionContext } from "./selection";
+import type { DebridSlug } from "./types";
 import {
   episodeSpanContains,
   hasRejectedEpisodeSpan,
@@ -89,6 +90,8 @@ export type EpisodeFileFields<T> = {
   isVideo: (name: string) => boolean;
   /** Torrent-relative path when the provider lists one; defaults to `name`. */
   path?: (file: T) => string;
+  /** The provider's stable file id, when its listing exposes one. */
+  id?: (file: T) => string | undefined;
 };
 
 export function isSeriesHint(
@@ -147,6 +150,8 @@ export function pickEpisodeFile<T>(
   fields: EpisodeFileFields<T>,
   fileName?: string,
   selection?: SelectionContext,
+  /** The provider answering this listing; a stored file id only means something to it. */
+  provider?: DebridSlug,
 ): EpisodeFilePick<T> {
   // The caller's hint wins; the selection context is the verified fallback.
   const effectiveHint = isSeriesHint(hint) ? hint : (selection?.expected ?? hint);
@@ -164,6 +169,27 @@ export function pickEpisodeFile<T>(
 
   // An exact-file request never substitutes another file: no episode match, no largest.
   if (selection?.scope === "file") {
+    // A provider file id is portable only where it was issued. Match it before
+    // the name: a cross-provider retry cannot use it and falls through to name.
+    const requested = selection.file;
+    const providerId =
+      requested?.provider != null &&
+      provider != null &&
+      requested.provider === provider &&
+      requested.providerFileId != null
+        ? requested.providerFileId
+        : undefined;
+    if (providerId != null && fields.id) {
+      const matches = files.filter((f) => fields.id!(f) === providerId);
+      if (matches.length > 1) return { ok: false, code: "exact-file-unavailable" };
+      if (matches.length === 1) {
+        const file = matches[0];
+        if (!fields.isVideo(fields.name(file))) {
+          return { ok: false, code: "exact-file-unavailable" };
+        }
+        return { ok: true, file };
+      }
+    }
     // A bare index is not proof the provider list keeps the torrent's order.
     if (!declaredName) return { ok: false, code: "exact-file-unavailable" };
     const idx = providerFileIndex(paths, fileIdx, declaredName);

@@ -578,6 +578,10 @@ export async function resolveViaDebrids(
   if (!hash || debrids.length === 0) {
     return { ok: false, code: "no-debrid-configured", tried: [], selection, diagnostics: [] };
   }
+  // Never fall back to episode matching or a different file for an exact-file retry.
+  if (selection?.scope === "file" && !hasUsableFileIdentity(selection.file)) {
+    return { ok: false, code: "exact-file-unavailable", tried: [], selection, diagnostics: [] };
+  }
   const stream = { infoHash: hash, fileIdx, cached } as unknown as ScoredStream;
   const sorted = sortDebridsForStream(stream, debrids);
   if (
@@ -636,6 +640,28 @@ export async function resolveViaDebrids(
   };
 }
 
+function engineFileIdentity(
+  infoHash: string,
+  fileIdx: number,
+  file: TorrentFile | undefined,
+): FileIdentity | undefined {
+  if (!file) return undefined;
+  return {
+    infoHash,
+    fileIdx,
+    torrentPath: file.path,
+    name: file.path,
+    sizeBytes: file.length,
+  };
+}
+
+/** An exact-file retry is usable only with a name or a provider file id. */
+function hasUsableFileIdentity(file: FileIdentity | undefined): boolean {
+  if (!file) return false;
+  if (file.providerFileId != null && file.providerFileId.length > 0) return true;
+  return Boolean((file.torrentPath ?? file.name)?.trim());
+}
+
 async function tryLocalEngine(
   stream: ParsedStream | ScoredStream,
   signal: AbortSignal,
@@ -685,16 +711,17 @@ async function tryLocalEngine(
     const engineUrl = `${added.stream_base}/${added.info_hash.toLowerCase()}/${chosenIdx}`;
     // The addon hint may describe a whole release/range; the selected listing
     // entry's own path names the file the engine actually plays.
-    const selectedFilename = added.files.find((f) => f.idx === chosenIdx)?.path;
+    const selected = added.files.find((f) => f.idx === chosenIdx);
     handedOff = true;
     return {
       ok: true,
       data: {
         url: engineUrl,
         fileIdx: chosenIdx,
-        filename: selectedFilename ?? undefined,
+        filename: selected?.path,
         notWebReady: stream.behaviorHints?.notWebReady,
         subtitles: streamSubtitles(stream),
+        fileIdentity: engineFileIdentity(stream.infoHash, chosenIdx, selected),
       },
     };
   } finally {
@@ -750,7 +777,7 @@ async function tryRemoteEngine(
   const hintFilename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
   // The addon hint may describe a whole release/range; the selected listing
   // entry's own path names the file the server actually serves.
-  const selectedFilename = created.files.find((f) => f.idx === chosenIdx)?.path;
+  const selected = created.files.find((f) => f.idx === chosenIdx);
   return {
     ok: true,
     data: {
@@ -762,9 +789,10 @@ async function tryRemoteEngine(
         base,
       }),
       fileIdx: chosenIdx,
-      filename: selectedFilename ?? undefined,
+      filename: selected?.path,
       notWebReady: stream.behaviorHints?.notWebReady,
       subtitles: streamSubtitles(stream),
+      fileIdentity: engineFileIdentity(stream.infoHash, chosenIdx, selected),
     },
   };
 }

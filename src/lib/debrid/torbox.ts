@@ -249,12 +249,21 @@ export function createTorbox(apiKey: string): DebridStore {
     if (!url || typeof url !== "string") {
       return { ok: false, code: "link-failure", status: 0, raw: dl.data };
     }
+    const torrentPath = file.name ?? file.short_name;
     return {
       ok: true,
       data: {
         url,
         filename: file.name,
         filesize: file.size,
+        fileIdentity: {
+          infoHash: hash,
+          provider: "tb",
+          providerFileId: String(file.id),
+          torrentPath,
+          name: torrentPath,
+          sizeBytes: file.size,
+        },
       },
     };
   }
@@ -441,9 +450,11 @@ function pickTbFile(
       size: (f) => f.size ?? 0,
       isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
       path: (f) => f.name ?? f.short_name ?? "",
+      id: (f) => String(f.id),
     },
     fileName,
     selection,
+    "tb",
   );
 }
 

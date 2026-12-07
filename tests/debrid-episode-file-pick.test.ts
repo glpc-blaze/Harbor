@@ -196,6 +196,55 @@ test("file scope refuses an index that addresses a non-video file", () => {
   });
 });
 
+type IdFile = File & { id: string };
+
+const idFields = {
+  ...fields,
+  id: (f: IdFile) => f.id,
+};
+
+const pickById = (files: IdFile[], selection: SelectionContext, provider: "tb" | "rd") =>
+  pickEpisodeFile(files, 0, undefined, idFields, undefined, selection, provider);
+
+test("file scope uses the provider file id only at the provider that issued it", () => {
+  const files: IdFile[] = [
+    { id: "1", name: "Movie.Part1.mkv", size: 1000 },
+    { id: "2", name: "Movie.Part2.mkv", size: 2000 },
+  ];
+  const sameProvider: SelectionContext = {
+    mediaKind: "movie",
+    scope: "file",
+    provenance: "manual",
+    file: {
+      infoHash: "hash",
+      provider: "tb",
+      providerFileId: "2",
+      name: "Movie.Part1.mkv",
+    },
+  };
+  assert.deepEqual(pickById(files, sameProvider, "tb"), { ok: true, file: files[1] });
+
+  // The id is not portable: another provider falls back to the path/name.
+  assert.deepEqual(pickById(files, sameProvider, "rd"), { ok: true, file: files[0] });
+});
+
+test("file scope refuses an unknown provider file id with no portable name", () => {
+  const files: IdFile[] = [
+    { id: "1", name: "Movie.Part1.mkv", size: 1000 },
+    { id: "2", name: "Movie.Part2.mkv", size: 2000 },
+  ];
+  const selection: SelectionContext = {
+    mediaKind: "movie",
+    scope: "file",
+    provenance: "manual",
+    file: { infoHash: "hash", provider: "tb", providerFileId: "9" },
+  };
+  assert.deepEqual(pickById(files, selection, "tb"), {
+    ok: false,
+    code: "exact-file-unavailable",
+  });
+});
+
 test("episode scope refuses an addon index naming another episode with no alternate", () => {
   const files = [
     { name: "Show.S01E05.mkv", size: 1 },

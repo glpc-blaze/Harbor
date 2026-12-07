@@ -230,6 +230,40 @@ test("TorBox plays exactly the file-scope declared file", async () => {
   assert.deepEqual(f.requested, ["12"]);
 });
 
+test("TorBox reports the selected file's verified identity", async () => {
+  const f = torbox([
+    {
+      id: 11,
+      name: "Collection/Movie.Part1.mkv",
+      short_name: "Movie.Part1.mkv",
+      size: 1,
+    },
+    {
+      id: 12,
+      name: "Collection/Movie.Part2.mkv",
+      short_name: "Movie.Part2.mkv",
+      size: 2,
+    },
+  ]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.fileIdentity, {
+    infoHash: "fixture-hash",
+    provider: "tb",
+    providerFileId: "12",
+    torrentPath: "Collection/Movie.Part2.mkv",
+    name: "Collection/Movie.Part2.mkv",
+    sizeBytes: 2,
+  });
+});
+
 test("TorBox reuses the same chosen file on a second resolve", async () => {
   const f = torbox([
     { id: 11, name: "Movie.Part1.mkv", short_name: "Movie.Part1.mkv", size: 1 },
@@ -321,6 +355,29 @@ test("Real-Debrid unrestricts the declared movie, not the file at the addon's in
   );
   assert.equal(result.ok, true);
   assert.deepEqual(f.unrestricted, ["https://rd/2"]);
+});
+
+test("Real-Debrid reports the file confirmed in the final listing", async () => {
+  const f = realDebrid([
+    { id: 1, path: "/Collection/Movie.Two.mkv", bytes: 5, selected: 1 },
+    { id: 2, path: "/Collection/Movie.One.mkv", bytes: 7, selected: 1 },
+  ]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    "Movie.One.mkv",
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.fileIdentity, {
+    infoHash: "fixture-hash",
+    provider: "rd",
+    providerFileId: "2",
+    torrentPath: "/Collection/Movie.One.mkv",
+    name: "/Collection/Movie.One.mkv",
+    sizeBytes: 7,
+  });
 });
 
 function resolveModule() {

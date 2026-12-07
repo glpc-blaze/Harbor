@@ -40,11 +40,16 @@ function normalizedHash(stream: ParsedStream | ScoredStream): string | null {
 }
 
 function declaredFileName(stream: ParsedStream | ScoredStream): string | undefined {
-  return stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName;
+  const name = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName;
+  return name != null && name.trim().length > 0 ? name : undefined;
 }
 
 function declaredFileSize(stream: ParsedStream | ScoredStream): number | null {
-  const size = stream.behaviorHints?.videoSize ?? stream.size;
+  const videoSize = stream.behaviorHints?.videoSize;
+  if (videoSize != null && videoSize > 0) return videoSize;
+  // A season pack's `size` is the whole torrent; it is never one file's size.
+  if (stream.seasonPack === true) return null;
+  const size = stream.size;
   return size != null && size > 0 ? size : null;
 }
 
@@ -75,9 +80,36 @@ function preparationKey(
     hash,
     stream.fileIdx ?? "",
     declaredFileName(stream) ?? "",
+    declaredFileSize(stream) ?? "",
     hint?.season ?? "",
     hint?.episode ?? "",
   ].join("|");
+}
+
+/**
+ * A prepared link carries the provider's own file identity. For an exact-file
+ * request that identity must name the same file: the provider's stable id when
+ * the request came from that provider, else the portable torrent path/name.
+ */
+function identityConfirmsSelection(
+  link: DirectLink,
+  debrid: DebridStore,
+  selection?: SelectionContext,
+): boolean {
+  if (selection?.scope !== "file") return true;
+  const requested = selection.file;
+  if (!requested) return true;
+  const identity = link.fileIdentity;
+  if (!identity) return false;
+  if (requested.provider != null && requested.provider === debrid.slug) {
+    if (requested.providerFileId != null) {
+      return identity.providerFileId === requested.providerFileId;
+    }
+  }
+  const requestedName = requested.torrentPath ?? requested.name;
+  const identityName = identity.torrentPath ?? identity.name;
+  if (!requestedName || !identityName) return false;
+  return sameTorrentFile(identityName, requestedName);
 }
 
 function isVerifiedFor(stream: ParsedStream | ScoredStream, debrid: DebridStore): boolean {
@@ -151,7 +183,11 @@ async function prepareOne(
   const key = preparationKey(stream, debrid, hint);
   if (!key) return null;
   const cached = cachedLink(key);
-  if (cached) return cached;
+  if (cached) {
+    if (confirmsRequestedFile(stream, cached)) return cached;
+    // A stale entry for another file must not be served or block a fresh prepare.
+    prepared.delete(key);
+  }
   const existing = inFlight.get(key);
   if (existing) return waitForPending(existing, signal);
   if (activeProviders.has(debrid.slug) || !reservePreparation()) return null;
@@ -254,13 +290,14 @@ export async function getPreparedDebridLink(
   debrid: DebridStore,
   hint: EpisodeHint | undefined,
   signal: AbortSignal,
-  _selection?: SelectionContext,
+  selection?: SelectionContext,
 ): Promise<DirectLink | null> {
   const key = preparationKey(stream, debrid, hint);
   if (!key || !canBindFile(stream)) return null;
   const pending = inFlight.get(key);
   const link = cachedLink(key) ?? (pending ? await waitForPending(pending, signal) : null);
-  return link && confirmsRequestedFile(stream, link) ? link : null;
+  if (!link || !confirmsRequestedFile(stream, link)) return null;
+  return identityConfirmsSelection(link, debrid, selection) ? link : null;
 }
 
 export function invalidatePreparedDebridLink(

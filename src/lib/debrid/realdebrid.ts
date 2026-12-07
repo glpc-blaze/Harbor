@@ -142,9 +142,11 @@ export function createRealDebrid(apiKey: string): DebridStore {
             name: (f) => f.path,
             size: (f) => f.bytes,
             isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
+            id: (f) => String(f.id),
           },
           fileName,
           selection,
+          "rd",
         );
         if (!pick.ok) return pick;
         chosenFileId = pick.file.id;
@@ -220,6 +222,8 @@ export function createRealDebrid(apiKey: string): DebridStore {
 
     const idx = ensureIdx(info.data.files ?? []);
     if (!idx.ok) return { ok: false, code: idx.code, status: 0 };
+    // Identity comes from the final listing, not from the unrestrict response.
+    const chosenFile = (info.data.files ?? []).find((f) => f.id === chosenFileId);
     const links = info.data.links ?? [];
     if (links.length === 0) return { ok: false, code: "link-failure", status: 0 };
     const linkIdx = pickLinkIndex(info.data.files, idx.idx, links.length);
@@ -239,6 +243,17 @@ export function createRealDebrid(apiKey: string): DebridStore {
         url: u.data.download,
         filename: u.data.filename,
         filesize: u.data.filesize,
+        fileIdentity:
+          chosenFile != null
+            ? {
+                infoHash: hash,
+                provider: "rd",
+                providerFileId: String(chosenFile.id),
+                torrentPath: chosenFile.path,
+                name: chosenFile.path,
+                sizeBytes: chosenFile.bytes,
+              }
+            : undefined,
       },
     };
   }

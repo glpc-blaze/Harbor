@@ -420,6 +420,38 @@ test("the remote engine returns the selected file path, not the addon range hint
   });
 });
 
+test("the local engine reports the selected listing entry as the file identity", async () => {
+  const { play } = engineResolver({ files: rangeHintPack });
+  const result = await play(
+    { behaviorHints: { filename: "Show.S01E01-E04.mkv" } },
+    { season: 1, episode: 2 },
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.fileIdentity, {
+    infoHash: "abc",
+    fileIdx: 1,
+    torrentPath: "Season 1/Show.S01E02.mkv",
+    name: "Season 1/Show.S01E02.mkv",
+    sizeBytes: 2 * GB,
+  });
+});
+
+test("the remote engine reports the selected listing entry as the file identity", async () => {
+  const { play } = engineResolver({ files: rangeHintPack, remote: true });
+  const result = await play(
+    { behaviorHints: { filename: "Show.S01E01-E04.mkv" } },
+    { season: 1, episode: 2 },
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.fileIdentity, {
+    infoHash: "abc",
+    fileIdx: 1,
+    torrentPath: "Season 1/Show.S01E02.mkv",
+    name: "Season 1/Show.S01E02.mkv",
+    sizeBytes: 2 * GB,
+  });
+});
+
 test("a multi-episode physical file still covers its whole range", async () => {
   const files: File[] = [
     { idx: 0, name: "Show.S01E01-E04.mkv", path: "Show.S01E01-E04.mkv", length: 8 * GB },
@@ -448,6 +480,7 @@ test("a completed download reports the local file basename, not its display labe
   assert.equal(result.ok, true);
   assert.equal(result.via, "local-download");
   assert.equal(result.data.filename, "Show.S01E02.mkv");
+  assert.equal(result.data.fileIdentity, undefined);
   assert.deepEqual(episodeFile.playbackEpisodeSpan(2, 2, result.data.filename), {
     season: 2,
     episode: 2,
@@ -501,5 +534,10 @@ test("an engine index absent from the listing leaves coverage unverified", async
     );
     assert.equal(result.ok, true, remote ? "remote" : "local");
     assert.equal(result.data.filename, undefined, remote ? "remote" : "local");
+    assert.equal(
+      result.data.fileIdentity,
+      undefined,
+      remote ? "remote identity unset" : "local identity unset",
+    );
   }
 });

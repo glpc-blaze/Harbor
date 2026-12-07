@@ -149,6 +149,8 @@ export type PlayerSrc = {
 export type PlayerStreamRef = {
   /** Selection intent that chose this source; retries reuse it verbatim. */
   selection?: import("./streams/selection").SelectionContext;
+  /** The provider's verified identity for the file this source serves. */
+  fileIdentity?: import("./streams/selection").FileIdentity;
   /** Exact media filename selected after local/torrent/debrid resolution. */
   resolvedFilename?: string | null;
   infoHash?: string | null;

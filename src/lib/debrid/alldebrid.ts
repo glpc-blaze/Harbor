@@ -211,13 +211,31 @@ export function createAllDebrid(apiKey: string): DebridStore {
           url: settled.data.link,
           filename: settled.data.filename,
           filesize: settled.data.filesize,
+          fileIdentity: {
+            infoHash: hash,
+            provider: "ad",
+            torrentPath: chosenLink.filename,
+            name: chosenLink.filename,
+            sizeBytes: chosenLink.size,
+          },
         },
       };
     }
     if (!u.data.link) return { ok: false, code: "link-failure", status: 0, raw: u.data };
     return {
       ok: true,
-      data: { url: u.data.link, filename: u.data.filename, filesize: u.data.filesize },
+      data: {
+        url: u.data.link,
+        filename: u.data.filename,
+        filesize: u.data.filesize,
+        fileIdentity: {
+          infoHash: hash,
+          provider: "ad",
+          torrentPath: chosenLink.filename,
+          name: chosenLink.filename,
+          sizeBytes: chosenLink.size,
+        },
+      },
     };
   }
 
@@ -323,6 +341,7 @@ function pickAdLink(
     },
     fileName,
     selection,
+    "ad",
   );
 }
 

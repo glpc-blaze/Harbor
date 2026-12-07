@@ -118,12 +118,13 @@ export function createPremiumize(apiKey: string): DebridStore {
     fileName?: string,
     selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
+    const hash = hashFromMagnet(magnet);
     const fullMagnet = magnetFromHash(magnet);
     const direct = await postForm<PmDirectDl>("/transfer/directdl", { src: fullMagnet }, signal);
     if (!direct.ok) return direct;
     const content = direct.data.content ?? [];
     if (content.length === 0) {
-      return { ok: false, code: "not-cached", status: 0, raw: { hash: hashFromMagnet(magnet) } };
+      return { ok: false, code: "not-cached", status: 0, raw: { hash } };
     }
     const pick = pickPmFile(content, fileIdx, hint, fileName, selection);
     if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
@@ -131,12 +132,20 @@ export function createPremiumize(apiKey: string): DebridStore {
     const url =
       file.transcode_status === "finished" && file.stream_link ? file.stream_link : file.link;
     if (!url) return { ok: false, code: "link-failure", status: 0, raw: file };
+    const sizeBytes = typeof file.size === "string" ? Number(file.size) : file.size;
     return {
       ok: true,
       data: {
         url,
         filename: file.path?.split("/").pop(),
-        filesize: typeof file.size === "string" ? Number(file.size) : file.size,
+        filesize: sizeBytes,
+        fileIdentity: {
+          infoHash: hash,
+          provider: "pm",
+          torrentPath: file.path,
+          name: file.path,
+          sizeBytes,
+        },
       },
     };
   }
@@ -222,6 +231,7 @@ function pickPmFile(
     },
     fileName,
     selection,
+    "pm",
   );
 }
 

@@ -436,6 +436,7 @@ export function usePickHandler({
         historyUrl: r.data.url,
         streamRef: {
           selection,
+          fileIdentity: r.data.fileIdentity,
           resolvedFilename:
             r.data.filename ??
             stream.behaviorHints?.filename ??

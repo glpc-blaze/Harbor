@@ -421,6 +421,80 @@ test("resolveViaDebrids keeps diagnostics when aborted", async () => {
   assert.equal(result.diagnostics?.[0].code, "timeout");
 });
 
+test("a file-scoped retry with no name or provider id fails closed", async () => {
+  let calls = 0;
+  const debrid = {
+    slug: "tb",
+    name: "TorBox",
+    playableUrl: async () => {
+      calls += 1;
+      return { ok: true, data: { url: "https://cdn.invalid/file" } };
+    },
+  } as unknown as DebridStore;
+  const result = await resolveViaDebrids(
+    "ABC",
+    undefined,
+    { tb: true },
+    [debrid],
+    new AbortController().signal,
+    true,
+    {},
+    undefined,
+    false,
+    undefined,
+    {
+      mediaKind: "movie",
+      scope: "file",
+      provenance: "manual",
+      file: { infoHash: "ABC" },
+    },
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
+  assert.equal(calls, 0, "no provider may substitute another file");
+});
+
+test("a file-scoped retry reaches the provider with its verified identity", async () => {
+  const received: unknown[] = [];
+  const debrid = {
+    slug: "tb",
+    name: "TorBox",
+    playableUrl: async (...args: unknown[]) => {
+      received.push(args);
+      return { ok: true, data: { url: "https://cdn.invalid/file" } };
+    },
+  } as unknown as DebridStore;
+  const selection: SelectionContext = {
+    mediaKind: "movie",
+    scope: "file",
+    provenance: "manual",
+    file: {
+      infoHash: "ABC",
+      provider: "tb",
+      providerFileId: "11",
+      torrentPath: "Movie/Movie.Part2.mkv",
+      name: "Movie.Part2.mkv",
+    },
+  };
+  const result = await resolveViaDebrids(
+    "ABC",
+    undefined,
+    { tb: true },
+    [debrid],
+    new AbortController().signal,
+    true,
+    {},
+    undefined,
+    false,
+    "Movie.Part2.mkv",
+    selection,
+  );
+  assert.equal(result.ok, true);
+  assert.equal(received.length, 1);
+  assert.equal(received[0][4], "Movie.Part2.mkv");
+  assert.equal(received[0][5], selection);
+});
+
 test("an actionable provider code is returned instead of provider-failure", async () => {
   const h = harness({ ok: false, code: "unauthorized", status: 401 });
   const result = await h.resolve(episodeSelection, {
