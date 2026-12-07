@@ -376,6 +376,7 @@ const manga: Record<string, string> = {
   "{page} of {count}": "{page} von {count}",
   "← folder or .cbz / .zip": "← Ordner oder .cbz / .zip",
   "← name it like the manga": "← wie den Manga benennen",
+  "This item is no longer available.": "Dieser Eintrag ist nicht mehr verfügbar.",
 };
 
 export default manga;

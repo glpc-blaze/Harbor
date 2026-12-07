@@ -322,6 +322,7 @@ const manga: Record<string, string> = {
   "Your sources": "Tus fuentes",
   "Your sources are saved, we just could not load their details. Check your connection and try again.":
     "Tus fuentes están guardadas, pero no pudimos cargar sus detalles. Revisa tu conexión e inténtalo de nuevo.",
+  "This item is no longer available.": "Este elemento ya no está disponible.",
 };
 
 export default manga;

@@ -934,6 +934,7 @@ const coverage: Record<string, string> = {
   " · {n}s ahead": " · 领先 {n} 秒",
   "−{n}s": "−{n}秒",
   "+{n}s": "+{n}秒",
+  "This item is no longer available.": "该项目已不可用。",
 };
 
 export default coverage;

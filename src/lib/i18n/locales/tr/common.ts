@@ -392,6 +392,7 @@ const common: Record<string, string> = {
   "{start}-{end} of {total}": "{total} içinde {start}-{end}",
   "{s}s ago": "{s} sn önce",
   "{s}s left": "{s} sn kaldı",
+  "This item is no longer available.": "Bu öğe artık mevcut değil.",
 };
 
 export default common;

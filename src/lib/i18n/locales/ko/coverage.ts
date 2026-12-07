@@ -753,6 +753,7 @@ const coverage: Record<string, string> = {
   " · {n}s ahead": " · {n}초 빠름",
   "−{n}s": "−{n}초",
   "+{n}s": "+{n}초",
+  "This item is no longer available.": "이 항목은 더 이상 사용할 수 없습니다.",
 };
 
 export default coverage;
