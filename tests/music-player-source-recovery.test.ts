@@ -6,6 +6,7 @@ import { selectSourceCandidate } from "../src/lib/music/source-selection";
 import { shouldResolvePreferredSource } from "../src/lib/music/source-version";
 import { adoptRequestedIdentity } from "../src/lib/music/queue-source";
 import { queueTrackKey } from "../src/lib/music/queue-order";
+import { queueInsertAfterManualBlock, markManuallyQueued } from "../src/lib/music/queue-insert";
 import { youtubeRestrictionDelay } from "../src/lib/music/youtube-restriction";
 import { sameMusicTrack } from "../src/lib/music/track-identity";
 import type { MusicTrack } from "../src/lib/music/types";
@@ -26,13 +27,16 @@ function fixture(
   youtubeFailure?: string,
   preferred = "spotify",
   preferredLookup?: (track: MusicTrack) => Promise<MusicTrack[]>,
+  noRecovery = false,
 ) {
   const source = readFileSync(new URL("../src/lib/music/player.ts", import.meta.url), "utf8");
   const tree = ts.createSourceFile("player.ts", source, ts.ScriptTarget.Latest, true);
   const functions = tree.statements.filter(
     (node) =>
       ts.isFunctionDeclaration(node) &&
-      ["playMusic", "nextPlayableSource", "recoverySources"].includes(node.name?.text ?? ""),
+      ["playMusic", "nextPlayableSource", "recoverySources", "skipUnavailableTrack"].includes(
+        node.name?.text ?? "",
+      ),
   );
   const declarations = `let explicitSource=null, playRequest=0, observedPause=null, resumeAt=null,
     recoverPlayback=null, audioReady=null, enginePrimed=false, pendingSpeakerDevice=null,
@@ -64,8 +68,9 @@ function fixture(
     queueTrackKey,
     youtubeRestrictionDelay,
     nextTrackWarmup: { suspendFor: () => {} },
-    skipUnavailableTrack: () => {
-      throw new Error("Must not skip a temporarily restricted track");
+    musicAdvance: (queue: MusicTrack[], index: number) => {
+      assert.ok(noRecovery, "Must not skip a temporarily restricted track");
+      return queue[index + 1] ?? null;
     },
     shouldResolvePreferredSource,
     selectSourceCandidate,
@@ -96,7 +101,9 @@ function fixture(
           health: "healthy",
           track: t,
         }));
-      return [{ connectorId: "soundcloud", health: "healthy", track: alternative }];
+      return noRecovery
+        ? []
+        : [{ connectorId: "soundcloud", health: "healthy", track: alternative }];
     },
     invoke: async (command: string, args: { track: MusicTrack }) => {
       if (command !== "music_play_track") return;
@@ -249,4 +256,50 @@ test("an explicit upload choice does not suppress preferred lookup on the next r
     h.attempts.map((t) => t.connectorId),
     ["spotify", "youtube"],
   );
+});
+
+test("late playback failure retains both batches added since the song started", async () => {
+  const h = fixture(false, undefined, "spotify", undefined, true);
+  const following = { ...spotify, id: "spotify:track:following", title: "Following" };
+  await h.play(spotify, [spotify, following], undefined, true, true);
+  const batches = ["first", "second"].flatMap((batch) =>
+    Array.from({ length: 60 }, (_, index) => ({
+      ...spotify,
+      id: `${batch}:${index}`,
+      title: `${batch}:${index}`,
+    })),
+  );
+  for (const track of batches) {
+    h.state.queue = queueInsertAfterManualBlock(h.state.queue, track, h.state.queueIndex);
+    markManuallyQueued(track);
+  }
+  const expected = h.state.queue.map(queueTrackKey);
+  h.failLater("Spotify unavailable");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.state.queue.map(queueTrackKey), expected);
+  assert.equal(h.state.current?.id, batches[0].id);
+});
+
+test("a late unavailable track respects removals and reordering", async () => {
+  const h = fixture(false, undefined, "spotify", undefined, true);
+  const removed = { ...spotify, id: "removed" };
+  const first = { ...spotify, id: "reordered-first" };
+  const second = { ...spotify, id: "reordered-second" };
+  await h.play(spotify, [spotify, removed, first, second], undefined, true, true);
+  h.state.queue = [spotify, second, first];
+  h.failLater("Spotify unavailable");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.state.queue, [spotify, second, first]);
+  assert.equal(h.state.current?.id, second.id);
+});
+
+test("automatic advancement retains edits made before initialization resumes", async () => {
+  const h = fixture();
+  const next = { ...spotify, id: "next" };
+  const added = { ...spotify, id: "added-during-advance" };
+  await h.play(spotify, [spotify, next]);
+  const pending = h.play(next, h.state.queue, undefined, true, true);
+  h.state.queue = [...h.state.queue, added];
+  await pending;
+  assert.deepEqual(h.state.queue, [spotify, next, added]);
 });

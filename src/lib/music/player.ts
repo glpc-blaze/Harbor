@@ -1100,7 +1100,11 @@ export async function playMusic(
   if (automationOwner && !ownsMusicQueueAutomation(automationOwner)) return;
   if (!continuing && !failedAttempts.size && !automationOwner) cancelMusicQueueAutomation();
   const recommendationRevision = singleSong ? getMusicQueueAutomationRevision() : null;
+  // A continuation can yield even when initialization is already complete.
+  // Do not publish an old snapshot over edits made while it was waiting.
+  const followsLiveQueue = continuing && queue === state.queue;
   await initializeMusic();
+  if (followsLiveQueue) queue = state.queue;
   if (automationOwner && !ownsMusicQueueAutomation(automationOwner)) return;
   // Playing something reopens the player the listener closed last time.
   if (musicPlayerWasClosed()) setMusicPlayerClosed(false);
@@ -1150,6 +1154,8 @@ export async function playMusic(
       finishAudio = resolve;
     }),
   };
+  if (continuing && failedAttempts.size)
+    queue = queue.map((item) => (queueTrackKey(item) === queueTrackKey(track) ? track : item));
   if (!queue.some((item) => queueTrackKey(item) === queueTrackKey(track)))
     queue = [track, ...queue];
   const queueIndex = queue.findIndex((item) => queueTrackKey(item) === queueTrackKey(track));
@@ -1240,7 +1246,7 @@ export async function playMusic(
       // A manual queue edit or stopping a station can happen during source lookup.
       // Resolve the current recording inside the live queue, preserving that edit.
       queue = state.queue.map((item) =>
-        item.id === original.id && item.connectorId === original.connectorId ? track : item,
+        queueTrackKey(item) === queueTrackKey(original) ? track : item,
       );
       if (audioReady?.request === request) {
         audioReady.id = track.id;
@@ -1320,24 +1326,14 @@ export async function playMusic(
           if (!replacement) {
             enginePrimed = false;
             recoverPlayback = null;
-            if (skipUnavailable && skipUnavailableTrack(attemptTrack, queue)) return;
+            if (skipUnavailable && skipUnavailableTrack(attemptTrack, state.queue)) return;
             publish({ phase: "error", error: message ?? "music.source.none" });
             if (!skipUnavailable && typeof window !== "undefined")
               window.dispatchEvent(new Event("harbor:music-playback-source-required"));
             return;
           }
           const next = adoptRequestedIdentity(replacement, attemptTrack);
-          await playMusic(
-            next,
-            state.queue.map((item) =>
-              item.id === attemptTrack.id && item.connectorId === attemptTrack.connectorId
-                ? next
-                : item,
-            ),
-            failedAttempts,
-            true,
-            skipUnavailable,
-          ).catch(() => {});
+          await playMusic(next, state.queue, failedAttempts, true, skipUnavailable).catch(() => {});
         })();
       };
       try {
@@ -1407,7 +1403,7 @@ export async function playMusic(
         const previous = track;
         track = alternative;
         queue = state.queue.map((item) =>
-          item.id === previous.id && item.connectorId === previous.connectorId ? track : item,
+          queueTrackKey(item) === queueTrackKey(previous) ? track : item,
         );
         if (audioReady?.request === request) {
           audioReady.id = track.id;
@@ -1478,7 +1474,7 @@ export async function playMusic(
     if (
       skipUnavailable &&
       !/STOP_UNCONFIRMED|stopUnconfirmed/i.test(message) &&
-      skipUnavailableTrack(track, queue)
+      skipUnavailableTrack(track, state.queue)
     )
       return;
     const attemptKey = `${track.connectorId}:${track.id}`;
@@ -1488,7 +1484,7 @@ export async function playMusic(
       try {
         await playMusic(
           track,
-          queue,
+          state.queue,
           failedAttempts,
           true,
           skipUnavailable,
@@ -1508,7 +1504,7 @@ export async function playMusic(
         try {
           await playMusic(
             adoptRequestedIdentity(next, track),
-            queue,
+            state.queue,
             failedAttempts,
             true,
             skipUnavailable,
