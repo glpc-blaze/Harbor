@@ -56,6 +56,11 @@ export type PlayerOverlayLayersProps = {
   subShowInPip: boolean;
   subAssNative: boolean;
   showStats: boolean;
+  statsPage?: 0 | 1 | 2 | 3 | 4 | 5;
+  onStatsPageChange?: (page: 0 | 1 | 2 | 3 | 4 | 5) => void;
+  onCloseStats?: () => void;
+  showConsole?: boolean;
+  onCloseConsole?: () => void;
   showShortcuts: boolean;
   closeShortcuts: () => void;
   holdSpeedActive: boolean;
@@ -246,6 +251,12 @@ export const PlayerOverlayLayers = memo(function PlayerOverlayLayers(p: PlayerOv
         subShowInPip={p.subShowInPip}
         subAssNative={p.subAssNative}
         showStats={p.showStats}
+        statsPage={p.statsPage}
+        onStatsPageChange={p.onStatsPageChange}
+        onCloseStats={p.onCloseStats}
+        showConsole={p.showConsole}
+        onCloseConsole={p.onCloseConsole}
+        engineStats={p.engineStats}
         showShortcuts={p.showShortcuts}
         onCloseShortcuts={p.closeShortcuts}
         holdSpeedActive={p.holdSpeedActive}

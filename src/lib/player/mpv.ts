@@ -306,6 +306,7 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
   let syncRateFactor = 1;
   let profileAf = "";
   let hdrToSdr = mpvOptions?.hdrToSdr ?? true;
+  let appliedHdrToSdr: { on: boolean; oled: boolean } | null = null;
   const applyAudioFilters = () => {
     const parts: string[] = [];
     if (snap.audioNormalize) parts.push("dynaudnorm=f=500:g=31:p=0.9:m=4:b=1");
@@ -1300,6 +1301,7 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
         retainedMpv = null;
       } else if (mpvStarted && currentIsLive != null && currentIsLive !== nextIsLive) {
         mpvStarted = false;
+        appliedHdrToSdr = null;
       }
       awaitingMediaClock = activeLoadId > 1 || adoptedRetainedSession;
       incomingClockPathConfirmed = false;
@@ -1399,6 +1401,7 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
           }
         }
         retainedMpv = null;
+        appliedHdrToSdr = null;
         markPlaybackTrace(loadTraceId, "mpv-start-requested");
         await invoke("mpv_start", {
           args: {
@@ -1678,6 +1681,9 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
       applyAudioFilters();
     },
     setHdrToSdr(on, oled) {
+      const isOled = Boolean(oled);
+      if (appliedHdrToSdr && appliedHdrToSdr.on === on && appliedHdrToSdr.oled === isOled) return;
+      appliedHdrToSdr = { on, oled: isOled };
       hdrToSdr = on;
       // Native Linux HDR is a session-level output decision. The Rust
       // startup path negotiates Wayland colorspace or chooses explicit SDR
@@ -1697,7 +1703,7 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
             ["dither-depth", "auto"],
             ["target-trc", "bt.1886"],
             ["target-prim", "bt.709"],
-            ["target-contrast", oled ? "inf" : "auto"],
+            ["target-contrast", isOled ? "inf" : "auto"],
           ]
         : [
             ["tone-mapping", "auto"],
@@ -1716,7 +1722,9 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
       const advanced = mpvExtraOptionKeys(mpvOptions?.advancedOptions);
       for (const [name, value] of properties) {
         if (advanced.has(name)) continue;
-        void invoke("mpv_set_property", { name, value }).catch(() => {});
+        void invoke("mpv_set_property", { name, value }).catch(() => {
+          appliedHdrToSdr = null;
+        });
       }
     },
     setAudioDevice(name) {
@@ -1751,6 +1759,11 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
     },
     async exitFullscreen() {
       await invoke("mpv_set_property", { name: "fullscreen", value: false }).catch(() => {});
+    },
+    sendKeypress(key: string) {
+      invoke("mpv_keypress", { key }).catch((e) =>
+        console.warn("[mpv] sendKeypress failed", key, e),
+      );
     },
     capabilities(): PlayerCapabilities {
       return {

@@ -1,7 +1,7 @@
 import type { Settings } from "@/lib/settings";
 
 /** The HDR choices of Settings, Player on Windows. */
-export type HdrMode = "sdr" | "auto" | "hdrWindow" | "hdrEmbedded";
+export type HdrMode = "default" | "sdr" | "auto" | "hdrWindow" | "hdrEmbedded";
 
 type HdrFlags = Pick<
   Settings,
@@ -14,6 +14,12 @@ type HdrFlags = Pick<
  * while it is not, `HdrAutoScope` plays it as "Tonemap to SDR".
  */
 export const HDR_MODE_FLAGS: Record<HdrMode, HdrFlags> = {
+  default: {
+    playerHdrToSdr: false,
+    playerHdrOpaqueWindow: false,
+    playerHdrStage: "off",
+    playerHdrAuto: false,
+  },
   sdr: {
     playerHdrToSdr: true,
     playerHdrOpaqueWindow: false,
@@ -40,12 +46,17 @@ export const HDR_MODE_FLAGS: Record<HdrMode, HdrFlags> = {
   },
 };
 
-type SavedHdr = Pick<Settings, "playerHdrToSdr" | "playerHdrOpaqueWindow" | "playerHdrAuto">;
+type SavedHdr = Pick<
+  Settings,
+  "playerHdrToSdr" | "playerHdrOpaqueWindow" | "playerHdrStage" | "playerHdrAuto"
+>;
 
 export function hdrModeOf(s: SavedHdr): HdrMode {
   if (s.playerHdrOpaqueWindow) return "hdrWindow";
   if (s.playerHdrToSdr) return "sdr";
-  return s.playerHdrAuto ? "auto" : "hdrEmbedded";
+  if (s.playerHdrAuto) return "auto";
+  if (s.playerHdrStage && s.playerHdrStage !== "off") return "hdrEmbedded";
+  return "default";
 }
 
 /** Automatic only exists on Windows, and a manual HDR choice always wins over it. */

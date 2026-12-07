@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import type { PlayerBridge, PlayerSnapshot, TrackInfo } from "@/lib/player/bridge";
 import { writePlayerPrefs } from "@/lib/player-prefs";
 import { writePlayerVolume } from "@/lib/player-volume";
@@ -32,6 +33,126 @@ import { useT } from "@/lib/i18n";
 import { flashJumpMarks } from "@/lib/player/jump-marks";
 import { subtitleTrackLanguageLabel } from "@/lib/subtitles/track-label";
 
+type InputConfBinding = {
+  key: string;
+  cmd: string;
+  repeatable: boolean;
+};
+
+function parseInputConf(raw?: string): Map<string, InputConfBinding> {
+  const map = new Map<string, InputConfBinding>();
+  if (!raw) return map;
+  for (const line of raw.split("\n")) {
+    let t = line.trim();
+    if (!t || t.startsWith("#") || t.startsWith("//")) continue;
+    t = t.replace(/^\{[^}]+\}\s+/, "").trim();
+    const prefixRepeatable = /^repeatable\s+/i.test(t);
+    t = t.replace(/^(?:repeatable|non-repeatable)\s+/i, "").trim();
+    const firstSpace = t.search(/\s/);
+    if (firstSpace > 0) {
+      const key = t.slice(0, firstSpace).trim();
+      const rawCmd = t.slice(firstSpace).trim();
+      const cmdRepeatable = /^repeatable\s+/i.test(rawCmd);
+      const cmd = rawCmd.replace(/^(?:repeatable|non-repeatable)\s+/i, "").trim();
+      if (key && cmd) {
+        map.set(key, { key, cmd, repeatable: prefixRepeatable || cmdRepeatable });
+      }
+    }
+  }
+  return map;
+}
+
+function formatMpvProperty(val: unknown): string {
+  if (val == null) return "";
+  if (typeof val === "string") return val;
+  if (typeof val === "number" || typeof val === "boolean") return String(val);
+  if (Array.isArray(val)) {
+    if (val.length === 0) return "none";
+    const isMultiLineList = val.some(
+      (item) =>
+        typeof item === "string" && (item.includes("/") || item.includes("\\") || item.length > 25),
+    );
+    return val.map(formatMpvProperty).join(isMultiLineList ? "\n" : ", ");
+  }
+  if (typeof val === "object") {
+    const entries = Object.entries(val as Record<string, unknown>);
+    if (entries.length === 0) return "none";
+    return entries.map(([k, v]) => `${k}=${formatMpvProperty(v)}`).join(", ");
+  }
+  return String(val);
+}
+
+async function triggerHarborOsd(cmd: string): Promise<void> {
+  const showTextMatch = cmd.match(/show-text\s+(?:"([^"]+)"|'([^']+)'|([^\s;]+))/i);
+  let template = showTextMatch
+    ? (showTextMatch[1] ?? showTextMatch[2] ?? showTextMatch[3] ?? "")
+    : "";
+
+  if (!template) {
+    const cycleMatch = cmd.match(/cycle-values\s+([a-zA-Z0-9_-]+)/i);
+    if (cycleMatch) {
+      template = `${cycleMatch[1]}: \${${cycleMatch[1]}}`;
+    }
+  }
+
+  if (!template) return;
+
+  // Brief pause so mpv executes the action command and updates the property
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  const propMatches = Array.from(template.matchAll(/\$\{([a-zA-Z0-9_/-]+)\}/g));
+  let result = template;
+
+  for (const m of propMatches) {
+    const fullTag = m[0];
+    const propName = m[1];
+    try {
+      let displayVal: string;
+      try {
+        displayVal = await invoke<string>("mpv_get_property_osd", { name: propName });
+      } catch {
+        const val = await invoke<unknown>("mpv_get_property", { name: propName });
+        displayVal = formatMpvProperty(val);
+      }
+      result = result.split(fullTag).join(displayVal);
+    } catch {
+      // Ignore if property is unavailable
+    }
+  }
+
+  // Unescape literal newlines and tabs from input.conf so multiline text splits correctly
+  result = result.replace(/\\n/g, "\n").replace(/\\N/g, "\n").replace(/\\t/g, "  ");
+
+  window.dispatchEvent(new CustomEvent("harbor:osd", { detail: result }));
+}
+
+function eventToMpvKey(e: KeyboardEvent): string {
+  let base = e.key;
+  if (e.code === "Space" || e.key === " ") base = "SPACE";
+  else if (e.code === "ArrowRight" || e.key === "ArrowRight") base = "RIGHT";
+  else if (e.code === "ArrowLeft" || e.key === "ArrowLeft") base = "LEFT";
+  else if (e.code === "ArrowUp" || e.key === "ArrowUp") base = "UP";
+  else if (e.code === "ArrowDown" || e.key === "ArrowDown") base = "DOWN";
+  else if (e.code === "Enter" || e.key === "Enter") base = "ENTER";
+  else if (e.code === "Escape" || e.key === "Escape") base = "ESC";
+  else if (e.code === "Backspace" || e.key === "Backspace") base = "BS";
+  else if (e.code === "Tab" || e.key === "Tab") base = "TAB";
+  else if (e.code === "PageUp") base = "PGUP";
+  else if (e.code === "PageDown") base = "PGDWN";
+  else if (e.code === "Home") base = "HOME";
+  else if (e.code === "End") base = "END";
+  else if (e.code === "Insert") base = "INS";
+  else if (e.code === "Delete") base = "DEL";
+
+  let prefix = "";
+  if (e.ctrlKey) prefix += "Ctrl+";
+  if (e.altKey) prefix += "Alt+";
+  if (e.metaKey) prefix += "Meta+";
+  if (e.shiftKey && (base.length > 1 || !/^[a-zA-Z0-9]$/.test(base))) prefix += "Shift+";
+
+  return prefix + base;
+}
+
 export function useKeyboardShortcuts(params: {
   bridgeRef: RefObject<PlayerBridge | null>;
   snap: PlayerSnapshot;
@@ -52,7 +173,11 @@ export function useKeyboardShortcuts(params: {
   onDownload?: () => void;
   onCast?: () => void;
   onEditLayout?: () => void;
+  showStats: boolean;
   setShowStats: (updater: (prev: boolean) => boolean) => void;
+  setStatsPage: (page: 0 | 1 | 2 | 3 | 4 | 5) => void;
+  showConsole?: boolean;
+  setShowConsole?: (updater: (prev: boolean) => boolean) => void;
   showShortcuts: boolean;
   setShowShortcuts: (updater: (prev: boolean) => boolean) => void;
   canShowShortcuts?: () => boolean;
@@ -105,7 +230,11 @@ export function useKeyboardShortcuts(params: {
     onDownload,
     onCast,
     onEditLayout,
+    showStats,
     setShowStats,
+    setStatsPage,
+    showConsole,
+    setShowConsole,
     showShortcuts,
     setShowShortcuts,
     canShowShortcuts,
@@ -141,6 +270,90 @@ export function useKeyboardShortcuts(params: {
   } = params;
   const t = useT();
   const { settings, update } = useSettings();
+
+  const inputConfMap = useMemo(() => {
+    if (!settings.mpvInputConf?.trim()) return new Map<string, InputConfBinding>();
+    return parseInputConf(settings.mpvInputConf);
+  }, [settings.mpvInputConf]);
+
+  const showStatsRef = useRef(showStats);
+  showStatsRef.current = showStats;
+  const showConsoleRef = useRef(Boolean(showConsole));
+  showConsoleRef.current = Boolean(showConsole);
+  const mpvConsoleRef = useRef(Boolean(settings.mpvConsole));
+  mpvConsoleRef.current = Boolean(settings.mpvConsole);
+  const mpvDetailedStatsRef = useRef(Boolean(settings.mpvDetailedStats));
+  mpvDetailedStatsRef.current = Boolean(settings.mpvDetailedStats);
+  const inputConfMapRef = useRef(inputConfMap);
+  inputConfMapRef.current = inputConfMap;
+
+  const nativeBindingsRef = useRef<
+    Map<string, { cmd: string; repeatable: boolean; priority: number }>
+  >(new Map());
+  useEffect(() => {
+    let cancelled = false;
+    nativeBindingsRef.current.clear();
+    const fetchBindings = async () => {
+      if (bridgeRef.current?.capabilities().engine !== "mpv") {
+        nativeBindingsRef.current.clear();
+        return;
+      }
+      try {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const list = await invoke<
+          Array<{ key?: string; cmd?: string; priority?: number; is_repeatable?: boolean }>
+        >("mpv_get_property", {
+          name: "input-bindings",
+        });
+        if (!cancelled && Array.isArray(list)) {
+          const map = new Map<string, { cmd: string; repeatable: boolean; priority: number }>();
+          for (const item of list) {
+            if (!item?.key || !item?.cmd) continue;
+            const priority = typeof item.priority === "number" ? item.priority : 0;
+            // In mpv's input-bindings, negative priority marks an inactive/overridden binding
+            if (priority < 0) continue;
+            const entry = {
+              cmd: item.cmd,
+              repeatable:
+                Boolean(item.is_repeatable) ||
+                Boolean(
+                  inputConfMapRef.current.get(item.key)?.repeatable ||
+                  inputConfMapRef.current.get(item.key.toLowerCase())?.repeatable,
+                ) ||
+                /^repeatable\s+/i.test(item.cmd),
+              priority,
+            };
+            const prevExact = map.get(item.key);
+            if (!prevExact || priority >= prevExact.priority) {
+              map.set(item.key, entry);
+            }
+            const lower = item.key.toLowerCase();
+            const prevLower = map.get(lower);
+            if (!prevLower || priority >= prevLower.priority) {
+              map.set(lower, entry);
+            }
+          }
+          nativeBindingsRef.current = map;
+        }
+      } catch {
+        // mpv may not have loaded or property not ready yet
+      }
+    };
+    void fetchBindings();
+    // Poll faster until bindings populate, then refresh periodically to pick up script changes
+    let ticks = 0;
+    const interval = window.setInterval(() => {
+      ticks += 1;
+      if (nativeBindingsRef.current.size === 0 || ticks % 6 === 0) {
+        void fetchBindings();
+      }
+    }, 1500);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, [bridgeRef, settings.mpvInputConf]);
+
   const overrides = settings.hotkeys ?? {};
   const seekBackStepSec = settings.seekBackStepSec;
   const seekForwardStepSec = settings.seekForwardStepSec;
@@ -223,7 +436,111 @@ export function useKeyboardShortcuts(params: {
       if (document.querySelector("[data-layout-editor]")) return;
       if (isTypingTarget(e)) return;
 
+      if (e.key === "Escape") {
+        window.dispatchEvent(new CustomEvent("harbor:stats-hide"));
+      }
+
+      if (showStatsRef.current) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          setShowStats(() => false);
+          return;
+        }
+        if (mpvDetailedStatsRef.current && bridgeRef.current?.capabilities().engine === "mpv") {
+          if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+            if (e.key >= "0" && e.key <= "5") {
+              e.preventDefault();
+              setStatsPage(parseInt(e.key, 10) as 0 | 1 | 2 | 3 | 4 | 5);
+              return;
+            }
+          }
+        }
+      }
+
+      if (e.key === "`" || e.key === "~") {
+        if (showStatsRef.current) return;
+        if (mpvConsoleRef.current && bridgeRef.current?.capabilities().engine === "mpv") {
+          e.preventDefault();
+          setShowConsole?.((v) => !v);
+          return;
+        }
+      }
+
+      if (showConsoleRef.current) {
+        if (e.key === "Escape" || e.key === "`" || e.key === "~") {
+          e.preventDefault();
+          setShowConsole?.(() => false);
+          return;
+        }
+      }
+
       const match = createHotkeyMatcher(e, overrides, "Player");
+      // The panel is modal even when focus has drifted out of it: only the two
+      // bindings that dismiss it reach the player while it is open.
+      if (showShortcuts) {
+        if (match("playerClose") || match("playerShortcuts")) {
+          e.preventDefault();
+          if (!e.repeat) setShowShortcuts(() => false);
+        }
+        return;
+      }
+
+      if (bridgeRef.current?.capabilities().engine === "mpv") {
+        const mpvKey = eventToMpvKey(e);
+        const lowerKey = mpvKey.toLowerCase();
+        const hasModifier = e.ctrlKey || e.altKey || e.metaKey;
+        const lowerDomKey = e.key.toLowerCase();
+        const matchedBinding =
+          nativeBindingsRef.current.get(mpvKey) ||
+          nativeBindingsRef.current.get(lowerKey) ||
+          inputConfMapRef.current.get(mpvKey) ||
+          inputConfMapRef.current.get(lowerKey) ||
+          (!hasModifier
+            ? nativeBindingsRef.current.get(e.key) ||
+              nativeBindingsRef.current.get(lowerDomKey) ||
+              inputConfMapRef.current.get(e.key) ||
+              inputConfMapRef.current.get(lowerDomKey)
+            : undefined);
+
+        if (matchedBinding) {
+          e.preventDefault();
+          const matchedCmd = matchedBinding.cmd;
+
+          // 1. Intercept standalone stats script-binding commands only when detailed stats are enabled
+          const standaloneStatsMatch = matchedCmd
+            .trim()
+            .match(
+              /^(?:no-osd\s+)?script-binding\s+stats\/(?:display-page-(\d+)|display-stats(?:-toggle)?)$/i,
+            );
+          if (standaloneStatsMatch && mpvDetailedStatsRef.current) {
+            if (e.repeat) return;
+            const pageNum = standaloneStatsMatch[1] ? parseInt(standaloneStatsMatch[1], 10) : 1;
+            const isToggle = /display-stats-toggle/i.test(matchedCmd);
+            window.dispatchEvent(
+              new CustomEvent("harbor:toggle-stats-page", {
+                detail: { page: pageNum, toggle: isToggle },
+              }),
+            );
+            return;
+          }
+
+          // Ignore held-key DOM repeats for non-repeatable bindings
+          if (e.repeat && !matchedBinding.repeatable) {
+            return;
+          }
+
+          // 2. Harbor styled OSD HUD for show-text or cycle-values
+          if (/show-text|cycle-values\b/i.test(matchedCmd)) {
+            void triggerHarborOsd(matchedCmd);
+          }
+
+          // 3. Forward matched key through native mpv_keypress so mpv handles
+          // comments, sections, prefixes (repeatable), and compound commands
+          void invoke("mpv_keypress", { key: mpvKey }).catch(() => {});
+          return;
+        }
+      }
+
       // Shift picks the fine step for these, so Shift plus their key still reaches them.
       const matchOrShifted = (id: HotkeyId) =>
         match(id) || (e.shiftKey && eventToUnshiftedBinding(e) === effectiveBinding(id, overrides));
@@ -265,16 +582,6 @@ export function useKeyboardShortcuts(params: {
       if (e.key === "MediaTrackPrevious" && hasPrevEp && onPrevEp) {
         e.preventDefault();
         if (mediaKeyGate()) onPrevEp();
-        return;
-      }
-
-      // The panel is modal even when focus has drifted out of it: only the two
-      // bindings that dismiss it reach the player while it is open.
-      if (showShortcuts) {
-        if (match("playerClose") || match("playerShortcuts")) {
-          e.preventDefault();
-          if (!e.repeat) setShowShortcuts(() => false);
-        }
         return;
       }
 
@@ -541,7 +848,10 @@ export function useKeyboardShortcuts(params: {
       }
       if (match("playerStats")) {
         e.preventDefault();
-        setShowStats((v) => !v);
+        setShowStats((v) => {
+          if (!v) setStatsPage(1);
+          return !v;
+        });
         return;
       }
       const audioForward = match("playerAudioCycle");
@@ -718,13 +1028,31 @@ export function useKeyboardShortcuts(params: {
     const onBlur = () => {
       if (holdRef.current.key != null) releaseHold();
     };
+    const onToggleStatsPage = (e: Event) => {
+      if (!mpvDetailedStatsRef.current || bridgeRef.current?.capabilities().engine !== "mpv")
+        return;
+      const ce = e as CustomEvent<{ page?: number; toggle?: boolean }>;
+      const targetPage = ce.detail?.page ?? 1;
+      const isToggle = Boolean(ce.detail?.toggle);
+      setShowStats((prev) => {
+        if (isToggle && prev) {
+          return false;
+        }
+        if (targetPage >= 0 && targetPage <= 5) {
+          setStatsPage(targetPage as 0 | 1 | 2 | 3 | 4 | 5);
+        }
+        return true;
+      });
+    };
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
+    window.addEventListener("harbor:toggle-stats-page", onToggleStatsPage);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      window.removeEventListener("harbor:toggle-stats-page", onToggleStatsPage);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [

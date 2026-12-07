@@ -114,6 +114,8 @@ export function usePlayerHotkeys(params: {
 
   const t = useT();
   const [showStats, setShowStatsState] = useState(false);
+  const [statsPage, setStatsPage] = useState<0 | 1 | 2 | 3 | 4 | 5>(1);
+  const [showConsole, setShowConsole] = useState(false);
   // Only a toggle from the keyboard confirms on screen, not the initial state.
   const statsToggled = useRef(false);
   const setShowStats = useCallback((updater: (prev: boolean) => boolean) => {
@@ -147,7 +149,11 @@ export function usePlayerHotkeys(params: {
     onDownload,
     onCast,
     onEditLayout,
+    showStats,
     setShowStats,
+    setStatsPage,
+    showConsole,
+    setShowConsole,
     showShortcuts,
     setShowShortcuts,
     canShowShortcuts,
@@ -198,6 +204,11 @@ export function usePlayerHotkeys(params: {
   return {
     holdSpeedActive,
     showStats,
+    setShowStats,
+    statsPage,
+    setStatsPage,
+    showConsole,
+    setShowConsole,
     toggleStats,
     shortcuts: { open: showShortcuts, close: closeShortcuts },
     subtitleOffsetSec,

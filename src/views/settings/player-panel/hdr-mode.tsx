@@ -25,6 +25,13 @@ export function HdrModePicker() {
     experimental?: boolean;
   }> = [
     {
+      id: "default",
+      label: t("Default"),
+      sub: t(
+        "Runs vanilla mpv color management without Harbor tonemapping or window overrides. Lets custom HDR shaders, 3DLUTs, and mpv.conf take full control.",
+      ),
+    },
+    {
       id: "sdr",
       label: t("Tonemap to SDR"),
       sub: t(
