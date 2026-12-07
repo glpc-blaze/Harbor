@@ -163,7 +163,7 @@ export function MusicDock() {
   );
   const transport = useMusicTransport();
   useMusicAudioSettings();
-  const { topKind, setView } = useView();
+  const { topKind, setView, chromeHidden } = useView();
   const dockRef = useRef<HTMLElement | null>(null);
   const sourceButton = useRef<HTMLButtonElement | null>(null);
   const [skipIn, setSkipIn] = useState<number | null>(null);
@@ -304,7 +304,10 @@ export function MusicDock() {
     setScrub(null);
   }, [current?.id]);
   const visible = Boolean(current) && topKind !== "player" && topKind !== "picker";
-  const inset = useDockInset(dockRef, visible, collapsed, topKind === "games");
+  const measuredInset = useDockInset(dockRef, visible, collapsed, topKind === "games");
+  // Readers hide the navigation without removing its layout column. Their
+  // fixed full-window surface must not inherit that invisible sidebar width.
+  const inset = chromeHidden ? 0 : measuredInset;
   const stuckError = player.error && !player.error.startsWith("music.cast.") ? player.error : null;
   const stuckKey = `${player.current?.connectorId ?? ""}:${player.current?.id ?? ""}`;
   const hasNext = player.queueIndex >= 0 && player.queueIndex < player.queue.length - 1;

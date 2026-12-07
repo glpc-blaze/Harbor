@@ -178,10 +178,10 @@ export function MangaView() {
   }, [settings.mangaEnabled, sourceTick, isBrowse, topKind]);
 
   useEffect(() => {
-    if (mode.screen !== "reader") return;
+    if (mode.screen !== "reader" || topKind !== "manga") return;
     setChromeHidden(true);
     return () => setChromeHidden(false);
-  }, [mode.screen, setChromeHidden]);
+  }, [mode.screen, topKind, setChromeHidden]);
 
   const portablePage =
     (mode.screen === "detail" || mode.screen === "reader") && isPortableMangaId(mode.mangaId);

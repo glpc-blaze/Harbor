@@ -3,6 +3,7 @@ import type { PdfViewSettings } from "@/lib/ebook/pdf-view-settings";
 import type { EBookChapter, EBookChapterContent } from "@/lib/ebook/providers";
 import { useT } from "@/lib/i18n";
 import { useProfiles } from "@/lib/profiles";
+import { useView } from "@/lib/view";
 import { HarborReader, type EBookReaderVolume } from "./harbor-reader";
 
 function textDirection(text: string): "ltr" | "rtl" {
@@ -42,15 +43,15 @@ export function EBookReader({
 }) {
   const t = useT();
   const { activeId } = useProfiles();
+  const { topKind, setChromeHidden } = useView();
   const profile = activeId ?? "default";
   const direction = textDirection(content?.text ?? "");
 
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("harbor:immersive", { detail: true }));
-    return () => {
-      window.dispatchEvent(new CustomEvent("harbor:immersive", { detail: false }));
-    };
-  }, []);
+    if (topKind !== "ebook") return;
+    setChromeHidden(true);
+    return () => setChromeHidden(false);
+  }, [topKind, setChromeHidden]);
 
   if (!content || error) {
     return (
