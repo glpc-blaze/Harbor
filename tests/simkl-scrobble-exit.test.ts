@@ -1,3 +1,4 @@
+import { isEndPromptCompletion } from "../src/lib/player/playback-end.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -55,17 +56,20 @@ function host(mocks: Record<string, any>) {
   };
 }
 
-function setup(written = true) {
+function setup(written = true, threshold: number | null = null, stopSucceeds = true) {
   const writes: string[] = [];
   const clock = { position: 300, listeners: new Set<() => void>() };
+  const completions = new Set<(event: { positionSec: number; durationSec: number }) => void>();
   const queue = new Set<string>();
   const key = (id: string, ep: any) => `${id}|${ep?.season ?? ""}|${ep?.episode ?? ""}`;
   const h = host({
+    "@/lib/player/playback-end": { isEndPromptCompletion },
+    "@/lib/active-profile-id": { activeProfileId: () => "fixture" },
     "./provider": { useSimkl: () => ({ isConnected: true }) },
     "./scrobble": {
       simklScrobble: (action: string) => {
         writes.push(action);
-        return Promise.resolve(true);
+        return Promise.resolve(action !== "stop" || stopSucceeds);
       },
       buildBody: () => ({}),
     },
@@ -82,6 +86,12 @@ function setup(written = true) {
     },
     "@/lib/player/playback-clock": {
       getPlaybackPosition: () => clock.position,
+      subscribePlaybackCompletion: (
+        cb: (event: { positionSec: number; durationSec: number }) => void,
+      ) => {
+        completions.add(cb);
+        return () => completions.delete(cb);
+      },
       subscribePlaybackClock: (cb: () => void) => {
         clock.listeners.add(cb);
         return () => clock.listeners.delete(cb);
@@ -89,10 +99,11 @@ function setup(written = true) {
     },
     "@/lib/settings": { useSettings: () => ({ settings: { simklScrobbleEnabled: true } }) },
     "@/lib/watched-threshold": {
+      configuredWatchedThreshold: () => threshold,
       isAnimePlayback: (value: any) =>
         value.meta.type === "anime" || !!value.episode?.kitsuStreamId,
       watchedThreshold: (value: any, anime: boolean) =>
-        (anime ? value.animeWatchedThreshold : value.nonAnimeWatchedThreshold) ?? 85,
+        threshold ?? (anime ? value.animeWatchedThreshold : value.nonAnimeWatchedThreshold) ?? 90,
     },
     "./config": {
       SIMKL_API_BASE: "https://simkl.example",
@@ -108,7 +119,16 @@ function setup(written = true) {
     clock.position = position;
     for (const listener of clock.listeners) listener();
   };
-  return { h, writes, queue, tick };
+  return {
+    h,
+    writes,
+    queue,
+    tick,
+    complete: () => {
+      for (const listener of completions)
+        listener({ positionSec: clock.position, durationSec: 1000 });
+    },
+  };
 }
 
 const src = {
@@ -138,4 +158,48 @@ test("closing the player keeps the watch queued when the direct write fails", as
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(writes, ["start", "watched"]);
   assert.deepEqual([...queue], ["tt0182576|10|9"]);
+});
+
+test("terminal prompt records each outgoing episode once even just below the default tracker threshold", async () => {
+  const { h, writes, queue, tick, complete } = setup();
+  h.render({ src, snap });
+  tick(890);
+  complete();
+  complete();
+  assert.deepEqual([...queue], ["tt0182576|10|9"], "intent persists before networking completes");
+  tick(0);
+  const next = { ...src, episode: { season: 10, episode: 10 } };
+  h.render({ src: next, snap: { status: "loading", positionSec: 0, durationSec: 0 } });
+  h.render({ src: next, snap });
+  tick(890);
+  complete();
+  tick(0);
+  h.unmount();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(writes.filter((action) => action === "stop").length, 2);
+  assert.equal(writes.filter((action) => action === "watched").length, 0);
+  assert.equal(queue.size, 0);
+});
+
+test("a higher configured threshold still prevents prompt completion", async () => {
+  const { h, writes, queue, tick, complete } = setup(true, 95);
+  h.render({ src, snap });
+  tick(890);
+  complete();
+  tick(0);
+  h.unmount();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(writes, ["start"]);
+  assert.equal(queue.size, 0);
+});
+
+test("Simkl falls back only when the normal stop is unconfirmed", async () => {
+  const { h, writes, queue, tick, complete } = setup(true, null, false);
+  h.render({ src, snap });
+  tick(890);
+  complete();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(writes, ["start", "stop", "watched"]);
+  assert.equal(queue.size, 0);
+  h.unmount();
 });

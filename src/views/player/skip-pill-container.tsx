@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getPlaybackPosition, usePlaybackPosition } from "@/lib/player/playback-clock";
+import {
+  getPlaybackPosition,
+  requestPlaybackCompletion,
+  usePlaybackPosition,
+} from "@/lib/player/playback-clock";
 import { SkipPill } from "@/components/player/skip-pill";
 import { BpSkipPill } from "@/views/big-picture/player/bp-skip-pill";
 import {
@@ -265,7 +269,20 @@ export function SkipPillContainer({
       }
       onSkip(activeSkip.endSec);
     },
-    onNextEpisode,
+    onNextEpisode: () => {
+      // Only a live, terminal outro prompt counts as explicit completion. A
+      // stale fading pill or the generic Next transport control must not do so.
+      const pos = getPlaybackPosition();
+      if (
+        pillOffersUpNext &&
+        activeSkip?.kind === "outro" &&
+        pos >= activeSkip.startSec &&
+        pos <= activeSkip.endSec + 0.5
+      ) {
+        requestPlaybackCompletion(durationSec);
+      }
+      onNextEpisode();
+    },
     onCancelAutoNext,
   };
 

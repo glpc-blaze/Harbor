@@ -79,5 +79,5 @@ test("Simkl does not write an early EOF directly to watched history", () => {
     simkl.indexOf("if (!loadResetSeenRef.current)"),
   );
   assert.match(ended, /const watched = endPct >= watchedMarkPct/);
-  assert.match(ended, /if \(watched\) \{[\s\S]*recordWatchedFallback/);
+  assert.match(ended, /if \(watched\) \{[\s\S]*confirmWatched/);
 });

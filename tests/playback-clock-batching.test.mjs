@@ -68,3 +68,34 @@ test("unsubscribing cancels pending UI work, including between playback sessions
   h.flush();
   assert.equal(calls, 1);
 });
+
+test("persistence observes the outgoing position even if reset precedes the batched UI tick", () => {
+  const h = harness();
+  const positions = [];
+  const ui = [];
+  const off = h.api.subscribePlaybackClock(() => positions.push(h.api.getPlaybackPosition()), true);
+  h.api.subscribePlaybackClock(() => ui.push(h.api.getPlaybackPosition()));
+  h.api.setPlaybackClock(960, 990);
+  h.api.setPlaybackClock(960, 1000);
+  h.api.setPlaybackClock(0, 0);
+  assert.deepEqual(positions, [960, 0]);
+  assert.deepEqual(ui, []);
+  h.flush();
+  assert.deepEqual(ui, [0]);
+  off();
+  h.api.setPlaybackClock(20, 40);
+  assert.deepEqual(positions, [960, 0]);
+});
+
+test("end prompt completion captures the outgoing clock without faking playback position", () => {
+  const h = harness();
+  const events = [];
+  const off = h.api.subscribePlaybackCompletion((event) => events.push(event));
+  h.api.setPlaybackClock(890, 1000);
+  h.api.requestPlaybackCompletion(1000);
+  h.api.setPlaybackClock(0, 0);
+  assert.deepEqual(events, [{ positionSec: 890, durationSec: 1000 }]);
+  off();
+  h.api.requestPlaybackCompletion(1000);
+  assert.equal(events.length, 1);
+});

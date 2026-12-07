@@ -4,6 +4,23 @@ import type { PlayerSnapshot } from "./bridge";
 export const PLAYBACK_FINISH_RATIO = 0.85;
 const END_RATIO = PLAYBACK_FINISH_RATIO;
 
+/** Accepting the real end prompt uses Harbor's completion threshold by default.
+ * An explicit per-media watched threshold still takes precedence. */
+export function isEndPromptCompletion(
+  positionSec: number,
+  durationSec: number,
+  configuredPct: number | null,
+): boolean {
+  return (
+    Number.isFinite(positionSec) &&
+    Number.isFinite(durationSec) &&
+    durationSec >= 150 &&
+    positionSec >= 0 &&
+    positionSec / durationSec >=
+      (configuredPct == null ? PLAYBACK_FINISH_RATIO : configuredPct / 100)
+  );
+}
+
 export function isNaturalEnd(
   snap: PlayerSnapshot,
   positionSec: number,

@@ -168,12 +168,11 @@ export function useResumeAutosave(params: ResumeAutosaveParams) {
   useEffect(
     () =>
       subscribePlaybackClock(() => {
-        const current = activeSessionRef.current;
-        if (!current.ready) return;
+        if (!session.ready) return;
         const pos = getPlaybackPosition();
-        if (pos >= MIN_POSITION_SEC) current.position = pos;
-      }),
-    [],
+        if (pos >= MIN_POSITION_SEC) session.position = pos;
+      }, true),
+    [session],
   );
 
   const canonSeason = (s: PlayerSrc, se?: number): number | undefined =>

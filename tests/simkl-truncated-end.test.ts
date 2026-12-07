@@ -1,3 +1,4 @@
+import { isEndPromptCompletion } from "../src/lib/player/playback-end.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -54,6 +55,8 @@ test("a truncated end reloaded in place still scrobbles the real end", async () 
   const writes: string[] = [];
   let position = 300;
   const render = host({
+    "@/lib/player/playback-end": { isEndPromptCompletion },
+    "@/lib/active-profile-id": { activeProfileId: () => "fixture" },
     "./provider": { useSimkl: () => ({ isConnected: true }) },
     "./scrobble": {
       simklScrobble: (action: string) => {
@@ -75,10 +78,12 @@ test("a truncated end reloaded in place still scrobbles the real end", async () 
     },
     "@/lib/player/playback-clock": {
       getPlaybackPosition: () => position,
+      subscribePlaybackCompletion: () => () => {},
       subscribePlaybackClock: () => () => {},
     },
     "@/lib/settings": { useSettings: () => ({ settings: { simklScrobbleEnabled: true } }) },
     "@/lib/watched-threshold": {
+      configuredWatchedThreshold: () => null,
       isAnimePlayback: (value: any) =>
         value.meta.type === "anime" || !!value.episode?.kitsuStreamId,
       watchedThreshold: (value: any, anime: boolean) =>
@@ -113,5 +118,5 @@ test("a truncated end reloaded in place still scrobbles the real end", async () 
   position = 980;
   render({ src, snap: snap("ended", 980) });
   await new Promise((r) => setTimeout(r, 0));
-  assert.deepEqual(writes, ["start", "start", "watched"]);
+  assert.deepEqual(writes, ["start", "start", "queued", "stop"]);
 });

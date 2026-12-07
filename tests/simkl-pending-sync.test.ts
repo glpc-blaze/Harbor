@@ -237,7 +237,24 @@ test("online arming is safe without a window", () => {
 
 test("hook queues failed stops and provider flushes on session", () => {
   const hook = readFileSync(new URL("../src/lib/simkl/scrobble-hook.ts", import.meta.url), "utf8");
-  assert.match(hook, /queueWatch\(prev\.metaId, prev\.episode, prev\.info, prev\.verifiedOnly\)/);
+  assert.match(
+    hook,
+    /confirmWatched\(prev\.metaId, prev\.episode, prev\.info, prev\.verifiedOnly, true\)/,
+  );
+  const confirmation = hook.slice(
+    hook.indexOf("function confirmWatched("),
+    hook.indexOf("function srcInfo("),
+  );
+  assert.ok(confirmation.indexOf("const queued = queueWatch(") >= 0);
+  assert.ok(
+    confirmation.indexOf("const queued = queueWatch(") <
+      confirmation.indexOf("await simklScrobble("),
+    "queue completion before starting the network write",
+  );
+  assert.match(
+    confirmation,
+    /if \(owned\(\) && \(stopped \|\| recorded\) && queued\)\s+clearPendingWatch/,
+  );
   assert.match(hook, /queueWatch\(a\.metaId, a\.episode, a\.info, a\.verifiedOnly\)/);
   const provider = readFileSync(new URL("../src/lib/simkl/provider.tsx", import.meta.url), "utf8");
   assert.match(provider, /armPendingFlush\(\{/);

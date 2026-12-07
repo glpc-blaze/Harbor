@@ -5,7 +5,13 @@ import { simklScrobble, buildBody, type ScrobbleInfo } from "./scrobble";
 import { animeIdentity } from "./scrobble-body";
 import { clearPendingWatch, recordPendingWatch, type PendingEpisodeInput } from "./pending-sync";
 import { recordWatchedFallback } from "./record-watched";
-import { getPlaybackPosition, subscribePlaybackClock } from "@/lib/player/playback-clock";
+import {
+  getPlaybackPosition,
+  subscribePlaybackClock,
+  subscribePlaybackCompletion,
+} from "@/lib/player/playback-clock";
+import { isEndPromptCompletion } from "@/lib/player/playback-end";
+import { activeProfileId } from "@/lib/active-profile-id";
 import { useSettings } from "@/lib/settings";
 import type { PlayerSrc } from "@/lib/view";
 import {
@@ -16,7 +22,11 @@ import {
   SIMKL_USER_AGENT,
 } from "./config";
 import { getSession } from "./session";
-import { isAnimePlayback, watchedThreshold } from "@/lib/watched-threshold";
+import {
+  configuredWatchedThreshold,
+  isAnimePlayback,
+  watchedThreshold,
+} from "@/lib/watched-threshold";
 
 type Snap = {
   status: string;
@@ -54,6 +64,34 @@ function queueWatch(
   return { metaId: nativeId, episode: queued };
 }
 
+/** Persist the exact outgoing episode before starting any network request. */
+function confirmWatched(
+  metaId: string,
+  episode: PlayerSrc["episode"],
+  info: ScrobbleInfo | undefined,
+  verifiedOnly: boolean,
+  normalStop = false,
+): void {
+  const owner = activeProfileId();
+  const token = getSession()?.accessToken;
+  if (!token) return;
+  const owned = () => activeProfileId() === owner && getSession()?.accessToken === token;
+  const queued = queueWatch(metaId, episode, info, verifiedOnly);
+  void (async () => {
+    // A normal in-app transition can use the ordered client. Unlike the exit
+    // beacon, this observes Simkl's cooldown and has a confirmed result.
+    const stopped =
+      normalStop &&
+      (await simklScrobble("stop", metaId, episode, 100, info, verifiedOnly).catch(() => false));
+    if (!owned()) return;
+    const recorded =
+      stopped ||
+      (await recordWatchedFallback(metaId, episode, info, verifiedOnly).catch(() => false));
+    if (owned() && (stopped || recorded) && queued)
+      clearPendingWatch(queued.metaId, queued.episode);
+  })();
+}
+
 function srcInfo(src: PlayerSrc): ScrobbleInfo {
   const raw = src.meta.releaseInfo ? String(src.meta.releaseInfo).slice(0, 4) : "";
   const year = raw ? Number(raw) : NaN;
@@ -76,6 +114,7 @@ export function useSimklScrobble({
   const { isConnected } = useSimkl();
   const { settings } = useSettings();
   const watchedMarkPct = watchedThreshold(settings, isAnimePlayback(src), 90);
+  const configuredPct = configuredWatchedThreshold(settings, isAnimePlayback(src));
   const enabled =
     isConnected && settings.simklScrobbleEnabled && liveScrobble.phase !== "resolving";
   const verifiedOnly = liveScrobble.proof != null;
@@ -153,12 +192,7 @@ export function useSimklScrobble({
       // resolving the next episode (which temporarily disables new writes).
       if (prev.enabled && lastActionRef.current !== "stop") {
         if (prevProgress >= prev.watchedMarkPct) {
-          sendBeacon(prev.metaId, prev.episode, 100, "stop", prev.info);
-          void recordWatchedFallback(prev.metaId, prev.episode, prev.info, prev.verifiedOnly).then(
-            (ok) => {
-              if (!ok) queueWatch(prev.metaId, prev.episode, prev.info, prev.verifiedOnly);
-            },
-          );
+          confirmWatched(prev.metaId, prev.episode, prev.info, prev.verifiedOnly, true);
         } else if (
           prevProgress > 0 ||
           lastActionRef.current === "start" ||
@@ -206,13 +240,10 @@ export function useSimklScrobble({
               )
             : 100;
         const watched = endPct >= watchedMarkPct;
-        sendBeacon(metaId, src.episode, endPct, watched ? "stop" : "pause", infoRef.current);
         if (watched) {
-          const ep = src.episode;
-          const info = infoRef.current;
-          void recordWatchedFallback(metaId, ep, info, verifiedOnly).then((ok) => {
-            if (!ok) queueWatch(metaId, ep, info, verifiedOnly);
-          });
+          confirmWatched(metaId, src.episode, infoRef.current, verifiedOnly, true);
+        } else {
+          sendBeacon(metaId, src.episode, endPct, "pause", infoRef.current);
         }
         // A truncated end is reloaded in place (same key), so it must not lock out the real end.
         lastActionRef.current = watched ? "stop" : null;
@@ -250,8 +281,27 @@ export function useSimklScrobble({
       if (pct > progressRef.current) progressRef.current = pct;
     };
     track();
-    return subscribePlaybackClock(track);
+    return subscribePlaybackClock(track, true);
   }, [enabled, key, snap.durationSec]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    return subscribePlaybackCompletion(({ positionSec, durationSec }) => {
+      if (
+        lastKeyRef.current !== key ||
+        !loadResetSeenRef.current ||
+        lastActionRef.current === "stop"
+      )
+        return;
+      if (
+        snap.durationSec !== durationSec ||
+        !isEndPromptCompletion(positionSec, durationSec, configuredPct)
+      )
+        return;
+      lastActionRef.current = "stop";
+      confirmWatched(metaId, src.episode, infoRef.current, verifiedOnly, true);
+    });
+  }, [enabled, key, snap.durationSec, configuredPct, metaId, src.episode, verifiedOnly]);
 
   useEffect(() => {
     return () => {
@@ -264,10 +314,7 @@ export function useSimklScrobble({
         sendBeacon(a.metaId, a.episode, action === "stop" ? 100 : progress, action, a.info);
         if (action === "stop") {
           // Next and Back keep the app running, so write directly instead of waiting for a queue flush.
-          const queued = queueWatch(a.metaId, a.episode, a.info, a.verifiedOnly);
-          void recordWatchedFallback(a.metaId, a.episode, a.info, a.verifiedOnly).then((ok) => {
-            if (ok && queued) clearPendingWatch(queued.metaId, queued.episode);
-          });
+          confirmWatched(a.metaId, a.episode, a.info, a.verifiedOnly);
         }
         lastActionRef.current = action;
       } else {

@@ -3,7 +3,12 @@ import type { LiveScrobbleResolution } from "@/lib/identity/use-live-scrobble";
 import { useTrakt } from "./provider";
 import { TRAKT_API_BASE, TRAKT_API_VERSION, TRAKT_CLIENT_ID } from "./config";
 import { getSession } from "./session";
-import { getPlaybackPosition } from "@/lib/player/playback-clock";
+import {
+  getPlaybackPosition,
+  subscribePlaybackClock,
+  subscribePlaybackCompletion,
+} from "@/lib/player/playback-clock";
+import { isEndPromptCompletion } from "@/lib/player/playback-end";
 import type { PlayerSrc } from "@/lib/view";
 import { useSettings } from "@/lib/settings";
 import { configuredWatchedThreshold, isAnimePlayback } from "@/lib/watched-threshold";
@@ -211,6 +216,50 @@ export function useTraktScrobble({
     snap.status,
     snap.durationSec,
     verifiedTarget,
+  ]);
+
+  useEffect(() => {
+    if (!isConnected || snap.durationSec < STUB_MAX_SEC) return;
+    return subscribePlaybackClock(() => {
+      if (
+        lastKeyRef.current !== key ||
+        (lastActionRef.current !== "start" && lastActionRef.current !== "pause")
+      )
+        return;
+      const progress = Math.min(100, Math.max(0, (getPlaybackPosition() / snap.durationSec) * 100));
+      if (progress > progressRef.current) progressRef.current = progress;
+    }, true);
+  }, [isConnected, key, snap.durationSec]);
+
+  useEffect(() => {
+    if (!isConnected) return;
+    return subscribePlaybackCompletion(({ positionSec, durationSec }) => {
+      if (
+        lastKeyRef.current !== key ||
+        !loadResetSeenRef.current ||
+        lastActionRef.current === "stop"
+      )
+        return;
+      if (
+        snap.durationSec !== durationSec ||
+        !isEndPromptCompletion(positionSec, durationSec, configuredPct)
+      )
+        return;
+      const target = verifiedTarget ?? resolveTarget(metaId, src.episode);
+      if (!target) return;
+      lastActionRef.current = "stop";
+      scrobbleVerified("stop", { metaId, episode: src.episode, progress: 100 });
+    });
+  }, [
+    isConnected,
+    key,
+    snap.durationSec,
+    configuredPct,
+    verifiedTarget,
+    resolveTarget,
+    metaId,
+    src.episode,
+    scrobbleVerified,
   ]);
 
   const seekTrackRef = useRef({ pos: 0, at: 0, lastResyncAt: 0 });

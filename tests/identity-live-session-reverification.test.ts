@@ -1,3 +1,4 @@
+import { isEndPromptCompletion } from "../src/lib/player/playback-end.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
@@ -125,6 +126,7 @@ test("Trakt closes the old owner and starts a new session when only verified own
       configuredWatchedThreshold: (value: any, anime: boolean) =>
         (anime ? value.animeWatchedThreshold : value.nonAnimeWatchedThreshold) ?? null,
     },
+    "@/lib/player/playback-end": { isEndPromptCompletion },
     "./provider": { useTrakt: () => ({ isConnected: true, resolveTarget: () => null, scrobble }) },
     "./config": {
       TRAKT_API_BASE: "https://trakt.example",
@@ -132,7 +134,11 @@ test("Trakt closes the old owner and starts a new session when only verified own
       TRAKT_CLIENT_ID: "fake",
     },
     "./session": { getSession: () => ({ accessToken: "fake" }) },
-    "@/lib/player/playback-clock": { getPlaybackPosition: () => position },
+    "@/lib/player/playback-clock": {
+      getPlaybackPosition: () => position,
+      subscribePlaybackClock: () => () => {},
+      subscribePlaybackCompletion: () => () => {},
+    },
   });
   h.render({ src: src("kitsu:111"), snap: snap("playing"), liveScrobble: proof("kitsu:111", 100) });
   h.render({ src: src("kitsu:111"), snap: snap("playing"), liveScrobble: pending });
@@ -154,6 +160,8 @@ test("Simkl never marks the previous native owner watched after same-episode re-
   const writes: any[] = [];
   let position = 300;
   const h = host("src/lib/simkl/scrobble-hook.ts", "useSimklScrobble", {
+    "@/lib/player/playback-end": { isEndPromptCompletion },
+    "@/lib/active-profile-id": { activeProfileId: () => "fixture" },
     "./provider": { useSimkl: () => ({ isConnected: true }) },
     "./scrobble": {
       simklScrobble: (action: string, _id: string, ep: any) => {
@@ -172,10 +180,12 @@ test("Simkl never marks the previous native owner watched after same-episode re-
     },
     "@/lib/player/playback-clock": {
       getPlaybackPosition: () => position,
+      subscribePlaybackCompletion: () => () => {},
       subscribePlaybackClock: () => () => {},
     },
     "@/lib/settings": { useSettings: () => ({ settings: { simklScrobbleEnabled: true } }) },
     "@/lib/watched-threshold": {
+      configuredWatchedThreshold: () => null,
       isAnimePlayback: (value: any) =>
         value.meta.type === "anime" ||
         value.isAnime ||
@@ -199,12 +209,12 @@ test("Simkl never marks the previous native owner watched after same-episode re-
   h.render({ src: src("kitsu:222"), snap: snap("playing"), liveScrobble: proof("kitsu:222", 200) });
   position = 980;
   h.render({ src: src("kitsu:222"), snap: snap("ended"), liveScrobble: proof("kitsu:222", 200) });
-  await Promise.resolve();
+  await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(writes, [
     ["start", "kitsu:111"],
     ["pause", "kitsu:111"],
     ["start", "kitsu:222"],
-    ["watched", "kitsu:222"],
+    ["stop", "kitsu:222"],
   ]);
 });
 
@@ -214,6 +224,7 @@ test("PublicMetaDB persists the outgoing verified target when same episode enter
     "@/lib/player/playback-clock": { getPlaybackPosition: () => 500 },
     "@/lib/settings": { useSettings: () => ({ settings: { publicmetadbScrobbleEnabled: true } }) },
     "@/lib/watched-threshold": {
+      configuredWatchedThreshold: () => null,
       isAnimePlayback: (value: any) =>
         value.meta.type === "anime" || !!value.episode?.kitsuStreamId,
       watchedThreshold: (value: any, anime: boolean) =>
@@ -239,4 +250,44 @@ test("PublicMetaDB persists the outgoing verified target when same episode enter
   h.render({ src: src("kitsu:111"), snap: snap("playing"), liveScrobble: pending });
   assert.ok(saved.length > 0, "the old target was flushed before being cleared");
   assert.deepEqual(saved[0], [100, 500_000]);
+});
+
+test("Trakt completes the outgoing episode at the final prompt, not the incoming verified target", () => {
+  const writes: any[] = [];
+  const completions = new Set<(event: { positionSec: number; durationSec: number }) => void>();
+  let position = 300;
+  const scrobble = (action: string, args: any) =>
+    writes.push([action, args.verifiedTarget?.show?.ids?.tvdb, args.progress]);
+  const h = host("src/lib/trakt/scrobble-hook.ts", "useTraktScrobble", {
+    "@/lib/player/playback-end": { isEndPromptCompletion },
+    "@/lib/settings": { useSettings: () => ({ settings: {} }) },
+    "@/lib/watched-threshold": {
+      configuredWatchedThreshold: () => null,
+      isAnimePlayback: () => true,
+    },
+    "./provider": { useTrakt: () => ({ isConnected: true, resolveTarget: () => null, scrobble }) },
+    "./config": {},
+    "./session": { getSession: () => ({ accessToken: "fixture" }) },
+    "@/lib/player/playback-clock": {
+      getPlaybackPosition: () => position,
+      subscribePlaybackClock: () => () => {},
+      subscribePlaybackCompletion: (
+        cb: (event: { positionSec: number; durationSec: number }) => void,
+      ) => {
+        completions.add(cb);
+        return () => completions.delete(cb);
+      },
+    },
+  });
+  h.render({ src: src("kitsu:111"), snap: snap("playing"), liveScrobble: proof("kitsu:111", 100) });
+  position = 890;
+  for (const listener of completions) listener({ positionSec: position, durationSec: 1000 });
+  for (const listener of completions) listener({ positionSec: position, durationSec: 1000 });
+  position = 0;
+  h.render({ src: src("kitsu:222"), snap: snap("playing"), liveScrobble: proof("kitsu:222", 200) });
+  assert.deepEqual(writes, [
+    ["start", 100, 30],
+    ["stop", 100, 100],
+    ["start", 200, 0],
+  ]);
 });
