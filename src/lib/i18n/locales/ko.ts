@@ -102,6 +102,7 @@ import plugins from "./ko/plugins";
 import brands from "./ko/brands";
 import bpSports from "./ko/bp-sports";
 import queueBasket from "./ko/queue-basket";
+import smartPicture from "./ko/smart-picture";
 import liveWeb from "./ko/live-web";
 
 import nytTv from "./ko/nyt-tv";
@@ -378,6 +379,7 @@ const ko: Record<string, string> = {
   ...pickerModern,
   ...reviews,
   ...queueBasket,
+  ...smartPicture,
   ...liveWeb,
   ...seekSteps,
   "Refract sync": "Refract 동기화",
