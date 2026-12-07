@@ -100,6 +100,7 @@ modules:
           /tmp/harbor-hdr-api /app/lib/harbor-hdr/libharbor-linux-hdr.so
         fi
       - install -Dm755 src-tauri/target/release/harbor /app/bin/harbor
+      - install -Dm644 -t /app/lib/Harbor/fonts src-tauri/fonts/*
       - if test -f tools/linux-hdr-probe/embedded.c; then /app/bin/harbor --verify-linux-hdr-runtime; fi
       - install -Dm644 flatpak/site.harbor.Harbor.desktop /app/share/applications/site.harbor.Harbor.desktop
       - install -Dm644 flatpak/site.harbor.Harbor.metainfo.xml /app/share/metainfo/site.harbor.Harbor.metainfo.xml
@@ -127,5 +128,30 @@ modules:
         url: https://registry.npmjs.org/pnpm/-/pnpm-11.9.0.tgz
         sha256: 2b567aa66026238078ac2e0a33bec3febd60e962987aac697456f3180819b287
         dest: flatpak-node/pnpm-cli
+      - type: file
+        url: https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/JP/NotoSansJP-Regular.otf
+        sha256: dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073
+        dest: src-tauri/fonts
+        dest-filename: NotoSansJP-Regular.otf
+      - type: file
+        url: https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/SubsetOTF/JP/NotoSansJP-Bold.otf
+        sha256: 1b0edfb500b73a4fa8a4fcaae1bbbd403994e08e73e3e0da37e70d3853f42c5f
+        dest: src-tauri/fonts
+        dest-filename: NotoSansJP-Bold.otf
+      - type: file
+        url: https://raw.githubusercontent.com/google/fonts/2796410152d4f9524b68ed46e69c1b60f8e0f7c3/ofl/inter/Inter%5Bopsz,wght%5D.ttf
+        sha256: 29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031
+        dest: src-tauri/fonts
+        dest-filename: Inter-Variable.ttf
+      - type: file
+        url: https://raw.githubusercontent.com/google/fonts/2796410152d4f9524b68ed46e69c1b60f8e0f7c3/ofl/fredoka/Fredoka%5Bwdth,wght%5D.ttf
+        sha256: 2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8
+        dest: src-tauri/fonts
+        dest-filename: Fredoka-Variable.ttf
+      - type: file
+        url: https://raw.githubusercontent.com/google/fonts/2796410152d4f9524b68ed46e69c1b60f8e0f7c3/ofl/vazirmatn/Vazirmatn%5Bwght%5D.ttf
+        sha256: 696249a2c74b39ffdef55de4df2809c5b639d3ff80d618d8160a095d2fd49dca
+        dest: src-tauri/fonts
+        dest-filename: Vazirmatn-Variable.ttf
       - node-sources.json
       - cargo-sources.json
