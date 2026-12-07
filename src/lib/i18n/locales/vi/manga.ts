@@ -365,6 +365,7 @@ const manga: Record<string, string> = {
   Cancelled: "Đã hủy",
   "Latest chapter": "Chương mới nhất",
   Licensed: "Đã cấp phép",
+  "This item is no longer available.": "Mục này không còn khả dụng.",
 };
 
 export default manga;

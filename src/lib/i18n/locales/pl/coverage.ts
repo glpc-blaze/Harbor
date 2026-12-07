@@ -1137,6 +1137,7 @@ const coverage: Record<string, string> = {
   " · {n}s ahead": " · {n} s do przodu",
   "−{n}s": "−{n} s",
   "+{n}s": "+{n} s",
+  "This item is no longer available.": "Ten element nie jest już dostępny.",
 };
 
 export default coverage;

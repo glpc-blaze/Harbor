@@ -1553,6 +1553,7 @@ const coverage: Record<string, string> = {
   " · {n}s ahead": " · {n} से. आगे",
   "−{n}s": "−{n} से.",
   "+{n}s": "+{n} से.",
+  "This item is no longer available.": "यह आइटम अब उपलब्ध नहीं है।",
 };
 
 export default coverage;
