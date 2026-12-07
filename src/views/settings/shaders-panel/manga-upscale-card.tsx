@@ -217,6 +217,11 @@ export function MangaUpscaleCard() {
         sub={t(
           "Prepare enhanced pages after each chapter finishes downloading. Original images stay unchanged; enhanced pages use the selected upscale model and cache.",
         )}
+        lockReason={
+          settings.mangaUpscaleEnabled
+            ? undefined
+            : t("Enable manga upscaling to automatically prepare downloaded chapters.")
+        }
         value={settings.mangaPreUpscaleDownloads}
         onChange={(v) => update({ mangaPreUpscaleDownloads: v })}
       />

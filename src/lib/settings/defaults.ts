@@ -341,7 +341,7 @@ export const DEFAULT: Settings = {
   mangaUpscaleEnabled: false,
   mangaUpscaleQuality: "fast",
   mangaUpscaleAutoDownload: true,
-  mangaPreUpscaleDownloads: false,
+  mangaPreUpscaleDownloads: true,
   preferredSubLangs: ["English"],
   localSubtitleFolder: "",
   localSubtitleToastPosition: "top",

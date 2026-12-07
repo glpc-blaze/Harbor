@@ -496,6 +496,8 @@ const uiFallback: Record<string, string> = {
   "Could not download page": "Could not download page",
   "Page downloaded": "Page downloaded",
   "Pre-upscale after download": "Pre-upscale after download",
+  "Enable manga upscaling to automatically prepare downloaded chapters.":
+    "Enable manga upscaling to automatically prepare downloaded chapters.",
   "Upscaling queue": "Upscaling queue",
   Adaptive: "Adaptive",
   "Mixed models": "Mixed models",
