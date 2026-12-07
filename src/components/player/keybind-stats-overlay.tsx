@@ -1262,10 +1262,10 @@ function FormattedStatsLine({ line, pageIndex }: { line: string; pageIndex: numb
       const title = colonIdx !== -1 ? trimmed.slice(0, colonIdx + 1) : trimmed;
       const hint = colonIdx !== -1 ? trimmed.slice(colonIdx + 1) : "";
       return (
-        <div className="mt-2.5 mb-1 border-b border-edge-soft/40 pb-0.5 font-bold text-accent text-[11.5px]">
-          <span className="uppercase tracking-wider">{title}</span>
+        <div className="mt-3 mb-1 border-b border-edge-soft/40 pb-1 text-[10px] font-bold text-ink-subtle">
+          <span className="uppercase tracking-[0.2em]">{title}</span>
           {hint && (
-            <span className="ml-1.5 text-[11px] font-normal normal-case text-ink-subtle">
+            <span className="ml-1.5 text-[10.5px] font-normal normal-case tracking-normal text-ink-subtle">
               {hint}
             </span>
           )}
@@ -1273,7 +1273,7 @@ function FormattedStatsLine({ line, pageIndex }: { line: string; pageIndex: numb
       );
     }
     return (
-      <div className="mt-2.5 mb-1 border-b border-edge-soft/40 pb-0.5 font-bold uppercase tracking-wider text-accent text-[11.5px]">
+      <div className="mt-3 mb-1 border-b border-edge-soft/40 pb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-subtle">
         {trimmed}
       </div>
     );
@@ -1300,7 +1300,7 @@ function FormattedStatsLine({ line, pageIndex }: { line: string; pageIndex: numb
         <span>{s2}</span>
         <span className={isPeakOverrun(nPeak) ? "font-bold text-red-400" : "text-ink"}>{peak}</span>
         <span>{space}</span>
-        <span className="font-bold text-accent">{suffix}</span>
+        <span className="font-semibold text-ink-muted">{suffix}</span>
       </div>
     );
   }
