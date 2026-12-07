@@ -52,7 +52,7 @@ export function readerScrollTarget(
     negative ? 0 : max,
     Math.max(
       negative ? -max : 0,
-      (pending ?? position) + direction * Math.max(40, Math.round(viewport * 0.75)),
+      (pending ?? position) + direction * Math.min(240, Math.max(64, Math.round(viewport * 0.18))),
     ),
   );
 }

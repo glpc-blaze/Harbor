@@ -42,13 +42,14 @@ test("single, double and book modes turn in reading direction, with vertical zoo
   assert.deepEqual(readerKeyAction("ArrowDown", "book", true, true), next);
 });
 test("rapid scrolling accumulates target, stays within bounds, and handles negative RTL scroll offsets", () => {
-  assert.equal(readerScrollTarget(0, undefined, 800, 5000, "y", false, 1), 600);
-  assert.equal(readerScrollTarget(200, 600, 800, 5000, "y", false, 1), 1200);
+  assert.equal(readerScrollTarget(0, undefined, 800, 5000, "y", false, 1), 144);
+  assert.equal(readerScrollTarget(0, undefined, 2160, 9000, "y", false, 1), 240);
+  assert.equal(readerScrollTarget(40, 144, 800, 5000, "y", false, 1), 288);
   assert.equal(readerScrollTarget(4150, undefined, 800, 5000, "y", false, 1), 4200);
   assert.equal(readerScrollTarget(0, undefined, 800, 5000, "y", false, -1), 0);
-  assert.equal(readerScrollTarget(0, undefined, 1000, 5000, "x", true, -1), -750);
-  assert.equal(readerScrollTarget(-200, -750, 1000, 5000, "x", true, -1), -1500);
-  assert.equal(readerScrollTarget(-400, undefined, 1000, 5000, "x", true, 1), 0);
+  assert.equal(readerScrollTarget(0, undefined, 1000, 5000, "x", true, -1), -180);
+  assert.equal(readerScrollTarget(-60, -180, 1000, 5000, "x", true, -1), -360);
+  assert.equal(readerScrollTarget(-100, undefined, 1000, 5000, "x", true, 1), 0);
 });
 test("discrete navigation uses actual double-page spread boundaries rather than advancing a single page", () => {
   let page = 0;
