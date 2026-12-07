@@ -491,15 +491,15 @@ export function useKeyboardShortcuts(params: {
         const hasModifier = e.ctrlKey || e.altKey || e.metaKey;
         const lowerDomKey = e.key.toLowerCase();
         const matchedBinding =
-          nativeBindingsRef.current.get(mpvKey) ||
-          nativeBindingsRef.current.get(lowerKey) ||
           inputConfMapRef.current.get(mpvKey) ||
           inputConfMapRef.current.get(lowerKey) ||
           (!hasModifier
-            ? nativeBindingsRef.current.get(e.key) ||
-              nativeBindingsRef.current.get(lowerDomKey) ||
-              inputConfMapRef.current.get(e.key) ||
-              inputConfMapRef.current.get(lowerDomKey)
+            ? inputConfMapRef.current.get(e.key) || inputConfMapRef.current.get(lowerDomKey)
+            : undefined) ||
+          nativeBindingsRef.current.get(mpvKey) ||
+          nativeBindingsRef.current.get(lowerKey) ||
+          (!hasModifier
+            ? nativeBindingsRef.current.get(e.key) || nativeBindingsRef.current.get(lowerDomKey)
             : undefined);
 
         if (matchedBinding) {
