@@ -244,6 +244,8 @@ test("a synced dub reports how exactly it was placed", () => {
   // A streamed film's cut that could not be narrowed down says so instead.
   assert.match(text(job({ cutsUnverified: true })), /Scene cuts placed approximately/);
   assert.doesNotMatch(text(job({ cutsUnverified: true })), /Scene cuts matched/);
+  // So does a stretch that never got a segment of its own, leaving the film in one piece.
+  assert.match(text(job({ cutsUnverified: true, segments: 1 })), /Scene cuts placed approximately/);
   assert.match(text(job({ verifyWindows: 0 })), /Timing not verified/);
   assert.match(text(job({ speed: 25 / 23.976 })), /Speed corrected/);
   assert.match(text(job({ verdict: "partial" })), /Matches parts of this film/);

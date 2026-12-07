@@ -517,10 +517,25 @@ impl Alignment {
 
     /// Reference times the tracking matched where no segment agrees: a stretch backed by too few
     /// windows to become a segment, so the segment around it gives it another stretch's audio.
+    ///
+    /// A tracking window centred within half its length of a cut holds the film on both sides of
+    /// it, so whatever it matched says nothing about either.
     pub fn stray_anchors(&self) -> Vec<f64> {
+        let last = self.segments.len().saturating_sub(1);
+        let cuts: Vec<f64> = self.segments[..last]
+            .iter()
+            .map(|s| s.end_sec)
+            .chain(self.segments.iter().skip(1).map(|s| s.start_sec))
+            .collect();
         self.anchors
             .iter()
             .filter(|a| {
+                if cuts
+                    .iter()
+                    .any(|c| (a.ref_sec - c).abs() < TRACK_WINDOW_SEC / 2.0)
+                {
+                    return false;
+                }
                 let ext = self.ratio * (a.ref_sec + a.offset);
                 !self.segments.iter().any(|s| {
                     (s.start_sec..s.end_sec).contains(&a.ref_sec)
@@ -974,9 +989,10 @@ fn band_stats<'a>(rows: impl Iterator<Item = &'a [f32]>) -> [(f64, f64); BANDS] 
 /// played from it when looking for a scene the release replaced. A matching frame scores several;
 /// one neither mapping explains averages zero.
 const MIN_FRAME_MATCH: f64 = 0.5;
-/// A replaced scene shorter than this is left to the hand-over: a few seconds neither side
-/// matches are more likely dialogue alone, which the two languages do not share.
-const MIN_REPLACED_SEC: f64 = 3.0;
+/// A replaced scene shorter than this is left to the hand-over: seconds neither side matches are
+/// more likely dialogue alone, which the two languages do not share, and the dub's own lines
+/// should play there rather than silence.
+const MIN_REPLACED_SEC: f64 = 10.0;
 
 /// Where mapping `a` hands over to mapping `b`, as `(end of a, start of b)`; between the two the
 /// output is silent.
@@ -1981,6 +1997,7 @@ mod tests {
             (b.ext_at(1500.0) - (1500.0 + 95.0) / pal).abs() < 0.03,
             "{b:?}"
         );
+        assert!(al.stray_anchors().is_empty(), "{:?}", al.stray_anchors());
     }
 
     #[test]
@@ -2140,6 +2157,46 @@ mod tests {
     }
 
     #[test]
+    fn a_window_on_a_cut_is_not_a_stray_but_a_stretch_away_from_one_is() {
+        let anchor = |ref_sec: f64, offset: f64| Anchor {
+            ref_sec,
+            offset,
+            ncc: 0.5,
+            z: 8.0,
+        };
+        let segment = |start_sec: f64, end_sec: f64, offset: f64| Segment {
+            start_sec,
+            end_sec,
+            speed: 1.0,
+            intercept: offset,
+            anchors: 20,
+            rms_ms: 1.0,
+        };
+        // A 30 s advert at 620 s, as a streamed film measured it: the window centred at 620.17 s
+        // holds both sides of the cut and matched somewhere between them.
+        let mut al = Alignment {
+            ratio: 1.0,
+            segments: vec![segment(0.0, 619.99, 0.0), segment(619.99, 1200.0, 30.0)],
+            anchors: vec![
+                anchor(300.0, 0.0),
+                anchor(620.17, -0.613),
+                anchor(900.0, 30.0),
+            ],
+            windows: 3,
+            matched: 3,
+            median_z: 8.0,
+            verdict: Verdict::Match,
+        };
+        assert!(al.stray_anchors().is_empty(), "{:?}", al.stray_anchors());
+        // Far from any cut, a match no segment agrees with still counts.
+        al.anchors.push(anchor(1000.0, 0.0));
+        assert_eq!(al.stray_anchors(), vec![1000.0]);
+        // With the film left in one piece there is no cut to excuse it.
+        al.segments = vec![segment(0.0, 1200.0, 30.0)];
+        assert_eq!(al.stray_anchors(), vec![300.0, 620.17, 1000.0]);
+    }
+
+    #[test]
     fn a_scene_the_release_replaced_stays_silent() {
         let reference = film(1500.0, 51);
         // The release swapped 35 s of the film at 700 s for a 60 s advert.
@@ -2162,6 +2219,35 @@ mod tests {
         // Next to silence an edge may take in a few frames of noise: a tenth of a second at most.
         assert!((a.end_sec - 700.0).abs() < 0.12, "{a:?}");
         assert!((b.start_sec - 735.0).abs() < 0.12, "{b:?}");
+        // Windows that hold the film on both sides of a cut agree with neither segment.
+        assert!(al.stray_anchors().is_empty(), "{:?}", al.stray_anchors());
+    }
+
+    #[test]
+    fn dialogue_the_film_does_not_share_after_an_advert_is_not_silenced() {
+        let reference = film(1500.0, 71);
+        // A 60 s advert at 700 s, then 8 s of the dub's own lines that share nothing with the
+        // film's before the music and effects match again.
+        let ext = noisy(
+            &concat(&[
+                take(&reference, 0.0, 700.0),
+                film(60.0, 72),
+                film(8.0, 73),
+                take(&reference, 708.0, 792.0),
+            ]),
+            74,
+        );
+        let clips = [RefClip {
+            start_sec: 0.0,
+            features: reference,
+        }];
+        let al = analyze(&clips, 1500.0, &ext, &mut |_| {});
+        assert_eq!(al.verdict, Verdict::Match, "{al:?}");
+        assert_eq!(al.segments.len(), 2, "{:?}", al.segments);
+        let (a, b) = (&al.segments[0], &al.segments[1]);
+        assert_eq!(a.end_sec, b.start_sec, "{a:?} {b:?}");
+        assert!((699.9..=708.1).contains(&a.end_sec), "{a:?}");
+        assert!(al.stray_anchors().is_empty(), "{:?}", al.stray_anchors());
     }
 
     #[test]

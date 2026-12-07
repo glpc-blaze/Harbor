@@ -45,7 +45,10 @@ export type SyncResult = {
   verifyP95Ms: number;
   corrected: boolean;
   cached: boolean;
-  /** A streamed film's scene cut that could not be narrowed down, so it is placed approximately. */
+  /**
+   * A streamed film's scene cut that could not be narrowed down, or a stretch the dub maps
+   * differently that never got its own segment, so the cuts are placed approximately.
+   */
   cutsUnverified: boolean;
 };
 

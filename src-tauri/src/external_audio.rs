@@ -35,7 +35,7 @@ const CACHE_DIR: &str = "harbor-synced-audio";
 const CACHE_KEEP: usize = 6;
 const CACHE_MAX_AGE: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 /// Bumped whenever the analysis or the render changes, so an older synced track is redone.
-const CACHE_VERSION: u8 = 4;
+const CACHE_VERSION: u8 = 5;
 pub const FILM_CHANGED: &str = "The film changed while the audio was syncing, so it was not added.";
 
 #[derive(Serialize, Clone, Debug)]
@@ -98,7 +98,8 @@ pub struct SyncResult {
     pub corrected: bool,
     pub cached: bool,
     /// A streamed film is only sampled, and a scene cut between two samples could not be pinned
-    /// down: the timing is verified away from it, but around it the audio may be off.
+    /// down, or a stretch the dub maps differently never got a segment of its own: the timing is
+    /// verified away from it, but around it the audio may be off.
     #[serde(default)]
     pub cuts_unverified: bool,
 }
@@ -957,6 +958,8 @@ const PINNED_SEC: f64 = 48.0;
 /// whole up to this long.
 const MAX_DIRECT_SEC: f64 = 96.0;
 const MAX_PROBES: usize = 8;
+/// Each probed cut costs up to a minute and a half of the stream; the rest stay approximate.
+const MAX_PROBED_CUTS: usize = 4;
 
 /// The stretch with no reference clip next to a cut placed at `t`. The analysis can only score
 /// the film where it was decoded, so a cut that really lies in such a stretch lands on the edge
@@ -971,6 +974,26 @@ fn uncovered_around(clips: &[RefClip], t: f64) -> Option<(f64, f64)> {
         .windows(2)
         .map(|w| (w[0].1, w[1].0))
         .find(|&(lo, hi)| hi - lo > 3.0 && (lo - 3.0..=hi + 3.0).contains(&t))
+}
+
+/// The cuts to probe, each as the segment before it and the stretch with no clip around it, and
+/// whether cuts past [`MAX_PROBED_CUTS`] were left where the analysis put them.
+fn cuts_to_probe(clips: &[RefClip], segments: &[Segment]) -> (Vec<(usize, f64, f64)>, bool) {
+    let mut out = Vec::new();
+    for (i, segment) in segments
+        .iter()
+        .enumerate()
+        .take(segments.len().saturating_sub(1))
+    {
+        let Some((lo, hi)) = uncovered_around(clips, segment.end_sec) else {
+            continue;
+        };
+        if out.len() == MAX_PROBED_CUTS {
+            return (out, true);
+        }
+        out.push((i, lo, hi));
+    }
+    (out, false)
 }
 
 /// Stretches of a streamed film decoded to place its cuts.
@@ -993,13 +1016,14 @@ fn probe_cuts(
     cancel: &AtomicBool,
     progress: &dyn Fn(f64),
 ) -> Result<CutProbes, String> {
-    let mut found = CutProbes::default();
-    let cuts = segments.len().saturating_sub(1).max(1);
-    for (i, pair) in segments.windows(2).enumerate() {
-        let (first, second) = (&pair[0], &pair[1]);
-        let Some((mut lo, mut hi)) = uncovered_around(clips, first.end_sec) else {
-            continue;
-        };
+    let (todo, capped) = cuts_to_probe(clips, segments);
+    let mut found = CutProbes {
+        unpinned: capped,
+        ..CutProbes::default()
+    };
+    let cuts = todo.len().max(1);
+    for (i, &(index, mut lo, mut hi)) in todo.iter().enumerate() {
+        let (first, second) = (&segments[index], &segments[index + 1]);
         // The dub lacks part of the film here: neither mapping holds inside that part.
         let lacking = second.start_sec - first.end_sec > 0.5;
         let mut probes = 0;
@@ -1452,6 +1476,22 @@ fn sync_with_progress(
                 } else {
                     ""
                 }
+            );
+        }
+    }
+    // A stretch the dub maps differently that still has no segment (its widening failed, or it
+    // was past the clips widened) plays the wrong audio. A local film is decoded whole, so there
+    // a stray match is one the analysis weighed and set aside.
+    if streamed && alignment.verdict != Verdict::Mismatch {
+        let strays = alignment.stray_anchors();
+        if !strays.is_empty() {
+            cuts_unverified = true;
+            eprintln!(
+                "[harbor::external-audio] stray matches left without a segment at {:?}",
+                strays
+                    .iter()
+                    .map(|t| format!("{t:.2}s"))
+                    .collect::<Vec<_>>()
             );
         }
     }
@@ -2223,6 +2263,55 @@ mod tests {
         // Inside a clip the analysis saw the cut itself.
         assert_eq!(uncovered_around(&clips, 650.0), None);
         assert_eq!(uncovered_around(&clips, 575.0), None);
+    }
+
+    #[test]
+    fn a_dub_with_many_cuts_probes_four_and_marks_the_rest_approximate() {
+        let clip = |start: f64| RefClip {
+            start_sec: start,
+            features: Features {
+                data: vec![0.0; (30.0 * audio_align::FPS) as usize * audio_align::BANDS],
+            },
+        };
+        let clips: Vec<RefClip> = (0..10).map(|i| clip(i as f64 * 100.0)).collect();
+        let segment = |start_sec: f64, end_sec: f64| Segment {
+            start_sec,
+            end_sec,
+            speed: 1.0,
+            intercept: 0.0,
+            anchors: 10,
+            rms_ms: 1.0,
+        };
+        // Six cuts, each on the edge of a clip.
+        let mut segments = Vec::new();
+        let mut start = 0.0;
+        for end in [30.0, 130.0, 230.0, 330.0, 430.0, 530.0] {
+            segments.push(segment(start, end));
+            start = end;
+        }
+        segments.push(segment(start, 1000.0));
+        assert_eq!(
+            cuts_to_probe(&clips, &segments),
+            (
+                vec![
+                    (0, 30.0, 100.0),
+                    (1, 130.0, 200.0),
+                    (2, 230.0, 300.0),
+                    (3, 330.0, 400.0)
+                ],
+                true
+            )
+        );
+        // A cut inside a clip was placed from the film itself and needs no probe.
+        let segments = [
+            segment(0.0, 115.0),
+            segment(115.0, 230.0),
+            segment(230.0, 1000.0),
+        ];
+        assert_eq!(
+            cuts_to_probe(&clips, &segments),
+            (vec![(1, 230.0, 300.0)], false)
+        );
     }
 
     #[test]

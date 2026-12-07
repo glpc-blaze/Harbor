@@ -347,7 +347,7 @@ function SyncFacts({ result, tr }: { result: SyncResult; tr: Translate }) {
       {Math.abs(result.speed - 1) > 0.005 && (
         <Chip icon={<Gauge size={11} strokeWidth={2.3} />}>{tr("Speed corrected")}</Chip>
       )}
-      {result.segments > 1 &&
+      {(result.segments > 1 || result.cutsUnverified) &&
         (result.cutsUnverified ? (
           <Chip icon={<Scissors size={11} strokeWidth={2.3} className="text-accent" />}>
             {tr("Scene cuts placed approximately")}
