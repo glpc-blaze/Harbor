@@ -1,4 +1,5 @@
 import { activeProfileId } from "@/lib/active-profile-id";
+import { createTrackerWriteQueue } from "@/lib/tracker-write-queue";
 import { kitsuToAnilist } from "@/lib/providers/anime-mapping";
 import { AnilistApiError, anilistRequest } from "./client";
 import { isAuthenticated, getSession } from "./session";
@@ -282,19 +283,28 @@ type RewatchDoneResponse = {
   SaveMediaListEntry: { id: number; progress: number; status: string; repeat: number } | null;
 };
 
-const inflight = new Set<string>();
+const queueWrite = createTrackerWriteQueue();
 const watchingMarked = new Set<string>();
 // A rewatch we just finished keeps its finale emitting progress events; without
 // this the next tick would read COMPLETED and start the rewatch all over again.
 const rewatchCompleted = new Map<string, number>();
 
 export function resetForProfile(): void {
-  inflight.clear();
   watchingMarked.clear();
   rewatchCompleted.clear();
 }
 
-export async function markAnimeWatching(harborId: string, title: string): Promise<void> {
+export function markAnimeWatching(harborId: string, title: string): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(session, `${profile}|watching|${harborId}`, async () => {
+    if (activeProfileId() === profile && getSession() === session)
+      await markAnimeWatchingNow(harborId, title);
+  });
+}
+
+async function markAnimeWatchingNow(harborId: string, title: string): Promise<void> {
   if (!isAuthenticated()) return;
   const profile = activeProfileId();
   const session = getSession();
@@ -325,7 +335,17 @@ export async function markAnimeWatching(harborId: string, title: string): Promis
 }
 
 /** Lowers progress to `target` after an unmark; completed and re-watching entries stay as the user set them. */
-export async function rewindAnimeProgress(harborId: string, target: number): Promise<void> {
+export function rewindAnimeProgress(harborId: string, target: number): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(session, null, async () => {
+    if (activeProfileId() === profile && getSession() === session)
+      await rewindAnimeProgressNow(harborId, target);
+  });
+}
+
+async function rewindAnimeProgressNow(harborId: string, target: number): Promise<void> {
   if (!isAuthenticated() || !Number.isInteger(target) || target < 0) return;
   const profile = activeProfileId();
   const session = getSession();
@@ -356,12 +376,32 @@ export async function rewindAnimeProgress(harborId: string, target: number): Pro
   }
 }
 
-export async function syncAnimeProgress(
+export function syncAnimeProgress(
   harborId: string,
   episode: number | undefined,
   title: string,
   season?: number,
   countRewatches = true,
+): Promise<void> {
+  const profile = activeProfileId();
+  const session = getSession();
+  if (!session || !isAuthenticated()) return Promise.resolve();
+  return queueWrite(
+    session,
+    `${profile}|progress|${harborId}|${season ?? ""}|${episode ?? 1}|${countRewatches}`,
+    async () => {
+      if (activeProfileId() === profile && getSession() === session)
+        await syncAnimeProgressNow(harborId, episode, title, season, countRewatches);
+    },
+  );
+}
+
+async function syncAnimeProgressNow(
+  harborId: string,
+  episode: number | undefined,
+  title: string,
+  season: number | undefined,
+  countRewatches: boolean,
 ): Promise<void> {
   if (!isAuthenticated()) return;
   const profile = activeProfileId();
@@ -398,12 +438,6 @@ export async function syncAnimeProgress(
   ) {
     return;
   }
-
-  const flightKey = `${profile}|${harborId}|${ep}`;
-  if (inflight.has(flightKey)) {
-    return;
-  }
-  inflight.add(flightKey);
 
   try {
     const mediaId = await resolveAnilistMediaId(harborId);
@@ -549,7 +583,5 @@ export async function syncAnimeProgress(
     if (!owned()) return;
     if (e instanceof AnilistApiError && e.status === 401) return;
     emit({ kind: "error", title, error: "unreachable" });
-  } finally {
-    inflight.delete(flightKey);
   }
 }

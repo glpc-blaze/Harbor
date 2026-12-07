@@ -1,3 +1,5 @@
+import * as malOwnership from "../src/lib/mal/session-owner.ts";
+import { createTrackerWriteQueue } from "../src/lib/tracker-write-queue.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -37,7 +39,9 @@ function commits() {
     mark: any = async () => true;
   let resolve: any = async () => ({ ok: false, reason: "not-found" });
   const api = load("src/lib/trakt/resolve.ts", {
+    "@/lib/tracker-write-queue": { createTrackerWriteQueue },
     "@/lib/active-profile-id": { activeProfileId: () => profile },
+    "./session-owner": malOwnership,
     "./session": { getSession: () => session },
     "@/lib/cinemeta": {},
     "./ids": {},
@@ -197,8 +201,10 @@ test("history success requires an acknowledged write, not HTTP success alone", a
   const session = { username: "fixture" };
   const api = load("src/lib/trakt/history.ts", {
     "./client": { traktRequest: async () => response },
+    "./session-owner": malOwnership,
     "./session": { getSession: () => session },
     "./watched-keys": {},
+    "@/lib/tracker-write-queue": { createTrackerWriteQueue },
     "@/lib/active-profile-id": { activeProfileId: () => "fixture" },
   });
   assert.equal(await api.pushWatched(episode), false);
@@ -209,7 +215,9 @@ test("history success requires an acknowledged write, not HTTP success alone", a
 test("Simkl must acknowledge the requested episodes, not merely find their show", async () => {
   let response: any = { added: { shows: 1, episodes: 0 }, not_found: { episodes: [{}] } };
   const api = load("src/lib/simkl/history.ts", {
+    "@/lib/tracker-write-queue": { createTrackerWriteQueue },
     "@/lib/active-profile-id": {},
+    "./session-owner": malOwnership,
     "./session": {},
     "@/lib/tracker-resolve": {},
     "./activities/gate": {},
@@ -231,7 +239,9 @@ test("Simkl movie and whole-show history writes accept the already-watched no-op
   const session: any = { username: "a", accessToken: "t" };
   let response: any = { added: { movies: 0 }, not_found: {} };
   const api = load("src/lib/simkl/history.ts", {
+    "@/lib/tracker-write-queue": { createTrackerWriteQueue },
     "@/lib/active-profile-id": { activeProfileId: () => "a" },
+    "./session-owner": malOwnership,
     "./session": { getSession: () => session },
     "@/lib/tracker-resolve": { resolveForMeta: async () => ({ ok: false, reason: "not-found" }) },
     "./activities/gate": { currentActivitiesAll: async () => "m" },
@@ -250,7 +260,9 @@ test("Trakt's cached history accepts empty success and stays with its account", 
   const api = load(
     "src/lib/trakt/watched-keys.ts",
     {
+      "./session-owner": malOwnership,
       "./session": { getSession: () => session },
+      "@/lib/tracker-write-queue": { createTrackerWriteQueue },
       "@/lib/active-profile-id": { activeProfileId: () => "a" },
     },
     {
@@ -286,7 +298,9 @@ test("Simkl preserves cached history on failure, clears it on empty success and 
     "src/lib/simkl/list-status.ts",
     {
       "@/lib/yield-to-browser": { yieldToBrowser: () => Promise.resolve() },
+      "./session-owner": malOwnership,
       "./session": { getSession: () => session, subscribeSession: (f: any) => (reset = f) },
+      "@/lib/tracker-write-queue": { createTrackerWriteQueue },
       "@/lib/active-profile-id": { activeProfileId: () => "a" },
       "./activities/gate": { currentActivitiesAll: async () => marker },
       "./ids": {
@@ -346,7 +360,9 @@ test("Simkl fallback returns actual outcomes and stops after its account changes
     switchDuring = false;
   let resolutions = 0;
   const api = load("src/lib/simkl/record-watched.ts", {
+    "@/lib/tracker-write-queue": { createTrackerWriteQueue },
     "@/lib/active-profile-id": { activeProfileId: () => "a" },
+    "./session-owner": malOwnership,
     "./session": { getSession: () => session },
     "./ids": {
       stremioIdToSimklTarget: () => (known ? { ok: true, target: episode } : { ok: false }),
@@ -415,9 +431,11 @@ for (const service of ["anilist", "mal"]) {
     const api = load(
       `src/lib/${service}/sync.ts`,
       {
+        "@/lib/tracker-write-queue": { createTrackerWriteQueue },
         "@/lib/active-profile-id": { activeProfileId: () => profile },
         "@/lib/providers/anime-mapping": {},
         "./mutations": { resolveMalMediaId: async () => 1 },
+        "./session-owner": malOwnership,
         "./session": { isAuthenticated: () => true, getSession: () => session },
         "./client":
           service === "anilist"

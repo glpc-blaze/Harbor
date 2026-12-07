@@ -1,3 +1,5 @@
+import * as malOwnership from "../src/lib/mal/session-owner.ts";
+import { createTrackerWriteQueue } from "../src/lib/tracker-write-queue.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -80,6 +82,7 @@ test("MAL rewind lowers the count but never touches a completed entry", async ()
   let status = "watching";
   const session = {};
   const api = load("src/lib/mal/sync.ts", {
+    "@/lib/tracker-write-queue": { createTrackerWriteQueue },
     "@/lib/active-profile-id": { activeProfileId: () => "a" },
     "./client": {
       MalApiError: class extends Error {},
@@ -95,6 +98,7 @@ test("MAL rewind lowers the count but never touches a completed entry", async ()
       },
     },
     "./mutations": { resolveMalMediaId: async () => 21 },
+    "./session-owner": malOwnership,
     "./session": { isAuthenticated: () => true, getSession: () => session },
   });
   await api.rewindMalProgress("kitsu:11", 4);
@@ -108,6 +112,7 @@ test("AniList rewind keeps the entry's status and skips re-watching entries", as
   let status = "CURRENT";
   const session = {};
   const api = load("src/lib/anilist/sync.ts", {
+    "@/lib/tracker-write-queue": { createTrackerWriteQueue },
     "@/lib/active-profile-id": { activeProfileId: () => "a" },
     "@/lib/providers/anime-mapping": { kitsuToAnilist: async () => 99 },
     "./client": {
@@ -120,6 +125,7 @@ test("AniList rewind keeps the entry's status and skips re-watching entries", as
         return { Media: { id: 99, episodes: 12, mediaListEntry: { id: 1, progress: 6, status } } };
       },
     },
+    "./session-owner": malOwnership,
     "./session": { isAuthenticated: () => true, getSession: () => session },
   });
   await api.rewindAnimeProgress("kitsu:11", 4);
