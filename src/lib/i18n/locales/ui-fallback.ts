@@ -1917,7 +1917,6 @@ const uiFallback: Record<string, string> = {
   "games.mods.selectFolder": "games.mods.selectFolder",
   "games.mods.view": "games.mods.view",
   "games.mods.sort": "games.mods.sort",
-  "common.refresh": "common.refresh",
   "games.mods.added": "games.mods.added",
   "games.mods.empty": "games.mods.empty",
   "games.mods.emptyNote": "games.mods.emptyNote",

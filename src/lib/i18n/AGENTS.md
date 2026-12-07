@@ -18,4 +18,5 @@ All UI text goes through `t()` / `useT()` (`translate.ts`). Sixteen languages: `
 ## Checks
 
 - `node scripts/check-i18n.mjs` (add `--list-missing` for gaps) treats every `locales/*.ts` except `*-fallback.ts` as a language and reports orphan topic files, placeholder mismatches, dot keys missing from `en` and plural variants in non-plural languages. CI does not run it.
+- `tests/i18n-ui-fallback.test.ts` fails on any dot key whose `ui-fallback.ts` value is the key itself while no `en` topic file defines it.
 - `tests/i18n-coverage.test.ts` (in `pnpm test`) scans every `t(` call in `src/` and requires a translation per language, but it counts `ui-fallback.ts` as present for all of them, so passing it does not prove a string is translated.
