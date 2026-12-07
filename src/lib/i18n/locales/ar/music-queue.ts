@@ -28,5 +28,10 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.deleteConfirm": "هل تريد حذف هذه الجلسة المحفوظة؟ لن تتغير قوائم التشغيل.",
   "music.snapshots.empty": "لا توجد قوائم انتظار محفوظة بعد.",
   "music.snapshots.error": "تعذر إكمال إجراء قائمة الانتظار. يرجى المحاولة مجددًا.",
+  "music.autoplay.similar": "تشغيل الأغاني المشابهة تلقائيًا",
+  "music.autoplay.recommended": "التوصيات التالية",
+  "music.autoplay.recommendedHint": "يتم تشغيلها تلقائيًا بعد انتهاء قائمة الانتظار هذه.",
+  "music.autoplay.preparing": "جارٍ البحث عن أغانٍ مشابهة...",
+  "music.autoplay.unavailable": "لا توجد توصيات جاهزة. سيحاول Harbor مجددًا.",
 };
 export default musicQueue;

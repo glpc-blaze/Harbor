@@ -31,5 +31,10 @@ const musicQueue: Record<string, string> = {
     "Eliminare questa sessione salvata? Le playlist non verranno modificate.",
   "music.snapshots.empty": "Nessuna coda salvata.",
   "music.snapshots.error": "Impossibile completare l’operazione. Riprova.",
+  "music.autoplay.similar": "Riproduci automaticamente brani simili",
+  "music.autoplay.recommended": "Consigliati a seguire",
+  "music.autoplay.recommendedHint": "Riproduzione automatica al termine della coda.",
+  "music.autoplay.preparing": "Ricerca di brani simili...",
+  "music.autoplay.unavailable": "Nessun consiglio disponibile. Harbor riproverà.",
 };
 export default musicQueue;

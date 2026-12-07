@@ -29,5 +29,10 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.deleteConfirm": "Удалить эту сохранённую сессию? Ваши плейлисты не изменятся.",
   "music.snapshots.empty": "Сохранённых очередей пока нет.",
   "music.snapshots.error": "Не удалось выполнить действие. Попробуйте снова.",
+  "music.autoplay.similar": "Автовоспроизведение похожих песен",
+  "music.autoplay.recommended": "Рекомендации далее",
+  "music.autoplay.recommendedHint": "Воспроизводятся автоматически после завершения очереди.",
+  "music.autoplay.preparing": "Поиск похожих песен...",
+  "music.autoplay.unavailable": "Рекомендации пока недоступны. Harbor повторит попытку.",
 };
 export default musicQueue;

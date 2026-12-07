@@ -27,5 +27,10 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.deleteConfirm": "删除此已保存的会话？你的歌单不会改变。",
   "music.snapshots.empty": "暂无已保存的队列。",
   "music.snapshots.error": "无法完成队列操作，请重试。",
+  "music.autoplay.similar": "自动播放相似歌曲",
+  "music.autoplay.recommended": "接下来推荐",
+  "music.autoplay.recommendedHint": "当前队列结束后自动播放。",
+  "music.autoplay.preparing": "正在查找相似歌曲...",
+  "music.autoplay.unavailable": "暂无推荐歌曲。Harbor 将重试。",
 };
 export default musicQueue;

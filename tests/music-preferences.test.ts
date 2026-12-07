@@ -106,7 +106,15 @@ function player(localStorage: unknown) {
         SPOTIFY_STARTUP_TIMEOUT_MESSAGE: "Spotify playback timed out.",
         SPOTIFY_STARTUP_TIMEOUT_MS: 35_000,
       },
+      "./playlist-autoplay": {
+        playlistAutoplayEnabled: () => true,
+        subscribePlaylistAutoplay: () => () => {},
+        isPlaylistOrigin: () => false,
+        playlistSeeds: (tracks) => tracks,
+        playlistAutoplayEligible: () => false,
+      },
       "./queue-automation": {
+        hasMusicQueueAutomation: () => false,
         cancelMusicQueueAutomation: () => {},
         markMusicQueueAutomationStarted: () => {},
         ownsMusicQueueAutomation: () => true,

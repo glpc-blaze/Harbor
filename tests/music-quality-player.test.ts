@@ -74,7 +74,15 @@ function player() {
       compatibleVocalVersion: () => true,
       shouldResolvePreferredSource: () => false,
     },
+    "./playlist-autoplay": {
+      playlistAutoplayEnabled: () => true,
+      subscribePlaylistAutoplay: () => () => {},
+      isPlaylistOrigin: () => false,
+      playlistSeeds: (tracks) => tracks,
+      playlistAutoplayEligible: () => false,
+    },
     "./queue-automation": {
+      hasMusicQueueAutomation: () => false,
       cancelMusicQueueAutomation: () => false,
       markMusicQueueAutomationStarted: () => {},
       ownsMusicQueueAutomation: () => false,

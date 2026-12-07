@@ -32,5 +32,11 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.empty": "Noch keine gespeicherten Warteschlangen.",
   "music.snapshots.error":
     "Die Aktion konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
+  "music.autoplay.similar": "Ähnliche Songs automatisch abspielen",
+  "music.autoplay.recommended": "Empfehlungen als Nächstes",
+  "music.autoplay.recommendedHint":
+    "Wird nach dem Ende dieser Warteschlange automatisch abgespielt.",
+  "music.autoplay.preparing": "Ähnliche Songs werden gesucht...",
+  "music.autoplay.unavailable": "Noch keine Empfehlungen verfügbar. Harbor versucht es erneut.",
 };
 export default musicQueue;

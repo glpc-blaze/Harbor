@@ -1,3 +1,4 @@
+import { MusicAutoplayPreview } from "./music-autoplay-preview";
 import { MusicQueueSessionActions } from "./music-queue-snapshots";
 import { ListenAlongUpNext } from "./listen-along-up-next";
 import { useListenTogether } from "@/lib/listen-together/provider";
@@ -483,7 +484,7 @@ export function MusicQueue({
                 <p className="music-queue-empty">{t("music.queue.empty")}</p>
               )}
             </section>
-
+            <MusicAutoplayPreview />
             {history.length > 0 && (
               <details className="music-queue-history">
                 <summary>

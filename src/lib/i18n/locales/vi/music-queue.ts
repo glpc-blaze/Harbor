@@ -30,5 +30,10 @@ const musicQueue: Record<string, string> = {
     "Xóa phiên đã lưu này? Danh sách phát của bạn sẽ không thay đổi.",
   "music.snapshots.empty": "Chưa có hàng đợi đã lưu.",
   "music.snapshots.error": "Không thể hoàn tất thao tác. Vui lòng thử lại.",
+  "music.autoplay.similar": "Tự động phát bài hát tương tự",
+  "music.autoplay.recommended": "Đề xuất tiếp theo",
+  "music.autoplay.recommendedHint": "Tự động phát khi hàng đợi này kết thúc.",
+  "music.autoplay.preparing": "Đang tìm bài hát tương tự...",
+  "music.autoplay.unavailable": "Chưa có đề xuất. Harbor sẽ thử lại.",
 };
 export default musicQueue;

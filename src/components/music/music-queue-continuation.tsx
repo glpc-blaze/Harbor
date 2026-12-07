@@ -1,3 +1,4 @@
+import { MusicAutoplayPreview } from "./music-autoplay-preview";
 import { MusicQueueSessionActions } from "./music-queue-snapshots";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Dropdown } from "@/components/dropdown";
@@ -180,7 +181,7 @@ export function MusicQueueContinuation({
       )}
       <MusicQueueSessionActions />
       {children}
-
+      <MusicAutoplayPreview />
       {remaining < 5 && (
         <div
           className="music-now-queue-placeholders"

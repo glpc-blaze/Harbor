@@ -55,8 +55,17 @@ function loadPlayer() {
     if (name === "./source-selection") return { selectSourceCandidate };
     if (name === "./source-version")
       return { compatibleVocalVersion: () => true, shouldResolvePreferredSource: () => false };
+    if (name === "./playlist-autoplay")
+      return {
+        playlistAutoplayEnabled: () => true,
+        subscribePlaylistAutoplay: () => () => {},
+        isPlaylistOrigin: () => false,
+        playlistSeeds: (tracks: unknown[]) => tracks,
+        playlistAutoplayEligible: () => false,
+      };
     if (name === "./queue-automation")
       return {
+        hasMusicQueueAutomation: () => false,
         cancelMusicQueueAutomation: () => false,
         markMusicQueueAutomationStarted: () => {},
         ownsMusicQueueAutomation: () => false,

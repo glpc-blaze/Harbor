@@ -30,5 +30,10 @@ const musicQueue: Record<string, string> = {
     "Bu kayıtlı oturum silinsin mi? Çalma listeleriniz değişmeyecek.",
   "music.snapshots.empty": "Henüz kaydedilen kuyruk yok.",
   "music.snapshots.error": "Kuyruk işlemi tamamlanamadı. Lütfen tekrar deneyin.",
+  "music.autoplay.similar": "Benzer şarkıları otomatik çal",
+  "music.autoplay.recommended": "Sıradaki öneriler",
+  "music.autoplay.recommendedHint": "Bu kuyruk sona erdiğinde otomatik olarak çalınır.",
+  "music.autoplay.preparing": "Benzer şarkılar aranıyor...",
+  "music.autoplay.unavailable": "Henüz öneri yok. Harbor yeniden deneyecek.",
 };
 export default musicQueue;

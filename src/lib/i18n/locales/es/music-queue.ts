@@ -30,5 +30,10 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.deleteConfirm": "¿Eliminar esta sesión guardada? Tus listas no cambiarán.",
   "music.snapshots.empty": "Aún no hay colas guardadas.",
   "music.snapshots.error": "No se pudo completar la acción. Inténtalo de nuevo.",
+  "music.autoplay.similar": "Reproducir canciones similares automáticamente",
+  "music.autoplay.recommended": "Recomendaciones a continuación",
+  "music.autoplay.recommendedHint": "Se reproducen automáticamente cuando termina esta cola.",
+  "music.autoplay.preparing": "Buscando canciones similares...",
+  "music.autoplay.unavailable": "No hay recomendaciones disponibles. Harbor volverá a intentarlo.",
 };
 export default musicQueue;

@@ -20,6 +20,8 @@ type Dependencies = {
   recommendations: (seed: MusicTrack) => Promise<MusicTrack[]>;
   filter: (tracks: MusicTrack[]) => MusicTrack[];
   apply: (queue: MusicTrack[]) => void;
+  canApply?: () => boolean;
+  batchSize?: number;
   now?: () => number;
   onInvalidated?: () => void;
 };
@@ -64,6 +66,13 @@ export class RecommendationContinuation {
         !this.seenKeys.has(queueTrackKey(track)) &&
         !this.seenRecordings.has(musicTrackIdentity(track)),
     );
+  }
+
+  preview(candidates: MusicTrack[]): MusicTrack[] {
+    return freshContinuationTracks(
+      this.excludeSeen(this.api.filter(candidates)),
+      this.api.snapshot().queue,
+    ).slice(0, this.api.batchSize ?? RECOMMENDATION_BATCH_SIZE);
   }
 
   /** Explicit individual edits retain the owner, including while a refill is pending. */
@@ -141,6 +150,7 @@ export class RecommendationContinuation {
         if (
           this.stopped ||
           !latest.enabled ||
+          this.api.canApply?.() === false ||
           !latest.current ||
           latest.current.mediaKind === "video" ||
           latest.phase === "error" ||
@@ -149,10 +159,7 @@ export class RecommendationContinuation {
           !latest.queue.some((track) => queueTrackKey(track) === queueTrackKey(latest.current!))
         )
           return false;
-        const tracks = freshContinuationTracks(
-          this.excludeSeen(this.api.filter(candidates)),
-          latest.queue,
-        ).slice(0, RECOMMENDATION_BATCH_SIZE);
+        const tracks = this.preview(candidates);
         if (!tracks.length) {
           this.retryAfter = now() + RETRY_DELAY_MS;
           return false;

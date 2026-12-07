@@ -31,5 +31,11 @@ const musicQueue: Record<string, string> = {
     "Eliminar esta sessão guardada? As suas playlists não serão alteradas.",
   "music.snapshots.empty": "Ainda não existem filas guardadas.",
   "music.snapshots.error": "Não foi possível concluir a ação. Tente novamente.",
+  "music.autoplay.similar": "Reproduzir automaticamente músicas semelhantes",
+  "music.autoplay.recommended": "Recomendações a seguir",
+  "music.autoplay.recommendedHint": "Reprodução automática quando esta fila terminar.",
+  "music.autoplay.preparing": "A procurar músicas semelhantes...",
+  "music.autoplay.unavailable":
+    "Ainda não há recomendações disponíveis. O Harbor tentará novamente.",
 };
 export default musicQueue;

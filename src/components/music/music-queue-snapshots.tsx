@@ -1,3 +1,4 @@
+import { usePlaylistAutoplay, setPlaylistAutoplayEnabled } from "@/lib/music/playlist-autoplay";
 import { useEffect, useId, useRef, useState } from "react";
 import { ListMusic, Save, Trash2, Play, X, LoaderCircle } from "lucide-react";
 import { Poster } from "@/components/poster";
@@ -14,9 +15,19 @@ import {
   type QueueSnapshot,
 } from "@/lib/music/queue-snapshots";
 export function MusicQueueSessionActions() {
+  const t = useT();
+  const autoplay = usePlaylistAutoplay();
   return (
     <div className="music-queue-session-actions">
       <MusicQueueSnapshotsButton compact />
+      <label className="music-queue-autoplay">
+        <input
+          type="checkbox"
+          checked={autoplay}
+          onChange={(e) => setPlaylistAutoplayEnabled(e.target.checked)}
+        />
+        {t("music.autoplay.similar")}
+      </label>
     </div>
   );
 }

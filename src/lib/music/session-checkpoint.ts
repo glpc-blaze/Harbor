@@ -7,6 +7,8 @@ export type MusicCheckpoint = {
   key?: string;
   /** Where the queue came from, so the dock title can go back there after a restart. */
   origin?: MusicCheckpointOrigin | null;
+  playlistSeeds?: MusicTrack[];
+  playlistRecommendations?: { profile: string; tracks: MusicTrack[] };
   sourceKey?: string;
   position?: number;
   /**

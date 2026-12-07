@@ -19,6 +19,8 @@ export function ownMusicQueueAutomation(stop: () => void): symbol {
   return owner;
 }
 
+export const hasMusicQueueAutomation = () => session !== null;
+
 export const ownsMusicQueueAutomation = (owner: symbol): boolean => session?.owner === owner;
 export const musicQueueAutomationStarted = (owner: symbol): boolean =>
   session?.owner === owner && session.started;

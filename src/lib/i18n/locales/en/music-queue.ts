@@ -28,5 +28,10 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.deleteConfirm": "Delete this saved session? Your playlists will not change.",
   "music.snapshots.empty": "No saved queues yet.",
   "music.snapshots.error": "Could not complete the saved queue action. Please try again.",
+  "music.autoplay.similar": "Autoplay similar songs",
+  "music.autoplay.recommended": "Recommended next",
+  "music.autoplay.recommendedHint": "Plays automatically after this queue ends.",
+  "music.autoplay.preparing": "Finding similar songs...",
+  "music.autoplay.unavailable": "No recommendations ready. Harbor will try again.",
 };
 export default musicQueue;

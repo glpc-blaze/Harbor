@@ -28,5 +28,10 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.deleteConfirm": "Hapus sesi tersimpan ini? Playlist Anda tidak akan berubah.",
   "music.snapshots.empty": "Belum ada antrean tersimpan.",
   "music.snapshots.error": "Tindakan antrean tidak dapat diselesaikan. Silakan coba lagi.",
+  "music.autoplay.similar": "Putar lagu serupa secara otomatis",
+  "music.autoplay.recommended": "Rekomendasi berikutnya",
+  "music.autoplay.recommendedHint": "Diputar otomatis setelah antrean ini berakhir.",
+  "music.autoplay.preparing": "Mencari lagu serupa...",
+  "music.autoplay.unavailable": "Belum ada rekomendasi. Harbor akan mencoba lagi.",
 };
 export default musicQueue;

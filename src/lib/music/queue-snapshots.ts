@@ -12,6 +12,7 @@ export type QueueSnapshot = {
   origin: MusicPlaybackOrigin;
   transport: TransportSnapshot;
   manual: string[];
+  playlistSeeds?: MusicTrack[];
 };
 let db: Promise<IDBDatabase> | undefined;
 function openDb(): Promise<IDBDatabase> {

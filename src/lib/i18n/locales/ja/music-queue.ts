@@ -28,5 +28,10 @@ const musicQueue: Record<string, string> = {
     "この保存済みセッションを削除しますか？プレイリストは変更されません。",
   "music.snapshots.empty": "保存済みキューはまだありません。",
   "music.snapshots.error": "キューの操作を完了できませんでした。もう一度お試しください。",
+  "music.autoplay.similar": "似た曲を自動再生",
+  "music.autoplay.recommended": "次のおすすめ",
+  "music.autoplay.recommendedHint": "このキューの終了後に自動再生されます。",
+  "music.autoplay.preparing": "似た曲を検索中...",
+  "music.autoplay.unavailable": "おすすめがまだありません。Harbor が再試行します。",
 };
 export default musicQueue;

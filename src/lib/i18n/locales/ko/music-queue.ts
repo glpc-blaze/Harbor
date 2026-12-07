@@ -29,5 +29,10 @@ const musicQueue: Record<string, string> = {
     "이 저장된 세션을 삭제하시겠습니까? 재생목록은 변경되지 않습니다.",
   "music.snapshots.empty": "저장된 대기열이 없습니다.",
   "music.snapshots.error": "대기열 작업을 완료하지 못했습니다. 다시 시도해 주세요.",
+  "music.autoplay.similar": "비슷한 곡 자동 재생",
+  "music.autoplay.recommended": "다음 추천 곡",
+  "music.autoplay.recommendedHint": "이 대기열이 끝나면 자동으로 재생됩니다.",
+  "music.autoplay.preparing": "비슷한 곡을 찾는 중...",
+  "music.autoplay.unavailable": "아직 추천 곡이 없습니다. Harbor가 다시 시도합니다.",
 };
 export default musicQueue;

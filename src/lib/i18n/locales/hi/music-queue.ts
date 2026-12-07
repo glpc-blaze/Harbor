@@ -27,5 +27,10 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.deleteConfirm": "यह सहेजा गया सत्र हटाएँ? आपकी प्लेलिस्ट नहीं बदलेंगी।",
   "music.snapshots.empty": "अभी कोई सहेजी गई कतार नहीं है।",
   "music.snapshots.error": "कतार की कार्रवाई पूरी नहीं हो सकी। फिर से कोशिश करें।",
+  "music.autoplay.similar": "मिलते-जुलते गाने अपने आप चलाएँ",
+  "music.autoplay.recommended": "आगे के सुझाव",
+  "music.autoplay.recommendedHint": "कतार खत्म होने के बाद अपने आप चलेंगे।",
+  "music.autoplay.preparing": "मिलते-जुलते गाने खोज रहे हैं...",
+  "music.autoplay.unavailable": "अभी कोई सुझाव उपलब्ध नहीं है। Harbor फिर कोशिश करेगा।",
 };
 export default musicQueue;

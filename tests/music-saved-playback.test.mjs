@@ -73,7 +73,15 @@ function fixture({ preferred = null, candidates = [] } = {}) {
       musicPlaybackSourceAllowed: () => true,
       subscribeMusicSourceConsent: () => () => {},
     },
+    "./playlist-autoplay": {
+      playlistAutoplayEnabled: () => true,
+      subscribePlaylistAutoplay: () => () => {},
+      isPlaylistOrigin: () => false,
+      playlistSeeds: (tracks) => tracks,
+      playlistAutoplayEligible: () => false,
+    },
     "./queue-automation": {
+      hasMusicQueueAutomation: () => false,
       cancelMusicQueueAutomation: () => false,
       markMusicQueueAutomationStarted: noop,
       ownsMusicQueueAutomation: () => false,

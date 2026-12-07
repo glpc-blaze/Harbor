@@ -43,7 +43,7 @@ import {
   useMusicPlaybackOrigin,
   type MusicPlaybackOrigin,
 } from "@/lib/music/playback-origin";
-import { getMusicState, setMusicQueue } from "@/lib/music/player";
+import { getMusicState, appendMusicPlaylistPage } from "@/lib/music/player";
 import { queueTrackKey } from "@/lib/music/queue-order";
 import { readSpotifyQueuePages } from "@/lib/music/queue-continuation";
 import { openUrl } from "@/lib/window";
@@ -361,7 +361,7 @@ export function MusicSpotifyLibrary({
       const snapshot = getMusicState();
       const held = new Set(snapshot.queue.map(queueTrackKey));
       const fresh = tracks.filter((track) => !held.has(queueTrackKey(track)));
-      if (fresh.length) setMusicQueue([...snapshot.queue, ...fresh]);
+      if (fresh.length) appendMusicPlaylistPage(fresh);
       setMusicPlaybackOrigin({ ...current, nextOffset });
       return true;
     }).catch(() => {});

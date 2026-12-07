@@ -29,5 +29,10 @@ const musicQueue: Record<string, string> = {
   "music.snapshots.deleteConfirm": "Usunąć tę zapisaną sesję? Twoje playlisty pozostaną bez zmian.",
   "music.snapshots.empty": "Nie ma jeszcze zapisanych kolejek.",
   "music.snapshots.error": "Nie udało się wykonać operacji. Spróbuj ponownie.",
+  "music.autoplay.similar": "Automatycznie odtwarzaj podobne utwory",
+  "music.autoplay.recommended": "Polecane następne utwory",
+  "music.autoplay.recommendedHint": "Odtwarzanie automatyczne po zakończeniu kolejki.",
+  "music.autoplay.preparing": "Wyszukiwanie podobnych utworów...",
+  "music.autoplay.unavailable": "Brak dostępnych rekomendacji. Harbor spróbuje ponownie.",
 };
 export default musicQueue;
