@@ -105,6 +105,8 @@ export function useAutoRetry(params: {
    */
   const ENGINE_LOAD_ERROR_GRACE_MS = 10_000;
   const ENGINE_HARD_CEILING_MS = 75_000;
+  // About ten engine timeouts: a slow swarm we measured needed ~15 s for its first piece.
+  const ENGINE_REOPEN_BUDGET_MS = 120_000;
   const ENGINE_COMPLETE_RELOAD_MS = 8_000;
   const ENGINE_COMPLETE_FAILURE_MS = 20_000;
   const urlAtRef = useRef(0);
@@ -141,6 +143,8 @@ export function useAutoRetry(params: {
   const debridFailoverTriedRef = useRef(false);
   const p2pCompleteReloadedRef = useRef(false);
   const p2pCompleteReloadedAtRef = useRef(0);
+  const p2pReopenedAtRef = useRef(0);
+  const p2pReopenedProgressRef = useRef(0);
   const liveRetryCountRef = useRef(0);
   const livePlayedRef = useRef(false);
   const truncatedReloadedRef = useRef(false);
@@ -201,6 +205,8 @@ export function useAutoRetry(params: {
     debridFailoverTriedRef.current = false;
     p2pCompleteReloadedRef.current = false;
     p2pCompleteReloadedAtRef.current = 0;
+    p2pReopenedAtRef.current = 0;
+    p2pReopenedProgressRef.current = 0;
     liveRetryCountRef.current = 0;
     livePlayedRef.current = false;
     truncatedReloadedRef.current = false;
@@ -367,6 +373,31 @@ export function useAutoRetry(params: {
       if (current()) triggerAutoRetry(`playback error "${snap.errorCode}"`);
     };
     const cancel = () => ac.abort();
+    // The engine fails a request after 12 s without a first byte so autoplay can move on, but a
+    // torrent the viewer picked may only be slow: reopen it while the picked file keeps growing,
+    // like a download manager would, within a fixed budget. A torrent busy with other files, or
+    // missing the piece, ends on the usual path. An error sooner than the engine's timeout after
+    // the last open is not that timeout, so it falls through too.
+    const reopenSlowSwarm = () => {
+      const now = Date.now();
+      const fileProgress = engineStatsRef.current?.streamProgress ?? 0;
+      if (!current() || !isP2pEngine || engineFailure || instantPlay || inRoom) return false;
+      if (now - urlAtRef.current >= ENGINE_REOPEN_BUDGET_MS) return false;
+      if (now - Math.max(urlAtRef.current, p2pReopenedAtRef.current) < ENGINE_LOAD_ERROR_GRACE_MS)
+        return false;
+      if (fileProgress <= p2pReopenedProgressRef.current) return false;
+      console.warn(
+        `[player] error "${snap.errorCode}" while the picked file is still loading — reopening`,
+      );
+      p2pReopenedAtRef.current = now;
+      p2pReopenedProgressRef.current = fileProgress;
+      void recoveryBridge.load({
+        ...reloadTarget(),
+        subtitles: src.subtitles,
+        notWebReady: src.notWebReady,
+      });
+      return true;
+    };
     const failoverHash = src.streamRef?.infoHash;
     if (failoverHash && debrids.length > 0 && !debridFailoverTriedRef.current) {
       debridFailoverTriedRef.current = true;
@@ -421,13 +452,16 @@ export function useAutoRetry(params: {
               subtitles: src.subtitles,
               notWebReady: r.data.notWebReady ?? src.notWebReady,
             });
-          } else {
+          } else if (!reopenSlowSwarm()) {
             retry();
           }
         })
-        .catch(retry);
+        .catch(() => {
+          if (!reopenSlowSwarm()) retry();
+        });
       return cancel;
     }
+    if (reopenSlowSwarm()) return;
     if (!sameUrlRetriedRef.current) {
       sameUrlRetriedRef.current = true;
       const b = bridgeRef.current;
@@ -523,6 +557,8 @@ export function useAutoRetry(params: {
     bridgeRef,
     isP2pEngine,
     engineFailure,
+    instantPlay,
+    inRoom,
   ]);
 
   // Distinguishes a genuine re-truncation after reload from the same EOF re-emitted:
