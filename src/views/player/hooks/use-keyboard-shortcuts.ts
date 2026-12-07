@@ -39,6 +39,23 @@ type InputConfBinding = {
   repeatable: boolean;
 };
 
+function normalizeMpvKey(rawKey: string): string {
+  const parts = rawKey.split("+");
+  const hasTrailingPlus = rawKey.endsWith("+") && parts.length >= 2;
+  const mods = hasTrailingPlus ? parts.slice(0, -2) : parts.slice(0, -1);
+  const base = hasTrailingPlus ? "+" : (parts[parts.length - 1] ?? "");
+  const normMods = mods.map((m) => {
+    const lm = m.toLowerCase();
+    if (lm === "ctrl" || lm === "control") return "Ctrl";
+    if (lm === "alt") return "Alt";
+    if (lm === "meta" || lm === "super") return "Meta";
+    if (lm === "shift") return "Shift";
+    return m;
+  });
+  const normBase = base.length > 1 ? base.toUpperCase() : base;
+  return normMods.length > 0 ? `${normMods.join("+")}+${normBase}` : normBase;
+}
+
 function parseInputConf(raw?: string): Map<string, InputConfBinding> {
   const map = new Map<string, InputConfBinding>();
   if (!raw) return map;
@@ -55,7 +72,18 @@ function parseInputConf(raw?: string): Map<string, InputConfBinding> {
       const cmdRepeatable = /^repeatable\s+/i.test(rawCmd);
       const cmd = rawCmd.replace(/^(?:repeatable|non-repeatable)\s+/i, "").trim();
       if (key && cmd) {
-        map.set(key, { key, cmd, repeatable: prefixRepeatable || cmdRepeatable });
+        const normalizedKey = normalizeMpvKey(key);
+        const binding = {
+          key: normalizedKey,
+          cmd,
+          repeatable: prefixRepeatable || cmdRepeatable,
+        };
+        map.set(normalizedKey, binding);
+        const lower = normalizedKey.toLowerCase();
+        const existingLower = map.get(lower);
+        if (lower !== normalizedKey && (!existingLower || existingLower.key === normalizedKey)) {
+          map.set(lower, binding);
+        }
       }
     }
   }
@@ -290,16 +318,32 @@ export function useKeyboardShortcuts(params: {
   const nativeBindingsRef = useRef<
     Map<string, { cmd: string; repeatable: boolean; priority: number }>
   >(new Map());
+  const prevInputConfRef = useRef<string | undefined>(settings.mpvInputConf);
+  const latestInputConfRef = useRef<string | undefined>(settings.mpvInputConf);
+  latestInputConfRef.current = settings.mpvInputConf;
+  const inputConfSyncChainRef = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
     let cancelled = false;
     nativeBindingsRef.current.clear();
-    const fetchBindings = async () => {
+    const syncAndFetchBindings = async () => {
       if (bridgeRef.current?.capabilities().engine !== "mpv") {
         nativeBindingsRef.current.clear();
         return;
       }
+      await (inputConfSyncChainRef.current = inputConfSyncChainRef.current.then(async () => {
+        const target = latestInputConfRef.current;
+        if (prevInputConfRef.current === target) return;
+        try {
+          const confPath = await invoke<string>("mpv_write_input_conf", {
+            content: target ?? "",
+          });
+          await invoke("mpv_command", { cmd: ["load-input-conf", confPath] });
+          prevInputConfRef.current = target;
+        } catch {
+          // mpv may not be started yet; retry on next poll
+        }
+      }));
       try {
-        const { invoke } = await import("@tauri-apps/api/core");
         const list = await invoke<
           Array<{ key?: string; cmd?: string; priority?: number; is_repeatable?: boolean }>
         >("mpv_get_property", {
@@ -339,13 +383,13 @@ export function useKeyboardShortcuts(params: {
         // mpv may not have loaded or property not ready yet
       }
     };
-    void fetchBindings();
+    void syncAndFetchBindings();
     // Poll faster until bindings populate, then refresh periodically to pick up script changes
     let ticks = 0;
     const interval = window.setInterval(() => {
       ticks += 1;
       if (nativeBindingsRef.current.size === 0 || ticks % 6 === 0) {
-        void fetchBindings();
+        void syncAndFetchBindings();
       }
     }, 1500);
     return () => {

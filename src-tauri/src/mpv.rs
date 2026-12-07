@@ -3330,6 +3330,7 @@ const MPV_ALLOWED_COMMANDS: &[&str] = &[
     "frame-step",
     "frame-back-step",
     "loadfile",
+    "load-input-conf",
     "ao-reload",
     "load-script",
     "script-reload",
