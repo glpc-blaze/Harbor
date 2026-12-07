@@ -272,6 +272,7 @@ const zh: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -436,3 +437,4 @@ const zh: Record<string, string> = {
 export default zh;
 import videoCast from "./zh/video-cast";
 import castStudio from "./zh/cast-studio";
+import externalAudio from "./zh/external-audio";

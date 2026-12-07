@@ -305,6 +305,7 @@ const de: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -494,3 +495,4 @@ const de: Record<string, string> = {
 export default de;
 import videoCast from "./de/video-cast";
 import castStudio from "./de/cast-studio";
+import externalAudio from "./de/external-audio";

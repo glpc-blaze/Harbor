@@ -284,6 +284,7 @@ const pl: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -455,3 +456,4 @@ const pl: Record<string, string> = {
 export default pl;
 import videoCast from "./pl/video-cast";
 import castStudio from "./pl/cast-studio";
+import externalAudio from "./pl/external-audio";

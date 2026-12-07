@@ -98,6 +98,10 @@ mod dlna;
 #[cfg(desktop)]
 mod dvr;
 #[cfg(desktop)]
+mod audio_align;
+#[cfg(desktop)]
+mod external_audio;
+#[cfg(desktop)]
 mod external_player;
 #[cfg(desktop)]
 mod fs_scope;
@@ -1914,6 +1918,13 @@ pub fn run() {
             subsync::analysis_control::subsync_cancel_session,
             subsync::cache_audio::subsync_prepare_cache_audio,
             subsync::embedded_reference::subsync_embedded_reference,
+            external_audio::external_audio_probe,
+            external_audio::external_audio_sync,
+            external_audio::external_audio_cancel,
+            external_audio::external_audio_discard,
+            external_audio::external_audio_attach,
+            external_audio::external_audio_remove,
+            external_audio::audio_track_export,
             subsync::scorer::subsync_score_transform,
             subsync::scorer::subsync_preflight_candidates,
             subsync::torrent_sync::torrent_sync_availability,

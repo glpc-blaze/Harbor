@@ -302,6 +302,7 @@ const ja: Record<string, string> = {
   ...spooktober,
   ...videoCast,
   ...castStudio,
+  ...externalAudio,
   ...music,
   ...contextActionsFallback,
 
@@ -488,3 +489,4 @@ const ja: Record<string, string> = {
 export default ja;
 import videoCast from "./ja/video-cast";
 import castStudio from "./ja/cast-studio";
+import externalAudio from "./ja/external-audio";
