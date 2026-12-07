@@ -20,6 +20,7 @@ import { subscribeThemeEditorRequest } from "./theme-panel/theme-editor-store";
 import {
   consumeThemeLibraryRequest,
   requestThemeLibrary,
+  requestThemeLibraryClose,
   subscribeThemeLibraryRequest,
   useThemeLibraryOpen,
 } from "./theme-panel/library-open-store";
@@ -74,7 +75,9 @@ export function ThemePanel() {
     ...(isTauri ? [{ id: "window" as const, label: t("Window") }] : []),
   ];
 
-  const active: Tab = libraryOpen && tab !== "mylibrary" ? "library" : tab;
+  // The library opened from another tab covers the page while that tab stays the chosen one.
+  const overLibrary = libraryOpen && tab !== "mylibrary";
+  const active: Tab = overLibrary ? "library" : tab;
 
   const wasLibraryOpen = useRef(false);
   useEffect(() => {
@@ -82,7 +85,12 @@ export function ThemePanel() {
     wasLibraryOpen.current = libraryOpen;
   }, [libraryOpen, tab]);
 
-  useSubTabs(libraryOpen && tab !== "mylibrary" ? [] : tabs, tab, (id) => setTab(id as Tab));
+  // The sidebar lists these tabs while the library is open too, so they stay registered: it
+  // marks "My library" as the open page, and a click on any other tab leaves the library.
+  useSubTabs(tabs, overLibrary ? "mylibrary" : tab, (id) => {
+    if (id !== "mylibrary") requestThemeLibraryClose();
+    setTab(id as Tab);
+  });
 
   return (
     <>
