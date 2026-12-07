@@ -729,6 +729,15 @@ function handlePlaybackEvent(payload: MpvEvent): void {
     });
     return;
   }
+  // An expired, paused Spotify session has no live engine. Ignore queued
+  // notifications from it until an explicit Play opens a fresh session.
+  if (
+    state.phase === "paused" &&
+    state.current?.connectorId === "spotify" &&
+    !enginePrimed &&
+    recoverPlayback === null
+  )
+    return;
   if (payload.event === "property-change") {
     if (payload.name === "time-pos" && typeof payload.data === "number") {
       if (payload.data >= 2 && state.phase === "playing") autoSkipped.clear();
@@ -753,6 +762,20 @@ function handlePlaybackEvent(payload: MpvEvent): void {
       resumeAt = null;
       seekMusic(position);
     }
+    return;
+  }
+  // A Spotify session can expire or its subprocess can exit during a long pause.
+  // A paused listener has not requested playback: do not start a fallback,
+  // skip a song, or discard the position. Play will re-prime the same entry.
+  if (
+    state.phase === "paused" &&
+    state.current?.connectorId === "spotify" &&
+    (payload.event === "player-failure" ||
+      (payload.event === "end-file" && payload.reason === "error"))
+  ) {
+    clearSpotifyStartupWatchdog();
+    enginePrimed = false;
+    recoverPlayback = null;
     return;
   }
   if (payload.event === "player-failure") {

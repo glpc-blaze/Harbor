@@ -34,15 +34,23 @@ function fixture(
   const functions = tree.statements.filter(
     (node) =>
       ts.isFunctionDeclaration(node) &&
-      ["playMusic", "nextPlayableSource", "recoverySources", "skipUnavailableTrack"].includes(
-        node.name?.text ?? "",
-      ),
+      [
+        "playMusic",
+        "nextPlayableSource",
+        "recoverySources",
+        "skipUnavailableTrack",
+        "handlePlaybackEvent",
+        "toggleMusicPlayback",
+      ].includes(node.name?.text ?? ""),
   );
   const declarations = `let explicitSource=null, playRequest=0, observedPause=null, resumeAt=null,
     recoverPlayback=null, audioReady=null, enginePrimed=false, pendingSpeakerDevice=null,
     returningToComputer=false, speakerTransfer=false; const autoSkipped=new Set();
     const SOURCE_ATTEMPT_CEILING=6, SOURCE_TTL_MS=120000;
-    export const failLater=(message)=>recoverPlayback?.(message);`;
+    export const failLater=(message)=>handlePlaybackEvent({event:"player-failure",reason:message,trackId:state.current?.id,connectorId:state.current?.connectorId});
+    export const eofError=()=>handlePlaybackEvent({event:"end-file",reason:"error"});
+    export const loaded=()=>handlePlaybackEvent({event:"file-loaded"});
+    let pendingRecommendationEnd=null;`;
   const output = ts.transpileModule(
     declarations + functions.map((node) => node.getText(tree)).join("\n"),
     {
@@ -54,6 +62,8 @@ function fixture(
     current: null as MusicTrack | null,
     queue: [] as MusicTrack[],
     queueIndex: 0,
+    currentTime: 0,
+    duration: 180,
     volume: 0.5,
     recents: [],
     likedIds: [],
@@ -61,10 +71,15 @@ function fixture(
     error: null,
   };
   const attempts: MusicTrack[] = [];
+  const seeks: number[] = [];
   let lookups = 0;
   const lookupConnectors: (string | undefined)[] = [];
   const scope = {
     state,
+    ownsMusicVideo: () => false,
+    seekMusic: (position: number) => {
+      seeks.push(position);
+    },
     queueTrackKey,
     youtubeRestrictionDelay,
     nextTrackWarmup: { suspendFor: () => {} },
@@ -124,11 +139,18 @@ function fixture(
   const exports: {
     playMusic?: typeof import("../src/lib/music/player").playMusic;
     failLater?: (message: string) => void;
+    eofError?: () => void;
+    loaded?: () => void;
+    toggleMusicPlayback?: () => void;
   } = {};
   new Function(...Object.keys(scope), "exports", output)(...Object.values(scope), exports);
   return {
     play: exports.playMusic!,
     failLater: exports.failLater!,
+    eofError: exports.eofError!,
+    loaded: exports.loaded!,
+    toggle: exports.toggleMusicPlayback!,
+    seeks,
     state,
     attempts,
     lookups: () => lookups,
@@ -302,4 +324,64 @@ test("automatic advancement retains edits made before initialization resumes", a
   h.state.queue = [...h.state.queue, added];
   await pending;
   assert.deepEqual(h.state.queue, [spotify, next, added]);
+});
+
+test("a paused Spotify session exiting never starts a fallback or advances the queue", async () => {
+  const h = fixture();
+  const next = { ...spotify, id: "next-after-pause" };
+  await h.play(spotify, [spotify, next], undefined, true, true);
+  h.state.phase = "paused";
+  h.failLater("Soloist single-track playback exited unexpectedly");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.attempts, [spotify]);
+  assert.equal(h.lookups(), 0);
+  assert.equal(h.state.phase, "paused");
+  assert.deepEqual(h.state.queue, [spotify, next]);
+  assert.equal(h.state.error, null);
+});
+
+test("an explicitly selected paused Spotify source stays paused without an error", async () => {
+  const h = fixture();
+  await h.play(spotify, [spotify], undefined, false, false, true);
+  h.state.phase = "paused";
+  h.failLater("Soloist single-track playback exited unexpectedly");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(h.state.phase, "paused");
+  assert.equal(h.state.error, null);
+  assert.equal(h.state.current?.connectorId, "spotify");
+  assert.equal(h.attempts.length, 1);
+});
+
+test("resuming an expired paused session reloads Spotify and restores its saved position", async () => {
+  const h = fixture();
+  const next = { ...spotify, id: "next-after-resume" };
+  await h.play(spotify, [spotify, next], undefined, false, false, true);
+  h.loaded();
+  h.state.phase = "paused";
+  h.state.currentTime = 42;
+  h.failLater("Soloist exited while paused");
+  h.failLater("Duplicate exit notification");
+  h.loaded(); // A late notification from the exited engine cannot resume playback.
+  assert.equal(h.state.currentTime, 42);
+  assert.equal(h.state.phase, "paused");
+  h.toggle();
+  await new Promise((resolve) => setImmediate(resolve));
+  h.loaded();
+  assert.deepEqual(h.attempts, [spotify, spotify]);
+  assert.equal(h.lookups(), 0);
+  assert.deepEqual(h.seeks, [42]);
+  assert.deepEqual(h.state.queue, [spotify, next]);
+  assert.equal(h.state.phase, "playing");
+});
+
+test("an end-file error during pause also defers playback recovery", async () => {
+  const h = fixture();
+  await h.play(spotify);
+  h.loaded();
+  h.state.phase = "paused";
+  h.eofError();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.attempts, [spotify]);
+  assert.equal(h.state.phase, "paused");
+  assert.equal(h.lookups(), 0);
 });
