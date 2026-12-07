@@ -134,7 +134,7 @@ export const StageOverlays = memo(function StageOverlays({
       {showConsole && !pipMode && engine === "mpv" && (
         <ConsoleOverlay onClose={onCloseConsole ?? (() => {})} />
       )}
-      {!pipMode && <OsdBanner text={snap.osdText} seq={snap.osdSeq} />}
+      {!pipMode && <OsdBanner text={snap.osdText} seq={snap.osdSeq} position={volumeHudPosition} />}
       {!pipMode && <SubtitleOffsetIndicator delaySec={subtitleOffsetSec} />}
       {!pipMode && (
         <Anime4kIndicator

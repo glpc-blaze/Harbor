@@ -1,6 +1,44 @@
 import { useEffect, useState, memo } from "react";
+import {
+  Captions,
+  Gauge,
+  SlidersHorizontal,
+  Terminal,
+  Volume2,
+  type LucideIcon,
+} from "lucide-react";
 import { ThreeLiquidGlassSurface } from "@/components/ThreeLiquidGlassSurface";
-import { JAKARTA } from "./volume-indicator";
+import { JAKARTA, type VolumeHudPosition } from "./volume-indicator";
+
+const POSITION_CLASS: Record<VolumeHudPosition, string> = {
+  center: "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2",
+  top: "left-1/2 top-9 -translate-x-1/2",
+  "top-left": "left-6 top-9",
+  "top-right": "right-6 top-9",
+};
+
+function pickOsdIcon(text: string): LucideIcon {
+  const lower = text.toLowerCase();
+  if (/\b(volume|mute|audio)\b/.test(lower)) return Volume2;
+  if (/\b(speed|rate)\b/.test(lower)) return Gauge;
+  if (/\b(sub|subtitle|subtitles|sid)\b/.test(lower)) return Captions;
+  if (/\b(shader|tone|gamma|contrast|brightness|saturation|aspect|panscan|hdr)\b/.test(lower)) {
+    return SlidersHorizontal;
+  }
+  return Terminal;
+}
+
+function splitOsdMessage(text: string): { title: string; value: string } {
+  const idx = text.indexOf(":");
+  if (idx > 0 && idx < 28) {
+    const label = text.slice(0, idx).trim();
+    const val = text.slice(idx + 1).trim();
+    if (label && val) {
+      return { title: label, value: val };
+    }
+  }
+  return { title: "MPV", value: text };
+}
 
 function isRawCommand(s: string): boolean {
   // Only filter out unparsed command templates
@@ -17,9 +55,11 @@ function isStatsPage(s: string): boolean {
 export const OsdBanner = memo(function OsdBanner({
   text,
   seq,
+  position = "top",
 }: {
   text?: string | null;
   seq?: number;
+  position?: VolumeHudPosition;
 }) {
   const [visibleText, setVisibleText] = useState<string | null>(null);
   const [eventSeq, setEventSeq] = useState(0);
@@ -83,15 +123,17 @@ export const OsdBanner = memo(function OsdBanner({
   const rawLines = normalized.split(/\r?\n/);
   const isMultiLine = rawLines.length > 1 || normalized.length > 65;
 
+  const Icon = pickOsdIcon(normalized);
+
   if (isMultiLine) {
     return (
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none absolute start-6 top-6 z-30 max-w-[min(36rem,calc(100%-3rem))] select-none animate-fade-in"
+        className={`pointer-events-none absolute z-30 w-max min-w-64 max-w-[min(36rem,calc(100%-3rem))] select-none animate-fade-in ${POSITION_CLASS[position]}`}
       >
         <ThreeLiquidGlassSurface
-          radius="16px"
+          radius="20px"
           shaderRadius={0.22}
           intensity={0.1}
           causticsStrength={0.8}
@@ -107,27 +149,40 @@ export const OsdBanner = memo(function OsdBanner({
             boxShadow:
               "inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(80,150,225,0.07), 0 22px 58px -22px rgba(0,0,0,0.90)",
           }}
-          className="harbor-together-surface rounded-xl border border-white/[0.15]"
-          contentClassName="flex max-h-[65vh] flex-col gap-1 overflow-y-auto px-4 py-3 font-mono text-[12px] leading-relaxed text-white/95 tabular-nums [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
+          className="harbor-together-surface relative w-full rounded-xl border border-white/[0.15]"
+          contentClassName="flex max-h-[65vh] flex-col gap-2 overflow-y-auto px-4 py-3 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
         >
-          {rawLines.map((line, idx) => (
-            <div key={idx} className="whitespace-pre-wrap">
-              {line || "\u00A0"}
-            </div>
-          ))}
+          <div className="flex items-center gap-2.5 border-b border-white/[0.12] pb-2">
+            <Icon size={18} strokeWidth={2.1} className="shrink-0 text-white/95" />
+            <span
+              className="text-[12px] font-semibold uppercase tracking-[0.18em] text-white/90"
+              style={{ fontFamily: JAKARTA }}
+            >
+              MPV
+            </span>
+          </div>
+          <div className="flex flex-col gap-0.5 font-mono text-[12px] leading-relaxed text-white/92 tabular-nums">
+            {rawLines.map((line, idx) => (
+              <div key={idx} className="whitespace-pre-wrap">
+                {line || "\u00A0"}
+              </div>
+            ))}
+          </div>
         </ThreeLiquidGlassSurface>
       </div>
     );
   }
 
+  const { title, value } = splitOsdMessage(normalized);
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none absolute start-6 top-6 z-30 max-w-[min(30rem,calc(100%-3rem))] select-none animate-fade-in"
+      className={`pointer-events-none absolute z-30 w-max min-w-64 max-w-[min(30rem,calc(100%-3rem))] select-none animate-fade-in ${POSITION_CLASS[position]}`}
     >
       <ThreeLiquidGlassSurface
-        radius="14px"
+        radius="20px"
         shaderRadius={0.28}
         intensity={0.1}
         causticsStrength={0.8}
@@ -143,10 +198,26 @@ export const OsdBanner = memo(function OsdBanner({
           boxShadow:
             "inset 0 1px 0 rgba(255,255,255,0.18), inset 0 -1px 0 rgba(80,150,225,0.07), 0 22px 58px -22px rgba(0,0,0,0.90)",
         }}
-        className="harbor-together-surface rounded-xl border border-white/[0.15]"
-        contentClassName="flex items-center px-4 py-2.5 text-[14px] font-semibold leading-snug tracking-wide text-white/95 tabular-nums [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
+        className="harbor-together-surface relative w-full rounded-xl border border-white/[0.15]"
+        contentClassName="flex w-full items-center gap-3.5 py-3 ps-3 pe-4 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.68)]"
       >
-        <span style={{ fontFamily: JAKARTA }}>{normalized}</span>
+        <span className="flex shrink-0 items-center justify-center text-white/95">
+          <Icon size={26} strokeWidth={2.1} />
+        </span>
+        <span className="flex min-w-0 flex-1 items-baseline justify-between gap-5">
+          <span
+            className="shrink-0 text-[14px] font-semibold uppercase leading-snug tracking-[0.18em]"
+            style={{ fontFamily: JAKARTA }}
+          >
+            {title}
+          </span>
+          <span
+            className="min-w-0 break-words text-end text-[17px] font-semibold tabular-nums leading-snug text-white/92"
+            style={{ fontFamily: JAKARTA }}
+          >
+            {value}
+          </span>
+        </span>
       </ThreeLiquidGlassSurface>
     </div>
   );
