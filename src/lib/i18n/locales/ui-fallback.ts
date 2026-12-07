@@ -495,6 +495,7 @@ const uiFallback: Record<string, string> = {
   "Show in folder": "Show in folder",
   "Could not download page": "Could not download page",
   "Page downloaded": "Page downloaded",
+  "This item is no longer available.": "This item is no longer available.",
   "Pre-upscale after download": "Pre-upscale after download",
   "Keep upscaled pages only": "Keep upscaled pages only",
   "Save only the enhanced individual page when upscaling. Existing originals are removed only after a valid enhanced copy is saved. Turn off to keep both. Full chapter downloads are unchanged.":

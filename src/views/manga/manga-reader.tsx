@@ -84,6 +84,7 @@ import { BookmarksPanel, BookmarkPagePicker } from "./manga-reader/reader-bookma
 import { ReaderMatchPicker } from "./manga-reader/reader-match-picker";
 import { useReaderProgress } from "./manga-reader/hooks/use-reader-progress";
 import { useReaderPaging } from "./manga-reader/hooks/use-reader-paging";
+import { readerKeyAction, readerScrollTarget } from "./manga-reader/reader-keyboard";
 import { detectWebtoon } from "./manga-reader/reader-utils";
 import { buildSpreads, spreadAt, visibleSpreadNumbers } from "@/lib/manga/spread-layout";
 import { useSpreadAspects } from "./manga-reader/hooks/use-spread-aspects";
@@ -679,6 +680,20 @@ export function MangaReader({
     scrollRef,
   });
 
+  const bookTurn = useBookTurnQueue(bookApi, JSON.stringify([chapterKey, book, rtl]));
+  const keyScroll = useRef<{ axis: "x" | "y"; target: number; until: number } | null>(null);
+  useEffect(() => {
+    keyScroll.current = null;
+    const reset = () => {
+      keyScroll.current = null;
+    };
+    window.addEventListener("wheel", reset, true);
+    window.addEventListener("pointerdown", reset, true);
+    return () => {
+      window.removeEventListener("wheel", reset, true);
+      window.removeEventListener("pointerdown", reset, true);
+    };
+  }, [chapterKey, effMode, rtl]);
   const canAutoScroll =
     !loading && !failed && !complete && !pagesHidden && !settingsOpen && total > 0;
   const stopAutoScroll = () => autoScroll.update({ running: false });
@@ -722,38 +737,85 @@ export function MangaReader({
     const onKey = (e: KeyboardEvent) => {
       if (
         e.defaultPrevented ||
-        document.querySelector("[data-harbor-context-layer],[data-harbor-image-viewer]")
+        e.isComposing ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        document.querySelector(
+          "[data-harbor-context-layer],[data-harbor-image-viewer],dialog[open],[aria-modal='true'],[data-dropdown-menu]",
+        )
       )
         return;
       if (
         e.target instanceof Element &&
-        e.target.closest("input,textarea,[contenteditable]:not([contenteditable='false'])")
+        e.target.closest(
+          "input,textarea,select,[contenteditable]:not([contenteditable='false']),[role='menu'],[role='listbox'],[role='slider']",
+        )
       )
         return;
-      const navKey = e.key === " " || e.key === "ArrowRight" || e.key === "ArrowLeft";
-      if (
-        navKey &&
-        document.activeElement instanceof HTMLElement &&
-        document.activeElement.tagName === "BUTTON"
-      ) {
-        document.activeElement.blur();
-      }
       if (e.key === "Escape") {
-        if (matchQueue.length === 0 && !settingsOpen) onExit();
-      } else if (bookAtEnd && (e.key === " " || e.key === (rtl ? "ArrowLeft" : "ArrowRight"))) {
+        if (
+          matchQueue.length === 0 &&
+          !settingsOpen &&
+          !bookmarksOpen &&
+          !pickBookmark &&
+          !e.repeat
+        )
+          onExit();
+        return;
+      }
+      const root = scrollRef.current;
+      const nav =
+        !e.shiftKey &&
+        readerKeyAction(e.key, effMode, rtl, !!root && root.scrollHeight - root.clientHeight > 2);
+      if (nav) {
+        if (
+          settingsOpen ||
+          bookmarksOpen ||
+          pickBookmark ||
+          matchQueue.length ||
+          document.querySelector("[data-reader-panel],[data-reader-keyboard-overlay]")
+        )
+          return;
         e.preventDefault();
-        advanceFromBookEnd();
-      } else if (e.key === " " && !book) {
-        e.preventDefault();
-        nextPage();
-      } else if (e.key === "ArrowRight" && !book) {
-        e.preventDefault();
-        if (rtl && (paged || horizontal)) prevPage();
-        else nextPage();
-      } else if (e.key === "ArrowLeft" && !book) {
-        e.preventDefault();
-        if (rtl && (paged || horizontal)) nextPage();
-        else prevPage();
+        if (loading || failed || pagesHidden || total === 0) return;
+        if (
+          document.activeElement instanceof HTMLElement &&
+          document.activeElement.tagName === "BUTTON"
+        )
+          document.activeElement.blur();
+        stopAutoScroll();
+        if (nav.kind === "scroll" && root) {
+          const x = nav.axis === "x",
+            now = performance.now(),
+            pending = keyScroll.current;
+          const target = readerScrollTarget(
+            x ? root.scrollLeft : root.scrollTop,
+            pending?.axis === nav.axis && pending.until > now ? pending.target : undefined,
+            x ? root.clientWidth : root.clientHeight,
+            x ? root.scrollWidth : root.scrollHeight,
+            nav.axis,
+            rtl,
+            nav.direction,
+          );
+          keyScroll.current = { axis: nav.axis, target, until: now + 350 };
+          root.scrollTo(
+            x ? { left: target, behavior: "smooth" } : { top: target, behavior: "smooth" },
+          );
+        } else if (nav.kind === "turn") {
+          keyScroll.current = null;
+          if (book) {
+            if (complete) {
+              if (nav.dir === "next") {
+                if (nextIndex != null) onChangeIndex(nextIndex);
+              } else setCurrentPage(lastStart);
+            } else if (bookAtEnd && nav.dir === "next") {
+              if (!e.repeat) advanceFromBookEnd();
+            } else if (!e.repeat) bookTurn(nav.dir);
+          } else if (nav.dir === "next") nextPage();
+          else prevPage();
+        }
+        return;
       } else {
         const action = findHotkeyMatch(e, settings.hotkeys, "Manga");
         if (action === "mangaFullscreen") {
@@ -1189,8 +1251,6 @@ export function MangaReader({
       };
     });
   }, [collapsed, readingOrder]);
-
-  const bookTurn = useBookTurnQueue(bookApi, JSON.stringify([chapterKey, book, rtl]));
 
   const followAnchor = useRef<{ page: number; fraction: number; expires: number } | null>(null);
   const followRaf = useRef(0);
@@ -1671,6 +1731,11 @@ export function MangaReader({
   return createPortal(
     <div
       data-harbor-manga-reader
+      data-reader-keyboard-active={
+        !settingsOpen && !bookmarksOpen && !pickBookmark && matchQueue.length === 0
+          ? "true"
+          : undefined
+      }
       data-private-reading={privateReading ? "true" : undefined}
       ref={persistenceDisabled ? undefined : chapterContext}
       onPointerDownCapture={(e) => {

@@ -1401,6 +1401,22 @@ export function useKeyboardNavigation(options: TVNavigationOptions = {}) {
 
       const dir = getDirection(e);
 
+      // The open manga reader owns its directional shortcuts. Do not steal
+      // them for global spatial focus navigation, even if focus is on body.
+      if (
+        dir &&
+        !e.shiftKey &&
+        document.querySelector('[data-reader-keyboard-active="true"]') &&
+        !document.querySelector(
+          '[data-reader-panel],[data-reader-keyboard-overlay],[data-dropdown-menu],dialog[open],[aria-modal="true"]',
+        ) &&
+        !targetIsRange &&
+        !targetIsSelect &&
+        !isEditable(target) &&
+        !isLocallyManaged(target)
+      )
+        return;
+
       if (dir && (targetIsRange || targetIsSelect)) {
         if (!arrowsRef.current) return;
         if (targetIsRange && (dir === "left" || dir === "right")) return;
