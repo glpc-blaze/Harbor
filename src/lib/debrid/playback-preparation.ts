@@ -1,5 +1,9 @@
-import { episodeSpanContains } from "@/lib/episode-span";
-import { fileEpisodeSpan, sameTorrentFile, type EpisodeHint } from "@/lib/streams/episode-file";
+import {
+  episodeFileMatch,
+  isSeriesHint,
+  sameTorrentFile,
+  type EpisodeHint,
+} from "@/lib/streams/episode-file";
 import type { ParsedStream, ScoredStream } from "@/lib/streams/types";
 import {
   compareFileIdentity,
@@ -127,6 +131,7 @@ function identityConfirmsSelection(
   link: DirectLink,
   debrid: DebridStore,
   selection?: SelectionContext,
+  hint?: EpisodeHint,
 ): boolean {
   if (!selection || selection.scope === "title") return true;
   const identity = link.fileIdentity;
@@ -136,15 +141,15 @@ function identityConfirmsSelection(
     if (!identity) return false;
     return compareFileIdentity(requested, identity, { provider: debrid.slug }) === "match";
   }
-  // An episode link may not name another episode. A missing identity or an
-  // unnumbered file is not a contradiction; the row check still applies.
-  const expected = selection.expected;
+  // A complete legacy hint wins; the verified selection is the fallback.
+  const expected = isSeriesHint(hint) ? hint : selection.expected;
   if (!expected || !identity) return true;
   const path =
     normalizedIdentityPath(identity.torrentPath) ?? normalizedIdentityPath(identity.name);
   if (!path) return true;
-  const span = fileEpisodeSpan(path);
-  return span == null || episodeSpanContains(span, expected.season, expected.episode);
+  // A link naming another episode is a contradiction; a truly unnumbered file
+  // is not, and the row confirmation still applies below.
+  return episodeFileMatch(path, expected.season, expected.episode) !== "mismatch";
 }
 
 function linkSatisfiesRequest(
@@ -152,8 +157,11 @@ function linkSatisfiesRequest(
   debrid: DebridStore,
   link: DirectLink,
   selection?: SelectionContext,
+  hint?: EpisodeHint,
 ): boolean {
-  return confirmsRequestedFile(stream, link) && identityConfirmsSelection(link, debrid, selection);
+  return (
+    confirmsRequestedFile(stream, link) && identityConfirmsSelection(link, debrid, selection, hint)
+  );
 }
 
 function isVerifiedFor(stream: ParsedStream | ScoredStream, debrid: DebridStore): boolean {
@@ -229,14 +237,14 @@ async function prepareOne(
   if (!key) return null;
   const cached = cachedLink(key);
   if (cached) {
-    if (linkSatisfiesRequest(stream, debrid, cached, selection)) return cached;
+    if (linkSatisfiesRequest(stream, debrid, cached, selection, hint)) return cached;
     // A stale entry for another request must not be served or block a fresh prepare.
     prepared.delete(key);
   }
   const existing = inFlight.get(key);
   if (existing) {
     const pendingLink = await waitForPending(existing, signal);
-    if (pendingLink && linkSatisfiesRequest(stream, debrid, pendingLink, selection)) {
+    if (pendingLink && linkSatisfiesRequest(stream, debrid, pendingLink, selection, hint)) {
       return pendingLink;
     }
     // A pending attempt for another file/request cannot answer this one.
@@ -257,7 +265,7 @@ async function prepareOne(
         selection,
       );
       if (!result.ok || signal.aborted) return null;
-      if (!linkSatisfiesRequest(stream, debrid, result.data, selection)) return null;
+      if (!linkSatisfiesRequest(stream, debrid, result.data, selection, hint)) return null;
       prepared.set(key, {
         data: result.data,
         expiresAt: Date.now() + PREPARED_LINK_TTL_MS,
@@ -345,7 +353,7 @@ export async function getPreparedDebridLink(
   const key = preparationKey(stream, debrid, hint, selection);
   if (!key || !canBindFile(stream)) return null;
   let link = cachedLink(key);
-  if (link && !linkSatisfiesRequest(stream, debrid, link, selection)) {
+  if (link && !linkSatisfiesRequest(stream, debrid, link, selection, hint)) {
     prepared.delete(key);
     link = null;
   }
@@ -354,7 +362,7 @@ export async function getPreparedDebridLink(
     if (!pending) return null;
     link = await waitForPending(pending, signal);
   }
-  if (!link || !linkSatisfiesRequest(stream, debrid, link, selection)) {
+  if (!link || !linkSatisfiesRequest(stream, debrid, link, selection, hint)) {
     prepared.delete(key);
     return null;
   }

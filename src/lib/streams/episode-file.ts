@@ -131,6 +131,29 @@ function hasEpisodeEvidence(name: string): boolean {
   );
 }
 
+export type EpisodeFileMatch = "match" | "mismatch" | "unknown";
+
+/**
+ * Episode evidence for one listed/identity filename against a request. A
+ * rejected range or another explicit episode is a contradiction; a file with
+ * no episode evidence at all is merely unknown.
+ */
+export function episodeFileMatch(
+  name: string,
+  season: number | null | undefined,
+  episode: number | null | undefined,
+): EpisodeFileMatch {
+  if (season == null || episode == null) return "unknown";
+  const span = fileEpisodeSpan(name);
+  if (span) return episodeSpanContains(span, season, episode) ? "match" : "mismatch";
+  if (isRejectedEpisodeNotation(name)) return "mismatch";
+  const explicit = explicitEpisode(name);
+  if (explicit) {
+    return explicit.season === season && explicit.episode === episode ? "match" : "mismatch";
+  }
+  return "unknown";
+}
+
 function namesOtherEpisode(name: string, season: number, episode: number): boolean {
   const span = fileEpisodeSpan(name);
   if (span) return !episodeSpanContains(span, season, episode);
