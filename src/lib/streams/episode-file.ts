@@ -1,5 +1,11 @@
 export type EpisodeHint = { season: number | null; episode: number | null };
-import { episodeSpanContains, parseEpisodeSpan, type EpisodeSpan } from "@/lib/episode-span";
+import type { SelectionContext } from "./selection";
+import {
+  episodeSpanContains,
+  hasRejectedEpisodeSpan,
+  parseEpisodeSpan,
+  type EpisodeSpan,
+} from "@/lib/episode-span";
 
 const VIDEO_EXT_RE = /\.(mkv|mp4|avi|mov|m4v|webm|ts|flv|wmv|m2ts|mpg|mpeg|ogv|3gp)(\?|#|$)/i;
 const SEASON_DIR_RE = /^(?:season|s)[ ._-]*0*(\d{1,3})$/i;
@@ -19,6 +25,9 @@ export function fileEpisodeSpan(name: string): EpisodeSpan | null {
   const base = segments.pop() ?? name;
   const span = parseEpisodeSpan(base);
   if (span) return span;
+  // A rejected range or multi-token notation must not be rescued by the season
+  // folder plus a bare basename.
+  if (isRejectedEpisodeNotation(base)) return null;
   const bare = BARE_EPISODE_RE.exec(base.replace(/\.[a-z0-9]{2,4}$/i, ""));
   const seasonDir = SEASON_DIR_RE.exec((segments[segments.length - 1] ?? "").trim());
   if (!bare || !seasonDir) return null;
@@ -39,6 +48,7 @@ export function episodeFileRegex(season: number, episode: number): RegExp {
 export function episodeVariantMatch(text: string, season: number | null, episode: number): boolean {
   const span = parseEpisodeSpan(text);
   if (span && season != null) return episodeSpanContains(span, season, episode);
+  if (isRejectedEpisodeNotation(text)) return false;
   if (season != null && episodeFileRegex(season, episode).test(text)) return true;
   if (
     season != null &&
@@ -59,16 +69,19 @@ export function matchEpisodeFileIndex(names: string[], hint: EpisodeHint | undef
     const name = names[i] ?? "";
     if (!VIDEO_EXT_RE.test(name)) continue;
     const span = fileEpisodeSpan(name);
-    if (span ? episodeSpanContains(span, hint.season, hint.episode) : re.test(baseName(name))) {
-      return i;
+    if (span) {
+      if (episodeSpanContains(span, hint.season, hint.episode)) return i;
+      continue;
     }
+    if (isRejectedEpisodeNotation(name)) continue;
+    if (re.test(baseName(name))) return i;
   }
   return -1;
 }
 
 export type EpisodeFilePick<T> =
   | { ok: true; file: T }
-  | { ok: false; code: "no-video-file" | "episode-unconfirmed" };
+  | { ok: false; code: "no-video-file" | "episode-unconfirmed" | "exact-file-unavailable" };
 
 export type EpisodeFileFields<T> = {
   name: (file: T) => string;
@@ -84,9 +97,47 @@ export function isSeriesHint(
   return hint != null && hint.season != null && hint.episode != null;
 }
 
+const EXPLICIT_EPISODE_RE = /(?:^|[^a-z0-9])s(\d{1,3})[ ._-]*e(\d{1,4})(?!\d)/i;
+const EXPLICIT_EPISODE_TOKEN_RE = /(?:^|[^a-z0-9])s\d{1,3}[ ._-]*e\d{1,4}(?!\d)/gi;
+
+function explicitEpisode(name: string): { season: number; episode: number } | null {
+  const match = EXPLICIT_EPISODE_RE.exec(baseName(name));
+  if (!match) return null;
+  return { season: Number(match[1]), episode: Number(match[2]) };
+}
+
+/**
+ * A range the span parser rejected (e.g. `S01E01-E04`, `1x02-05`,
+ * `S01E01-S02E02`) names no single episode we can trust. Matching it by the
+ * loose token regex would play the wrong file, so the notation is treated as
+ * evidence for none of them.
+ */
+function isRejectedEpisodeNotation(name: string): boolean {
+  const base = baseName(name);
+  if (parseEpisodeSpan(base)) return false;
+  if (hasRejectedEpisodeSpan(base)) return true;
+  const tokens = base.match(EXPLICIT_EPISODE_TOKEN_RE) ?? [];
+  return tokens.length >= 2;
+}
+
+function hasEpisodeEvidence(name: string): boolean {
+  return (
+    fileEpisodeSpan(name) != null ||
+    explicitEpisode(name) != null ||
+    isRejectedEpisodeNotation(name)
+  );
+}
+
 function namesOtherEpisode(name: string, season: number, episode: number): boolean {
   const span = fileEpisodeSpan(name);
-  return span != null && !episodeSpanContains(span, season, episode);
+  if (span) return !episodeSpanContains(span, season, episode);
+  // A rejected range names no trustworthy episode, so it cannot stand in for one.
+  if (isRejectedEpisodeNotation(name)) return true;
+  // parseEpisodeSpan rejects season 0, but an explicit S00E04 still names a
+  // different episode from an S00E03 request.
+  const explicit = explicitEpisode(name);
+  if (explicit) return explicit.season !== season || explicit.episode !== episode;
+  return false;
 }
 
 export function pickEpisodeFile<T>(
@@ -95,31 +146,70 @@ export function pickEpisodeFile<T>(
   hint: EpisodeHint | undefined,
   fields: EpisodeFileFields<T>,
   fileName?: string,
+  selection?: SelectionContext,
 ): EpisodeFilePick<T> {
-  if (files.length === 0) return { ok: false, code: "no-video-file" };
-  const series = isSeriesHint(hint);
+  // The caller's hint wins; the selection context is the verified fallback.
+  const effectiveHint = isSeriesHint(hint) ? hint : (selection?.expected ?? hint);
+  const series = isSeriesHint(effectiveHint);
+  if (files.length === 0) {
+    if (selection?.scope === "file") return { ok: false, code: "exact-file-unavailable" };
+    if (selection?.mediaKind === "series" || selection?.scope === "episode") {
+      return { ok: false, code: "episode-unconfirmed" };
+    }
+    return { ok: false, code: "no-video-file" };
+  }
+  const declaredName = fileName || selection?.file?.name;
+  const pathOf = (f: T) => (fields.path ?? fields.name)(f);
+  const paths = files.map(pathOf);
+
+  // An exact-file request never substitutes another file: no episode match, no largest.
+  if (selection?.scope === "file") {
+    // A bare index is not proof the provider list keeps the torrent's order.
+    if (!declaredName) return { ok: false, code: "exact-file-unavailable" };
+    const idx = providerFileIndex(paths, fileIdx, declaredName);
+    if (idx == null) return { ok: false, code: "exact-file-unavailable" };
+    const file = files[idx];
+    if (!file || !fields.isVideo(fields.name(file))) {
+      return { ok: false, code: "exact-file-unavailable" };
+    }
+    return { ok: true, file };
+  }
+
+  // A series is matched by episode, never by movie-largest rules.
+  if (selection?.mediaKind === "series" && !series) {
+    return { ok: false, code: "episode-unconfirmed" };
+  }
   // A movie keeps the addon's index when its name gives no answer; a series is matched by episode instead.
-  const idx =
-    providerFileIndex(files.map(fields.path ?? fields.name), fileIdx, fileName) ??
-    (series ? undefined : fileIdx);
+  const idx = providerFileIndex(paths, fileIdx, declaredName) ?? (series ? undefined : fileIdx);
   const indexed = idx != null ? files[idx] : undefined;
   if (indexed) {
     const name = fields.name(indexed);
-    if (!series || (fields.isVideo(name) && matchEpisodeFileIndex([name], hint) === 0)) {
+    const path = pathOf(indexed);
+    if (!series || (fields.isVideo(name) && matchEpisodeFileIndex([path], effectiveHint) === 0)) {
       return { ok: true, file: indexed };
     }
   }
   const videos = files.filter((f) => fields.isVideo(fields.name(f)));
   const pool = videos.length > 0 ? videos : files;
-  const mi = matchEpisodeFileIndex(pool.map(fields.name), hint);
+  const mi = matchEpisodeFileIndex(pool.map(pathOf), effectiveHint);
   if (mi >= 0) return { ok: true, file: pool[mi] };
-  if (!isSeriesHint(hint)) {
+  if (!series) {
     return { ok: true, file: pool.slice().sort((a, b) => fields.size(b) - fields.size(a))[0] };
   }
-  // Absolute-numbered and single-episode releases name no season, so a lone or indexed video naming no other episode still counts.
+  // Absolute-numbered and single-episode releases name no season, so a lone video or
+  // an entirely unnumbered release still counts. An arbitrary unnumbered file inside
+  // a pack whose siblings name episodes is not evidence for this episode.
+  const numbered = videos.filter((f) => hasEpisodeEvidence(pathOf(f)));
+  const unnumberedRelease = videos.length === 1 || numbered.length === 0;
   const plausible = (f: T) => {
     const name = fields.name(f);
-    return fields.isVideo(name) && !namesOtherEpisode(name, hint.season, hint.episode);
+    const path = pathOf(f);
+    return (
+      unnumberedRelease &&
+      fields.isVideo(name) &&
+      !isRejectedEpisodeNotation(path) &&
+      !namesOtherEpisode(path, effectiveHint.season, effectiveHint.episode)
+    );
   };
   if (indexed && plausible(indexed)) return { ok: true, file: indexed };
   if (videos.length === 1 && plausible(videos[0])) return { ok: true, file: videos[0] };
@@ -129,22 +219,60 @@ export function pickEpisodeFile<T>(
 /**
  * Addons sometimes send one file index for every episode of a season pack.
  * When the file at `chosen` is named as a different episode and another file
- * names the requested one, use that file. Otherwise keep the addon's choice.
+ * names the requested one, use that file. Otherwise keep the addon's choice,
+ * unless `failClosed` asks for `-1` when no alternate names the request.
  */
 export function correctedEpisodeFileIndex(
   names: string[],
   chosen: number,
   hint: EpisodeHint | undefined,
+  failClosed = false,
 ): number {
   if (!hint || hint.season == null || hint.episode == null) return chosen;
   const span = fileEpisodeSpan(names[chosen] ?? "");
   if (!span || episodeSpanContains(span, hint.season, hint.episode)) return chosen;
   const match = matchEpisodeFileIndex(names, hint);
-  return match >= 0 ? match : chosen;
+  if (match >= 0) return match;
+  return failClosed ? -1 : chosen;
 }
 
 function torrentPath(name: string): string {
   return name.normalize("NFC").replace(/\\/g, "/").replace(/^\/+/, "");
+}
+
+/**
+ * Coverage for the player and watched state. A release label may describe a
+ * range (`S01E01-E04`), but completing one selected file must not mark every
+ * episode in that label watched. Only a selected physical file that actually
+ * spans episodes widens the coverage.
+ */
+export function playbackEpisodeSpan(
+  season: number | null | undefined,
+  episode: number | null | undefined,
+  fileName?: string | null,
+): EpisodeSpan | undefined {
+  if (season == null || episode == null) return undefined;
+  const span = fileName ? fileEpisodeSpan(fileName) : null;
+  if (span && span.season === season && episode >= span.episode && episode <= span.episodeEnd) {
+    return span;
+  }
+  return { season, episode, episodeEnd: episode };
+}
+
+/**
+ * Only a path the resolver actually selected proves which episode is playing.
+ * A direct addon URL or YouTube result carries an addon-provided label, not a
+ * verified file, so neither may widen watched coverage.
+ */
+export function verifiedPlaybackFileName(
+  via: string,
+  filename?: string | null,
+): string | undefined {
+  // Direct and YouTube names are addon labels, not files. A completed download's
+  // basename can embed the release label, so it stays display-only until it
+  // carries the original selected-file metadata.
+  if (via === "direct" || via === "youtube" || via === "local-download") return undefined;
+  return filename ?? undefined;
 }
 
 /** True when both name the same torrent file: equal, or one is the other's path tail after a `/`. */

@@ -97,7 +97,7 @@ export function createRealDebrid(apiKey: string): DebridStore {
     signal: AbortSignal,
     hint?: EpisodeHint,
     fileName?: string,
-    _selection?: SelectionContext,
+    selection?: SelectionContext,
   ): Promise<DebridResult<DirectLink>> {
     const hash = hashFromMagnet(magnet);
     const fullMagnet = magnetFromHash(magnet);
@@ -112,12 +112,28 @@ export function createRealDebrid(apiKey: string): DebridStore {
 
     let info: DebridResult<RdTorrentInfo> | null = null;
     let selected = false;
-    let effIdx = fileIdx;
-    let idxChecked = false;
+    let chosenFileId: number | null = null;
+    const isFileScoped = selection?.scope === "file";
+    const isEpisodeScoped =
+      selection?.scope === "episode" || selection?.mediaKind === "series" || isSeriesHint(hint);
+    const missingChoiceCode = isFileScoped
+      ? "exact-file-unavailable"
+      : isEpisodeScoped
+        ? "episode-unconfirmed"
+        : "exact-file-unavailable";
     const ensureIdx = (
       files: RdFile[],
     ): { ok: true; idx: number | undefined } | { ok: false; code: string } => {
-      if (!idxChecked && isSeriesHint(hint)) {
+      // Carry the chosen provider file id: the listing can be reordered between reads.
+      if (chosenFileId != null) {
+        const at = files.findIndex((f) => f.id === chosenFileId);
+        if (at < 0) return { ok: false, code: missingChoiceCode };
+        return { ok: true, idx: at };
+      }
+      const usesEpisodePick =
+        isSeriesHint(hint) ||
+        (selection != null && (selection.scope !== "title" || selection.mediaKind === "series"));
+      if (usesEpisodePick) {
         const pick = pickEpisodeFile(
           files,
           fileIdx,
@@ -128,19 +144,23 @@ export function createRealDebrid(apiKey: string): DebridStore {
             isVideo: (name) => VIDEO_EXTS.some((ext) => name.toLowerCase().endsWith(ext)),
           },
           fileName,
+          selection,
         );
         if (!pick.ok) return pick;
-        effIdx = files.indexOf(pick.file);
-      } else if (!idxChecked) {
-        effIdx =
-          providerFileIndex(
-            files.map((f) => f.path),
-            fileIdx,
-            fileName,
-          ) ?? fileIdx;
+        chosenFileId = pick.file.id;
+        return { ok: true, idx: files.indexOf(pick.file) };
       }
-      idxChecked = true;
-      return { ok: true, idx: effIdx };
+      const idx =
+        providerFileIndex(
+          files.map((f) => f.path),
+          fileIdx,
+          fileName,
+        ) ?? fileIdx;
+      if (idx == null) return { ok: true, idx: undefined };
+      const file = files[idx];
+      if (!file) return { ok: false, code: "exact-file-unavailable" };
+      chosenFileId = file.id;
+      return { ok: true, idx };
     };
 
     for (let attempt = 0; attempt < POLL_MAX_ATTEMPTS; attempt++) {
@@ -198,16 +218,21 @@ export function createRealDebrid(apiKey: string): DebridStore {
       return { ok: false, code: "timeout", status: 0 };
     }
 
-    const links = info.data.links ?? [];
-    if (links.length === 0) return { ok: false, code: "no-link", status: 0 };
     const idx = ensureIdx(info.data.files ?? []);
     if (!idx.ok) return { ok: false, code: idx.code, status: 0 };
+    const links = info.data.links ?? [];
+    if (links.length === 0) return { ok: false, code: "link-failure", status: 0 };
     const linkIdx = pickLinkIndex(info.data.files, idx.idx, links.length);
-    if (linkIdx == null) return { ok: false, code: "exact-file-unavailable", status: 0 };
+    // The file is confirmed; failing to find its link is a link problem, not a file-selection one.
+    if (linkIdx == null) return { ok: false, code: "link-failure", status: 0 };
     const link = links[linkIdx];
 
     const u = await postForm<RdUnrestrict>("/unrestrict/link", { link }, signal);
-    if (!u.ok) return u;
+    if (!u.ok) {
+      if (u.code === "aborted") return u;
+      return { ok: false, code: "link-failure", status: u.status, raw: u.raw, cause: u.code };
+    }
+    if (!u.data?.download) return { ok: false, code: "link-failure", status: 0, raw: u.data };
     return {
       ok: true,
       data: {

@@ -195,10 +195,7 @@ test("torrent file selection has a bounded recoverable wait", () => {
   assert.match(engine, /const FILE_SELECTION_TIMEOUT_SECS: u64 = 12/);
   assert.match(engine, /async fn update_only_files_bounded/);
   assert.match(engine, /"torrent file selection timed out"/);
-  assert.match(
-    resolve,
-    /if \(!\(await torrentEngineSelect\(added\.info_hash, chosenIdx\)\)\) return null/,
-  );
+  assert.match(resolve, /if \(!\(await torrentEngineSelect\(added\.info_hash, chosenIdx\)\)\) \{/);
 });
 
 test("local P2P streaming supports media-player byte ranges and completed-file recovery", () => {

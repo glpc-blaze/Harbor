@@ -34,9 +34,12 @@ function load(path: string, mocks: Record<string, unknown>) {
 
 type TbFile = { id: number; name: string; short_name: string; size: number };
 
-function torbox(files: TbFile[]) {
+function torbox(
+  files: TbFile[],
+  opts: { abortRequestdl?: boolean; requestdlStatus?: number; hash?: string } = {},
+) {
   const requested: string[] = [];
-  const torrent = { id: 7, hash: "fixture-hash", download_finished: true, files };
+  const torrent = { id: 7, hash: opts.hash ?? "fixture-hash", download_finished: true, files };
   const mod = load("src/lib/debrid/torbox.ts", {
     "@/lib/debug": { dlog() {}, dwarn() {} },
     "@/lib/streams/episode-file": episodeFile,
@@ -49,6 +52,18 @@ function torbox(files: TbFile[]) {
         if (parsed.pathname.endsWith("/torrents/mylist")) {
           data = parsed.searchParams.has("id") ? torrent : [torrent];
         } else if (parsed.pathname.endsWith("/torrents/requestdl")) {
+          if (opts.abortRequestdl) {
+            const error = new Error("aborted");
+            error.name = "AbortError";
+            throw error;
+          }
+          if (opts.requestdlStatus != null) {
+            return {
+              ok: false,
+              status: opts.requestdlStatus,
+              json: async () => ({ detail: `status ${opts.requestdlStatus}` }),
+            };
+          }
           requested.push(parsed.searchParams.get("file_id") ?? "");
           data = `https://cdn.invalid/${parsed.searchParams.get("file_id")}`;
         } else throw new Error(`Unexpected fixture path: ${parsed.pathname}`);
@@ -173,6 +188,125 @@ test("TorBox still verifies the episode when the declared name is ambiguous", as
   assert.deepEqual(f.requested, ["1"]);
 });
 
+const fileSelection = (name: string) => ({
+  mediaKind: "movie" as const,
+  scope: "file" as const,
+  provenance: "manual" as const,
+  file: { infoHash: "fixture-hash", name },
+});
+
+test("TorBox refuses a file-scope name that matches no listed file", async () => {
+  const f = torbox([
+    { id: 11, name: "Movie.Part1.mkv", short_name: "Movie.Part1.mkv", size: 1 },
+    { id: 12, name: "Movie.Part2.mkv", short_name: "Movie.Part2.mkv", size: 1 },
+  ]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Missing.mkv"),
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
+  assert.deepEqual(f.requested, []);
+});
+
+test("TorBox plays exactly the file-scope declared file", async () => {
+  const f = torbox([
+    { id: 11, name: "Movie.Part1.mkv", short_name: "Movie.Part1.mkv", size: 1 },
+    { id: 12, name: "Movie.Part2.mkv", short_name: "Movie.Part2.mkv", size: 1 },
+  ]);
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(f.requested, ["12"]);
+});
+
+test("TorBox reuses the same chosen file on a second resolve", async () => {
+  const f = torbox([
+    { id: 11, name: "Movie.Part1.mkv", short_name: "Movie.Part1.mkv", size: 1 },
+    { id: 12, name: "Movie.Part2.mkv", short_name: "Movie.Part2.mkv", size: 1 },
+  ]);
+  const first = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  const second = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.Part2.mkv"),
+  );
+  assert.equal(first.ok, true);
+  assert.equal(second.ok, true);
+  assert.deepEqual(f.requested, ["12", "12"]);
+});
+
+test("an aborted TorBox requestdl stays aborted", async () => {
+  const f = torbox([{ id: 11, name: "Movie.mkv", short_name: "Movie.mkv", size: 1 }], {
+    abortRequestdl: true,
+  });
+  const result = await f.client.playableUrl(
+    "fixture-hash",
+    0,
+    signal(),
+    undefined,
+    undefined,
+    fileSelection("Movie.mkv"),
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "aborted");
+});
+
+test("a 429 after file selection reaches the resolver as rate-limited", async () => {
+  const hash = "ab".repeat(20);
+  const f = torbox([{ id: 11, name: "Show.S02E05.mkv", short_name: "Show.S02E05.mkv", size: 1 }], {
+    requestdlStatus: 429,
+    hash,
+  });
+  const api = resolveModule();
+  const selection = {
+    mediaKind: "series",
+    scope: "episode",
+    provenance: "pack",
+    expected: { season: 2, episode: 5 },
+  };
+  const result = await api.resolveStream(
+    {
+      infoHash: hash,
+      cached: { tb: true },
+      behaviorHints: { filename: "Show.S02E05.mkv" },
+    },
+    [f.client],
+    signal(),
+    true,
+    false,
+    { season: 2, episode: 5 },
+    false,
+    false,
+    selection,
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "rate-limited");
+  assert.equal(result.diagnostics[0].stage, "link");
+  assert.equal(result.diagnostics[0].cause, "rate-limited");
+  assert.equal(result.diagnostics[0].status, 429);
+});
+
 test("Real-Debrid unrestricts the declared movie, not the file at the addon's index", async () => {
   const f = realDebrid([
     { id: 1, path: "/Collection/Movie.Two.mkv", bytes: 5, selected: 1 },
@@ -189,17 +323,8 @@ test("Real-Debrid unrestricts the declared movie, not the file at the addon's in
   assert.deepEqual(f.unrestricted, ["https://rd/2"]);
 });
 
-test("resolveStream hands every debrid the addon's declared file name", async () => {
-  const calls: unknown[][] = [];
-  const debrid = {
-    slug: "tb",
-    name: "TorBox",
-    playableUrl: async (...args: unknown[]) => {
-      calls.push(args);
-      return { ok: true, data: { url: "https://cdn.invalid/file" } };
-    },
-  };
-  const api = load("src/lib/streams/resolve.ts", {
+function resolveModule() {
+  return load("src/lib/streams/resolve.ts", {
     "@/lib/safe-fetch": { safeFetch: fetch },
     "@tauri-apps/api/core": { invoke: async () => null },
     "@/lib/debug": { dwarn: () => {} },
@@ -222,6 +347,19 @@ test("resolveStream hands every debrid the addon's declared file name", async ()
     "@/lib/stremio-server": {},
     "./episode-file": episodeFile,
   });
+}
+
+test("resolveStream hands every debrid the addon's declared file name", async () => {
+  const calls: unknown[][] = [];
+  const debrid = {
+    slug: "tb",
+    name: "TorBox",
+    playableUrl: async (...args: unknown[]) => {
+      calls.push(args);
+      return { ok: true, data: { url: "https://cdn.invalid/file" } };
+    },
+  };
+  const api = resolveModule();
   const hint = { season: 1, episode: 3 };
   const result = await api.resolveStream(
     {

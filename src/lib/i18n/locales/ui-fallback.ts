@@ -4014,6 +4014,10 @@ const uiFallback: Record<string, string> = {
   "Running lighter": "Running lighter",
   "With the mpv profile Maximum quality, Smart picture uses its own scalers and deband while it runs.":
     "With the mpv profile Maximum quality, Smart picture uses its own scalers and deband while it runs.",
+  "Your debrid had a problem with this torrent. Pick a different source or try again.":
+    "Your debrid had a problem with this torrent. Pick a different source or try again.",
+  "Your debrid couldn't produce a playable link for this file. Pick a different source or try again.":
+    "Your debrid couldn't produce a playable link for this file. Pick a different source or try again.",
 };
 
 export default uiFallback;

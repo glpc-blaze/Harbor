@@ -6,7 +6,7 @@ export type { DebridSlug };
 
 export type DebridResult<T> =
   | { ok: true; data: T }
-  | { ok: false; code: string; status: number; raw?: unknown };
+  | { ok: false; code: string; status: number; raw?: unknown; cause?: string };
 
 export type Account = {
   slug: DebridSlug;

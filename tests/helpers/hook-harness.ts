@@ -85,6 +85,15 @@ export function hookHarness(
             settings: { animeWatchedThreshold: null, nonAnimeWatchedThreshold: null },
           }),
         };
+      if (name === "@/lib/streams/episode-file")
+        return {
+          playbackEpisodeSpan: (season: any, episode: any) =>
+            season == null || episode == null
+              ? undefined
+              : { season, episode, episodeEnd: episode },
+          verifiedPlaybackFileName: (via: string, filename?: string | null) =>
+            via === "direct" || via === "youtube" ? undefined : (filename ?? undefined),
+        };
       if (name === "@/lib/streams/selection") {
         const mediaKindForMetaType = (type: any) =>
           type === "movie" ? "movie" : type === "series" || type === "anime" ? "series" : undefined;
