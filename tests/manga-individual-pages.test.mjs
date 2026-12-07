@@ -92,3 +92,134 @@ test("deleting one saved page does not delete another variant or a chapter", asy
   await assert.rejects(f.api.deleteIndividualPage(g, page), /no longer available/);
   assert.equal((await f.api.listIndividualPages([f.root]))[0].pages.length, 2);
 });
+
+function upscaleFixture() {
+  const f = fixture(),
+    files = new Map([
+      [f.folder + "/Chapter 2_Page 2.jpg", new Uint8Array([1, 2, 3])],
+      [f.folder + "/Chapter 2_Page 2_Fast.png", new Uint8Array([4, 5, 6])],
+    ]);
+  const calls = [];
+  let notices = 0;
+  let actualQuality = "best";
+  let afterEnhance = () => {};
+  const deps = {
+    "@tauri-apps/api/path": { join: async (...args) => args.join("/") },
+    "@tauri-apps/plugin-fs": {
+      readDir: async (p) => {
+        if (!f.dirs.has(p)) throw Error("missing");
+        return f.dirs.get(p);
+      },
+      readFile: async (p) => {
+        if (!files.has(p)) throw Error("missing file");
+        return files.get(p);
+      },
+      writeFile: async (p, b, opts) => {
+        assert.equal(opts.createNew, true);
+        assert(!files.has(p));
+        files.set(p, b);
+        f.dirs
+          .get(f.folder)
+          .push({ name: p.split("/").at(-1), isFile: true, isDirectory: false, isSymlink: false });
+      },
+    },
+    "@/lib/manga-downloads": {
+      defaultMangaDownloadDir: async () => "/default",
+      getMangaDownloadDir: () => f.root,
+      notifyIndividualPageDownloads: () => notices++,
+    },
+    "./individual-pages": f.api,
+    "./download-integrity": {
+      pageDigest: async (b) => Array.from(b).join(","),
+      validateRaster: async (b) => (b.length ? "png" : null),
+    },
+    "./upscale/export-page": {
+      enhancePageForExport: async (options) => {
+        calls.push(options);
+        afterEnhance();
+        return { blob: new Blob([new Uint8Array([7, 8, 9])]), quality: actualQuality };
+      },
+    },
+  };
+  const src = readFileSync(
+    new URL("../src/lib/manga/individual-page-upscale.ts", import.meta.url),
+    "utf8",
+  );
+  const { outputText } = ts.transpileModule(src, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  const mod = { exports: {} };
+  new Function("require", "module", "exports", outputText)((name) => deps[name], mod, mod.exports);
+  const job = {
+    mangaId: "m",
+    chapterId: "p",
+    quality: "best",
+    autoDownload: false,
+    individualPage: {
+      root: f.root,
+      mangaFolder: "Example_Manga",
+      name: "Chapter 2_Page 2.jpg",
+      page: 2,
+    },
+  };
+  return {
+    ...f,
+    files,
+    calls,
+    job,
+    run: mod.exports.upscaleSavedIndividualPage,
+    legacy: mod.exports.legacySavedPageModel,
+    setQuality: (q) => (actualQuality = q),
+    after: (fn) => (afterEnhance = fn),
+    notices: () => notices,
+  };
+}
+
+test("saved originals upscale locally and write a separate actual-quality export without overwriting", async () => {
+  const f = upscaleFixture();
+  await f.run(f.job, () => true);
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual(
+    new Uint8Array(await f.calls[0].sourceBlob.arrayBuffer()),
+    new Uint8Array([1, 2, 3]),
+  );
+  assert.equal(f.calls[0].priority, true);
+  assert.deepEqual(f.files.get(f.folder + "/Chapter 2_Page 2_Best.png"), new Uint8Array([7, 8, 9]));
+  assert.deepEqual(f.files.get(f.folder + "/Chapter 2_Page 2.jpg"), new Uint8Array([1, 2, 3]));
+  assert.equal(f.notices(), 1);
+  await f.run(f.job, () => true);
+  assert.equal(f.calls.length, 1);
+});
+
+test("color fallback never overwrites an existing Fast file; invalid roots, enhanced inputs and cancellation are rejected", async () => {
+  const f = upscaleFixture();
+  f.setQuality("fast");
+  await f.run(f.job, () => true);
+  assert(!f.files.has(f.folder + "/Chapter 2_Page 2_Best.png"));
+  assert.deepEqual(f.files.get(f.folder + "/Chapter 2_Page 2_Fast.png"), new Uint8Array([4, 5, 6]));
+  await assert.rejects(
+    f.run({ ...f.job, individualPage: { ...f.job.individualPage, root: "/outside" } }, () => true),
+    /folder is no longer available/,
+  );
+  await assert.rejects(
+    f.run(
+      { ...f.job, individualPage: { ...f.job.individualPage, name: "Chapter 2_Page 2_Fast.png" } },
+      () => true,
+    ),
+    /Original page/,
+  );
+  let valid = true;
+  f.after(() => (valid = false));
+  await assert.rejects(
+    f.run(f.job, () => valid),
+    /Page is no longer available/,
+  );
+  assert.equal(f.notices(), 0);
+});
+
+test("legacy color page results are identified as Fast from the saved file", async () => {
+  const f = upscaleFixture();
+  assert.equal(await f.legacy(f.job), "fast");
+  await f.run(f.job, () => true);
+  assert.equal(await f.legacy(f.job), undefined);
+});

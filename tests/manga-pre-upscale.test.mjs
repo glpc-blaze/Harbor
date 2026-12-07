@@ -175,3 +175,23 @@ test("explicit export waits for the selected enhancement, including the color fa
     false,
   );
 });
+
+test("adaptive picks Fast for color and missing Best models, Best for monochrome when installed", async () => {
+  const ready = fixture({ quality: "adaptive" });
+  const progress = [];
+  const selected = [];
+  await ready.run({
+    onModel: (m) => selected.push(m),
+    onProgress: (d, n, m) => progress.push([d, n, m]),
+  });
+  assert.deepEqual(selected, ["best", "fast"]);
+  assert.deepEqual(progress, [
+    [0, 2, undefined],
+    [1, 2, "best"],
+    [2, 2, "fast"],
+  ]);
+  const missing = fixture({ quality: "adaptive", bestInstalled: false });
+  await missing.run({ autoDownload: true });
+  assert.equal(missing.calls.filter((c) => c[0] === "fast").length, 2);
+  assert(!missing.calls.some((c) => c[0] === "download-best"));
+});

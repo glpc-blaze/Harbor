@@ -49,7 +49,7 @@ export function MangaUpscaleQueuePanel() {
       </div>
       <p className="px-5 py-3 text-xs text-ink-muted">
         {t(
-          "Reading takes priority. Enhanced pages use the existing cache limit and may be evicted later.",
+          "Reading takes priority. Chapter enhancements use the cache; individual page exports are saved to disk.",
         )}
       </p>
       {state.storageError && (
@@ -107,6 +107,11 @@ export function MangaUpscaleQueuePanel() {
                   </p>
                   <p className="text-xs text-ink-muted">
                     {job.chapter == null ? t("Chapter") : t("Chapter {n}", { n: job.chapter })}{" "}
+                    {job.individualPage && (
+                      <>
+                        {"\u00b7"} {t("Page {n}", { n: job.individualPage.page })}{" "}
+                      </>
+                    )}
                     {"\u00b7"} {model} {"\u00b7"} {t(status)}
                     {job.total > 0 && ` \u00b7 ${job.done}/${job.total}`}
                   </p>

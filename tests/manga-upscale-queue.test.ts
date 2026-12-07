@@ -155,3 +155,83 @@ test("storage failures do not report successful enqueue and can recover progress
   await until(() => q.snapshot().jobs[0].status === "done");
   assert.equal(ran, 1);
 });
+
+test("batch enqueue is atomic and keeps saved page and chapter jobs separate across restart", async () => {
+  let writes = 0;
+  let stored: UpscaleQueueState | undefined;
+  const job = {
+    ...input("same"),
+    individualPage: { root: "/downloads", mangaFolder: "m", name: "Chapter 1_Page 1.png", page: 1 },
+  };
+  const q = new UpscaleQueue(
+    (s) => {
+      writes++;
+      stored = JSON.parse(JSON.stringify(s));
+      return true;
+    },
+    async () => {},
+  );
+  const ids = q.enqueueMany([input("same"), job, job, { ...job, quality: "best" }]);
+  assert.equal(writes, 1);
+  assert.equal(new Set(ids).size, 3);
+  assert.equal(q.snapshot().jobs.length, 3);
+  const order: string[] = [];
+  const restored = new UpscaleQueue(
+    () => true,
+    async (j, _v, p) => {
+      order.push(j.individualPage ? j.quality : "chapter");
+      p(1, 1);
+    },
+    stored,
+  );
+  restored.start();
+  await until(() => restored.snapshot().jobs.every((j) => j.status === "done"));
+  assert.deepEqual(order, ["chapter", "fast", "best"]);
+  const fail = new UpscaleQueue(
+    () => false,
+    async () => {},
+  );
+  assert.throws(() => fail.enqueueMany([job, input("b")]), /Could not save/);
+  assert.equal(fail.snapshot().jobs.length, 0);
+});
+
+test("actual model counts persist independently from requested Best or Adaptive", async () => {
+  let saved: UpscaleQueueState | undefined;
+  const q = new UpscaleQueue(
+    (s) => {
+      saved = JSON.parse(JSON.stringify(s));
+      return true;
+    },
+    async (j, _valid, p, onModel) => {
+      onModel("fast");
+      assert.equal(q.snapshot().jobs.find((x) => x.id === j.id)?.currentModel, "fast");
+      p(1, 2, "fast");
+      p(2, 2, j.quality === "adaptive" ? "best" : "fast");
+    },
+  );
+  q.enqueueMany([
+    { ...input("color"), quality: "best" },
+    { ...input("mixed"), quality: "adaptive" },
+  ]);
+  q.start();
+  await until(() => q.snapshot().jobs.every((j) => j.status === "done"));
+  assert.deepEqual(
+    saved!.jobs.map((j) => [j.quality, j.modelCounts]),
+    [
+      ["best", { fast: 2, best: 0 }],
+      ["adaptive", { fast: 1, best: 1 }],
+    ],
+  );
+  const restored = new UpscaleQueue(
+    () => true,
+    async () => {},
+    saved,
+  );
+  assert.deepEqual(
+    restored.snapshot().jobs.map((j) => j.modelCounts),
+    [
+      { fast: 2, best: 0 },
+      { fast: 1, best: 1 },
+    ],
+  );
+});

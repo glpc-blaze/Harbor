@@ -338,7 +338,7 @@ export function Dropdown({
               );
             })}
           </div>,
-          document.body,
+          ref.current?.closest("dialog[open]") ?? document.body,
         )}
     </div>
   );

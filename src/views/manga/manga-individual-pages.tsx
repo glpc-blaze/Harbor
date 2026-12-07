@@ -7,8 +7,15 @@ import {
   X,
   ZoomIn,
   LoaderCircle,
+  Sparkles,
 } from "lucide-react";
 import { useT } from "@/lib/i18n";
+import { useContextTarget } from "@/lib/context-menu";
+import {
+  DownloadUpscaleChoice,
+  savedPageTargets,
+  useQueueDownloadUpscale,
+} from "./download-upscale-actions";
 import {
   defaultMangaDownloadDir,
   useMangaDownloadDir,
@@ -62,6 +69,11 @@ function Preview({
             <p className="truncate text-sm font-semibold">{selection.group.title}</p>
             <p className="truncate text-xs text-ink-muted">{selection.page.name}</p>
           </div>
+          <DownloadUpscaleChoice
+            label={t("Upscale page")}
+            targets={savedPageTargets(selection.group, [selection.page])}
+            compact
+          />
           <button
             type="button"
             className={iconButton}
@@ -139,16 +151,50 @@ function Preview({
   );
 }
 function SavedPageCard({
+  group,
   page,
   onPreview,
 }: {
+  group: IndividualPageGroup;
   page: IndividualPage;
   onPreview: () => void;
 }) {
   const t = useT();
+  const enqueue = useQueueDownloadUpscale();
+  const targets = savedPageTargets(group, [page]);
+  const contextRef = useContextTarget<HTMLButtonElement>(() => ({
+    kind: "actions",
+    id: `saved-manga-page:${page.path}`,
+    label: page.name,
+    actions: () => [
+      {
+        id: `preview:${page.path}`,
+        label: t("Page preview"),
+        icon: <ZoomIn size={16} />,
+        run: onPreview,
+      },
+      ...(targets.length
+        ? [
+            {
+              id: `upscale:${page.path}`,
+              label: t("Upscale page"),
+              icon: <Sparkles size={16} />,
+              children: (["adaptive", "fast", "best"] as const).map((quality) => ({
+                id: `upscale:${quality}:${page.path}`,
+                label: t(
+                  quality === "adaptive" ? "Adaptive" : quality === "fast" ? "Fast" : "Best",
+                ),
+                run: () => enqueue(targets, quality),
+              })),
+            },
+          ]
+        : []),
+    ],
+  }));
   return (
     <button
       type="button"
+      ref={contextRef}
       onClick={onPreview}
       title={page.name}
       className="group overflow-hidden rounded-xl border border-edge-soft bg-canvas/50 text-start transition-colors hover:border-accent/60"
@@ -235,6 +281,10 @@ export function MangaIndividualPages() {
             {t("Pages saved on this computer. Phone downloads are stored on your phone.")}
           </p>
         </div>
+        <DownloadUpscaleChoice
+          label={t("Upscale all pages")}
+          targets={groups.flatMap((group) => savedPageTargets(group))}
+        />
         <button
           type="button"
           className={iconButton}
@@ -269,6 +319,10 @@ export function MangaIndividualPages() {
               <h3 className="truncate font-semibold text-ink">{group.title}</h3>
               <p className="text-xs text-ink-muted">{t("{n} pages", { n: group.pages.length })}</p>
             </div>
+            <DownloadUpscaleChoice
+              label={t("Upscale all pages")}
+              targets={savedPageTargets(group)}
+            />
             <button
               type="button"
               className={iconButton}
@@ -283,6 +337,7 @@ export function MangaIndividualPages() {
             {group.pages.map((page) => (
               <SavedPageCard
                 key={page.path}
+                group={group}
                 page={page}
                 onPreview={() => setSelection({ group, page })}
               />

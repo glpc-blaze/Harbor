@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MangaUpscaleQueuePanel } from "./manga-upscale-queue";
 import { MangaIndividualPages } from "./manga-individual-pages";
+import { DownloadUpscaleChoice, savedChapterTargets } from "./download-upscale-actions";
 import { allowFsPaths } from "@/lib/fs-scope";
 import { CoverImg } from "@/components/cover-img";
 import {
@@ -91,6 +92,10 @@ function DownloadGroupSection({
           </span>
         </button>
         <div className="flex shrink-0 items-center gap-1.5">
+          <DownloadUpscaleChoice
+            label={t("Pre-upscale all chapters")}
+            targets={savedChapterTargets(group)}
+          />
           {(batchDownloading || batchPaused) && (
             <button
               type="button"
@@ -200,6 +205,11 @@ function DownloadGroupSection({
                   </>
                 ) : (
                   <>
+                    <DownloadUpscaleChoice
+                      label={t("Pre-upscale")}
+                      targets={savedChapterTargets(group, c.chapterId)}
+                      compact
+                    />
                     <button
                       type="button"
                       onClick={() =>
