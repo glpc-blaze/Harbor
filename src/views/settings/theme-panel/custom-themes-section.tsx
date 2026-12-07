@@ -26,6 +26,7 @@ import { nextBackgroundImage } from "@/lib/theme-background";
 import {
   consumeThemeLibraryRequest,
   setThemeLibraryOpen,
+  subscribeThemeLibraryClose,
   subscribeThemeLibraryRequest,
 } from "./library-open-store";
 import { requestThemeEditor } from "./theme-editor-store";
@@ -97,6 +98,7 @@ export function CustomThemesSection({
     setThemeLibraryOpen(libraryOpen);
   }, [libraryOpen]);
   useEffect(() => () => setThemeLibraryOpen(false), []);
+  useEffect(() => subscribeThemeLibraryClose(() => setLibraryOpen(false)), []);
 
   const openLibrary = useCallback((tab: "library" | "community" | "mine", storeTab?: StoreTab) => {
     setLibraryTab(tab);
