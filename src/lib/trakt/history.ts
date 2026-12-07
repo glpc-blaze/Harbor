@@ -87,13 +87,29 @@ function writtenCount(response: HistoryWriteResponse | undefined): number {
 }
 
 export async function pushWatched(target: TraktTarget): Promise<boolean> {
+  const profile = activeProfileId();
+  const owner = getSession();
+  const owned = () => {
+    const current = getSession();
+    return (
+      owner != null &&
+      current != null &&
+      activeProfileId() === profile &&
+      (owner.username ? current.username === owner.username : current === owner)
+    );
+  };
+  const assertCurrent = () => {
+    if (!owned()) throw new Error("Trakt history owner changed");
+  };
   try {
+    assertCurrent();
     if (target.kind === "movie") {
       const response = await traktRequest<HistoryWriteResponse>("/sync/history", {
         method: "POST",
         body: { movies: [{ ids: target.ids }] },
+        assertCurrent,
       });
-      return writtenCount(response) > 0;
+      return owned() && writtenCount(response) > 0;
     }
     if (target.kind === "episode") {
       const body =
@@ -110,8 +126,9 @@ export async function pushWatched(target: TraktTarget): Promise<boolean> {
       const response = await traktRequest<HistoryWriteResponse>("/sync/history", {
         method: "POST",
         body,
+        assertCurrent,
       });
-      return writtenCount(response) > 0;
+      return owned() && writtenCount(response) > 0;
     }
   } catch {
     return false;

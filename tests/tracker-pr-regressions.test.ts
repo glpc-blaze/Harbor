@@ -194,11 +194,12 @@ test("new episode identity does not reuse an old same-title cache entry", async 
 });
 test("history success requires an acknowledged write, not HTTP success alone", async () => {
   let response: any = { not_found: { episodes: [{}] } };
+  const session = { username: "fixture" };
   const api = load("src/lib/trakt/history.ts", {
     "./client": { traktRequest: async () => response },
-    "./session": {},
+    "./session": { getSession: () => session },
     "./watched-keys": {},
-    "@/lib/active-profile-id": {},
+    "@/lib/active-profile-id": { activeProfileId: () => "fixture" },
   });
   assert.equal(await api.pushWatched(episode), false);
   response = { added: { episodes: 1 } };
@@ -448,3 +449,17 @@ for (const service of ["anilist", "mal"]) {
     assert.equal(data.has(`harbor.${service}.synced.v1.b`), false);
   });
 }
+
+test("Trakt sends full completion when a custom watched threshold is reached", async () => {
+  const h = commits();
+  let sent = -1;
+  h.setStop(async (_target: unknown, progress: number) => {
+    sent = progress;
+    return "recorded";
+  });
+  assert.equal(
+    await h.api.commitWatchedEpisode(movie, "tt123", 75, undefined, false, 70),
+    "recorded",
+  );
+  assert.equal(sent, 100);
+});

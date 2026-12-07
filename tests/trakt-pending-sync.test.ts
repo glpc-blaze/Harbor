@@ -68,7 +68,7 @@ test("provider records failed stops and flushes on session", () => {
   const src = readFileSync(new URL("../src/lib/trakt/provider.tsx", import.meta.url), "utf8");
   assert.match(
     src,
-    /recordPendingStop\(args\.metaId, args\.episode, progress, args\.watchedThresholdPct\)/,
+    /beginPendingStop\(\s*args\.metaId,\s*args\.episode,\s*progress,\s*args\.watchedThresholdPct,\s*args\.verifiedTarget,?\s*\)/,
   );
   assert.match(src, /armOnlineFlush\(\{/);
   assert.match(src, /flushPendingStops\(\)/);

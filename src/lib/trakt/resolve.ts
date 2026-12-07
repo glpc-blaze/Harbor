@@ -103,7 +103,8 @@ export async function commitWatchedEpisode(
     return outcome;
   };
 
-  const direct = await scrobbleStop(target, progress);
+  const terminalProgress = progress >= watchedThresholdPct ? 100 : progress;
+  const direct = await scrobbleStop(target, terminalProgress);
   if (!owned()) return "failed";
   if (direct === "recorded" || direct === "already-recorded") return recorded(direct);
   if (progress >= watchedThresholdPct && (await pushWatched(target))) return recorded("recorded");
@@ -117,7 +118,7 @@ export async function commitWatchedEpisode(
       const movie = await resolveSpecialMovie(metaId, target.season, target.number);
       if (movie && owned()) {
         const movieTarget: TraktTarget = { kind: "movie", ids: movie.ids };
-        const movieOutcome = await scrobbleStop(movieTarget, progress);
+        const movieOutcome = await scrobbleStop(movieTarget, terminalProgress);
         if (!owned()) return "failed";
         if (movieOutcome === "recorded" || movieOutcome === "already-recorded") {
           return recorded(movieOutcome);
@@ -133,7 +134,7 @@ export async function commitWatchedEpisode(
   }
 
   const upgraded = resolvedToTraktTarget(resolved.episode);
-  const outcome = await scrobbleStop(upgraded, progress);
+  const outcome = await scrobbleStop(upgraded, terminalProgress);
   if (!owned()) return "failed";
   if (outcome === "recorded" || outcome === "already-recorded") return recorded(outcome);
   return progress >= watchedThresholdPct && (await pushWatched(upgraded))
