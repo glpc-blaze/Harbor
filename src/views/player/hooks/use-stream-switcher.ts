@@ -180,6 +180,7 @@ export function useStreamSwitcher(params: {
       setLiveHistoryUrl(r.data.url);
       setLiveStreamRef({
         selection,
+        fileIdentity: r.data.fileIdentity,
         resolvedFilename:
           r.data.filename ??
           stream.behaviorHints?.filename ??

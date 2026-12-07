@@ -222,9 +222,16 @@ test("a picked torrent reopens only while its file grows, within a budget", () =
   assert.match(guard, /fileProgress <= p2pReopenedProgressRef\.current\) return false/);
   assert.match(guard, /engineStatsRef\.current\?\.streamProgress/);
   assert.doesNotMatch(guard, /downloadSpeed/);
-  // A failed debrid failover gets the same chance before giving up.
-  assert.match(autoRetry, /\} else if \(!reopenSlowSwarm\(\)\) \{\n\s*retry\(\);/);
-  assert.match(autoRetry, /\.catch\(\(\) => \{\n\s*if \(!reopenSlowSwarm\(\)\) retry\(\);/);
+  // A failed debrid failover gets the same chance before giving up, unless an
+  // exact file was requested: that surfaces the failure instead of changing scope.
+  assert.match(
+    autoRetry,
+    /\} else if \(!reopenSlowSwarm\(\)\) \{\n\s*if \(exactFileRetry\) surfaceExactFileFailure\(\);\n\s*else retry\(\);/,
+  );
+  assert.match(
+    autoRetry,
+    /\.catch\(\(\) => \{\n\s*if \(!reopenSlowSwarm\(\)\) \{\n\s*if \(exactFileRetry\) surfaceExactFileFailure\(\);\n\s*else retry\(\);/,
+  );
   const reopen = autoRetry.indexOf("if (reopenSlowSwarm()) return;");
   const giveUp = autoRetry.lastIndexOf('triggerAutoRetry(`playback error "${snap.errorCode}"`)');
   assert.ok(reopen > 0 && giveUp > reopen, "the reopen must come before the give-up path");

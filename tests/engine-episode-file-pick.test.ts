@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 import * as episodeFile from "../src/lib/streams/episode-file.ts";
+import * as selection from "../src/lib/streams/selection.ts";
 import * as stremioStream from "../src/lib/torrent/stremio-stream.ts";
 
 type File = { idx: number; name: string; path?: string; length: number };
@@ -62,6 +63,7 @@ function engineResolver({ files: listed, remote = false, completed = null }: Eng
       remoteStreamServerUrl: () => (remote ? "http://remote.example:11470" : ""),
     },
     "./episode-file": episodeFile,
+    "./selection": selection,
   };
   const api: Record<string, unknown> = {};
   new Function("require", "exports", output)((name: string) => {
@@ -270,6 +272,23 @@ test("file scope refuses to substitute another file", async () => {
   assert.deepEqual(calls.select, []);
 });
 
+test("file scope rejects a request for another torrent hash", async () => {
+  const files = [
+    { idx: 0, name: "Movie.Part1.mkv", length: GB },
+    { idx: 1, name: "Movie.Part2.mkv", length: 2 * GB },
+  ];
+  const { play, calls } = engineResolver({ files });
+  const result = await play({ fileIdx: 0 }, undefined, {
+    mediaKind: "movie",
+    scope: "file",
+    provenance: "manual",
+    file: { infoHash: "another-hash", name: "Movie.Part2.mkv" },
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "exact-file-unavailable");
+  assert.deepEqual(calls.select, []);
+});
+
 test("file scope refuses an out-of-range index", async () => {
   const files = [{ idx: 0, name: "Movie.Part1.mkv", length: GB }];
   const { play } = engineResolver({ files });
@@ -420,6 +439,38 @@ test("the remote engine returns the selected file path, not the addon range hint
   });
 });
 
+test("the local engine reports the selected listing entry as the file identity", async () => {
+  const { play } = engineResolver({ files: rangeHintPack });
+  const result = await play(
+    { behaviorHints: { filename: "Show.S01E01-E04.mkv" } },
+    { season: 1, episode: 2 },
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.fileIdentity, {
+    infoHash: "abc",
+    fileIdx: 1,
+    torrentPath: "Season 1/Show.S01E02.mkv",
+    name: "Season 1/Show.S01E02.mkv",
+    sizeBytes: 2 * GB,
+  });
+});
+
+test("the remote engine reports the selected listing entry as the file identity", async () => {
+  const { play } = engineResolver({ files: rangeHintPack, remote: true });
+  const result = await play(
+    { behaviorHints: { filename: "Show.S01E01-E04.mkv" } },
+    { season: 1, episode: 2 },
+  );
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.data.fileIdentity, {
+    infoHash: "abc",
+    fileIdx: 1,
+    torrentPath: "Season 1/Show.S01E02.mkv",
+    name: "Season 1/Show.S01E02.mkv",
+    sizeBytes: 2 * GB,
+  });
+});
+
 test("a multi-episode physical file still covers its whole range", async () => {
   const files: File[] = [
     { idx: 0, name: "Show.S01E01-E04.mkv", path: "Show.S01E01-E04.mkv", length: 8 * GB },
@@ -448,6 +499,7 @@ test("a completed download reports the local file basename, not its display labe
   assert.equal(result.ok, true);
   assert.equal(result.via, "local-download");
   assert.equal(result.data.filename, "Show.S01E02.mkv");
+  assert.equal(result.data.fileIdentity, undefined);
   assert.deepEqual(episodeFile.playbackEpisodeSpan(2, 2, result.data.filename), {
     season: 2,
     episode: 2,
@@ -501,5 +553,10 @@ test("an engine index absent from the listing leaves coverage unverified", async
     );
     assert.equal(result.ok, true, remote ? "remote" : "local");
     assert.equal(result.data.filename, undefined, remote ? "remote" : "local");
+    assert.equal(
+      result.data.fileIdentity,
+      undefined,
+      remote ? "remote identity unset" : "local identity unset",
+    );
   }
 });

@@ -1,5 +1,6 @@
 export type EpisodeHint = { season: number | null; episode: number | null };
-import type { SelectionContext } from "./selection";
+import { compareFileIdentity, type SelectionContext } from "./selection";
+import type { DebridSlug } from "./types";
 import {
   episodeSpanContains,
   hasRejectedEpisodeSpan,
@@ -89,6 +90,8 @@ export type EpisodeFileFields<T> = {
   isVideo: (name: string) => boolean;
   /** Torrent-relative path when the provider lists one; defaults to `name`. */
   path?: (file: T) => string;
+  /** The provider's stable file id, when its listing exposes one. */
+  id?: (file: T) => string | undefined;
 };
 
 export function isSeriesHint(
@@ -128,6 +131,29 @@ function hasEpisodeEvidence(name: string): boolean {
   );
 }
 
+export type EpisodeFileMatch = "match" | "mismatch" | "unknown";
+
+/**
+ * Episode evidence for one listed/identity filename against a request. A
+ * rejected range or another explicit episode is a contradiction; a file with
+ * no episode evidence at all is merely unknown.
+ */
+export function episodeFileMatch(
+  name: string,
+  season: number | null | undefined,
+  episode: number | null | undefined,
+): EpisodeFileMatch {
+  if (season == null || episode == null) return "unknown";
+  const span = fileEpisodeSpan(name);
+  if (span) return episodeSpanContains(span, season, episode) ? "match" : "mismatch";
+  if (isRejectedEpisodeNotation(name)) return "mismatch";
+  const explicit = explicitEpisode(name);
+  if (explicit) {
+    return explicit.season === season && explicit.episode === episode ? "match" : "mismatch";
+  }
+  return "unknown";
+}
+
 function namesOtherEpisode(name: string, season: number, episode: number): boolean {
   const span = fileEpisodeSpan(name);
   if (span) return !episodeSpanContains(span, season, episode);
@@ -147,6 +173,10 @@ export function pickEpisodeFile<T>(
   fields: EpisodeFileFields<T>,
   fileName?: string,
   selection?: SelectionContext,
+  /** The provider answering this listing; a stored file id only means something to it. */
+  provider?: DebridSlug,
+  /** The torrent that owns this listing; an identity from another torrent is invalid. */
+  infoHash?: string,
 ): EpisodeFilePick<T> {
   // The caller's hint wins; the selection context is the verified fallback.
   const effectiveHint = isSeriesHint(hint) ? hint : (selection?.expected ?? hint);
@@ -164,12 +194,26 @@ export function pickEpisodeFile<T>(
 
   // An exact-file request never substitutes another file: no episode match, no largest.
   if (selection?.scope === "file") {
-    // A bare index is not proof the provider list keeps the torrent's order.
-    if (!declaredName) return { ok: false, code: "exact-file-unavailable" };
-    const idx = providerFileIndex(paths, fileIdx, declaredName);
-    if (idx == null) return { ok: false, code: "exact-file-unavailable" };
-    const file = files[idx];
-    if (!file || !fields.isVideo(fields.name(file))) {
+    const requested = selection.file;
+    if (!requested) return { ok: false, code: "exact-file-unavailable" };
+    const matches = files.filter(
+      (file) =>
+        compareFileIdentity(
+          requested,
+          {
+            infoHash,
+            provider,
+            providerFileId: fields.id?.(file),
+            torrentPath: pathOf(file),
+            name: fields.name(file),
+            sizeBytes: fields.size(file),
+          },
+          { provider, listingPaths: paths },
+        ) === "match",
+    );
+    if (matches.length !== 1) return { ok: false, code: "exact-file-unavailable" };
+    const file = matches[0];
+    if (!fields.isVideo(fields.name(file))) {
       return { ok: false, code: "exact-file-unavailable" };
     }
     return { ok: true, file };

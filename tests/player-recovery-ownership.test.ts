@@ -193,6 +193,13 @@ function recoveryHarness() {
         timeout.run();
       }
     },
+    runTimeout: (delay: number) => {
+      for (const [id, timeout] of timeouts) {
+        if (timeout.delay !== delay) continue;
+        timeouts.delete(id);
+        timeout.run();
+      }
+    },
     pendingTimeouts: () => [...timeouts.values()],
     get params() {
       return params;
@@ -521,6 +528,205 @@ test("normal debrid recovery retains the resolved URL and stream format", async 
     subtitles: [],
     notWebReady: true,
   });
+});
+
+test("a file-scoped debrid retry carries the stored file identity", () => {
+  const h = recoveryHarness();
+  const fileIdentity = {
+    infoHash: "fixture-hash",
+    provider: "rd" as const,
+    providerFileId: "77",
+    torrentPath: "Show/Show.S02E05.1080p.mkv",
+    name: "Show.S02E05.1080p.mkv",
+    sizeBytes: 4 * 1024 ** 3,
+  };
+  h.render({
+    src: {
+      ...h.params.src,
+      streamRef: {
+        infoHash: "fixture-hash",
+        fileIdx: 2,
+        resolvedFilename: "Display.Label.mkv",
+        selection: {
+          mediaKind: "movie" as const,
+          scope: "file" as const,
+          provenance: "manual" as const,
+          file: {
+            infoHash: "fixture-hash",
+            provider: "tb" as const,
+            providerFileId: "11",
+            name: "Show.S02E05.720p.mkv",
+            sizeBytes: 1024 ** 3,
+          },
+        },
+        fileIdentity,
+      },
+    },
+    debrids: [{}],
+  });
+  h.fail();
+  const request = h.debridRequests[0];
+  assert.ok(request);
+  const selection = request.args[10] as any;
+  assert.equal(selection.scope, "file");
+  assert.equal(selection.file.provider, "rd");
+  assert.equal(selection.file.providerFileId, "77");
+  assert.equal(selection.file.torrentPath, "Show/Show.S02E05.1080p.mkv");
+  assert.equal(selection.file.name, "Show.S02E05.1080p.mkv");
+  assert.equal(selection.file.sizeBytes, 4 * 1024 ** 3);
+  assert.equal(
+    request.args[9],
+    "Show/Show.S02E05.1080p.mkv",
+    "the provider asks for the verified file's torrent path, not the display label",
+  );
+});
+
+test("a verified retry identity does not inherit the declared hint's path", () => {
+  const h = recoveryHarness();
+  h.render({
+    src: {
+      ...h.params.src,
+      streamRef: {
+        infoHash: "fixture-hash",
+        resolvedFilename: "Display.Label.mkv",
+        selection: {
+          mediaKind: "movie" as const,
+          scope: "file" as const,
+          provenance: "manual" as const,
+          file: {
+            infoHash: "fixture-hash",
+            provider: "tb" as const,
+            providerFileId: "11",
+            name: "Declared.Name.mkv",
+          },
+        },
+        fileIdentity: { infoHash: "fixture-hash", sizeBytes: 4 * 1024 ** 3 },
+      },
+    },
+    debrids: [{}],
+  });
+  h.fail();
+  const selection = h.debridRequests[0].args[10] as any;
+  assert.ok(selection);
+  assert.equal(
+    selection.file.name,
+    undefined,
+    "the declared hint does not fill the verified identity",
+  );
+  assert.equal(selection.file.torrentPath, undefined);
+  assert.equal(selection.file.providerFileId, undefined);
+  assert.equal(h.debridRequests[0].args[9], undefined);
+});
+
+test("a retry identity for another torrent hash is discarded", () => {
+  const h = recoveryHarness();
+  h.render({
+    src: {
+      ...h.params.src,
+      streamRef: {
+        infoHash: "fixture-hash",
+        selection: {
+          mediaKind: "movie" as const,
+          scope: "file" as const,
+          provenance: "manual" as const,
+          file: {
+            infoHash: "fixture-hash",
+            provider: "tb" as const,
+            providerFileId: "11",
+            name: "Declared.Name.mkv",
+          },
+        },
+        fileIdentity: {
+          infoHash: "other-hash",
+          provider: "rd" as const,
+          providerFileId: "77",
+          torrentPath: "Other/File.mkv",
+        },
+      },
+    },
+    debrids: [{}],
+  });
+  h.fail();
+  const selection = h.debridRequests[0].args[10] as any;
+  assert.ok(selection);
+  assert.equal(selection.file.provider, "tb");
+  assert.equal(selection.file.providerFileId, "11");
+  assert.equal(selection.file.name, "Declared.Name.mkv");
+  assert.equal(selection.file.torrentPath, undefined);
+});
+
+test("an exact-file failover failure surfaces instead of reopening a picker", async () => {
+  const h = recoveryHarness();
+  h.render({
+    src: {
+      ...h.params.src,
+      streamRef: {
+        infoHash: "fixture-hash",
+        selection: {
+          mediaKind: "movie" as const,
+          scope: "file" as const,
+          provenance: "manual" as const,
+          file: { infoHash: "fixture-hash", name: "Movie.Part2.mkv" },
+        },
+      },
+    },
+    debrids: [{}],
+  });
+  h.fail();
+  h.debridRequests[0].job.resolve({ ok: false, code: "exact-file-unavailable", tried: [] });
+  await settle();
+  assert.equal(h.pickers.length, 0);
+  assert.equal(h.render().sourceError?.exhausted, true);
+});
+
+test("an exact-file startup timeout surfaces without opening a picker", () => {
+  const h = recoveryHarness();
+  h.render({
+    src: {
+      ...h.params.src,
+      streamRef: {
+        infoHash: "fixture-hash",
+        selection: {
+          mediaKind: "movie" as const,
+          scope: "file" as const,
+          provenance: "manual" as const,
+          file: { infoHash: "fixture-hash", name: "Movie.mkv" },
+        },
+      },
+    },
+    debrids: [],
+    snap: { ...emptySnapshot, status: "loading" },
+  });
+  h.runTimeout(20000);
+  assert.equal(h.pickers.length, 0);
+  const result = h.render();
+  assert.equal(result.sourceError?.host, "media.test");
+  assert.equal(result.sourceError?.exhausted, true);
+});
+
+test("a restored source merges its file identity into the fallback selection", () => {
+  const h = recoveryHarness();
+  const fileIdentity = {
+    infoHash: "fixture-hash",
+    provider: "tb" as const,
+    providerFileId: "12",
+    torrentPath: "Show/Show.S02E05.mkv",
+    name: "Show.S02E05.mkv",
+    sizeBytes: 1024 ** 3,
+  };
+  h.render({
+    src: {
+      ...h.params.src,
+      streamRef: { infoHash: "fixture-hash", resolvedFilename: "Display.Label.mkv", fileIdentity },
+    },
+    debrids: [{}],
+  });
+  h.fail();
+  const selection = h.debridRequests[0].args[10] as any;
+  assert.ok(selection);
+  assert.equal(selection.file.provider, "tb");
+  assert.equal(selection.file.providerFileId, "12");
+  assert.equal(selection.file.name, "Show.S02E05.mkv");
 });
 
 test("a rejected debrid request falls back only while its source is current", async () => {

@@ -49,7 +49,7 @@ import {
 import { readSeasonLock } from "@/lib/season-lock";
 import { continuationStream } from "@/lib/player/continue-playback";
 import { useSettings } from "@/lib/settings";
-import type { ScoredStream, Tier } from "@/lib/streams/types";
+import type { ParsedStream, ScoredStream, Tier } from "@/lib/streams/types";
 import { isAddonRanked } from "@/lib/streams/addon-detect";
 import { isFilterEmpty, matchesCustomFilter } from "@/lib/streams/custom-filters";
 import { useScrollMemory, useView, type PlayEpisode, type PlayerSrc } from "@/lib/view";
@@ -480,19 +480,32 @@ export function PlayPicker({
       episode ? { season: episode.season ?? null, episode: episode.episode ?? null } : undefined,
     [episode?.season, episode?.episode],
   );
+  const playbackPreparationSelection = useCallback(
+    (stream: ParsedStream | ScoredStream) =>
+      selectionContextForMetaType(meta.type, stream, playbackPreparationHint),
+    [meta.type, playbackPreparationHint],
+  );
   const playbackPreparationSignature = useMemo(
-    () => cachedDebridPreparationSignature(displayStreams, debrids, playbackPreparationHint),
-    [displayStreams, debrids, playbackPreparationHint],
+    () =>
+      cachedDebridPreparationSignature(
+        displayStreams,
+        debrids,
+        playbackPreparationHint,
+        playbackPreparationSelection,
+      ),
+    [displayStreams, debrids, playbackPreparationHint, playbackPreparationSelection],
   );
   const playbackPreparationInput = useRef({
     streams: displayStreams,
     debrids,
     hint: playbackPreparationHint,
+    selection: playbackPreparationSelection,
   });
   playbackPreparationInput.current = {
     streams: displayStreams,
     debrids,
     hint: playbackPreparationHint,
+    selection: playbackPreparationSelection,
   };
 
   useEffect(() => {
@@ -500,12 +513,15 @@ export function PlayPicker({
       return;
     }
     const ac = new AbortController();
-    const { streams, debrids: clients, hint } = playbackPreparationInput.current;
-    void prepareCachedDebridStreams(streams, clients, hint, ac.signal, (stream) =>
-      selectionContextForMetaType(meta.type, stream, hint),
-    );
+    const { streams, debrids: clients, hint, selection } = playbackPreparationInput.current;
+    void prepareCachedDebridStreams(streams, clients, hint, ac.signal, selection);
     return () => ac.abort();
-  }, [settings.instantPlaybackPreparation, isDownload, playbackPreparationSignature]);
+  }, [
+    settings.instantPlaybackPreparation,
+    isDownload,
+    playbackPreparationSignature,
+    playbackPreparationSelection,
+  ]);
 
   const langHiddenCount = useMemo(() => {
     if (!result || preferredLangs.length === 0) return 0;

@@ -378,13 +378,14 @@ export function EpisodePanel({
       if (!skipPreflight) markPlaybackTrace(playbackTraceId, "preflight-ready");
       if (!preflight.ok && preflight.reason === "stub") {
         const preparedDebrid = debrids.find((debrid) => debrid.slug === r.via);
-        if (preparedDebrid) invalidatePreparedDebridLink(stream, preparedDebrid, hint);
+        if (preparedDebrid) invalidatePreparedDebridLink(stream, preparedDebrid, hint, selection);
         setResolvingFor(null);
         return;
       }
       onHostAdvance?.(ep);
       const streamRef = {
         selection,
+        fileIdentity: r.data.fileIdentity,
         resolvedFilename:
           r.data.filename ??
           stream.behaviorHints?.filename ??

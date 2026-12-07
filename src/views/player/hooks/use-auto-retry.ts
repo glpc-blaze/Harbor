@@ -1,4 +1,8 @@
-import { selectionContextForMetaType } from "@/lib/streams/selection";
+import {
+  selectionContextForMetaType,
+  type FileIdentity,
+  type SelectionContext,
+} from "@/lib/streams/selection";
 import {
   useCallback,
   useEffect,
@@ -53,6 +57,16 @@ function hostOf(url: string): string {
  */
 function sourceHost(src: { url: string; historyUrl?: string }): string {
   return hostOf(src.historyUrl ?? "") || hostOf(src.url);
+}
+
+/** A verified identity is only usable for the torrent that issued it. */
+function verifiedIdentityForRetry(
+  identity: FileIdentity | undefined,
+  hash: string,
+): FileIdentity | undefined {
+  if (!identity) return undefined;
+  const identityHash = identity.infoHash?.trim().toLowerCase();
+  return identityHash === hash.trim().toLowerCase() ? identity : undefined;
 }
 
 export function useAutoRetry(params: {
@@ -254,6 +268,13 @@ export function useAutoRetry(params: {
           !continuationAppliesToSource(src, continuation))
       )
         return;
+      // An exact-file source never silently changes scope to another candidate.
+      if (src.streamRef?.selection?.scope === "file") {
+        autoRetriedRef.current = true;
+        console.warn(`[player] exact-file source failed: ${reason}; not switching source`);
+        setSourceError((prev) => prev ?? { status: 0, host: sourceHost(src), exhausted: true });
+        return;
+      }
       if (
         directContinuation &&
         continuation &&
@@ -333,6 +354,7 @@ export function useAutoRetry(params: {
       snap.errorCode,
       setSourceError,
       bridgeRef,
+      src.streamRef?.selection?.scope,
     ],
   );
 
@@ -408,19 +430,33 @@ export function useAutoRetry(params: {
       // Keep the context that chose this source; only fall back for sources
       // restored before the contract existed. The original index origin is
       // unknown then, so the fallback must not claim `addon-index`.
-      const selection =
-        src.streamRef?.selection ??
-        selectionContextForMetaType(
-          src.meta.type,
-          {
-            infoHash: failoverHash,
-            fileIdx: src.streamRef?.fileIdx ?? undefined,
-            behaviorHints: { filename: src.streamRef?.resolvedFilename ?? undefined },
-            size: null,
-          } as import("@/lib/streams/types").ParsedStream,
-          hint,
-          { provenance: "fallback" },
-        );
+      const fallbackSelection: SelectionContext | undefined = selectionContextForMetaType(
+        src.meta.type,
+        {
+          infoHash: failoverHash,
+          fileIdx: src.streamRef?.fileIdx ?? undefined,
+          behaviorHints: { filename: src.streamRef?.resolvedFilename ?? undefined },
+          size: null,
+        } as import("@/lib/streams/types").ParsedStream,
+        hint,
+        { provenance: "fallback" },
+      );
+      const baseSelection = src.streamRef?.selection ?? fallbackSelection;
+      // The provider identity is one unit: never mix it with the declared row,
+      // and never keep it for another torrent.
+      const verifiedIdentity = verifiedIdentityForRetry(src.streamRef?.fileIdentity, failoverHash);
+      const selection = baseSelection
+        ? { ...baseSelection, file: verifiedIdentity ?? baseSelection.file }
+        : undefined;
+      const exactFileRetry = selection?.scope === "file";
+      // An exact-file retry asks providers for that file, not the episode's file.
+      const retryFileName = exactFileRetry
+        ? (selection?.file?.torrentPath ?? selection?.file?.name ?? undefined)
+        : (src.streamRef?.resolvedFilename ?? undefined);
+      const surfaceExactFileFailure = () => {
+        if (!current()) return;
+        setSourceError((prev) => prev ?? { status: 0, host: sourceHost(src), exhausted: true });
+      };
       void resolveViaDebrids(
         failoverHash,
         src.streamRef?.fileIdx ?? undefined,
@@ -431,7 +467,7 @@ export function useAutoRetry(params: {
         {},
         hint,
         true, // The original debrid link failed to open; force fresh resolution.
-        src.streamRef?.resolvedFilename ?? undefined,
+        retryFileName,
         selection,
       )
         .then(async (r) => {
@@ -453,11 +489,15 @@ export function useAutoRetry(params: {
               notWebReady: r.data.notWebReady ?? src.notWebReady,
             });
           } else if (!reopenSlowSwarm()) {
-            retry();
+            if (exactFileRetry) surfaceExactFileFailure();
+            else retry();
           }
         })
         .catch(() => {
-          if (!reopenSlowSwarm()) retry();
+          if (!reopenSlowSwarm()) {
+            if (exactFileRetry) surfaceExactFileFailure();
+            else retry();
+          }
         });
       return cancel;
     }

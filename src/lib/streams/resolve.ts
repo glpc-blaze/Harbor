@@ -40,8 +40,13 @@ import {
   remoteStreamServerUrl,
 } from "@/lib/stremio-server";
 import type { ParsedStream, ScoredStream } from "./types";
-import type { FileIdentity, SelectionContext } from "./selection";
-import { isSeriesHint, pickEpisodeFile, providerFileIndex, type EpisodeHint } from "./episode-file";
+import {
+  compareFileIdentity,
+  hasUsableFileIdentity,
+  type FileIdentity,
+  type SelectionContext,
+} from "./selection";
+import { isSeriesHint, pickEpisodeFile, type EpisodeHint } from "./episode-file";
 
 export type AttemptStage = "select" | "provider" | "link" | "validate";
 export type AttemptDiagnostic = {
@@ -447,7 +452,7 @@ export async function resolveStream(
     if (validation.ok) {
       return { ok: true, data: r.data, via: d.slug, readiness: validation.readiness };
     }
-    invalidatePreparedDebridLink(stream, d, hint);
+    invalidatePreparedDebridLink(stream, d, hint, selection);
     dwarn(
       `[resolve] ${d.slug} returned suspicious link (likely error/downloading video), trying next debrid`,
     );
@@ -578,6 +583,10 @@ export async function resolveViaDebrids(
   if (!hash || debrids.length === 0) {
     return { ok: false, code: "no-debrid-configured", tried: [], selection, diagnostics: [] };
   }
+  // Never fall back to episode matching or a different file for an exact-file retry.
+  if (selection?.scope === "file" && !hasUsableFileIdentity(selection.file)) {
+    return { ok: false, code: "exact-file-unavailable", tried: [], selection, diagnostics: [] };
+  }
   const stream = { infoHash: hash, fileIdx, cached } as unknown as ScoredStream;
   const sorted = sortDebridsForStream(stream, debrids);
   if (
@@ -591,7 +600,7 @@ export async function resolveViaDebrids(
   const diagnostics: AttemptDiagnostic[] = [];
   for (const d of sorted) {
     if (signal.aborted) return { ok: false, code: "aborted", tried, selection, diagnostics };
-    if (refreshAfterFailure) invalidatePreparedDebridLink(stream, d, hint);
+    if (refreshAfterFailure) invalidatePreparedDebridLink(stream, d, hint, selection);
     const prepared = refreshAfterFailure
       ? null
       : await getPreparedDebridLink(stream, d, hint, signal, selection);
@@ -609,7 +618,7 @@ export async function resolveViaDebrids(
     if (validation.ok) {
       return { ok: true, data: r.data, via: d.slug, readiness: validation.readiness };
     }
-    invalidatePreparedDebridLink(stream, d, hint);
+    invalidatePreparedDebridLink(stream, d, hint, selection);
     tried.push({ slug: d.slug, code: "stub-or-error-video" });
     diagnostics.push({
       slug: d.slug,
@@ -633,6 +642,21 @@ export async function resolveViaDebrids(
     code: tried[tried.length - 1]?.code ?? "all-debrids-failed",
     tried,
     selection,
+  };
+}
+
+function engineFileIdentity(
+  infoHash: string,
+  fileIdx: number,
+  file: TorrentFile | undefined,
+): FileIdentity | undefined {
+  if (!file) return undefined;
+  return {
+    infoHash,
+    fileIdx,
+    torrentPath: file.path,
+    name: file.path,
+    sizeBytes: file.length,
   };
 }
 
@@ -671,6 +695,7 @@ async function tryLocalEngine(
       stream.episode,
       stream.fileIdx,
       selection,
+      stream.infoHash,
     );
     if (chosenIdx == null) {
       return {
@@ -685,16 +710,17 @@ async function tryLocalEngine(
     const engineUrl = `${added.stream_base}/${added.info_hash.toLowerCase()}/${chosenIdx}`;
     // The addon hint may describe a whole release/range; the selected listing
     // entry's own path names the file the engine actually plays.
-    const selectedFilename = added.files.find((f) => f.idx === chosenIdx)?.path;
+    const selected = added.files.find((f) => f.idx === chosenIdx);
     handedOff = true;
     return {
       ok: true,
       data: {
         url: engineUrl,
         fileIdx: chosenIdx,
-        filename: selectedFilename ?? undefined,
+        filename: selected?.path,
         notWebReady: stream.behaviorHints?.notWebReady,
         subtitles: streamSubtitles(stream),
+        fileIdentity: engineFileIdentity(stream.infoHash, chosenIdx, selected),
       },
     };
   } finally {
@@ -740,6 +766,7 @@ async function tryRemoteEngine(
     stream.episode,
     stream.fileIdx,
     selection,
+    stream.infoHash,
   );
   if (chosenIdx == null) {
     return {
@@ -750,7 +777,7 @@ async function tryRemoteEngine(
   const hintFilename = stream.behaviorHints?.filename ?? stream.behaviorHints?.fileName ?? null;
   // The addon hint may describe a whole release/range; the selected listing
   // entry's own path names the file the server actually serves.
-  const selectedFilename = created.files.find((f) => f.idx === chosenIdx)?.path;
+  const selected = created.files.find((f) => f.idx === chosenIdx);
   return {
     ok: true,
     data: {
@@ -762,9 +789,10 @@ async function tryRemoteEngine(
         base,
       }),
       fileIdx: chosenIdx,
-      filename: selectedFilename ?? undefined,
+      filename: selected?.path,
       notWebReady: stream.behaviorHints?.notWebReady,
       subtitles: streamSubtitles(stream),
+      fileIdentity: engineFileIdentity(stream.infoHash, chosenIdx, selected),
     },
   };
 }
@@ -825,19 +853,29 @@ function selectEngineFileIdx(
   episode?: number | null,
   addonIdx?: number | null,
   selection?: SelectionContext,
+  infoHash?: string,
 ): number | null {
   // An exact-file request addresses one listed file and never falls back.
   if (selection?.scope === "file") {
-    const declaredName = selection.file?.name;
-    if (!declaredName) return null;
-    const idx = providerFileIndex(
-      files.map((f) => f.path),
-      addonIdx ?? undefined,
-      declaredName,
+    const requested = selection.file;
+    if (!requested) return null;
+    const listingPaths = files.map((f) => f.path);
+    const matches = files.filter(
+      (file) =>
+        compareFileIdentity(
+          requested,
+          {
+            infoHash,
+            torrentPath: file.path,
+            name: file.path,
+            sizeBytes: file.length,
+          },
+          { listingPaths },
+        ) === "match",
     );
-    if (idx == null) return null;
-    const file = files[idx];
-    return file && isVideoFileName(file.path) ? file.idx : null;
+    if (matches.length !== 1) return null;
+    const file = matches[0];
+    return isVideoFileName(file.path) ? file.idx : null;
   }
   // The request hint is authoritative. A contextual series request may only use
   // request-bound coordinates: never the stream's release guess.

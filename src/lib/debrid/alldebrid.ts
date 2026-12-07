@@ -161,7 +161,7 @@ export function createAllDebrid(apiKey: string): DebridStore {
         continue;
       }
       if (entry.statusCode === READY_STATUS_CODE) {
-        const pick = pickAdLink(entry.links ?? [], fileIdx, hint, fileName, selection);
+        const pick = pickAdLink(entry.links ?? [], fileIdx, hint, fileName, selection, hash);
         if (!pick.ok) return { ok: false, code: pick.code, status: 0 };
         chosenLink = pick.file;
         break;
@@ -211,13 +211,31 @@ export function createAllDebrid(apiKey: string): DebridStore {
           url: settled.data.link,
           filename: settled.data.filename,
           filesize: settled.data.filesize,
+          fileIdentity: {
+            infoHash: hash,
+            provider: "ad",
+            torrentPath: chosenLink.filename,
+            name: chosenLink.filename,
+            sizeBytes: chosenLink.size,
+          },
         },
       };
     }
     if (!u.data.link) return { ok: false, code: "link-failure", status: 0, raw: u.data };
     return {
       ok: true,
-      data: { url: u.data.link, filename: u.data.filename, filesize: u.data.filesize },
+      data: {
+        url: u.data.link,
+        filename: u.data.filename,
+        filesize: u.data.filesize,
+        fileIdentity: {
+          infoHash: hash,
+          provider: "ad",
+          torrentPath: chosenLink.filename,
+          name: chosenLink.filename,
+          sizeBytes: chosenLink.size,
+        },
+      },
     };
   }
 
@@ -311,6 +329,7 @@ function pickAdLink(
   hint?: EpisodeHint,
   fileName?: string,
   selection?: SelectionContext,
+  infoHash?: string,
 ): EpisodeFilePick<AdMagnetLink> {
   return pickEpisodeFile(
     links,
@@ -323,6 +342,8 @@ function pickAdLink(
     },
     fileName,
     selection,
+    "ad",
+    infoHash,
   );
 }
 
