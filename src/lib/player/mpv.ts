@@ -335,6 +335,10 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
   let expectedMediaPath: string | null = null;
   let loadedMediaHeaders: PlayerSource["headers"];
   let observedMediaPath: string | null = null;
+  // Reused mpv can still deliver the outgoing file's queued clock events after
+  // the new snapshot has been reset. Keep that telemetry behind a load fence.
+  let awaitingMediaClock = false;
+  let incomingClockPathConfirmed = false;
   let mediaRevision = 0;
   let selectInitialTracks: PlayerSource["selectInitialTracks"];
   // A session adopted across player teardown never replays its initial audio
@@ -1022,17 +1026,37 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
     } else if (raw.event === "property-change") {
       const name = raw.name;
       const data = raw.data;
+      if (name === "path" && typeof data === "string") {
+        // A different path matching this load is already safe, even when mpv
+        // announces its duration before file-loaded. Same-path reloads must
+        // wait for file-loaded because the previous path proves nothing.
+        if (
+          awaitingMediaClock &&
+          observedMediaPath &&
+          expectedMediaPath &&
+          normalizeMediaPath(data) !== normalizeMediaPath(observedMediaPath) &&
+          normalizeMediaPath(data) === normalizeMediaPath(expectedMediaPath)
+        ) {
+          incomingClockPathConfirmed = true;
+        }
+        observedMediaPath = data;
+      }
+      if (
+        awaitingMediaClock &&
+        !incomingClockPathConfirmed &&
+        (name === "time-pos" || name === "duration")
+      )
+        return;
       if (name === "time-pos" && typeof data === "number") snap.positionSec = data;
-      if (name === "path" && typeof data === "string") observedMediaPath = data;
       if (name === "duration" && typeof data === "number") snap.durationSec = data;
       if (name === "pause" && typeof data === "boolean") {
         observedPaused = data;
-        snap.status = data ? "paused" : "playing";
+        if (!awaitingMediaClock) snap.status = data ? "paused" : "playing";
         // A pending recovery is applied by play() before it unpauses. A bare
         // pause=false (external IPC, a forwarded command) must not re-arm it
         // here, or the output reload lands on top of the resumed audio.
       }
-      if (name === "eof-reached" && data === true) {
+      if (name === "eof-reached" && data === true && !awaitingMediaClock) {
         clearAudioDeviceReload();
         snap.status = "ended";
         traceFrameDrops("eof");
@@ -1121,12 +1145,18 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
       }
       emit();
     } else if (raw.event === "file-loaded") {
+      awaitingMediaClock = false;
+      incomingClockPathConfirmed = false;
+      // The new file is now loaded. Its own early EOF must not be swallowed
+      // by the outgoing-file stop suppression window.
+      suppressEndFileUntil = 0;
       markPlaybackTrace(activeTraceId, "file-loaded");
       snap.status = observedPaused === true ? "paused" : "playing";
       snap.errorCode = null;
       snap.errorMessage = null;
       emit();
     } else if (raw.event === "playback-restart") {
+      if (awaitingMediaClock) return;
       if (
         expectedMediaPath &&
         observedMediaPath &&
@@ -1270,6 +1300,8 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
       } else if (mpvStarted && currentIsLive != null && currentIsLive !== nextIsLive) {
         mpvStarted = false;
       }
+      awaitingMediaClock = activeLoadId > 1 || adoptedRetainedSession;
+      incomingClockPathConfirmed = false;
       expectedMediaPath = src.url;
       loadedMediaHeaders = src.headers;
       selectInitialTracks = src.selectInitialTracks;
