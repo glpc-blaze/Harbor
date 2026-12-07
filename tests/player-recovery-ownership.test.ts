@@ -193,6 +193,13 @@ function recoveryHarness() {
         timeout.run();
       }
     },
+    runTimeout: (delay: number) => {
+      for (const [id, timeout] of timeouts) {
+        if (timeout.delay !== delay) continue;
+        timeouts.delete(id);
+        timeout.run();
+      }
+    },
     pendingTimeouts: () => [...timeouts.values()],
     get params() {
       return params;
@@ -669,7 +676,32 @@ test("an exact-file failover failure surfaces instead of reopening a picker", as
   h.debridRequests[0].job.resolve({ ok: false, code: "exact-file-unavailable", tried: [] });
   await settle();
   assert.equal(h.pickers.length, 0);
-  assert.ok(h.render().sourceError);
+  assert.equal(h.render().sourceError?.exhausted, true);
+});
+
+test("an exact-file startup timeout surfaces without opening a picker", () => {
+  const h = recoveryHarness();
+  h.render({
+    src: {
+      ...h.params.src,
+      streamRef: {
+        infoHash: "fixture-hash",
+        selection: {
+          mediaKind: "movie" as const,
+          scope: "file" as const,
+          provenance: "manual" as const,
+          file: { infoHash: "fixture-hash", name: "Movie.mkv" },
+        },
+      },
+    },
+    debrids: [],
+    snap: { ...emptySnapshot, status: "loading" },
+  });
+  h.runTimeout(20000);
+  assert.equal(h.pickers.length, 0);
+  const result = h.render();
+  assert.equal(result.sourceError?.host, "media.test");
+  assert.equal(result.sourceError?.exhausted, true);
 });
 
 test("a restored source merges its file identity into the fallback selection", () => {

@@ -12,6 +12,28 @@ test("different torrent hashes contradict each other", () => {
   );
 });
 
+test("a blank torrent path cannot hide a conflicting declared name", () => {
+  assert.equal(
+    compareFileIdentity(
+      {
+        infoHash: "abc",
+        provider: "tb",
+        providerFileId: "11",
+        torrentPath: "   ",
+        name: "E02.mkv",
+      },
+      {
+        provider: "tb",
+        providerFileId: "11",
+        torrentPath: "Show/Show.S01E01.mkv",
+        name: "Show.S01E01.mkv",
+      },
+      { provider: "tb", listingPaths: ["Show/Show.S01E01.mkv"] },
+    ),
+    "mismatch",
+  );
+});
+
 test("a requested full path cannot trust an ambiguous basename candidate", () => {
   const requested = { infoHash: "abc", torrentPath: "Show/Show.S01E01.mkv" };
   const candidate = { name: "Show.S01E01.mkv" };

@@ -268,6 +268,13 @@ export function useAutoRetry(params: {
           !continuationAppliesToSource(src, continuation))
       )
         return;
+      // An exact-file source never silently changes scope to another candidate.
+      if (src.streamRef?.selection?.scope === "file") {
+        autoRetriedRef.current = true;
+        console.warn(`[player] exact-file source failed: ${reason}; not switching source`);
+        setSourceError((prev) => prev ?? { status: 0, host: sourceHost(src), exhausted: true });
+        return;
+      }
       if (
         directContinuation &&
         continuation &&
@@ -347,6 +354,7 @@ export function useAutoRetry(params: {
       snap.errorCode,
       setSourceError,
       bridgeRef,
+      src.streamRef?.selection?.scope,
     ],
   );
 
@@ -447,7 +455,7 @@ export function useAutoRetry(params: {
         : (src.streamRef?.resolvedFilename ?? undefined);
       const surfaceExactFileFailure = () => {
         if (!current()) return;
-        setSourceError((prev) => prev ?? { status: 0, host: sourceHost(src) });
+        setSourceError((prev) => prev ?? { status: 0, host: sourceHost(src), exhausted: true });
       };
       void resolveViaDebrids(
         failoverHash,

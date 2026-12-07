@@ -1,4 +1,5 @@
-import { sameTorrentFile, type EpisodeHint } from "@/lib/streams/episode-file";
+import { episodeSpanContains } from "@/lib/episode-span";
+import { fileEpisodeSpan, sameTorrentFile, type EpisodeHint } from "@/lib/streams/episode-file";
 import type { ParsedStream, ScoredStream } from "@/lib/streams/types";
 import {
   compareFileIdentity,
@@ -104,6 +105,11 @@ function preparationKey(
     stream.fileIdx ?? "",
     declaredFileName(stream) ?? "",
     declaredFileSize(stream) ?? "",
+    selection?.scope ?? "",
+    selection?.mediaKind ?? "",
+    selection?.expected?.season ?? "",
+    selection?.expected?.episode ?? "",
+    selection?.expected?.episodeEnd ?? "",
     selection?.file?.provider ?? "",
     selection?.file?.providerFileId ?? "",
     normalizedIdentityPath(selection?.file?.torrentPath) ?? "",
@@ -122,12 +128,23 @@ function identityConfirmsSelection(
   debrid: DebridStore,
   selection?: SelectionContext,
 ): boolean {
-  if (selection?.scope !== "file") return true;
-  const requested = selection.file;
-  if (!hasUsableFileIdentity(requested)) return false;
+  if (!selection || selection.scope === "title") return true;
   const identity = link.fileIdentity;
-  if (!identity) return false;
-  return compareFileIdentity(requested, identity, { provider: debrid.slug }) === "match";
+  if (selection.scope === "file") {
+    const requested = selection.file;
+    if (!hasUsableFileIdentity(requested)) return false;
+    if (!identity) return false;
+    return compareFileIdentity(requested, identity, { provider: debrid.slug }) === "match";
+  }
+  // An episode link may not name another episode. A missing identity or an
+  // unnumbered file is not a contradiction; the row check still applies.
+  const expected = selection.expected;
+  if (!expected || !identity) return true;
+  const path =
+    normalizedIdentityPath(identity.torrentPath) ?? normalizedIdentityPath(identity.name);
+  if (!path) return true;
+  const span = fileEpisodeSpan(path);
+  return span == null || episodeSpanContains(span, expected.season, expected.episode);
 }
 
 function linkSatisfiesRequest(

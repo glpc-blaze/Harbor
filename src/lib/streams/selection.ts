@@ -80,6 +80,11 @@ function hasDirectory(path: string): boolean {
   return path.includes("/");
 }
 
+/** Normalize the path field first, then fall back to the name when it is blank. */
+function preferredIdentityPath(identity: IdentityInput): string | undefined {
+  return normalizedIdentityPath(identity.torrentPath) ?? normalizedIdentityPath(identity.name);
+}
+
 function comparePathEvidence(
   requestedPath: string | undefined,
   candidatePath: string | undefined,
@@ -145,8 +150,8 @@ export function compareFileIdentity(
   }
 
   const pathMatch = comparePathEvidence(
-    requested.torrentPath ?? requested.name,
-    candidate.torrentPath ?? candidate.name,
+    preferredIdentityPath(requested),
+    preferredIdentityPath(candidate),
     opts.listingPaths,
   );
   if (pathMatch === "mismatch") return "mismatch";
