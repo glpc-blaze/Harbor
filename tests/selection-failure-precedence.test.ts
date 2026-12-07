@@ -132,8 +132,36 @@ test("series scope reports an unconfirmed episode as episode-unconfirmed", () =>
   );
 });
 
-test("nothing verified still reports a debrid problem", () => {
-  assert.equal(chooseResolveFailure([diagnostic({ code: "not-cached" })]), "provider-failure");
+test("a single provider's own code is preserved", () => {
+  for (const code of [
+    "not-cached",
+    "still-downloading",
+    "magnet-error",
+    "no-video-file",
+    "network-error",
+  ]) {
+    assert.equal(chooseResolveFailure([diagnostic({ code })]), code);
+  }
+});
+
+test("mixed provider codes fall back to provider-failure", () => {
+  assert.equal(
+    chooseResolveFailure([
+      diagnostic({ code: "not-cached" }),
+      diagnostic({ slug: "rd", code: "network-error" }),
+    ]),
+    "provider-failure",
+  );
+});
+
+test("an engine fallback diagnostic does not hide a single provider code", () => {
+  assert.equal(
+    chooseResolveFailure([
+      diagnostic({ code: "not-cached" }),
+      diagnostic({ slug: "engine", stage: "provider", code: "engine-not-ready" }),
+    ]),
+    "not-cached",
+  );
 });
 
 type Harness = {
@@ -182,7 +210,7 @@ test("resolveStream keeps diagnostics on a provider failure", async () => {
     behaviorHints: { filename: "Show.S02E05.mkv" },
   });
   assert.equal(result.ok, false);
-  assert.equal(result.code, "provider-failure");
+  assert.equal(result.code, "not-cached");
   assert.equal(result.diagnostics.length, 1);
   const [diag] = result.diagnostics;
   assert.equal(diag.slug, "tb");

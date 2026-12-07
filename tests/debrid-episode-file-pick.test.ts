@@ -246,20 +246,38 @@ test("episode scope refuses a rejected multi-token range as unnumbered evidence"
   });
 });
 
-test("episode scope refuses a rejected same-season or x-notation range", () => {
-  assert.deepEqual(
-    pickWithSelection(
-      [{ name: "Show.S01E01-E04.mkv", size: 9 }],
-      0,
-      undefined,
-      seriesEpisode(1, 1),
-    ),
-    { ok: false, code: "episode-unconfirmed" },
-  );
-  assert.deepEqual(
-    pickWithSelection([{ name: "Show.1x02-05.mkv", size: 9 }], 0, undefined, seriesEpisode(1, 2)),
-    { ok: false, code: "episode-unconfirmed" },
-  );
+test("episode scope accepts contained episodes from a longer same-season range", () => {
+  const eRange = [{ name: "Show.S01E01-E04.mkv", size: 9 }];
+  assert.deepEqual(pickWithSelection(eRange, 0, undefined, seriesEpisode(1, 2)), {
+    ok: true,
+    file: eRange[0],
+  });
+  assert.deepEqual(pickWithSelection(eRange, 0, undefined, seriesEpisode(1, 5)), {
+    ok: false,
+    code: "episode-unconfirmed",
+  });
+  const xRange = [{ name: "Show.1x02-05.mkv", size: 9 }];
+  assert.deepEqual(pickWithSelection(xRange, 0, undefined, seriesEpisode(1, 3)), {
+    ok: true,
+    file: xRange[0],
+  });
+  assert.deepEqual(pickWithSelection(xRange, 0, undefined, seriesEpisode(1, 6)), {
+    ok: false,
+    code: "episode-unconfirmed",
+  });
+});
+
+test("episode scope keeps ordinary episode names with quality or title numbers", () => {
+  const quality = [{ name: "Show.S01E05-1080p.mkv", size: 9 }];
+  assert.deepEqual(pickWithSelection(quality, 0, undefined, seriesEpisode(1, 5)), {
+    ok: true,
+    file: quality[0],
+  });
+  const spaced = [{ name: "Show - S01E05 - 720p.mkv", size: 9 }];
+  assert.deepEqual(pickWithSelection(spaced, 0, undefined, seriesEpisode(1, 5)), {
+    ok: true,
+    file: spaced[0],
+  });
 });
 
 test("a lone unnumbered video still qualifies for an episode request", () => {

@@ -112,10 +112,18 @@ export function chooseResolveFailure(
     return "episode-unconfirmed";
   }
 
-  for (let i = diagnostics.length - 1; i >= 0; i--) {
-    const d = diagnostics[i];
-    if (d.stage === "provider" && ACTIONABLE_PROVIDER_CODES.has(d.code)) return d.code;
+  const providerDiagnostics = diagnostics.filter(
+    (d) => d.stage === "provider" && d.slug !== "engine",
+  );
+  for (let i = providerDiagnostics.length - 1; i >= 0; i--) {
+    const d = providerDiagnostics[i];
+    if (ACTIONABLE_PROVIDER_CODES.has(d.code)) return d.code;
   }
+
+  // A provider's own code is more useful than the generic wrapper when it is
+  // the only explanation. Mixed provider codes have no single best answer.
+  const providerCodes = [...new Set(providerDiagnostics.map((d) => d.code))];
+  if (providerCodes.length === 1) return providerCodes[0];
   return "provider-failure";
 }
 

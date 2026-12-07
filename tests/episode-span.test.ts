@@ -57,11 +57,13 @@ test("classifies season extras without an episode token as Specials", () => {
   });
 });
 
-test("rejects reversed, non-consecutive, cross-season, and bare-number ranges", () => {
+test("rejects reversed, cross-season, and bare-number ranges", () => {
   for (const filename of [
     "S01E02-E01.mkv",
-    "S01E01-E03.mkv",
     "S01E01-S02E02.mkv",
+    "S01E05-E01.mkv",
+    "S01E01-S01E01.mkv",
+    "1x05-05.mkv",
     "Show.01-02.1080p.mkv",
     "Show.2025-2026.mkv",
   ]) {
@@ -78,12 +80,20 @@ test("a rejected multi-token range matches no episode", () => {
 });
 
 test("rejected range notation is recognized without a valid span", () => {
-  for (const name of ["Show.S01E01-E04.mkv", "Show.1x02-05.mkv", "Show.S01E01-S02E02.mkv"]) {
+  for (const name of [
+    "Show.S01E01-S02E02.mkv",
+    "Show.S01E05-E01.mkv",
+    "Show.S01E01-S01E01.mkv",
+    "Show.1x05-05.mkv",
+  ]) {
     assert.equal(hasRejectedEpisodeSpan(name), true, name);
   }
   for (const name of [
     "Show.S01E01-E02.mkv",
+    "Show.S01E01-E04.mkv",
+    "Show.S01E01-S01E02.mkv",
     "Show.S01E01E02.mkv",
+    "Show.1x02-05.mkv",
     "Show.S00E03.mkv",
     "Show.1x02.mkv",
     "Show.S02E05.mkv",
@@ -93,15 +103,62 @@ test("rejected range notation is recognized without a valid span", () => {
 });
 
 test("a rejected episode range matches no file", () => {
-  assert.equal(matchEpisodeFileIndex(["Show.S01E01-E04.mkv"], { season: 1, episode: 1 }), -1);
-  assert.equal(matchEpisodeFileIndex(["Show.1x02-05.mkv"], { season: 1, episode: 2 }), -1);
-  assert.equal(episodeVariantMatch("Show.S01E01-E04.mkv", 1, 1), false);
-  assert.equal(episodeVariantMatch("Show.1x02-05.mkv", 1, 2), false);
+  assert.equal(matchEpisodeFileIndex(["Show.S01E05-E01.mkv"], { season: 1, episode: 5 }), -1);
+  assert.equal(matchEpisodeFileIndex(["Show.1x05-05.mkv"], { season: 1, episode: 5 }), -1);
+  assert.equal(episodeVariantMatch("Show.S01E01-S02E02.mkv", 2, 2), false);
+  assert.equal(episodeVariantMatch("Show.S01E05-E01.mkv", 1, 5), false);
+});
+
+test("longer same-season ranges match their contained episodes", () => {
+  const eRange = "Show.S01E01-E04.mkv";
+  assert.equal(matchEpisodeFileIndex([eRange], { season: 1, episode: 2 }), 0);
+  assert.equal(matchEpisodeFileIndex([eRange], { season: 1, episode: 5 }), -1);
+  assert.equal(episodeVariantMatch(eRange, 1, 2), true);
+  assert.equal(episodeVariantMatch(eRange, 1, 5), false);
+
+  const xRange = "Show.1x02-05.mkv";
+  assert.equal(matchEpisodeFileIndex([xRange], { season: 1, episode: 3 }), 0);
+  assert.equal(matchEpisodeFileIndex([xRange], { season: 1, episode: 6 }), -1);
+
+  const sRange = "Show.S01E01-S01E02.mkv";
+  assert.deepEqual(parseEpisodeSpan(sRange), { season: 1, episode: 1, episodeEnd: 2 });
+  assert.equal(matchEpisodeFileIndex([sRange], { season: 1, episode: 2 }), 0);
+  assert.equal(matchEpisodeFileIndex([sRange], { season: 1, episode: 3 }), -1);
+});
+
+test("ordinary episodes followed by title or quality numbers are not ranges", () => {
+  const names = [
+    "Show - S01E05 - 720p.mkv",
+    "Show.S01E05-1080p.mkv",
+    "Show - S02E03 - 24 Hours.mkv",
+    "Show 1x05 - 720p.mkv",
+    "Show (2019) - S01E05 - 1984 [WEBDL-1080p].mkv",
+  ];
+  const expectations: Array<{ season: number; episode: number }> = [
+    { season: 1, episode: 5 },
+    { season: 1, episode: 5 },
+    { season: 2, episode: 3 },
+    { season: 1, episode: 5 },
+    { season: 1, episode: 5 },
+  ];
+  names.forEach((name, i) => {
+    const expected = expectations[i];
+    assert.equal(hasRejectedEpisodeSpan(name), false, name);
+    assert.deepEqual(parseEpisodeSpan(name), { ...expected, episodeEnd: expected.episode }, name);
+    assert.equal(matchEpisodeFileIndex([name], expected), 0, name);
+    assert.equal(
+      matchEpisodeFileIndex([name, "Show.S01E06.mkv"], expected) === 0,
+      true,
+      `${name} inside a pack`,
+    );
+  });
+  assert.equal(matchEpisodeFileIndex(["Show.S01E05-1080p.mkv"], { season: 1, episode: 5 }), 0);
+  assert.equal(matchEpisodeFileIndex(["Show.S01E05 - 720p.mkv"], { season: 1, episode: 5 }), 0);
 });
 
 test("a rejected range is not rescued by a season folder and bare episode name", () => {
   assert.equal(
-    matchEpisodeFileIndex(["Season 01/E01 - Show.S01E01-E04.mkv"], { season: 1, episode: 1 }),
+    matchEpisodeFileIndex(["Season 01/E01 - Show.S01E01-S02E02.mkv"], { season: 1, episode: 1 }),
     -1,
   );
   assert.equal(
