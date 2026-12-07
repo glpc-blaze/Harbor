@@ -23,6 +23,7 @@ export function createBookLiveImages(
     if (!response.ok) throw new Error("Upscaled page unavailable");
     return createImageBitmap(await response.blob());
   },
+  onDecoded?: () => void,
 ) {
   const decoded = new Map<string, Decoded>();
   const applied = new Map<Texture, Applied>();
@@ -54,7 +55,10 @@ export function createBookLiveImages(
       .then(() => decode(url))
       .then((bitmap) => {
         if (decoded.get(url) !== local) bitmap.close();
-        else local.bitmap = bitmap;
+        else {
+          local.bitmap = bitmap;
+          onDecoded?.();
+        }
       })
       .catch(() => {
         local.failedAt = Date.now();
@@ -67,12 +71,26 @@ export function createBookLiveImages(
   function tick(book: unknown, pages: string[], overrides: (string | null)[]) {
     const next = book as LiveBook | null;
     if (next !== instance) {
-      clear();
+      // The same chapter can finish constructing its WebGL book after decoding.
+      // Keep prepared bitmaps while releasing any previous instance's textures.
+      for (const [texture, entry] of applied) restore(texture, entry);
+      applied.clear();
       instance = next;
     }
     const view = instance?.Book;
     const descriptors = instance?.options?.pages;
-    if (!view?.pages || !descriptors) return;
+    // Decode all bounded nearby overrides before the vendor allocates their
+    // sheet textures. Do not wait for a leaf to become visible.
+    const wanted = new Set(overrides.filter((url): url is string => !!url));
+    for (const url of wanted) ensure(url);
+    if (!view?.pages || !descriptors) {
+      for (const [url, entry] of decoded)
+        if (!wanted.has(url)) {
+          decoded.delete(url);
+          entry.bitmap?.close();
+        }
+      return;
+    }
     const bySource = new Map<string, string>();
     pages.forEach((src, index) => {
       const url = overrides[index];
@@ -112,7 +130,11 @@ export function createBookLiveImages(
       texture.needsUpdate = true;
       view.needsUpdate = true;
     }
-    const keep = new Set([...candidates.values(), ...[...applied.values()].map((e) => e.url)]);
+    const keep = new Set([
+      ...wanted,
+      ...candidates.values(),
+      ...[...applied.values()].map((e) => e.url),
+    ]);
     for (const [url, entry] of decoded) {
       if (!keep.has(url)) {
         decoded.delete(url);

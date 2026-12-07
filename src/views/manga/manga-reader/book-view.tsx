@@ -212,17 +212,23 @@ export function BookFlip({
   const overridesRef = useRef(pageOverrides);
   overridesRef.current = pageOverrides;
   const liveImagesEnabled = pageOverrides !== undefined;
+  const updateLiveImages = useRef<() => void>(() => {});
   useEffect(() => {
     if (!liveImagesEnabled) return;
-    const live = createBookLiveImages(decodeOverride);
     const update = () => live.tick(instRef.current, pages, overridesRef.current ?? []);
+    const live = createBookLiveImages(decodeOverride, update);
+    updateLiveImages.current = update;
     update();
-    const timer = window.setInterval(update, 120);
+    const timer = window.setInterval(update, 50);
     return () => {
       window.clearInterval(timer);
+      updateLiveImages.current = () => {};
       live.dispose();
     };
   }, [pages, liveImagesEnabled]);
+  useEffect(() => {
+    updateLiveImages.current();
+  }, [pageOverrides]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const panRef = useRef({ x: 0, y: 0 });
   const zoomRef = useRef(1);
@@ -453,6 +459,7 @@ export function BookFlip({
       });
       const local = inst;
       instRef.current = local;
+      updateLiveImages.current();
       local.toggleSound?.(soundOn.current);
       if (zoomRef.current > 1.001) applyZoom(false);
       const snapBack = (view: FlipBookView, dir: "next" | "prev") => {
@@ -508,6 +515,7 @@ export function BookFlip({
         next: () => {
           if (cancelled || instRef.current !== local || local?.Book?.isFlipping?.()) return;
           try {
+            updateLiveImages.current();
             // Vendor flip directions are physical, but our API uses reading order.
             if (physicalBookTurn("next", rtl) === "next") local?.nextPage?.();
             else local?.prevPage?.();
@@ -518,6 +526,7 @@ export function BookFlip({
         prev: () => {
           if (cancelled || instRef.current !== local || local?.Book?.isFlipping?.()) return;
           try {
+            updateLiveImages.current();
             if (physicalBookTurn("prev", rtl) === "next") local?.nextPage?.();
             else local?.prevPage?.();
           } catch {
@@ -550,6 +559,7 @@ export function BookFlip({
         },
         dragEnd: (commit, dir) => {
           if (cancelled || instRef.current !== local || local?.Book?.isFlipping?.()) return;
+          updateLiveImages.current();
           const physical = physicalBookTurn(dir, rtl);
           const turn = () => {
             try {

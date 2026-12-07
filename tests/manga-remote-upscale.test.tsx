@@ -116,3 +116,44 @@ test("book live images update decoded WebGL textures in place, preserve their cr
   assert.deepEqual(closed, ["fast", "best"]);
   live.dispose();
 });
+
+test("book prepares future leaf images before sheet allocation and retains them when turning", async () => {
+  const pages = ["/p1", "/p2", "/p3"],
+    overrides = ["/fast1", "/fast2", "/fast3"];
+  const loads: string[] = [],
+    closed: string[] = [];
+  const images = new Map<string, ImageBitmap>();
+  const live = createBookLiveImages(async (url) => {
+    loads.push(url);
+    const bitmap = { width: 512, height: 640, close: () => closed.push(url) } as ImageBitmap;
+    images.set(url, bitmap);
+    return bitmap;
+  });
+  live.tick(null, pages, overrides);
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.deepEqual(loads, overrides);
+  const original = { width: 256, height: 320 };
+  const texture = { image: original as unknown, needsUpdate: false };
+  const sheet = {
+    indexF: 1,
+    sizeFront: 2048,
+    cube: { material: [{}, {}, {}, {}, { map: texture }, {}] },
+  };
+  const book = {
+    options: { pages: pages.map((src) => ({ src })) },
+    Book: { pages: [sheet], needsUpdate: false },
+  };
+  live.tick(book, pages, overrides);
+  assert.equal(texture.image, images.get("/fast2"));
+  assert.equal(loads.length, 3);
+  assert.deepEqual(closed, []);
+  // Recycling a sheet must not wait for a new asynchronous decode.
+  sheet.indexF = 2;
+  texture.image = original;
+  live.tick(book, pages, [null, "/fast2", "/fast3"]);
+  assert.equal(texture.image, images.get("/fast3"));
+  assert.deepEqual(closed, ["/fast1"]);
+  live.dispose();
+  assert.equal(texture.image, original);
+  assert.equal(closed.length, 3);
+});

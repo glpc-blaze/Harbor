@@ -985,7 +985,7 @@ export function MangaReader({
   // Warm the next page or two once the current page has had time to finish.
   // The delay resets on every page change, so fast scrolling does not queue work.
   useEffect(() => {
-    if (!settings.mangaUpscaleEnabled) return;
+    if (book || !settings.mangaUpscaleEnabled) return;
     const next = pages.slice(displayPage + 1, displayPage + 3);
     if (next.length === 0) return;
     const bestMode = settings.mangaUpscaleQuality === "best";
@@ -1030,6 +1030,7 @@ export function MangaReader({
     };
   }, [
     displayPage,
+    book,
     pages,
     manga.id,
     chapter.id,
