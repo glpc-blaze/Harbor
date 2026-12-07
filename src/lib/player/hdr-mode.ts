@@ -75,8 +75,10 @@ export function autoHdrToSdr(
 /**
  * With Line-free video mode, an embedded player that starts tone-mapped
  * presents without the HDR display path (`d3d11-flip=no` in mpv.rs), and mpv
- * cannot change that while it runs. Such a player keeps tone mapping; the next
- * one that opens reads the display again.
+ * cannot change that while it runs. Such a player keeps tone mapping for as
+ * long as it is open, which in a series is through every episode played in it
+ * (the player and its mpv stay from one episode to the next); the next one that
+ * opens reads the display again.
  */
 export function startsLineFree(
   s: Pick<Settings, "playerD3d11Flip" | "playerMpvEmbed">,
