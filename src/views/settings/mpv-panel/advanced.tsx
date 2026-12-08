@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { useSettings } from "@/lib/settings";
 import { useT } from "@/lib/i18n";
+import { isWindowsDesktop } from "@/lib/platform";
+import { HDR_MODE_FLAGS, hdrModeOf } from "@/lib/player/hdr-mode";
 import { RowNote, Section, useSettingsActiveContext } from "../shared";
 import {
   compileMpvOptions,
@@ -35,18 +37,19 @@ export function AdvancedMpvSection() {
 
   const isLocked = settings.playerEngine === "html5";
 
-  const isDefaultHdr =
-    !settings.playerHdrToSdr &&
-    !settings.playerHdrOpaqueWindow &&
-    (!settings.playerHdrStage || settings.playerHdrStage === "off");
+  const hdrMode = hdrModeOf(settings);
+  const isDefaultHdr = hdrMode === "default";
 
-  const currentHdrLabel = settings.playerHdrOpaqueWindow
-    ? t("True HDR, separate window")
-    : settings.playerHdrToSdr
-      ? t("Tonemap to SDR")
-      : settings.playerHdrStage && settings.playerHdrStage !== "off"
-        ? t("True HDR, embedded")
-        : t("Default");
+  const currentHdrLabel =
+    hdrMode === "hdrWindow"
+      ? t("True HDR, separate window")
+      : hdrMode === "sdr"
+        ? t("Tonemap to SDR")
+        : hdrMode === "auto"
+          ? t("Automatic, match the display")
+          : hdrMode === "hdrEmbedded"
+            ? t("True HDR, embedded")
+            : t("Default");
 
   // Collapsible toggle states
   const [showMpvCompiled, setShowMpvCompiled] = useState(false);
@@ -76,18 +79,21 @@ export function AdvancedMpvSection() {
 
     const checkFiles = async () => {
       try {
-        const { exists } = await import("@tauri-apps/plugin-fs");
+        const { invoke } = await import("@tauri-apps/api/core");
         const allItems = [
-          ...(settings.customGlslShaders || []),
-          ...(settings.customMpvScripts || []),
+          ...(settings.customGlslShaders || []).map((item) => ({ item, kind: "shader" as const })),
+          ...(settings.customMpvScripts || []).map((item) => ({ item, kind: "script" as const })),
         ];
         const missing = new Set<string>();
-        for (const item of allItems) {
+        for (const { item, kind } of allItems) {
           if (!item.path) {
             missing.add(item.id);
             continue;
           }
-          const fileExists = await exists(item.path).catch(() => false);
+          const fileExists = await invoke<boolean>("mpv_custom_file_exists", {
+            path: item.path,
+            kind,
+          }).catch(() => false);
           if (!fileExists) {
             missing.add(item.id);
           }
@@ -112,28 +118,6 @@ export function AdvancedMpvSection() {
       window.removeEventListener("focus", onFocus);
     };
   }, [settings.customGlslShaders, settings.customMpvScripts]);
-
-  // Sync input.conf to harbor-input.conf in AppData whenever it changes (serialized)
-  const inputConfWriteChainRef = useRef<Promise<void>>(Promise.resolve());
-  const latestInputConfRef = useRef(settings.mpvInputConf || "");
-  latestInputConfRef.current = settings.mpvInputConf || "";
-
-  useEffect(() => {
-    if (!isTauri) return;
-    const contentToWrite = settings.mpvInputConf || "";
-    inputConfWriteChainRef.current = inputConfWriteChainRef.current.then(async () => {
-      const latest = latestInputConfRef.current;
-      if (latest !== contentToWrite) return;
-      try {
-        const { appDataDir, join } = await import("@tauri-apps/api/path");
-        const { writeTextFile } = await import("@tauri-apps/plugin-fs");
-        const confPath = await join(await appDataDir(), "harbor-input.conf");
-        await writeTextFile(confPath, latest);
-      } catch {
-        // AppData sync fallback
-      }
-    });
-  }, [settings.mpvInputConf]);
 
   // Validation
   const mpvCheck = validateMpvOptions(settings.mpvExtraOptions || "");
@@ -331,65 +315,61 @@ export function AdvancedMpvSection() {
         aria-disabled={isLocked}
         inert={isLocked ? true : undefined}
       >
-        {/* Caution & Redirect: Default HDR with mpv.conf and Shaders */}
-        <div className="flex flex-col gap-3 rounded-[10px] border border-edge-soft bg-elevated px-4 py-3.5">
-          <div className="flex items-start gap-3">
-            <AlertTriangle
-              size={18}
-              strokeWidth={2.2}
-              className="mt-[2px] shrink-0 text-amber-400"
-            />
-            <div className="flex flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[15.5px] font-semibold text-ink">
-                  {t("Caution: HDR Configuration with Custom Directives & Shaders")}
-                </span>
-                {isDefaultHdr ? (
-                  <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400 ring-1 ring-edge-soft">
-                    <Check size={11} strokeWidth={2.5} />
-                    {t("Default HDR Active")}
+        {/* Caution & Redirect: Default HDR with mpv.conf and Shaders (Windows only) */}
+        {isWindowsDesktop() && (
+          <div className="flex flex-col gap-3 rounded-[10px] border border-edge-soft bg-elevated px-4 py-3.5">
+            <div className="flex items-start gap-3">
+              <AlertTriangle
+                size={18}
+                strokeWidth={2.2}
+                className="mt-[2px] shrink-0 text-amber-400"
+              />
+              <div className="flex flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[15.5px] font-semibold text-ink">
+                    {t("Caution: HDR Configuration with Custom Directives & Shaders")}
                   </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-400 ring-1 ring-edge-soft">
-                    <AlertTriangle size={11} strokeWidth={2.5} />
-                    {t("Override Active: {mode}", { mode: currentHdrLabel })}
-                  </span>
-                )}
+                  {isDefaultHdr ? (
+                    <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400 ring-1 ring-edge-soft">
+                      <Check size={11} strokeWidth={2.5} />
+                      {t("Default HDR Active")}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded bg-surface px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-amber-400 ring-1 ring-edge-soft">
+                      <AlertTriangle size={11} strokeWidth={2.5} />
+                      {t("Override Active: {mode}", { mode: currentHdrLabel })}
+                    </span>
+                  )}
+                </div>
+                <p className="max-w-[76ch] text-[13.5px] leading-relaxed text-ink-muted">
+                  {t(
+                    'When configuring custom HDR directives in mpv.conf (such as target-peak, tone-mapping, or inverse-tone-mapping) or loading custom GLSL shaders (such as HDR-Toys or custom tone-mappers), ensure your HDR mode is set to "Default" under Player & quality → Player engine rather than "Tonemap to SDR" or "True HDR". Harbor\'s built-in tonemapping and HDR window modes inject automated color management flags that will override, conflict with, or double-process your custom shaders and directives. Selecting "Default" lets vanilla mpv hand full, unhindered control to your custom configuration.',
+                  )}
+                </p>
               </div>
-              <p className="max-w-[76ch] text-[13.5px] leading-relaxed text-ink-muted">
-                {t(
-                  'When configuring custom HDR directives in mpv.conf (such as target-peak, tone-mapping, or inverse-tone-mapping) or loading custom GLSL shaders (such as HDR-Toys or custom tone-mappers), ensure your HDR mode is set to "Default" under Player & quality → Player engine rather than "Tonemap to SDR" or "True HDR". Harbor\'s built-in tonemapping and HDR window modes inject automated color management flags that will override, conflict with, or double-process your custom shaders and directives. Selecting "Default" lets vanilla mpv hand full, unhindered control to your custom configuration.',
-                )}
-              </p>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 pl-[30px]">
-            <button
-              type="button"
-              onClick={() => openPage("player", "engine")}
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink ring-1 ring-edge-soft transition hover:bg-surface/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            >
-              <span>{t("Go to HDR Settings")}</span>
-              <ArrowRight size={14} className="shrink-0 text-ink-muted" />
-            </button>
-            {!isDefaultHdr && (
+            <div className="flex flex-wrap items-center gap-2.5 pl-[30px]">
               <button
                 type="button"
-                onClick={() =>
-                  update({
-                    playerHdrToSdr: false,
-                    playerHdrOpaqueWindow: false,
-                    playerHdrStage: "off",
-                  })
-                }
+                onClick={() => openPage("player", "engine")}
                 className="inline-flex items-center gap-1.5 rounded-[8px] bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink ring-1 ring-edge-soft transition hover:bg-surface/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <Check size={14} className="shrink-0 text-emerald-400" />
-                <span>{t("Switch HDR to Default Now")}</span>
+                <span>{t("Go to HDR Settings")}</span>
+                <ArrowRight size={14} className="shrink-0 text-ink-muted" />
               </button>
-            )}
+              {!isDefaultHdr && (
+                <button
+                  type="button"
+                  onClick={() => update(HDR_MODE_FLAGS.default)}
+                  className="inline-flex items-center gap-1.5 rounded-[8px] bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink ring-1 ring-edge-soft transition hover:bg-surface/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Check size={14} className="shrink-0 text-emerald-400" />
+                  <span>{t("Switch HDR to Default Now")}</span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* ------------------------------------------------------------- */}
         {/* 1. ENGINE DIRECTIVES (mpv.conf)                               */}
@@ -1024,8 +1004,11 @@ function CodeEditorModal({
     const load = async () => {
       try {
         setLoading(true);
-        const { readTextFile } = await import("@tauri-apps/plugin-fs");
-        const content = await readTextFile(item.path);
+        const { invoke } = await import("@tauri-apps/api/core");
+        const content = await invoke<string>("mpv_read_custom_file", {
+          path: item.path,
+          kind: type,
+        });
         if (!cancelled) {
           setCode(content);
           setLoading(false);
@@ -1049,8 +1032,12 @@ function CodeEditorModal({
     setSaveError(null);
     try {
       setSaving(true);
-      const { writeTextFile } = await import("@tauri-apps/plugin-fs");
-      await writeTextFile(item.path, code);
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("mpv_write_custom_file", {
+        path: item.path,
+        content: code,
+        kind: type,
+      });
       setSaving(false);
       setSavedFeedback(true);
       setTimeout(() => setSavedFeedback(false), 2000);

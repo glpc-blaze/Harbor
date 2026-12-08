@@ -27,7 +27,6 @@ import {
 import { useT } from "@/lib/i18n";
 import { useCaptionsPopoutOpen } from "@/lib/player/captions-popout-state";
 import { ContentAdvisoryPrompt } from "@/components/player/content-advisory-prompt";
-import type { EngineStats } from "@/lib/torrent/engine-stats";
 
 export const StageOverlays = memo(function StageOverlays({
   snap,
@@ -42,7 +41,6 @@ export const StageOverlays = memo(function StageOverlays({
   onCloseStats,
   showConsole,
   onCloseConsole,
-  engineStats: _engineStats,
   showShortcuts,
   onCloseShortcuts,
   subtitleOffsetSec,
@@ -71,7 +69,6 @@ export const StageOverlays = memo(function StageOverlays({
   onCloseStats?: () => void;
   showConsole?: boolean;
   onCloseConsole?: () => void;
-  engineStats?: EngineStats | null;
   showShortcuts: boolean;
   onCloseShortcuts: () => void;
   subtitleOffsetSec: number | null;
@@ -134,7 +131,7 @@ export const StageOverlays = memo(function StageOverlays({
       {showConsole && !pipMode && engine === "mpv" && (
         <ConsoleOverlay onClose={onCloseConsole ?? (() => {})} />
       )}
-      {!pipMode && <OsdBanner text={snap.osdText} seq={snap.osdSeq} position={volumeHudPosition} />}
+      {!pipMode && <OsdBanner position={volumeHudPosition} />}
       {!pipMode && <SubtitleOffsetIndicator delaySec={subtitleOffsetSec} />}
       {!pipMode && (
         <Anime4kIndicator

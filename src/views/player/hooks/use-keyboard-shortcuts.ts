@@ -38,21 +38,46 @@ type InputConfBinding = {
   repeatable: boolean;
 };
 
+const CANONICAL_MOD_ORDER = ["Shift", "Ctrl", "Alt", "Meta"] as const;
+
+const MPV_SYMBOLIC_ALIASES: Record<string, string> = {
+  BACKSPACE: "BS",
+  DELETE: "DEL",
+  ESCAPE: "ESC",
+  INSERT: "INS",
+  RETURN: "ENTER",
+  PAGE_UP: "PGUP",
+  PAGE_DOWN: "PGDWN",
+  PGDOWN: "PGDWN",
+};
+
 function normalizeMpvKey(rawKey: string): string {
   const parts = rawKey.split("+");
   const hasTrailingPlus = rawKey.endsWith("+") && parts.length >= 2;
   const mods = hasTrailingPlus ? parts.slice(0, -2) : parts.slice(0, -1);
   const base = hasTrailingPlus ? "+" : (parts[parts.length - 1] ?? "");
-  const normMods = mods.map((m) => {
+  const modSet = new Set<string>();
+  const extraMods: string[] = [];
+  for (const m of mods) {
     const lm = m.toLowerCase();
-    if (lm === "ctrl" || lm === "control") return "Ctrl";
-    if (lm === "alt") return "Alt";
-    if (lm === "meta" || lm === "super") return "Meta";
-    if (lm === "shift") return "Shift";
-    return m;
-  });
-  const normBase = base.length > 1 ? base.toUpperCase() : base;
-  return normMods.length > 0 ? `${normMods.join("+")}+${normBase}` : normBase;
+    if (lm === "shift") modSet.add("Shift");
+    else if (lm === "ctrl" || lm === "control") modSet.add("Ctrl");
+    else if (lm === "alt") modSet.add("Alt");
+    else if (lm === "meta" || lm === "super") modSet.add("Meta");
+    else if (m) extraMods.push(m);
+  }
+  // Only fold case for multi-character symbolic names (e.g. space -> SPACE, BACKSPACE -> BS);
+  // single Unicode code points in mpv input.conf are case-sensitive unless Shift+letter is specified (Shift+s -> S).
+  let normBase =
+    [...base].length > 1 ? (MPV_SYMBOLIC_ALIASES[base.toUpperCase()] ?? base.toUpperCase()) : base;
+  if ([...normBase].length === 1 && modSet.has("Shift")) {
+    if (/^[a-z]$/i.test(normBase)) {
+      normBase = normBase.toUpperCase();
+    }
+    modSet.delete("Shift");
+  }
+  const orderedMods = [...CANONICAL_MOD_ORDER.filter((m) => modSet.has(m)), ...extraMods];
+  return orderedMods.length > 0 ? `${orderedMods.join("+")}+${normBase}` : normBase;
 }
 
 function parseInputConf(raw?: string): Map<string, InputConfBinding> {
@@ -63,26 +88,20 @@ function parseInputConf(raw?: string): Map<string, InputConfBinding> {
     if (!t || t.startsWith("#") || t.startsWith("//")) continue;
     t = t.replace(/^\{[^}]+\}\s+/, "").trim();
     const prefixRepeatable = /^repeatable\s+/i.test(t);
-    t = t.replace(/^(?:repeatable|non-repeatable)\s+/i, "").trim();
+    t = t.replace(/^(?:repeatable|nonrepeatable|non-repeatable)\s+/i, "").trim();
     const firstSpace = t.search(/\s/);
     if (firstSpace > 0) {
       const key = t.slice(0, firstSpace).trim();
       const rawCmd = t.slice(firstSpace).trim();
       const cmdRepeatable = /^repeatable\s+/i.test(rawCmd);
-      const cmd = rawCmd.replace(/^(?:repeatable|non-repeatable)\s+/i, "").trim();
+      const cmd = rawCmd.replace(/^(?:repeatable|nonrepeatable|non-repeatable)\s+/i, "").trim();
       if (key && cmd) {
         const normalizedKey = normalizeMpvKey(key);
-        const binding = {
+        map.set(normalizedKey, {
           key: normalizedKey,
           cmd,
           repeatable: prefixRepeatable || cmdRepeatable,
-        };
-        map.set(normalizedKey, binding);
-        const lower = normalizedKey.toLowerCase();
-        const existingLower = map.get(lower);
-        if (lower !== normalizedKey && (!existingLower || existingLower.key === normalizedKey)) {
-          map.set(lower, binding);
-        }
+        });
       }
     }
   }
@@ -124,13 +143,12 @@ async function triggerHarborOsd(cmd: string): Promise<void> {
 
   if (!template) return;
 
-  // Brief pause so mpv executes the action command and updates the property
-  await new Promise((resolve) => setTimeout(resolve, 50));
-
   const propMatches = Array.from(template.matchAll(/\$\{([a-zA-Z0-9_/-]+)\}/g));
   let result = template;
 
   if (propMatches.length > 0) {
+    // Brief pause so mpv executes the action command and updates the property
+    await new Promise((resolve) => setTimeout(resolve, 50));
     const { invoke } = await import("@tauri-apps/api/core");
     for (const m of propMatches) {
       const fullTag = m[0];
@@ -163,22 +181,28 @@ function eventToMpvKey(e: KeyboardEvent): string {
   else if (e.code === "ArrowLeft" || e.key === "ArrowLeft") base = "LEFT";
   else if (e.code === "ArrowUp" || e.key === "ArrowUp") base = "UP";
   else if (e.code === "ArrowDown" || e.key === "ArrowDown") base = "DOWN";
-  else if (e.code === "Enter" || e.key === "Enter") base = "ENTER";
+  else if (e.code === "Enter" || e.key === "Enter")
+    base = e.code === "NumpadEnter" ? "KP_ENTER" : "ENTER";
   else if (e.code === "Escape" || e.key === "Escape") base = "ESC";
   else if (e.code === "Backspace" || e.key === "Backspace") base = "BS";
   else if (e.code === "Tab" || e.key === "Tab") base = "TAB";
-  else if (e.code === "PageUp") base = "PGUP";
-  else if (e.code === "PageDown") base = "PGDWN";
-  else if (e.code === "Home") base = "HOME";
-  else if (e.code === "End") base = "END";
-  else if (e.code === "Insert") base = "INS";
-  else if (e.code === "Delete") base = "DEL";
+  else if (e.key === "PageUp") base = "PGUP";
+  else if (e.key === "PageDown") base = "PGDWN";
+  else if (e.key === "Home") base = "HOME";
+  else if (e.key === "End") base = "END";
+  else if (e.key === "Insert") base = "INS";
+  else if (e.key === "Delete") base = "DEL";
+  else if (/^Numpad([0-9])$/.test(e.code)) base = `KP${e.code.slice(6)}`;
+  else if (e.code === "NumpadDecimal") base = "KP_DEC";
+  else if (/^F\d{1,2}$/i.test(e.key)) base = e.key.toUpperCase();
 
+  // Canonical mpv modifier order: Shift+Ctrl+Alt+Meta+<key>
+  // For single Unicode code-point printable keys, e.key already reflects Shift (e.g. '?' for Shift+/, 'S' for Shift+s).
   let prefix = "";
+  if (e.shiftKey && [...base].length > 1) prefix += "Shift+";
   if (e.ctrlKey) prefix += "Ctrl+";
   if (e.altKey) prefix += "Alt+";
   if (e.metaKey) prefix += "Meta+";
-  if (e.shiftKey && (base.length > 1 || !/^[a-zA-Z0-9]$/.test(base))) prefix += "Shift+";
 
   return prefix + base;
 }
@@ -317,94 +341,89 @@ export function useKeyboardShortcuts(params: {
   const inputConfMapRef = useRef(inputConfMap);
   inputConfMapRef.current = inputConfMap;
 
-  const nativeBindingsRef = useRef<
+  const hasEnabledScripts = Boolean(
+    settings.customMpvScripts?.some((s) => s.enabled && s.path?.trim()),
+  );
+  const scriptBindingsRef = useRef<
     Map<string, { cmd: string; repeatable: boolean; priority: number }>
   >(new Map());
-  const prevInputConfRef = useRef<string | undefined>(settings.mpvInputConf);
-  const latestInputConfRef = useRef<string | undefined>(settings.mpvInputConf);
-  latestInputConfRef.current = settings.mpvInputConf;
-  const inputConfSyncChainRef = useRef<Promise<void>>(Promise.resolve());
   useEffect(() => {
+    scriptBindingsRef.current.clear();
+    if (!hasEnabledScripts) {
+      return;
+    }
     let cancelled = false;
-    nativeBindingsRef.current.clear();
-    const syncAndFetchBindings = async () => {
-      if (bridgeRef.current?.capabilities().engine !== "mpv") {
-        nativeBindingsRef.current.clear();
+    let timer: number | null = null;
+    const scheduleNext = (delayMs: number) => {
+      if (!cancelled && typeof window.setTimeout === "function") {
+        timer = window.setTimeout(() => void fetchScriptBindings(), delayMs);
+      }
+    };
+    const fetchScriptBindings = async () => {
+      const bridge = bridgeRef.current;
+      if (!bridge) {
+        scheduleNext(1500);
+        return;
+      }
+      if (bridge.capabilities().engine !== "mpv") {
+        scheduleNext(3000);
         return;
       }
       try {
         const { invoke } = await import("@tauri-apps/api/core");
-        await (inputConfSyncChainRef.current = inputConfSyncChainRef.current.then(async () => {
-          const target = latestInputConfRef.current;
-          if (prevInputConfRef.current === target) return;
-          try {
-            const confPath = await invoke<string>("mpv_write_input_conf", {
-              content: target ?? "",
-            });
-            await invoke("mpv_command", { cmd: ["load-input-conf", confPath] });
-            prevInputConfRef.current = target;
-          } catch {
-            // mpv may not be started yet; retry on next poll
-          }
-        }));
         const list = await invoke<
-          Array<{ key?: string; cmd?: string; priority?: number; is_repeatable?: boolean }>
-        >("mpv_get_property", {
-          name: "input-bindings",
-        });
-        if (!cancelled && Array.isArray(list)) {
+          Array<{
+            key?: string;
+            cmd?: string;
+            priority?: number;
+            is_repeatable?: boolean;
+            section?: string;
+            owner?: string;
+          }>
+        >("mpv_get_property_node", { name: "input-bindings" });
+        if (cancelled) return;
+        if (Array.isArray(list)) {
           const map = new Map<string, { cmd: string; repeatable: boolean; priority: number }>();
           for (const item of list) {
             if (!item?.key || !item?.cmd) continue;
             const priority = typeof item.priority === "number" ? item.priority : 0;
-            // In mpv's input-bindings, negative priority marks an inactive/overridden binding
             if (priority < 0) continue;
-            const entry = {
-              cmd: item.cmd,
-              repeatable:
-                Boolean(item.is_repeatable) ||
-                Boolean(
-                  inputConfMapRef.current.get(item.key)?.repeatable ||
-                  inputConfMapRef.current.get(item.key.toLowerCase())?.repeatable,
-                ) ||
-                /^repeatable\s+/i.test(item.cmd),
-              priority,
-            };
-            const prevExact = map.get(item.key);
-            if (!prevExact || priority >= prevExact.priority) {
-              map.set(item.key, entry);
+            const isScriptOwned =
+              Boolean(item.owner) ||
+              (Boolean(item.section) && item.section !== "default") ||
+              /^(?:(?:repeatable|nonrepeatable|nonscalable|no-osd|osd-bar|osd-msg|osd-msg-bar|osd-auto|expand-properties|sync|async|raw)\s+)*(?:script-binding|script-message(?:-to)?)\b/i.test(
+                item.cmd.trim(),
+              );
+            if (!isScriptOwned) {
+              continue;
             }
-            const lower = item.key.toLowerCase();
-            const prevLower = map.get(lower);
-            if (!prevLower || priority >= prevLower.priority) {
-              map.set(lower, entry);
+            const normKey = normalizeMpvKey(item.key);
+            const prev = map.get(normKey);
+            if (!prev || priority >= prev.priority) {
+              map.set(normKey, {
+                cmd: item.cmd,
+                repeatable: Boolean(item.is_repeatable) || /^repeatable\s+/i.test(item.cmd),
+                priority,
+              });
             }
           }
-          nativeBindingsRef.current = map;
+          scriptBindingsRef.current = map;
+          scheduleNext(map.size === 0 ? 1500 : 8000);
+        } else {
+          scheduleNext(1500);
         }
       } catch {
-        // mpv may not have loaded or property not ready yet
+        scheduleNext(1500);
       }
     };
-    void syncAndFetchBindings();
-    // Poll faster until bindings populate, then refresh periodically to pick up script changes
-    let ticks = 0;
-    const interval =
-      typeof window.setInterval === "function"
-        ? window.setInterval(() => {
-            ticks += 1;
-            if (nativeBindingsRef.current.size === 0 || ticks % 6 === 0) {
-              void syncAndFetchBindings();
-            }
-          }, 1500)
-        : null;
+    void fetchScriptBindings();
     return () => {
       cancelled = true;
-      if (interval != null && typeof window.clearInterval === "function") {
-        window.clearInterval(interval);
+      if (timer != null && typeof window.clearTimeout === "function") {
+        window.clearTimeout(timer);
       }
     };
-  }, [bridgeRef, settings.mpvInputConf]);
+  }, [bridgeRef, hasEnabledScripts]);
 
   const overrides = settings.hotkeys ?? {};
   const seekBackStepSec = settings.seekBackStepSec;
@@ -539,20 +558,8 @@ export function useKeyboardShortcuts(params: {
 
       if (bridgeRef.current?.capabilities().engine === "mpv") {
         const mpvKey = eventToMpvKey(e);
-        const lowerKey = mpvKey.toLowerCase();
-        const hasModifier = e.ctrlKey || e.altKey || e.metaKey;
-        const lowerDomKey = e.key.toLowerCase();
         const matchedBinding =
-          inputConfMapRef.current.get(mpvKey) ||
-          inputConfMapRef.current.get(lowerKey) ||
-          (!hasModifier
-            ? inputConfMapRef.current.get(e.key) || inputConfMapRef.current.get(lowerDomKey)
-            : undefined) ||
-          nativeBindingsRef.current.get(mpvKey) ||
-          nativeBindingsRef.current.get(lowerKey) ||
-          (!hasModifier
-            ? nativeBindingsRef.current.get(e.key) || nativeBindingsRef.current.get(lowerDomKey)
-            : undefined);
+          inputConfMapRef.current.get(mpvKey) ?? scriptBindingsRef.current.get(mpvKey);
 
         if (matchedBinding) {
           e.preventDefault();

@@ -258,7 +258,6 @@ export const PlayerOverlayLayers = memo(function PlayerOverlayLayers(p: PlayerOv
         onCloseStats={p.onCloseStats}
         showConsole={p.showConsole}
         onCloseConsole={p.onCloseConsole}
-        engineStats={p.engineStats}
         showShortcuts={p.showShortcuts}
         onCloseShortcuts={p.closeShortcuts}
         holdSpeedActive={p.holdSpeedActive}

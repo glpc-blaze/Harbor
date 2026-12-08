@@ -45,7 +45,7 @@ export function SvpIndicator({
     }
     let cancelled = false;
     const tick = async () => {
-      const vf = await invoke("mpv_get_property", { name: "vf" }).catch(() => null);
+      const vf = await invoke("mpv_get_property_node", { name: "vf" }).catch(() => null);
       if (!cancelled) setActive(hasVapoursynth(vf));
     };
     void tick();

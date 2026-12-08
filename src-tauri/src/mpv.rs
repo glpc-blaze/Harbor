@@ -734,12 +734,9 @@ fn apply_pre_init(
     // libmpv builds, including the Flatpak build, do not ship that script, so
     // its option is unavailable. Harbor supplies its own controls either way.
     let _ = set("osc", "no");
-    // Enable scripts by default so user Lua/JS scripts can load and run
-    set("load-scripts", "yes");
     // Keep native MPV OSD completely hidden so Harbor's styled HUD exclusively renders
     set("osd-level", "0");
     set("osd-bar", "no");
-    set("osd-font-size", "0");
     set("osd-color", "#00000000");
     set("osd-border-size", "0");
     set("osd-shadow-offset", "0");
@@ -3271,6 +3268,46 @@ pub async fn mpv_select_preloaded_tracks(
     .map_err(|e| e.to_string())
 }
 
+const MPV_COMMAND_PREFIXES: &[&str] = &[
+    "no-osd",
+    "osd-bar",
+    "osd-msg",
+    "osd-msg-bar",
+    "osd-auto",
+    "expand-properties",
+    "raw",
+    "repeatable",
+    "nonrepeatable",
+    "nonscalable",
+    "async",
+    "sync",
+];
+
+fn validate_mpv_command_argv(cmd: &[Value]) -> Result<(String, Vec<String>), String> {
+    if cmd.is_empty() {
+        return Err("empty command".into());
+    }
+    let head = cmd[0]
+        .as_str()
+        .ok_or_else(|| "first arg must be string".to_string())?;
+    if MPV_COMMAND_PREFIXES.contains(&head) {
+        return Err(format!("mpv command prefix not allowed: {}", head));
+    }
+    if !MPV_ALLOWED_COMMANDS.contains(&head) {
+        return Err(format!("mpv command not allowed: {}", head));
+    }
+    let tail: Vec<String> = cmd[1..].iter().map(value_to_arg).collect();
+    if head == "change-list" {
+        let prop = tail
+            .first()
+            .ok_or_else(|| "change-list requires a property name".to_string())?;
+        if mpv_property_blocked(prop) {
+            return Err(format!("property blocked: {}", prop));
+        }
+    }
+    Ok((head.to_string(), tail))
+}
+
 #[tauri::command]
 pub async fn mpv_command(state: State<'_, MpvState>, cmd: Vec<Value>) -> Result<(), String> {
     let (mpv, is_live) = {
@@ -3278,23 +3315,14 @@ pub async fn mpv_command(state: State<'_, MpvState>, cmd: Vec<Value>) -> Result<
         let s = g.as_ref().ok_or_else(|| "mpv not started".to_string())?;
         (s.mpv.clone(), s.is_live)
     };
-    if cmd.is_empty() {
-        return Err("empty command".into());
-    }
-    let head = cmd[0]
-        .as_str()
-        .ok_or_else(|| "first arg must be string".to_string())?;
-    if !MPV_ALLOWED_COMMANDS.contains(&head) {
-        return Err(format!("mpv command not allowed: {}", head));
-    }
-    let tail: Vec<String> = cmd[1..].iter().map(value_to_arg).collect();
+    let (head, tail) = validate_mpv_command_argv(&cmd)?;
     if head == "loadfile" && !is_live {
         if let Some(url) = tail.first() {
             let _ = mpv.set_property("network-timeout", network_timeout_for(url));
         }
     }
     let mut argv: Vec<&str> = Vec::with_capacity(tail.len() + 1);
-    argv.push(head);
+    argv.push(head.as_str());
     for s in &tail {
         argv.push(s.as_str());
     }
@@ -3330,9 +3358,7 @@ const MPV_ALLOWED_COMMANDS: &[&str] = &[
     "frame-step",
     "frame-back-step",
     "loadfile",
-    "load-input-conf",
     "ao-reload",
-    "load-script",
     "script-reload",
     "change-list",
     "keypress",
@@ -3349,16 +3375,305 @@ const MPV_ALLOWED_COMMANDS: &[&str] = &[
     "script-binding",
     "script-message",
     "script-message-to",
+];
+
+const MPV_CONSOLE_ALLOWED_COMMANDS: &[&str] = &[
+    "af",
+    "vf",
+    "seek",
+    "stop",
+    "frame-step",
+    "frame-back-step",
+    "ao-reload",
+    "script-reload",
+    "change-list",
+    "show-text",
+    "show-progress",
+    "print-text",
+    "script-binding",
+    "script-message",
+    "script-message-to",
     "add",
     "cycle",
     "cycle-values",
     "multiply",
     "set",
-    "osd-msg1",
-    "osd-msg2",
-    "osd-msg3",
-    "osd-auto",
 ];
+
+const MPV_CONSOLE_PROPERTY_COMMANDS: &[&str] = &[
+    "set",
+    "add",
+    "cycle",
+    "cycle-values",
+    "multiply",
+    "change-list",
+];
+
+fn validate_console_command_argv(cmd: &[Value]) -> Result<Vec<String>, String> {
+    let args: Vec<String> = cmd.iter().map(value_to_arg).collect();
+    if args.is_empty() {
+        return Err("empty command".into());
+    }
+    let mut idx = 0;
+    while idx < args.len() && MPV_COMMAND_PREFIXES.contains(&args[idx].as_str()) {
+        if args[idx] == "async" {
+            return Err("async prefix is not supported in console".into());
+        }
+        idx += 1;
+    }
+    let real_cmd = args
+        .get(idx)
+        .ok_or_else(|| "missing command after prefixes".to_string())?
+        .as_str();
+    if !MPV_CONSOLE_ALLOWED_COMMANDS.contains(&real_cmd) {
+        return Err(format!("console command not allowed: {}", real_cmd));
+    }
+    if MPV_CONSOLE_PROPERTY_COMMANDS.contains(&real_cmd) {
+        let mut prop_idx = idx + 1;
+        if real_cmd == "cycle-values"
+            && args
+                .get(prop_idx)
+                .map(|s| s.trim_matches(|c| c == '"' || c == '\''))
+                == Some("!reverse")
+        {
+            prop_idx += 1;
+        }
+        let prop = args
+            .get(prop_idx)
+            .ok_or_else(|| format!("{} requires a property name", real_cmd))?;
+        if mpv_property_blocked(prop) {
+            return Err(format!("property blocked: {}", prop));
+        }
+    }
+    Ok(args)
+}
+
+#[tauri::command]
+pub async fn mpv_console_command(
+    state: State<'_, MpvState>,
+    cmd: Vec<Value>,
+) -> Result<(), String> {
+    let (mpv, is_live, _linux_hdr_embedded) = {
+        let g = state.inner.lock().await;
+        let s = g.as_ref().ok_or_else(|| "mpv not started".to_string())?;
+        #[cfg(target_os = "linux")]
+        let linux_hdr = s.linux_hdr_embedded;
+        #[cfg(not(target_os = "linux"))]
+        let linux_hdr = false;
+        (s.mpv.clone(), s.is_live, linux_hdr)
+    };
+    let args = validate_console_command_argv(&cmd)?;
+    let mut idx = 0;
+    while idx < args.len() && MPV_COMMAND_PREFIXES.contains(&args[idx].as_str()) {
+        idx += 1;
+    }
+    let real_cmd = args.get(idx).map(|s| s.as_str());
+    let mut prop_idx = idx + 1;
+    if real_cmd == Some("cycle-values")
+        && args
+            .get(prop_idx)
+            .map(|s| s.trim_matches(|c| c == '"' || c == '\''))
+            == Some("!reverse")
+    {
+        prop_idx += 1;
+    }
+    #[cfg(target_os = "linux")]
+    if _linux_hdr_embedded
+        && real_cmd.is_some_and(|c| MPV_CONSOLE_PROPERTY_COMMANDS.contains(&c))
+    {
+        if let Some(prop) = args.get(prop_idx) {
+            if crate::linux_hdr_embed::protected_output_property(prop) {
+                return Err("native embedded HDR output is fixed for this session; restart playback to change HDR mode".into());
+            }
+        }
+    }
+    let is_aid_cmd = matches!(real_cmd, Some("set") | Some("cycle") | Some("cycle-values"))
+        && matches!(
+            args.get(prop_idx).map(|s| s.as_str()),
+            Some("aid") | Some("audio")
+        );
+    let prev_aid = if is_aid_cmd && !is_live {
+        mpv.get_property::<String>("aid").ok()
+    } else {
+        None
+    };
+    let argv: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+    mpv_argv_command(&mpv, &argv)?;
+    if is_aid_cmd && !is_live {
+        let next_aid = mpv.get_property::<String>("aid").ok();
+        if next_aid != prev_aid && next_aid.as_deref() != Some("no") {
+            resync_audio_after_switch(&mpv);
+        }
+    }
+    Ok(())
+}
+
+fn split_unquoted_semicolons(s: &str) -> Option<Vec<&str>> {
+    let mut parts = Vec::new();
+    let mut quote: Option<char> = None;
+    let mut escaped = false;
+    let mut at_token_start = true;
+    let mut start = 0;
+    for (idx, ch) in s.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if let Some(q) = quote {
+            if ch == '\\' && q == '"' {
+                escaped = true;
+                continue;
+            }
+            if ch == q {
+                quote = None;
+                at_token_start = false;
+            }
+            continue;
+        }
+        if at_token_start && ch == '`' {
+            // Fail closed on unquoted mpv custom backtick quotes
+            return None;
+        }
+        if at_token_start && (ch == '"' || ch == '\'') {
+            quote = Some(ch);
+            at_token_start = false;
+        } else if ch == '#' {
+            parts.push(&s[start..idx]);
+            return Some(parts);
+        } else if ch == ';' {
+            parts.push(&s[start..idx]);
+            start = idx + 1;
+            at_token_start = true;
+        } else if ch.is_ascii_whitespace() {
+            at_token_start = true;
+        } else {
+            at_token_start = false;
+        }
+    }
+    if quote.is_some() || escaped {
+        return None;
+    }
+    parts.push(&s[start..]);
+    Some(parts)
+}
+
+const INPUT_CONF_ALLOWED_COMMANDS: &[&str] = &[
+    "seek",
+    "revert-seek",
+    "stop",
+    "frame-step",
+    "frame-back-step",
+    "playlist-next",
+    "playlist-prev",
+    "sub-step",
+    "sub-seek",
+    "sub-reload",
+    "rescan-external-files",
+    "screenshot",
+    "ab-loop",
+    "drop-buffers",
+    "ignore",
+    "af",
+    "vf",
+    "ao-reload",
+    "script-reload",
+    "show-text",
+    "show-progress",
+    "print-text",
+    "script-binding",
+    "script-message",
+    "script-message-to",
+    "add",
+    "cycle",
+    "cycle-values",
+    "multiply",
+    "set",
+    "change-list",
+    "apply-profile",
+];
+
+fn sanitize_input_conf_line_allowed(line: &str) -> bool {
+    let t = line.trim();
+    if t.is_empty() || t.starts_with('#') || t.starts_with("//") {
+        return true;
+    }
+    // First ASCII whitespace-separated token is the key
+    let Some(pos) = t.find(|c: char| c.is_ascii_whitespace()) else {
+        return true;
+    };
+    let mut rest = t[pos..].trim_start();
+    // Strip optional {section} after the key (mpv documented syntax: <key> [{section}] <cmd>)
+    if rest.starts_with('{') {
+        if let Some(end) = rest.find('}') {
+            rest = rest[end + 1..].trim_start();
+        }
+    }
+    let Some(parts) = split_unquoted_semicolons(rest) else {
+        return false;
+    };
+    for part in parts {
+        let mut tokens = part
+            .split(|c: char| c.is_ascii_whitespace())
+            .filter(|s| !s.is_empty());
+        let mut cmd_name = None;
+        for tok in &mut tokens {
+            let norm = tok
+                .trim_matches(|c| c == '"' || c == '\'')
+                .to_ascii_lowercase()
+                .replace('_', "-");
+            if norm.is_empty() {
+                continue;
+            }
+            if norm == "repeatable"
+                || norm == "nonrepeatable"
+                || norm == "non-repeatable"
+                || MPV_COMMAND_PREFIXES.contains(&norm.as_str())
+            {
+                continue;
+            }
+            cmd_name = Some(norm);
+            break;
+        }
+        let Some(name) = cmd_name else {
+            continue;
+        };
+        if !INPUT_CONF_ALLOWED_COMMANDS.contains(&name.as_str()) {
+            return false;
+        }
+        if MPV_CONSOLE_PROPERTY_COMMANDS.contains(&name.as_str()) || name == "change-list" {
+            let mut arg_tok = tokens.next();
+            if name == "cycle-values"
+                && arg_tok.map(|s| s.trim_matches(|c| c == '"' || c == '\'')) == Some("!reverse")
+            {
+                arg_tok = tokens.next();
+            }
+            let Some(prop) = arg_tok.map(|p| p.trim_matches(|c| c == '"' || c == '\'')) else {
+                return false;
+            };
+            if mpv_property_blocked(prop) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+fn sanitize_input_conf_content(content: &str) -> String {
+    content
+        .lines()
+        .filter(|line| sanitize_input_conf_line_allowed(line))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn fnv1a_64(data: &[u8]) -> u64 {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for &b in data {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x100000001b3);
+    }
+    h
+}
 
 #[tauri::command]
 pub async fn mpv_keypress(state: State<'_, MpvState>, key: String) -> Result<(), String> {
@@ -3372,15 +3687,195 @@ pub async fn mpv_keypress(state: State<'_, MpvState>, key: String) -> Result<(),
 
 #[tauri::command]
 pub async fn mpv_write_input_conf(app: AppHandle, content: String) -> Result<String, String> {
+    use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
     use tauri::Manager;
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let path = dir.join("harbor-input.conf");
-    std::fs::write(&path, &content).map_err(|e| e.to_string())?;
+    let sanitized = sanitize_input_conf_content(&content);
+    let hash = fnv1a_64(sanitized.as_bytes());
+    let filename = format!("harbor-input-{:016x}.conf", hash);
+    let path = dir.join(&filename);
+    if path.is_file() {
+        if let Ok(f) = std::fs::OpenOptions::new().write(true).open(&path) {
+            let _ = f.set_modified(std::time::SystemTime::now());
+        }
+    } else {
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let tmp_path = dir.join(format!(".{}.{}.{}.tmp", filename, std::process::id(), seq));
+        let mut opts = std::fs::OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let write_res = (|| -> std::io::Result<()> {
+            let mut f = opts.open(&tmp_path)?;
+            f.write_all(sanitized.as_bytes())?;
+            f.sync_all()?;
+            Ok(())
+        })();
+        if let Err(e) = write_res {
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(e.to_string());
+        }
+        if let Err(e) = std::fs::rename(&tmp_path, &path) {
+            let _ = std::fs::remove_file(&tmp_path);
+            if path.is_file() {
+        if let Ok(f) = std::fs::OpenOptions::new().write(true).open(&path) {
+            let _ = f.set_modified(std::time::SystemTime::now());
+        }
+    } else {
+                return Err(e.to_string());
+            }
+        }
+    }
+    // Retain recent hashed configs so an in-flight mpv_start never loses its file; prune only oldest beyond 5
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        let mut old: Vec<(std::time::SystemTime, std::path::PathBuf)> = entries
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_str()?.to_string();
+                if name.starts_with("harbor-input") && name.ends_with(".conf") && name != filename {
+                    let mtime = e.metadata().ok()?.modified().ok()?;
+                    Some((mtime, e.path()))
+                } else {
+                    None
+                }
+            })
+            .collect();
+        if old.len() > 5 {
+            old.sort_by_key(|(t, _)| *t);
+            let excess = old.len() - 5;
+            for (_, p) in old.into_iter().take(excess) {
+                let _ = std::fs::remove_file(p);
+            }
+        }
+    }
     Ok(path.to_string_lossy().replace('\\', "/"))
 }
 
+fn validate_custom_file_path(path: &str, kind: &str) -> Result<std::path::PathBuf, String> {
+    let p = std::path::Path::new(path);
+    let check_ext = |target: &std::path::Path| -> Result<(), String> {
+        let ext = target
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_ascii_lowercase())
+            .unwrap_or_default();
+        let valid_ext = match kind {
+            "shader" => matches!(ext.as_str(), "glsl" | "hook"),
+            "script" => matches!(ext.as_str(), "lua" | "js" | "mjs"),
+            _ => return Err(format!("invalid custom file kind: {}", kind)),
+        };
+        if !valid_ext {
+            return Err(format!("unsupported {} extension: .{}", kind, ext));
+        }
+        Ok(())
+    };
+    check_ext(p)?;
+    if let Ok(canon) = std::fs::canonicalize(p) {
+        check_ext(&canon)?;
+        return Ok(canon);
+    }
+    Ok(p.to_path_buf())
+}
+
+fn ensure_main_webview(window: &tauri::WebviewWindow) -> Result<(), String> {
+    if window.label() != "main" {
+        return Err("custom file access is restricted to the main window".to_string());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn mpv_custom_file_exists(
+    window: tauri::WebviewWindow,
+    path: String,
+    kind: String,
+) -> Result<bool, String> {
+    ensure_main_webview(&window)?;
+    let p = validate_custom_file_path(&path, &kind)?;
+    Ok(p.is_file())
+}
+
+#[tauri::command]
+pub async fn mpv_read_custom_file(
+    window: tauri::WebviewWindow,
+    path: String,
+    kind: String,
+) -> Result<String, String> {
+    ensure_main_webview(&window)?;
+    let p = validate_custom_file_path(&path, &kind)?;
+    if !p.is_file() {
+        return Err("file not found".to_string());
+    }
+    std::fs::read_to_string(&p).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub async fn mpv_write_custom_file(
+    window: tauri::WebviewWindow,
+    path: String,
+    content: String,
+    kind: String,
+) -> Result<(), String> {
+    use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+
+    ensure_main_webview(&window)?;
+    let p = validate_custom_file_path(&path, &kind)?;
+    if !p.is_file() {
+        return Err("target file not found".to_string());
+    }
+    let canon = std::fs::canonicalize(&p).map_err(|e| e.to_string())?;
+    let orig_perms = std::fs::metadata(&canon).map_err(|e| e.to_string())?.permissions();
+    let parent = canon
+        .parent()
+        .ok_or_else(|| "missing parent directory".to_string())?;
+    let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp_name = format!(
+        ".{}.{}.{}.tmp",
+        canon.file_name().and_then(|n| n.to_str()).unwrap_or("harbor"),
+        std::process::id(),
+        seq
+    );
+    let tmp_path = parent.join(tmp_name);
+    {
+        let mut opts = std::fs::OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            opts.mode(0o600);
+        }
+        let mut f = opts.open(&tmp_path).map_err(|e| e.to_string())?;
+        if let Err(e) = f.write_all(content.as_bytes()) {
+            drop(f);
+            let _ = std::fs::remove_file(&tmp_path);
+            return Err(e.to_string());
+        }
+    }
+    if let Err(e) = std::fs::set_permissions(&tmp_path, orig_perms) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(e.to_string());
+    }
+    if let Err(e) = std::fs::rename(&tmp_path, &canon) {
+        let _ = std::fs::remove_file(&tmp_path);
+        return Err(e.to_string());
+    }
+    Ok(())
+}
+
 fn mpv_property_blocked(name: &str) -> bool {
+    // Fail closed on property expansion expressions (${missing:log-file}) or backslash escapes ("lo\u0067-file")
+    if name.contains('$') || name.contains('\\') {
+        return true;
+    }
     let n = name.to_ascii_lowercase();
     let n = n
         .strip_prefix("options/")
@@ -3391,11 +3886,17 @@ fn mpv_property_blocked(name: &str) -> bool {
         "input-",
         "load-scripts",
         "ytdl-raw",
+        "screenshot-dir",
         "screenshot-directory",
         "screenshot-template",
         "sub-add",
         "log-file",
         "terminal",
+        "vo-image-",
+        "record-file",
+        "dump-cache-file",
+        "ao-pcm-file",
+        "watch-later-directory",
     ];
     BLOCKED.iter().any(|b| n.starts_with(b))
 }
@@ -3471,6 +3972,26 @@ pub async fn mpv_get_property(state: State<'_, MpvState>, name: String) -> Resul
             .map(|s| s.mpv.clone())
             .ok_or_else(|| "mpv not started".to_string())?
     };
+    let s = mpv
+        .get_property::<String>(&name)
+        .map_err(|e| format!("get {}: {}", name, e))?;
+    Ok(match s.parse::<f64>() {
+        Ok(n) if n.is_finite() => serde_json::json!(n),
+        _ => Value::String(s),
+    })
+}
+
+#[tauri::command]
+pub async fn mpv_get_property_node(
+    state: State<'_, MpvState>,
+    name: String,
+) -> Result<Value, String> {
+    let mpv = {
+        let g = state.inner.lock().await;
+        g.as_ref()
+            .map(|s| s.mpv.clone())
+            .ok_or_else(|| "mpv not started".to_string())?
+    };
     if let Ok(node) = mpv.get_property::<MpvNode>(&name) {
         let val = mpv_node_to_json(node);
         if val != Value::Null {
@@ -3484,6 +4005,37 @@ pub async fn mpv_get_property(state: State<'_, MpvState>, name: String) -> Resul
         });
     }
     Err(format!("get {}: property unavailable", name))
+}
+
+#[tauri::command]
+pub async fn mpv_get_properties_batch(
+    state: State<'_, MpvState>,
+    names: Vec<String>,
+) -> Result<serde_json::Map<String, Value>, String> {
+    let mpv = {
+        let g = state.inner.lock().await;
+        g.as_ref()
+            .map(|s| s.mpv.clone())
+            .ok_or_else(|| "mpv not started".to_string())?
+    };
+    let mut out = serde_json::Map::with_capacity(names.len());
+    for name in names {
+        if let Ok(node) = mpv.get_property::<MpvNode>(&name) {
+            let val = mpv_node_to_json(node);
+            if val != Value::Null {
+                out.insert(name, val);
+                continue;
+            }
+        }
+        if let Ok(s) = mpv.get_property::<String>(&name) {
+            let val = match s.parse::<f64>() {
+                Ok(n) if n.is_finite() => serde_json::json!(n),
+                _ => Value::String(s),
+            };
+            out.insert(name, val);
+        }
+    }
+    Ok(out)
 }
 
 #[tauri::command]
@@ -5998,7 +6550,10 @@ mod extra_option_parser_tests {
 
 #[cfg(test)]
 mod script_pre_init_tests {
-    use super::{join_init_only_pairs, split_extra_option_pairs};
+    use super::{
+        join_init_only_pairs, sanitize_input_conf_content, split_extra_option_pairs,
+        validate_console_command_argv, validate_mpv_command_argv,
+    };
 
     #[test]
     fn split_partitions_init_only_keys_and_preserves_order() {
@@ -6059,6 +6614,42 @@ mod script_pre_init_tests {
             join_init_only_pairs(&init_only),
             vec![("script-opts".to_string(), "a=1,b=2".to_string())]
         );
+    }
+
+    #[test]
+    fn mpv_command_rejects_prefixes_and_arbitrary_commands() {
+        assert!(validate_mpv_command_argv(&[serde_json::json!("osd-auto"), serde_json::json!("run"), serde_json::json!("x")]).is_err());
+        assert!(validate_mpv_command_argv(&[serde_json::json!("load-script"), serde_json::json!("x.lua")]).is_err());
+        assert!(validate_mpv_command_argv(&[serde_json::json!("set"), serde_json::json!("script"), serde_json::json!("x")]).is_err());
+        assert!(validate_mpv_command_argv(&[serde_json::json!("change-list"), serde_json::json!("ytdl-raw-options"), serde_json::json!("append"), serde_json::json!("exec=calc")]).is_err());
+        assert!(validate_mpv_command_argv(&[serde_json::json!("show-text"), serde_json::json!("hello")]).is_ok());
+    }
+
+    #[test]
+    fn console_command_enforces_prefix_stripping_and_property_blocklist() {
+        assert!(validate_console_command_argv(&[serde_json::json!("set"), serde_json::json!("volume"), serde_json::json!("50")]).is_ok());
+        assert!(validate_console_command_argv(&[serde_json::json!("no-osd"), serde_json::json!("set"), serde_json::json!("volume"), serde_json::json!("50")]).is_ok());
+        assert!(validate_console_command_argv(&[serde_json::json!("no-osd"), serde_json::json!("run"), serde_json::json!("calc.exe")]).is_err());
+        assert!(validate_console_command_argv(&[serde_json::json!("set"), serde_json::json!("script"), serde_json::json!("x.lua")]).is_err());
+        assert!(validate_console_command_argv(&[serde_json::json!("cycle-values"), serde_json::json!("!reverse"), serde_json::json!("log-file"), serde_json::json!("x.log")]).is_err());
+        assert!(validate_console_command_argv(&[serde_json::json!("expand-properties"), serde_json::json!("set"), serde_json::json!("${missing:log-file}"), serde_json::json!("x.log")]).is_err());
+        assert!(validate_console_command_argv(&[serde_json::json!("load-input-conf"), serde_json::json!("x.conf")]).is_err());
+    }
+
+    #[test]
+    fn sanitize_input_conf_strips_run_and_subprocess() {
+        let raw = "g show-text \"Hello; run club\"\nc1 cycle pause # play; keep position\nx run calc.exe\nq \"run\" calc.exe\nl load_script /tmp/a.lua\nx {default} run calc.exe\nd define-section nested \"y run calc.exe\" force\nb1 show-text '\\'; run calc.exe\nb2 show-text `-\"-`; run calc.exe\nb3 set ytdl-raw-options exec=calc\nb4 cycle-values !reverse log-file x.log\nb5 show-text a\"; run calc.exe #\"\nb6 expand-properties set ${missing:log-file} x.log\nb7 set \"lo\\u0067-file\" x.log\ny no-osd subprocess foo; show-text ok\nz {default} seek 5";
+        let sanitized = sanitize_input_conf_content(raw);
+        assert!(sanitized.contains("g show-text \"Hello; run club\""));
+        assert!(sanitized.contains("c1 cycle pause # play; keep position"));
+        assert!(sanitized.contains("z {default} seek 5"));
+        assert!(!sanitized.contains("calc.exe"));
+        assert!(!sanitized.contains("load_script"));
+        assert!(!sanitized.contains("subprocess"));
+        assert!(!sanitized.contains("define-section"));
+        assert!(!sanitized.contains("ytdl-raw-options"));
+        assert!(!sanitized.contains("log-file"));
+        assert!(!sanitized.contains("lo\\u0067-file"));
     }
 
     #[test]

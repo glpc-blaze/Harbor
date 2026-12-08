@@ -1,4 +1,5 @@
 import type { Settings } from "@/lib/settings";
+import { isWindowsDesktop } from "@/lib/platform";
 import { bufferMpvLines, bufferSizeFor } from "./buffer-profile";
 
 const QUALITY_LINES: Record<Settings["mpvQuality"], string[]> = {
@@ -63,7 +64,8 @@ export function svpMpvLines(s: Settings, svpActive: boolean): string {
 export function customShadersMpvLines(s: Settings): string {
   const enabled = (s.customGlslShaders || []).filter((sh) => sh.enabled && sh.path?.trim());
   if (enabled.length === 0) return "";
-  const paths = enabled.map((sh) => sh.path.replace(/\\/g, "/")).join(";");
+  const sep = isWindowsDesktop() ? ";" : ":";
+  const paths = enabled.map((sh) => sh.path.replace(/\\/g, "/")).join(sep);
   return `glsl-shaders=${paths}`;
 }
 
@@ -149,116 +151,191 @@ export function validateMpvOptions(raw: string): MpvLineCheck {
 export const KNOWN_MPV_COMMANDS = new Set([
   "seek",
   "revert-seek",
-  "quit",
-  "quit-watch-later",
   "stop",
   "frame-step",
   "frame-back-step",
   "playlist-next",
   "playlist-prev",
-  "playlist-clear",
-  "playlist-remove",
-  "playlist-move",
-  "playlist-shuffle",
   "sub-step",
   "sub-seek",
   "sub-reload",
-  "sub-remove",
-  "sub-add",
-  "audio-add",
   "print-text",
   "show-text",
   "show-progress",
   "rescan-external-files",
   "screenshot",
-  "screenshot-to-file",
-  "screenshot-raw",
-  "loadfile",
-  "loadlist",
-  "run",
+  "af",
+  "vf",
   "set",
   "add",
   "cycle",
   "multiply",
   "cycle-values",
-  "enable-section",
-  "disable-section",
-  "define-section",
   "ab-loop",
   "drop-buffers",
   "script-binding",
   "script-message",
   "script-message-to",
-  "hook-add",
-  "hook-ack",
-  "keypress",
-  "keydown",
-  "keyup",
+  "ao-reload",
   "apply-profile",
-  "load-script",
   "script-reload",
   "change-list",
   "ignore",
-  "write-watch-later-config",
-  "dump-cache",
-  "osd-msg1",
-  "osd-msg2",
-  "osd-msg3",
-  "osd-auto",
 ]);
 
 export const MPV_KEY_PATTERN =
-  /^(?:(?:ctrl|alt|shift|meta)\+)*(?:[a-z0-9_+\-.,/\\`~=[\]';<>?:"{}!@#$%^&*()]|f\d+|kp\d+|kp_[a-z]+|mbtn_[a-z]+|wheel_[a-z]+|space|enter|tab|bs|del|ins|home|end|pgup|pgdwn|esc|right|left|up|down|sharp)$/i;
+  /^(?:(?:ctrl|alt|shift|meta)\+)*(?:\p{L}|[0-9_+\-.,/\\`~=[\]';<>?:"{}!@#$%^&*()]|f\d+|kp\d+|kp_[a-z_]+|mbtn_[a-z_]+|wheel_[a-z_]+|space|enter|tab|bs|del|ins|home|end|pgup|pgdwn|esc|right|left|up|down|sharp|playpause|play|pause|next|prev|forward|rewind|volume_up|volume_down|mute)$/iu;
 
 export type InputConfCheck = { valid: number; skipped: number };
+
+function splitUnquotedSemicolons(s: string): string[] | null {
+  const parts: string[] = [];
+  let quote: string | null = null;
+  let escaped = false;
+  let atTokenStart = true;
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (quote) {
+      if (ch === "\\" && quote === '"') {
+        escaped = true;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+        atTokenStart = false;
+      }
+      continue;
+    }
+    if (atTokenStart && ch === "`") {
+      return null;
+    }
+    if (atTokenStart && (ch === '"' || ch === "'")) {
+      quote = ch;
+      atTokenStart = false;
+    } else if (ch === "#") {
+      parts.push(s.slice(start, i));
+      return parts;
+    } else if (ch === ";") {
+      parts.push(s.slice(start, i));
+      start = i + 1;
+      atTokenStart = true;
+    } else if (/[ \t\r\n\v\f]/.test(ch)) {
+      atTokenStart = true;
+    } else {
+      atTokenStart = false;
+    }
+  }
+  if (quote || escaped) return null;
+  parts.push(s.slice(start));
+  return parts;
+}
+
+const BLOCKED_INPUT_PROP_PREFIXES = [
+  "script",
+  "input-",
+  "load-scripts",
+  "ytdl-raw",
+  "screenshot-dir",
+  "screenshot-directory",
+  "screenshot-template",
+  "sub-add",
+  "log-file",
+  "terminal",
+  "vo-image-",
+  "record-file",
+  "dump-cache-file",
+  "ao-pcm-file",
+  "watch-later-directory",
+];
+
+function isBlockedInputProperty(prop: string): boolean {
+  if (prop.includes("$") || prop.includes("\\")) return true;
+  const lower = prop.toLowerCase().replace(/^(?:options|file-local-options)\//, "");
+  return BLOCKED_INPUT_PROP_PREFIXES.some((b) => lower === b || lower.startsWith(b));
+}
 
 export function validateInputConf(raw: string): InputConfCheck {
   let valid = 0;
   let skipped = 0;
   for (const rawLine of raw.split("\n")) {
-    let t = rawLine.trim();
+    const t = rawLine.trim();
     if (!t || t.startsWith("#")) continue;
-    // Strip optional section prefix e.g. {section} and input flags
-    t = t
-      .replace(/^\{[^}]+\}\s+/, "")
-      .replace(/^(?:repeatable|non-repeatable)\s+/i, "")
-      .trim();
-    // Input conf format: <KEY> <COMMAND> [ARGS...]
-    const m = t.match(/^([^\s#]+)\s+([^#]+)/);
+    // Input conf format: <KEY> [{section}] [repeatable|nonrepeatable] <COMMAND> [ARGS...]
+    // Keep any '#' inside quotes so splitUnquotedSemicolons handles comments accurately.
+    const m = t.match(/^([^\s#]+)\s+(.+)$/);
     if (!m || !m[1] || !m[2]?.trim()) {
       skipped++;
       continue;
     }
 
     const keyToken = m[1].trim();
-    const commandPart = m[2].trim();
+    const commandPart = m[2]
+      .trim()
+      .replace(/^\{[^}]+\}\s*/, "")
+      .replace(/^(?:repeatable|nonrepeatable|non-repeatable)\s+/i, "")
+      .trim();
 
     // Check key format
-    if (!MPV_KEY_PATTERN.test(keyToken)) {
+    if (!MPV_KEY_PATTERN.test(keyToken) || !commandPart) {
       skipped++;
       continue;
     }
 
-    // Extract first command token, ignoring mpv command prefixes like repeatable, sync, etc.
-    const tokens = commandPart.split(/\s+/).filter(Boolean);
-    let cmdIdx = 0;
-    while (
-      cmdIdx < tokens.length &&
-      /^(?:repeatable|non-repeatable|sync|async|raw)$/i.test(tokens[cmdIdx])
-    ) {
-      cmdIdx++;
+    // Validate every compound subcommand separated by unquoted ';'
+    const rawParts = splitUnquotedSemicolons(commandPart);
+    const parts = rawParts ? rawParts.map((p) => p.trim()).filter(Boolean) : null;
+    let allValid = Boolean(parts && parts.length > 0);
+    if (parts) {
+      for (const part of parts) {
+        const tokens = part.split(/[ \t\r\n\v\f]+/).filter(Boolean);
+        let cmdIdx = 0;
+        while (
+          cmdIdx < tokens.length &&
+          /^(?:repeatable|nonrepeatable|non-repeatable|nonscalable|no-osd|osd-bar|osd-msg|osd-msg-bar|osd-auto|expand-properties|sync|async|raw)$/i.test(
+            tokens[cmdIdx].replace(/^['"]|['"]$/g, "").replace(/_/g, "-"),
+          )
+        ) {
+          cmdIdx++;
+        }
+        if (cmdIdx >= tokens.length) {
+          allValid = false;
+          break;
+        }
+        const cmdName = tokens[cmdIdx].replace(/^['"]|['"]$/g, "").replace(/_/g, "-");
+        if (!KNOWN_MPV_COMMANDS.has(cmdName)) {
+          allValid = false;
+          break;
+        }
+        if (
+          cmdName === "set" ||
+          cmdName === "add" ||
+          cmdName === "cycle" ||
+          cmdName === "cycle-values" ||
+          cmdName === "multiply" ||
+          cmdName === "change-list"
+        ) {
+          let argIdx = cmdIdx + 1;
+          if (
+            cmdName === "cycle-values" &&
+            tokens[argIdx]?.replace(/^['"]|['"]$/g, "") === "!reverse"
+          ) {
+            argIdx++;
+          }
+          const prop = tokens[argIdx]?.replace(/^['"]|['"]$/g, "");
+          if (!prop || isBlockedInputProperty(prop)) {
+            allValid = false;
+            break;
+          }
+        }
+      }
     }
 
-    if (cmdIdx >= tokens.length) {
-      skipped++;
-      continue;
-    }
-
-    const firstCmd = tokens[cmdIdx].toLowerCase();
-    // Support compound commands separated by semicolon (e.g. cycle pause; show-text "\")
-    const baseCmd = firstCmd.split(";")[0].trim();
-
-    if (KNOWN_MPV_COMMANDS.has(baseCmd)) {
+    if (allValid) {
       valid++;
     } else {
       skipped++;

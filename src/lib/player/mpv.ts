@@ -1760,11 +1760,6 @@ export function createMpvBridge(mpvOptions?: MpvOptions): PlayerBridge {
     async exitFullscreen() {
       await invoke("mpv_set_property", { name: "fullscreen", value: false }).catch(() => {});
     },
-    sendKeypress(key: string) {
-      invoke("mpv_keypress", { key }).catch((e) =>
-        console.warn("[mpv] sendKeypress failed", key, e),
-      );
-    },
     capabilities(): PlayerCapabilities {
       return {
         engine: "mpv",

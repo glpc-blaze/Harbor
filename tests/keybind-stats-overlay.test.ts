@@ -282,12 +282,12 @@ test("enhanced validateInputConf checks key combinations and known mpv commands"
     "# Valid commands with various keys & modifiers",
     "Ctrl+Shift+s screenshot",
     "Alt+UP add volume 2",
-    "Meta+q quit",
+    "Meta+q stop",
     "SPACE cycle pause",
     "[ multiply speed 0.9091",
     "] multiply speed 1.1",
     "Ctrl+v script-binding stats/display-stats-toggle",
-    "repeatable RIGHT seek 5",
+    "RIGHT repeatable seek 5",
     "m cycle mute",
     "",
     "# Invalid command tokens or bad keys",
@@ -329,7 +329,9 @@ test("HDR to SDR d3d11-flip safeguard invariant", () => {
   assert.equal(resolveD3d11Flip(false, true), null);
 });
 
-test("customShadersMpvLines formats enabled shaders into semicolon-separated chain", () => {
+test("customShadersMpvLines formats enabled shaders into platform-separated chain", async () => {
+  const { isWindowsDesktop } = await import("../src/lib/platform.ts");
+  const sep = isWindowsDesktop() ? ";" : ":";
   const settings = {
     customGlslShaders: [
       { id: "s1", name: "FSRCNNX", path: "C:\\shaders\\fsrcnnx.glsl", enabled: true },
@@ -338,7 +340,47 @@ test("customShadersMpvLines formats enabled shaders into semicolon-separated cha
     ],
   } as any;
   const lines = customShadersMpvLines(settings);
-  assert.equal(lines, "glsl-shaders=C:/shaders/fsrcnnx.glsl;C:/shaders/krig.glsl");
+  assert.equal(lines, `glsl-shaders=C:/shaders/fsrcnnx.glsl${sep}C:/shaders/krig.glsl`);
+});
+
+test("fullShaderChain appends enabled custom shaders in both Smart picture and manual branches", async () => {
+  const { fullShaderChain } = await import("../src/views/player/hooks/use-anime4k.ts");
+  const settings = {
+    customGlslShaders: [
+      { id: "s1", name: "FSRCNNX", path: "C:\\shaders\\fsrcnnx.glsl", enabled: true },
+      { id: "s2", name: "disabled", path: "C:\\shaders\\disabled.glsl", enabled: false },
+    ],
+    playerAnime4k: false,
+    mpvShaders: [],
+  } as any;
+  const manualChain = fullShaderChain(settings, {} as any, "off", undefined, undefined, null);
+  assert.ok(manualChain.includes("C:/shaders/fsrcnnx.glsl"));
+  assert.ok(!manualChain.includes("C:/shaders/disabled.glsl"));
+
+  const smartChain = fullShaderChain(settings, {} as any, "off", undefined, undefined, {
+    chain: ["C:/smart/shader.glsl"],
+    anime4k: null,
+    props: {},
+    label: "Smart",
+    tier: "1080p",
+  } as any);
+  assert.ok(smartChain.includes("C:/smart/shader.glsl"));
+  assert.ok(smartChain.includes("C:/shaders/fsrcnnx.glsl"));
+  assert.ok(!smartChain.includes("C:/shaders/disabled.glsl"));
+});
+
+test("validateInputConf rejects run and accepts MBTN_LEFT_DBL, prefixes, vf, media keys, and non-Latin keys", () => {
+  const res = validateInputConf(
+    [
+      "x run calc.exe",
+      "MBTN_LEFT_DBL cycle fullscreen",
+      "g no-osd vf toggle vflip",
+      "PLAYPAUSE cycle pause",
+      "ض show-text ok",
+    ].join("\n"),
+  );
+  assert.equal(res.valid, 4);
+  assert.equal(res.skipped, 1);
 });
 
 test("fullShaderChain production path appends enabled custom shaders", async () => {

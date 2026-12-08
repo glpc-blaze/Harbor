@@ -257,7 +257,7 @@ export function ConsoleOverlay({ onClose }: { onClose: () => void }) {
     }
 
     try {
-      await invoke("mpv_command", { cmd: args });
+      await invoke("mpv_console_command", { cmd: args });
       setLogs((prev) => [
         ...prev.slice(-300),
         {

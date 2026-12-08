@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import type { PlayerSnapshot } from "@/lib/player/bridge";
 import { useT } from "@/lib/i18n";
 import { useSettings } from "@/lib/settings";
+import { redactUrl } from "@/lib/iptv/url-credentials";
 import {
   parseString,
   parseNumber,
@@ -83,9 +84,78 @@ function formatFilters(raw: unknown): string[] {
   return ["none"];
 }
 
+function formatStatsFileAndTitle(
+  path: string | null | undefined,
+  mediaTitle: string | null | undefined,
+): { filename: string; cleanMediaTitle: string } {
+  const isUrl = Boolean(path && /^[a-z][a-z0-9+.-]*:\/\//i.test(path));
+  const isFileUrl = Boolean(path && /^file:\/\//i.test(path));
+  const cleanPath = path ? (isUrl ? path.split(/[?#]/, 1)[0] : path) : "";
+  const filename = (() => {
+    if (!cleanPath) return "Unknown";
+    if (isFileUrl) {
+      try {
+        const parsed = new URL(cleanPath);
+        const seg = parsed.pathname.split("/").filter(Boolean).pop();
+        if (seg) {
+          try {
+            return decodeURIComponent(seg);
+          } catch {
+            return seg;
+          }
+        }
+      } catch {
+        // Fall through to basename extraction
+      }
+      return cleanPath.replace(/^.*[\\/]/, "") || "Unknown";
+    }
+    if (isUrl) {
+      try {
+        const parsed = new URL(cleanPath);
+        const rawSeg = parsed.pathname.split("/").filter(Boolean).pop();
+        let seg = rawSeg;
+        if (rawSeg) {
+          try {
+            seg = decodeURIComponent(rawSeg);
+          } catch {
+            seg = rawSeg;
+          }
+        }
+        if (seg && /\.(?:mkv|mp4|webm|avi|mov|m3u8|mpd|ts|m4v|flac|mp3|opus|aac)$/i.test(seg)) {
+          return seg;
+        }
+        return parsed.hostname || "stream";
+      } catch {
+        return "stream";
+      }
+    }
+    return cleanPath.replace(/^.*[\\/]/, "") || "Unknown";
+  })();
+
+  const decodedFullUrl = (() => {
+    if (!path) return "";
+    try {
+      return decodeURIComponent(path);
+    } catch {
+      return path;
+    }
+  })();
+  const decodedTail = decodedFullUrl ? decodedFullUrl.split("/").pop() || "" : "";
+  const rawBasename = path ? path.replace(/^.*[\\/]/, "") : "";
+  const isTitleUrl = Boolean(mediaTitle && /^[a-z][a-z0-9+.-]*:\/\//i.test(mediaTitle));
+  const cleanMediaTitle = !mediaTitle
+    ? ""
+    : (rawBasename && mediaTitle === rawBasename) || (decodedTail && mediaTitle === decodedTail)
+      ? filename
+      : isUrl || isTitleUrl
+        ? redactUrl(mediaTitle)
+        : mediaTitle;
+  return { filename, cleanMediaTitle };
+}
+
 async function getMpvProp<T>(name: string): Promise<T | null> {
   try {
-    return await invoke<T>("mpv_get_property", { name });
+    return await invoke<T>("mpv_get_property_node", { name });
   } catch {
     return null;
   }
@@ -443,8 +513,8 @@ async function fetchPage1(): Promise<string> {
     getMpvProp<boolean>("video-params/dovi-rpu-present"),
   ]);
 
-  const filename = path ? path.replace(/^.*[\\/]/, "") : "Unknown";
-  const title = mediaTitle && mediaTitle !== filename ? mediaTitle : "";
+  const { filename, cleanMediaTitle } = formatStatsFileAndTitle(path, mediaTitle);
+  const title = cleanMediaTitle && cleanMediaTitle !== filename ? cleanMediaTitle : "";
   const size = formatBytes(fileSize);
   const fmt = parseString(fileFormat, "stream");
   const cacheBytes =
@@ -983,8 +1053,8 @@ async function fetchPage5(): Promise<string> {
     getMpvProp<TrackEntry[]>("track-list"),
   ]);
 
-  const filename = path ? path.replace(/^.*[\\/]/, "") : "Unknown";
-  const title = mediaTitle || filename;
+  const { filename, cleanMediaTitle } = formatStatsFileAndTitle(path, mediaTitle);
+  const title = cleanMediaTitle || filename;
   const dur = formatDuration(duration);
   const size = formatBytes(fileSize);
   const fmt = parseString(fileFormat, "stream");
@@ -1059,11 +1129,12 @@ async function fetchPage5(): Promise<string> {
   if (subs.length > 0) {
     lines.push("\nSub:");
     for (const t of subs) {
-      const heading = [t.lang, t.title].filter(Boolean).join(" - ");
+      const safeTitle = t.title ? redactUrl(t.title) : "";
+      const heading = [t.lang, safeTitle].filter(Boolean).join(" - ");
       lines.push(
         `  ${heading ? `${heading} ` : ""}ID: ${t.id}  FFmpeg Index: ${t["ff-index"] ?? 0}`,
       );
-      if (t["external-filename"]) lines.push(`  File: ${t["external-filename"]}`);
+      if (t["external-filename"]) lines.push(`  File: ${redactUrl(t["external-filename"])}`);
       const flags = [
         t.default ? "default" : "",
         t.external ? "external" : "original",

@@ -275,19 +275,13 @@ export const Hero = memo(function Hero({
   }, [audioHero]);
 
   useEffect(() => {
-    if (!onScreen || !playTrailer) {
+    if (!onScreen) {
       setLingered(false);
       return;
     }
-    const delaySec = Math.max(0, Math.min(30, settings.heroTrailerStartTime ?? 1));
-    if (delaySec === 0) {
-      setLingered(true);
-      return;
-    }
-    setLingered(false);
-    const id = window.setTimeout(() => setLingered(true), delaySec * 1000);
+    const id = window.setTimeout(() => setLingered(true), 1000);
     return () => window.clearTimeout(id);
-  }, [onScreen, playTrailer, meta.id, settings.heroTrailerStartTime]);
+  }, [onScreen]);
 
   const actionRadius = playSquare ? "rounded-md" : "rounded-full";
 

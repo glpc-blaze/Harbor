@@ -158,7 +158,6 @@ export const DEFAULT: Settings = {
   heroFeed: "trending",
   heroTrailers: false,
   heroTrailerAudio: false,
-  heroTrailerStartTime: 1,
   navIconAnimations: true,
   bigPicturePlayerUi: "tenFoot",
   screensaver: true,
